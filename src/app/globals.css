@@ -1,0 +1,26 @@
+/* No Tailwind preflight: the design relies on browser defaults (list bullets, line-height…). */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "../styles/tokens.css";
+@import "../styles/design.css";
+
+/* Tailwind utilities mapped to the design tokens (bg-paper, text-brand, font-display…). */
+@theme inline {
+  --color-ground: var(--ground);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-brand: var(--red);
+  --color-brand-bg: var(--redBg);
+  --color-info: var(--blue);
+  --color-success: var(--green);
+  --color-warning: var(--amber);
+  --color-gold: var(--gold);
+  --font-display: var(--f-display);
+  --font-sans: var(--f-body);
+  --font-mono: var(--f-mono);
+}
+

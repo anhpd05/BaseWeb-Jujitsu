@@ -1,0 +1,20 @@
+// Design system: presentational components only, no business logic or data fetching.
+export { Icon, type IconName } from "./Icon";
+export { Button, IconButton, LinkButton, type ButtonVariant } from "./Button";
+export { Badge, WarnChip, Tag, type BadgeTone } from "./Badge";
+export { Card, CardHeader, CardBody, CardFooter } from "./Card";
+export { PageHeader } from "./PageHeader";
+export { KpiStrip, type KpiItem } from "./Kpi";
+export { Table, Tr, PersonCell, CategoryCell } from "./Table";
+export { Pager, usePagination, type Pagination } from "./Pager";
+export { Field, FormGrid, Label, Input, Textarea, Select, SearchInput, Segmented, FilterBar, FilterItem, type SelectOption } from "./Form";
+export { Tabs, type TabItem } from "./Tabs";
+export { Alert, EmptyState, KeyValue, Help } from "./Feedback";
+export { Modal } from "./Modal";
+export { ToastProvider, useToast } from "./Toast";
+export { ImageUpload, DocumentPreview } from "./Upload";
+export { SignatureBand, Belt, Stamp } from "./SignatureBand";
+export { ConfirmDialog } from "./Confirm";
+export { Chips, Switch, Progress, Scope, Dot } from "./Controls";
+export { Steps } from "./Steps";
+export { Gauge, Ring } from "./Gauge";

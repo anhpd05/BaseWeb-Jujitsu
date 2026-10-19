@@ -1,0 +1,33 @@
+/* Design tokens (colours, fonts) from VIMMA_Jujitsu_UI_Final_v1. Change brand values here only. */
+:root {
+  --ground:#EFE9DC;
+  --paper:#FBF8F1;
+  --white:#FFFFFF;
+  --ink:#141210;
+  --ink2:#3D3830;
+  --muted:#7A7164;
+  --faint:#A79E8F;
+  --ghost:#B5AB9B;
+  --line:#D9D1C1;
+  --line2:#E6DFD1;
+  --hover:#F6F1E6;
+  --red:#D3381C;
+  --redBg:#F8E3DD;
+  --blue:#2B4A78;
+  --blueBg:#E4E9F1;
+  --green:#2F7D4F;
+  --greenBg:#E3EFE5;
+  --amber:#9A6412;
+  --amberBg:#F6EBD3;
+  --grey:#6A6255;
+  --greyBg:#E8E2D6;
+  --teal:#0F766E;
+  --tealBg:#E2F1EE;
+  --gold:#9A6E1A;
+  --goldHi:#E0B455;
+  --f-display:var(--font-archivo),'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-body:var(--font-archivo),'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-kanji:var(--font-archivo),'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:ui-monospace,'SFMono-Regular',Menlo,monospace;
+  color-scheme:light;
+}

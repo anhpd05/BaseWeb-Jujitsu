@@ -1,0 +1,158 @@
+import { pad2 } from "@/lib/format";
+
+// Live scoring model. The rules here are the MMA engine the legacy system uses; Jujitsu rules are not decided yet.
+
+export type Corner = "red" | "blue";
+export type JudgePos = "J1" | "J2" | "J3" | "J4" | "J5";
+export const JUDGE_POSITIONS: JudgePos[] = ["J1", "J2", "J3", "J4", "J5"];
+
+/** One judge's raw counters for one corner. */
+export type Stats = { oob: number; minus: number; plus2: number; td: number; str: number; fin: "" | "KO" | "TKO" | "SUB" };
+export const blankStats = (): Stats => ({ oob: 0, minus: 0, plus2: 0, td: 0, str: 0, fin: "" });
+const stats = (o: Partial<Stats>): Stats => ({ ...blankStats(), ...o });
+
+export type ScoreState = "scoring" | "sent" | "approved" | "skipped";
+export type JudgeScore = { red: Stats; blue: Stats; state: ScoreState };
+export type RoundScores = { display?: boolean } & Partial<Record<JudgePos, JudgeScore>>;
+
+export type ClockStatus = "IDLE" | "RUNNING" | "PAUSED" | "STOPPED";
+export type SubTimer = { on: boolean; base: number; t0: number | null; rem: number };
+export type Medical = { used: number; on: boolean; t0: number | null };
+export type LogLine = [time: string, actor: string, pos: string, message: string];
+
+export type JudgeSeat = { pos: JudgePos; name: string; online: boolean };
+export type PendingPair = { pos: JudgePos; name: string; at: string };
+export type PairState = "idle" | "badpin" | "used" | "waiting" | "rejected" | "approved";
+export type ConnState = "online" | "reconnecting" | "offline";
+export type JudgeBoardState = "active" | "sending" | "submitted" | "error";
+
+/** What the judge's own tablet holds. */
+export type JudgeBoard = { pos: JudgePos; red: Stats; blue: Stats; state: JudgeBoardState; variant: "TTTC" | "PRO"; proWin: { red: number; blue: number }; conn: ConnState };
+
+export type LiveState = {
+  /** Match being run on the mat, null until picked. */
+  matchId: string | null;
+  base: number;
+  rem: number;
+  status: ClockStatus;
+  t0: number | null;
+  step: number;
+  round: number;
+  otUsed: boolean;
+  ot: boolean;
+  brk: SubTimer;
+  td: SubTimer;
+  med: { red: Medical; blue: Medical };
+  judges: JudgeSeat[];
+  pending: PendingPair[];
+  rounds: Record<string, RoundScores>;
+  logs: LogLine[];
+  pin: string;
+  pinPos: JudgePos;
+  pair: PairState;
+  judge: JudgeBoard;
+};
+
+export function initialLive(): LiveState {
+  return {
+    matchId: null,
+    base: 300,
+    rem: 300,
+    status: "PAUSED",
+    t0: null,
+    step: 10,
+    round: 1,
+    otUsed: false,
+    ot: false,
+    brk: { on: false, base: 60, t0: null, rem: 60 },
+    td: { on: false, base: 20, t0: null, rem: 20 },
+    med: { red: { used: 34, on: false, t0: null }, blue: { used: 0, on: false, t0: null } },
+    judges: [
+      { pos: "J1", name: "Trần Văn Khải", online: true },
+      { pos: "J2", name: "Lê Minh Châu", online: true },
+      { pos: "J3", name: "Nguyễn Thị Thu", online: true },
+      { pos: "J4", name: "", online: false },
+      { pos: "J5", name: "", online: false },
+    ],
+    pending: [{ pos: "J4", name: "Phạm Quốc Hưng", at: "09:31" }],
+    rounds: {
+      1: {
+        display: true,
+        J1: { red: stats({ plus2: 1, td: 2, str: 3 }), blue: stats({ td: 1, str: 2, minus: 1 }), state: "approved" },
+        J2: { red: stats({ plus2: 1, td: 1, str: 4 }), blue: stats({ td: 2, str: 1 }), state: "sent" },
+        J3: { red: stats({ td: 2, str: 2 }), blue: stats({ plus2: 1, str: 1, oob: 1 }), state: "scoring" },
+      },
+    },
+    logs: [
+      ["09:31:04", "Hệ thống", "J4", "Yêu cầu ghép PIN ở vị trí J4"],
+      ["09:29:40", "Trọng tài chính", "—", "Bắt đầu hiệp 1"],
+      ["09:28:12", "Trọng tài chính", "—", "Vào chấm trận"],
+      ["09:28:02", "J1", "J1", "Đã ghép thành công"],
+      ["09:27:55", "J2", "J2", "Đã ghép thành công"],
+      ["09:27:51", "J3", "J3", "Đã ghép thành công"],
+    ],
+    pin: "",
+    pinPos: "J2",
+    pair: "idle",
+    judge: { pos: "J2", red: stats({ plus2: 1, td: 1, str: 4 }), blue: stats({ td: 2, str: 1 }), state: "active", variant: "TTTC", proWin: { red: 10, blue: 9 }, conn: "online" },
+  };
+}
+
+// ---------- scoring formulas ----------
+
+/** Technical points: 2 × (+2) + takedowns + strikes. */
+export const technical = (s: Stats) => 2 * s.plus2 + s.td + s.str;
+
+/** Winning points derived from the technical gap (10 for the leader, 7–9 for the other), minus penalties. */
+export function winningPoints(a: Stats, b: Stats) {
+  const ta = technical(a);
+  const tb = technical(b);
+  const d = Math.abs(ta - tb);
+  const lo = d === 0 ? 10 : d <= 3 ? 9 : d <= 6 ? 8 : 7;
+  return { red: Math.max(0, (ta >= tb ? 10 : lo) - a.minus), blue: Math.max(0, (tb >= ta ? 10 : lo) - b.minus) };
+}
+
+// ---------- clocks ----------
+
+export const mmss = (sec: number) => {
+  const s = Math.max(0, Math.ceil(sec));
+  return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
+};
+
+/** Seconds left on a sub-timer (break / takedown) at `now`. */
+export const subRemaining = (t: SubTimer, now: number) => (t.t0 ? Math.max(0, t.rem - (now - t.t0) / 1000) : t.rem);
+
+/** Seconds left on the round clock at `now`. */
+export const mainRemaining = (l: Pick<LiveState, "status" | "rem" | "t0">, now: number) => (l.status === "RUNNING" && l.t0 ? Math.max(0, l.rem - (now - l.t0) / 1000) : l.rem);
+
+export const medicalUsed = (m: Medical, now: number) => m.used + (m.on && m.t0 ? (now - m.t0) / 1000 : 0);
+
+// ---------- aggregates ----------
+
+/** Per-judge approved totals, vote counts and grand totals over all rounds (approved scores only). */
+export function tally(l: Pick<LiveState, "rounds">) {
+  const perJudge: Partial<Record<JudgePos, { red: number; blue: number }>> = {};
+  Object.values(l.rounds).forEach((R) => {
+    JUDGE_POSITIONS.forEach((j) => {
+      const x = R[j];
+      if (!x || x.state !== "approved") return;
+      const w = winningPoints(x.red, x.blue);
+      const p = (perJudge[j] ??= { red: 0, blue: 0 });
+      p.red += w.red;
+      p.blue += w.blue;
+    });
+  });
+  const votes = { red: 0, blue: 0, draw: 0 };
+  const totals = { red: 0, blue: 0 };
+  Object.values(perJudge).forEach((p) => {
+    if (p!.red > p!.blue) votes.red++;
+    else if (p!.blue > p!.red) votes.blue++;
+    else votes.draw++;
+    totals.red += p!.red;
+    totals.blue += p!.blue;
+  });
+  return { perJudge, votes, totals };
+}
+
+export const STATUS_LABEL: Record<ClockStatus, string> = { IDLE: "Chờ", RUNNING: "Đang chạy", PAUSED: "Tạm dừng", STOPPED: "Đã dừng" };
+export const STATUS_BADGE: Record<ClockStatus, "live" | "pending" | "outline"> = { IDLE: "outline", RUNNING: "live", PAUSED: "pending", STOPPED: "outline" };

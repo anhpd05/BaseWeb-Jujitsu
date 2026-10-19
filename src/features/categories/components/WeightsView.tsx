@@ -1,0 +1,237 @@
+"use client";
+
+import { useState } from "react";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Switch, Table, Tabs, useToast } from "@/components/ui";
+import { useCurrentEvent } from "@/features/events";
+import type { CategorySummary, DisciplineSummary } from "../api";
+import { useCategories, useDeleteCategory, useDeleteDiscipline, useDisciplines, useSetDisciplineActive, useToggleRegistration } from "../hooks";
+import { ageRange, categoryLabels, lockBadge } from "../model";
+import { CategoryEditModal } from "./CategoryEditModal";
+import { CategoryTiles } from "./CategoryTiles";
+import { CategoryWizardModal } from "./CategoryWizardModal";
+import { DisciplineFormModal } from "./DisciplineFormModal";
+
+/** Tile colour per discipline: white Ne-Waza, red Fighting, gold Duo. */
+const DISC_COLOR: Record<number, string> = { 1: "#FBF8F1", 2: "#D3381C", 3: "#E0B455" };
+
+type Dialog =
+  | { kind: "wizard" | "newDisc" }
+  | { kind: "editCat" | "deleteCat"; cat: CategorySummary }
+  | { kind: "editDisc" | "deleteDisc"; disc: DisciplineSummary };
+
+/** BTC-05 · Hạng cân & Nội dung */
+export function WeightsView() {
+  const { eventId } = useCurrentEvent();
+  const { data: cats = [] } = useCategories(eventId);
+  const { data: discs = [], refetch } = useDisciplines();
+  const toast = useToast();
+  const toggleReg = useToggleRegistration();
+  const delCat = useDeleteCategory();
+  const setActive = useSetDisciplineActive();
+  const delDisc = useDeleteDiscipline();
+  const [tab, setTab] = useState<"cats" | "disc">("cats");
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const close = () => setDialog(null);
+
+  return (
+    <>
+      <PageHeader
+        tag="HẠNG CÂN"
+        eyebrow="Quản trị"
+        title="Hạng cân & Nội dung"
+        subtitle="Nội dung = loại hình × giới tính × hạng cân × lứa tuổi, kèm cá nhân/đội và thể thức. Danh sách thuộc giải đang chọn."
+        actions={
+          tab === "cats" ? (
+            <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "wizard" })}>
+              {" Tạo nội dung hàng loạt"}
+            </Button>
+          ) : (
+            <>
+              <Button variant="ghost" icon="refresh" onClick={() => refetch().then(() => toast("Đã tải lại danh mục loại hình."))}>
+                Tải lại
+              </Button>
+              <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "newDisc" })}>
+                {" Thêm loại hình"}
+              </Button>
+            </>
+          )
+        }
+      />
+      <CategoryTiles
+        tiles={cats.map((c) => ({ color: DISC_COLOR[c.disciplineId] ?? "#888", title: c.name, label: c.kg ?? "D" }))}
+        stats={discs.map((d) => [d.name, cats.filter((c) => c.disciplineId === d.id).length])}
+        caption="Ô nội dung theo loại hình — trắng Ne-Waza, đỏ Fighting, vàng Duo"
+      />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "cats", label: "Hạng cân & Nội dung", count: cats.length },
+          { value: "disc", label: "Loại hình thi đấu", count: discs.length },
+        ]}
+      />
+
+      {tab === "cats" &&
+        discs.map((d) => {
+          const list = cats.filter((c) => c.disciplineId === d.id);
+          return (
+            <Card key={d.id}>
+              <div className="card-h">
+                <div className="row" style={{ gap: 12 }}>
+                  <span className="h2">{d.name}</span>
+                  <span className="tag">{d.shortCode}</span>
+                  <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{d.description}</span>
+                  {!d.isActive && <Badge>Loại hình đang tắt</Badge>}
+                </div>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink2)" }}>{list.length} nội dung</span>
+              </div>
+              {list.length === 0 ? (
+                <div className="empty" style={{ padding: 22 }}>
+                  Chưa có nội dung nào của loại hình này trong giải.
+                </div>
+              ) : (
+                <Table minWidth={960}>
+                  <thead>
+                    <tr>
+                      <th>Nội dung</th>
+                      <th>Hình thức</th>
+                      <th>Giới · Hạng · Lứa</th>
+                      <th>Thể thức</th>
+                      <th>Đăng ký</th>
+                      <th>Đăng ký</th>
+                      <th className="r">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map((c) => {
+                      const l = categoryLabels(c);
+                      return (
+                        <tr key={c.id} className="hov">
+                          <td>
+                            <div style={{ fontWeight: 600 }}>{c.name}</div>
+                            <div className="mono" style={{ fontSize: 11 }}>
+                              {c.code}
+                            </div>
+                          </td>
+                          <td>{l.typeLabel}</td>
+                          <td>
+                            <div className="row" style={{ gap: 6 }}>
+                              <span className="tagk">{l.kgLabel}</span>
+                              <span>{l.genderLabel}</span>
+                              <span className="tag">{c.ageGroup}</span>
+                            </div>
+                            <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 3 }}>{ageRange(c.ageMin, c.ageMax)}</div>
+                          </td>
+                          <td style={{ fontSize: 12 }}>{l.formatLabel}</td>
+                          <td>
+                            <Badge tone={lockBadge(c).tone}>{lockBadge(c).label}</Badge>
+                          </td>
+                          <td className="num">{c.total}</td>
+                          <td>
+                            <div className="acts" style={{ flexWrap: "nowrap" }}>
+                              <IconButton icon="edit" label="Sửa nội dung" onClick={() => setDialog({ kind: "editCat", cat: c })} />
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                icon={c.isLocked ? "unlock" : "lockSm"}
+                                onClick={() => toggleReg.mutate({ id: c.id, name: c.name, locked: !c.isLocked })}
+                              >
+                                {c.isLocked ? "Mở đăng ký" : "Khóa đăng ký"}
+                              </Button>
+                              <IconButton icon="trash" label="Xóa nội dung" tone="red" onClick={() => setDialog({ kind: "deleteCat", cat: c })} />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+              )}
+            </Card>
+          );
+        })}
+
+      {tab === "disc" && (
+        <Card>
+          {discs.length === 0 && <EmptyState title="Chưa có loại hình" />}
+          <Table minWidth={900}>
+            <thead>
+              <tr>
+                <th>Thứ tự</th>
+                <th>Tên · Code · Viết tắt</th>
+                <th>Mô tả</th>
+                <th>Đang dùng</th>
+                <th>Bật/tắt</th>
+                <th className="r">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {discs.map((d) => (
+                <tr key={d.id} className="hov">
+                  <td className="num">{d.displayOrder}</td>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{d.name}</div>
+                    <div className="mono" style={{ fontSize: 11 }}>
+                      {d.code} · {d.shortCode}
+                    </div>
+                  </td>
+                  <td style={{ fontSize: 12.5, color: "var(--ink2)", maxWidth: 360 }}>{d.description}</td>
+                  <td>{d.usedBy} nội dung</td>
+                  <td>
+                    <Switch on={d.isActive} label={d.isActive ? "Đang bật" : "Đang tắt"} onToggle={() => setActive.mutate({ id: d.id, active: !d.isActive })} />
+                  </td>
+                  <td>
+                    <div className="acts">
+                      <IconButton icon="edit" label="Sửa" onClick={() => setDialog({ kind: "editDisc", disc: d })} />
+                      <IconButton icon="trash" label="Xóa" tone="red" onClick={() => setDialog({ kind: "deleteDisc", disc: d })} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      )}
+
+      {dialog?.kind === "wizard" && <CategoryWizardModal eventId={eventId} disciplines={discs} onClose={close} />}
+      {dialog?.kind === "newDisc" && <DisciplineFormModal nextOrder={discs.length + 1} onClose={close} />}
+      {dialog?.kind === "editDisc" && <DisciplineFormModal discipline={dialog.disc} nextOrder={discs.length + 1} onClose={close} />}
+      {dialog?.kind === "editCat" && <CategoryEditModal category={dialog.cat} disciplines={discs} onClose={close} />}
+      {dialog?.kind === "deleteCat" && (
+        <ConfirmDialog
+          title="Xóa nội dung"
+          eyebrow={dialog.cat.name}
+          body={
+            dialog.cat.total
+              ? [
+                  `Nội dung đang có ${dialog.cat.total} hồ sơ đăng ký. Sau khi xóa, nội dung bị ẩn khỏi danh sách này.`,
+                  "Hồ sơ, sơ đồ và kết quả gắn với nội dung không bị xóa theo nhưng không còn truy cập từ danh sách nội dung.",
+                ]
+              : ["Nội dung chưa có đăng ký nào."]
+          }
+          confirmLabel="Xóa nội dung"
+          danger
+          loading={delCat.isPending}
+          onConfirm={() => delCat.mutate({ id: dialog.cat.id, name: dialog.cat.name }, { onSuccess: close })}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === "deleteDisc" && (
+        <ConfirmDialog
+          title="Xóa loại hình"
+          eyebrow={dialog.disc.name}
+          body={
+            dialog.disc.usedBy
+              ? [`Có ${dialog.disc.usedBy} nội dung (ở mọi giải) đang dùng loại hình này. Xóa loại hình sẽ ảnh hưởng tới tên, mã và bộ lọc của các nội dung đó.`]
+              : ["Chưa có nội dung nào dùng loại hình này."]
+          }
+          confirmLabel="Xóa loại hình"
+          danger
+          loading={delDisc.isPending}
+          onConfirm={() => delDisc.mutate({ id: dialog.disc.id, name: dialog.disc.name }, { onSuccess: close })}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+}
