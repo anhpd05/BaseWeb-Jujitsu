@@ -1,12 +1,11 @@
 import { ApiError } from "@/lib/http";
+import { toMatchDTO } from "@/features/matches";
 import { getMockDb, latency } from "@/lib/mock-db";
-import { getCms, type CmsAdmin, type CmsLeague, type CmsOrder, type CmsProduct, type CmsRanking, type CmsRole, type CmsVideo, type ProAthlete, type ProEvent, type ProMatch } from "@/mocks/cms";
-import { ensureReferees } from "@/mocks/referees";
-import type { CatalogReferee } from "@/types/domain";
+import { getCms, type CmsAdmin, type CmsOrder, type CmsProduct, type CmsRole, type CmsVideo } from "@/mocks/cms";
 
-// Legacy CMS / PRO / commerce endpoints (admin role). Every read returns a copy: the screens never touch the store's objects.
+// CMS endpoints of the admin role: commerce, content and system. Every read returns a copy: the screens never touch the store's objects.
 
-export type { CmsAdmin, CmsLeague, CmsOrder, CmsProduct, CmsRanking, CmsRole, CmsVideo, ProAthlete, ProEvent, ProMatch };
+export type { CmsAdmin, CmsOrder, CmsProduct, CmsRole, CmsVideo };
 
 const copy = <T>(v: T): T => structuredClone(v);
 const find = <T,>(list: T[], pred: (x: T) => boolean, what: string): T => {
@@ -15,173 +14,25 @@ const find = <T,>(list: T[], pred: (x: T) => boolean, what: string): T => {
   return x;
 };
 
-// ---------- PRO athletes ----------
-
-export type ProAthleteInput = Omit<ProAthlete, "id" | "rank" | "w" | "l" | "d" | "updated">;
-
-// GET /athletes
-export async function listProAthletes(): Promise<ProAthlete[]> {
-  await latency(120);
-  return copy(getCms().athletes);
-}
-
-export type ProAthleteDetail = { athlete: ProAthlete; history: { event: string; opponent: string; opponentClub: string; corner: "Đỏ" | "Xanh"; result: "win" | "loss" | "pending"; start: string; method: string }[] };
-
-// GET /athletes/:id — with the bouts the athlete fought in PRO events.
-export async function getProAthlete(id: number): Promise<ProAthleteDetail> {
-  await latency(100);
-  const c = getCms();
-  const a = find(c.athletes, (x) => x.id === id, "VĐV");
-  const history = c.proEvents.flatMap((e) =>
-    e.matches
-      .filter((m) => m.red.id === a.id || m.blue.id === a.id)
-      .map((m) => {
-        const red = m.red.id === a.id;
-        const opp = red ? m.blue : m.red;
-        const won = !!m.win && (m.win === "RED") === red;
-        return { event: e.name, opponent: opp.full_name, opponentClub: opp.club, corner: red ? ("Đỏ" as const) : ("Xanh" as const), result: m.win ? (won ? ("win" as const) : ("loss" as const)) : ("pending" as const), start: e.start, method: m.method || "—" };
-      }),
-  );
-  return copy({ athlete: a, history });
-}
-
-// POST /athletes | PATCH /athletes/:id
-export async function saveProAthlete(id: number | null, input: Partial<ProAthleteInput>) {
-  await latency();
-  const c = getCms();
-  if (id) return void Object.assign(find(c.athletes, (x) => x.id === id, "VĐV"), input);
-  c.athletes.unshift({ id: 7100 + c.athletes.length, rank: 0, w: 0, l: 0, d: 0, updated: "2026-11-15", ...(input as ProAthleteInput) });
-}
-
-// DELETE /athletes/:id
-export async function deleteProAthlete(id: number) {
-  await latency();
-  const c = getCms();
-  c.athletes.splice(c.athletes.findIndex((x) => x.id === id), 1);
-}
-
-// ---------- leagues ----------
-
-export type LeagueRow = CmsLeague & { eventCount: number };
-
-// GET /leagues
-export async function listLeagues(): Promise<LeagueRow[]> {
-  await latency(100);
-  const c = getCms();
-  return copy(c.leagues.map((l) => ({ ...l, eventCount: c.proEvents.filter((e) => e.league_id === l.id).length })));
-}
-
-// GET /leagues/:id — with its events
-export async function getLeague(id: number): Promise<{ league: CmsLeague; events: ProEvent[] }> {
-  await latency(100);
-  const c = getCms();
-  return copy({ league: find(c.leagues, (x) => x.id === id, "league"), events: c.proEvents.filter((e) => e.league_id === id) });
-}
-
-// POST /leagues | PATCH /leagues/:id
-export async function saveLeague(id: number | null, name: string) {
-  await latency();
-  const c = getCms();
-  if (id) return void (find(c.leagues, (x) => x.id === id, "league").name = name);
-  c.leagues.push({ id: 40 + c.leagues.length, name, updated: "2026-11-15" });
-}
-
-// DELETE /leagues/:id
-export async function deleteLeague(id: number) {
-  await latency();
-  const c = getCms();
-  c.leagues.splice(c.leagues.findIndex((x) => x.id === id), 1);
-}
-
-// ---------- PRO events & matches ----------
-
-// GET /events
-export async function listProEvents(): Promise<ProEvent[]> {
-  await latency(100);
-  return copy(getCms().proEvents);
-}
-
-// GET /events/:id
-export async function getProEvent(id: number): Promise<ProEvent> {
-  await latency(100);
-  return copy(find(getCms().proEvents, (x) => x.id === id, "event"));
-}
-
-// PATCH /events/:id
-export async function updateProEvent(id: number, input: { name: string; location: string; address: string }) {
-  await latency();
-  Object.assign(find(getCms().proEvents, (x) => x.id === id, "event"), input);
-}
-
-// POST /matches/:id/move — swaps the order with the neighbour above (-1) or below (+1).
-export async function moveProMatch(eventId: number, matchId: string, dir: -1 | 1) {
-  await latency(150);
-  const e = find(getCms().proEvents, (x) => x.id === eventId, "event");
-  const ms = [...e.matches].sort((a, b) => a.order - b.order);
-  const i = ms.findIndex((m) => m.id === matchId);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= ms.length) return;
-  [ms[i].order, ms[j].order] = [ms[j].order, ms[i].order];
-}
-
-// GET /matches/:id
-export async function getProMatch(eventId: number, matchId: string): Promise<{ event: ProEvent; match: ProMatch; referee: string }> {
-  await latency(100);
-  const e = find(getCms().proEvents, (x) => x.id === eventId, "event");
-  const db = getMockDb();
-  ensureReferees(db);
-  return copy({ event: e, match: find(e.matches, (m) => m.id === matchId, "trận"), referee: db.refCatalog![2].full_name });
-}
-
-// PATCH /matches/:id/result
-export async function saveProMatchResult(eventId: number, matchId: string, input: { win: "RED" | "BLUE" | "DRAW"; method: string }) {
-  await latency();
-  const m = find(find(getCms().proEvents, (x) => x.id === eventId, "event").matches, (x) => x.id === matchId, "trận");
-  m.win = input.win === "DRAW" ? null : input.win;
-  m.method = input.method;
-  m.status = "FINISHED";
-}
-
-// ---------- referee catalog ----------
-
-export type CatalogRefereeRow = CatalogReferee & { unitName: string | null };
-
-const withUnit = (r: CatalogReferee): CatalogRefereeRow => ({ ...r, unitName: r.unit_id ? (getMockDb().units.find((u) => u.id === r.unit_id)?.name ?? null) : null });
-
-// GET /referees
-export async function listCatalogReferees(): Promise<CatalogRefereeRow[]> {
-  await latency(100);
-  const db = getMockDb();
-  ensureReferees(db);
-  return copy(db.refCatalog!.map(withUnit));
-}
-
-// GET /referees/:id
-export async function getCatalogReferee(id: number): Promise<CatalogRefereeRow> {
-  await latency(80);
-  const db = getMockDb();
-  ensureReferees(db);
-  return copy(withUnit(find(db.refCatalog!, (x) => x.id === id, "trọng tài")));
-}
-
-// PATCH /referees/:id
-export async function saveCatalogReferee(id: number, input: { full_name: string; level: string; nationality: string }) {
-  await latency();
-  const db = getMockDb();
-  ensureReferees(db);
-  Object.assign(find(db.refCatalog!, (x) => x.id === id, "trọng tài"), input);
-}
-
 // ---------- videos ----------
 
-export type VideoInput = { url: string; title: string; cat: string; order: number; featured: boolean; active: boolean };
+/** `eventId` / `athleteId` / `matchId`: optional links to the shared competition data (Docs content module). */
+export type VideoInput = { url: string; title: string; cat: string; order: number; featured: boolean; active: boolean; eventId: string | null; athleteId: number | null; matchId: string | null };
 const YOUTUBE = /^https:\/\/(www\.)?youtube\.com\/watch\?v=|^https:\/\/youtu\.be\//;
 export const isYoutubeUrl = (u: string) => YOUTUBE.test(u);
 
+/** A video as the list shows it: the linked match is resolved to "#bout · category". */
+export type VideoDTO = CmsVideo & { matchLabel: string | null };
+
 // GET /videos
-export async function listVideos(): Promise<CmsVideo[]> {
+export async function listVideos(): Promise<VideoDTO[]> {
   await latency(100);
-  return copy(getCms().videos);
+  const db = getMockDb();
+  return copy(getCms().videos).map((v) => {
+    const m = v.matchId ? db.matches.find((x) => x.id === v.matchId) : undefined;
+    const dto = m && toMatchDTO(db, m);
+    return { ...v, matchLabel: dto ? `#${dto.bout ?? "—"} · ${dto.categoryName}` : null };
+  });
 }
 
 // GET /videos/metadata?url= — title/channel/duration from YouTube (simulated).
@@ -297,24 +148,7 @@ export async function getOrder(code: string): Promise<CmsOrder> {
   return copy(find(getCms().orders, (x) => x.code === code, "đơn hàng"));
 }
 
-/** Allowed order status transitions (the only ones the source exposes). */
-export const ORDER_NEXT: Record<string, string[]> = {
-  PAID: ["APPROVED"],
-  APPROVED: ["READY_TO_SHIP", "CANCELLED"],
-  RETURN_REQUESTED: ["APPROVED_RETURN", "RETURN_REJECTED"],
-  APPROVED_RETURN: ["RETURNED"],
-  RETURNED: ["REFUNDED"],
-};
-
-// PATCH /orders/:code/status
-export async function transitionOrder(code: string, to: string) {
-  await latency();
-  const o = find(getCms().orders, (x) => x.code === code, "đơn hàng");
-  if (!(ORDER_NEXT[o.status] ?? []).includes(to)) throw new ApiError("Chuyển trạng thái không hợp lệ.", 409);
-  o.status = to;
-}
-
-// ---------- admins, roles, rankings ----------
+// ---------- admins, roles ----------
 
 // GET /admins
 export async function listAdmins(): Promise<CmsAdmin[]> {
@@ -338,7 +172,7 @@ export async function listRoles(): Promise<CmsRole[]> {
 export async function saveRolePermissions(id: number, onIds: number[]) {
   await latency();
   const r = find(getCms().roles, (x) => x.id === id, "vai trò");
-  if (r.root || r.viewOnly) throw new ApiError("Vai trò này khóa sửa.", 403);
+  if (r.root) throw new ApiError("Vai trò này khóa sửa.", 403);
   r.perms.forEach((g) => g.items.forEach((i) => (i.on = onIds.includes(i.id))));
 }
 
@@ -346,23 +180,5 @@ export async function saveRolePermissions(id: number, onIds: number[]) {
 export async function createRole(name: string) {
   await latency();
   const c = getCms();
-  c.roles.push({ id: 10 + c.roles.length, name: name.toUpperCase(), perms: c.roles[4].perms.map((g) => ({ mod: g.mod, items: g.items.map((i) => ({ ...i, on: false })) })) });
+  c.roles.push({ id: 10 + c.roles.length, name: name.toUpperCase(), perms: c.roles[0].perms.map((g) => ({ mod: g.mod, items: g.items.map((i) => ({ ...i, on: false })) })) });
 }
-
-// GET /rankings
-export async function listRankings(): Promise<{ rankings: CmsRanking[]; athletes: ProAthlete[]; weightClasses: string[] }> {
-  await latency(100);
-  const c = getCms();
-  return copy({ rankings: c.rankings, athletes: c.athletes, weightClasses: c.weightClasses });
-}
-
-// PUT /rankings/:weightClass
-export async function saveRanking(weightClass: string, list: number[], unranked: number[]) {
-  await latency();
-  const r = find(getCms().rankings, (x) => x.wc === weightClass, "hạng cân");
-  r.list = list;
-  r.unranked = unranked;
-}
-
-export const weightClasses = () => getCms().weightClasses;
-export const leagueNames = () => getCms().leagues.map((l) => l.name);

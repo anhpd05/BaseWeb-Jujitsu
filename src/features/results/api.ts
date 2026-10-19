@@ -27,8 +27,6 @@ export type Results = {
   unsupported: { name: string; why: string }[];
   /** Categories with walkover results, which BTC should review medals for. */
   walkovers: { categoryId: string; category: string; count: number }[];
-  /** Clubs with at least one entry in the event. */
-  participatingUnitIds: number[];
 };
 
 const medalist = (db: MockData, r: Registration): Medalist => {
@@ -75,6 +73,5 @@ export async function getResults(eventId: string): Promise<Results> {
     walkovers: cats
       .map((c) => ({ categoryId: c.id, category: c.name, count: db.matches.filter((m) => m.catId === c.id && m.result_type === "WALKOVER").length }))
       .filter((w) => w.count > 0),
-    participatingUnitIds: [...new Set(db.regs.filter((r) => r.event_id === eventId && r.is_lead !== false && !r.isDeleted).map((r) => personOf(db, r).unit_id))],
   };
 }

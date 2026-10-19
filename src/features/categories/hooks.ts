@@ -19,7 +19,7 @@ export const useApprovedList = (categoryId: string) => useQuery({ queryKey: cate
 
 export const useSetLocked = () =>
   useApiMutation((v: { id: string; name: string; locked: boolean }) => setCategoryLocked(v.id, v.locked), {
-    success: (v) => (v.locked ? `Đã khóa ${v.name}. CLB ngừng thêm/sửa đăng ký cho tới khi BTC mở khóa.` : `Đã mở khóa ${v.name}. CLB có thể sửa đăng ký lại.`),
+    success: (v) => (v.locked ? `Đã khóa ${v.name}. Ngừng thêm/sửa đăng ký cho tới khi BTC mở khóa.` : `Đã mở khóa ${v.name}. Có thể thêm/sửa đăng ký lại.`),
   });
 
 export const useUpdateCategory = () =>

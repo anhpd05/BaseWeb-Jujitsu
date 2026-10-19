@@ -32,7 +32,6 @@ type Actions = {
   /** Judge tablet. */
   bump: (c: Corner, k: Exclude<keyof Stats, "fin">, d: 1 | -1) => void;
   setFinish: (c: Corner, f: "KO" | "TKO" | "SUB") => void;
-  setProWin: (c: Corner, d: 1 | -1) => void;
   sendScores: () => void;
   newRound: () => void;
   cycleConnection: () => void;
@@ -133,12 +132,6 @@ export const useLive = create<LiveState & Actions>((set, get) => {
         if (locked(s)) return {};
         const other: Corner = c === "red" ? "blue" : "red";
         return { judge: { ...s.judge, [c]: { ...s.judge[c], fin: s.judge[c].fin !== f ? f : "" }, [other]: { ...s.judge[other], fin: "" } } };
-      }),
-    setProWin: (c, d) =>
-      set((s) => {
-        if (locked(s)) return {};
-        const max = Math.max(10 - s.judge[c].minus, 0);
-        return { judge: { ...s.judge, proWin: { ...s.judge.proWin, [c]: Math.max(0, Math.min(max, s.judge.proWin[c] + d)) } } };
       }),
     sendScores: () => {
       if (locked(get())) return;

@@ -4,9 +4,9 @@ import { getMockDb, latency } from "@/lib/mock-db";
 import type { RegistrationStatus } from "@/types/domain";
 import { toDTO, type RegistrationDTO } from "./api";
 
-// The club's side of registration: it only ever sees and changes its own unit's entries.
+// BTC enters registrations on behalf of a club: these calls are scoped to one unit's entries.
 
-/** One entry of the club in an event; removed entries are kept (with the reason) so the club can see them. */
+/** One entry of the club in an event; removed entries are kept (with the reason) so BTC can see them. */
 export type ClubEntryDTO = RegistrationDTO & {
   removed: boolean;
   removedBy: string;
@@ -87,7 +87,7 @@ export async function registerTeam(eventId: string, categoryId: string, leadId: 
   });
 }
 
-// DELETE /registrations/:id/cancel — a club withdraws its own pending entry (and the team members).
+// DELETE /registrations/:id/cancel — BTC withdraws a pending entry it entered (and the team members).
 export async function cancelEntry(id: number) {
   await latency();
   const db = getMockDb();
@@ -95,14 +95,4 @@ export async function cancelEntry(id: number) {
   if (!r) throw new ApiError("Không tìm thấy hồ sơ.", 404);
   if (r.status !== "PENDING") throw new ApiError("Chỉ hủy được hồ sơ đang chờ duyệt.", 409);
   db.regs = db.regs.filter((x) => x.id !== id && x.parent_id !== id);
-}
-
-// GET /units/:unitId/registration-counts — live entries (team = 1) per event, for the competitions list.
-export async function countClubEntries(unitId: number): Promise<Record<string, number>> {
-  await latency(100);
-  const out: Record<string, number> = {};
-  getMockDb()
-    .regs.filter((r) => r.is_lead !== false && !r.isDeleted && unitOf(r.tttc_athlete_id) === unitId)
-    .forEach((r) => (out[r.event_id] = (out[r.event_id] ?? 0) + 1));
-  return out;
 }

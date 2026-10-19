@@ -11,40 +11,32 @@ import { useSchedule } from "../hooks";
 import { timeAt } from "../model";
 import { ScheduleTimeline } from "./ScheduleTimeline";
 
-type Viewer = { role: "btc" } | { role: "clb"; unitId: number };
-
-/** The spectator schedule as last published. BTC sees it as a preview; clubs can filter to their athletes. */
-export function PublishedScheduleView({ viewer }: { viewer: Viewer }) {
+/** The spectator schedule as last published; BTC sees it as a preview. */
+export function PublishedScheduleView() {
   const router = useRouter();
-  const { event, eventId } = useCurrentEvent({ forClub: viewer.role === "clb" });
+  const { event, eventId } = useCurrentEvent();
   const { data: s } = useSchedule(eventId);
   const { data: matches = [] } = useMatches(eventId);
   const [day, setDay] = useState(1);
   const [slot, setSlot] = useState("all");
   const [q, setQ] = useState("");
-  const [onlyMine, setOnlyMine] = useState(false);
   if (!s || !event) return null;
 
-  const clb = viewer.role === "clb";
-  const mine = clb ? viewer.unitId : null;
   const byId = new Map(matches.map((m) => [m.id, m]));
   const published = !!event.schedulePublishedAt;
   const daySlots = s.slots.filter((x) => x.day === day);
   const query = q.trim().toLowerCase();
-  const show = (m: MatchDTO) =>
-    (!query || [m.red, m.blue].some((x) => x.known && x.name.toLowerCase().includes(query))) && (!onlyMine || [m.red.unitId, m.blue.unitId].includes(mine));
+  const show = (m: MatchDTO) => !query || [m.red, m.blue].some((x) => x.known && x.name.toLowerCase().includes(query));
 
   return (
     <>
-      {!clb && (
-        <button type="button" className="back" onClick={() => router.push("/btc/schedule")}>
-          <Icon name="back" />
-          {" Bảng xếp sàn"}
-        </button>
-      )}
+      <button type="button" className="back" onClick={() => router.push("/btc/schedule")}>
+        <Icon name="back" />
+        {" Bảng xếp sàn"}
+      </button>
       <PageHeader
         tag="LỊCH"
-        eyebrow={clb ? "Thi đấu" : "Xem trước màn khán giả"}
+        eyebrow="Xem trước màn khán giả"
         title="Lịch thi đấu"
         subtitle={
           <>
@@ -80,11 +72,6 @@ export function PublishedScheduleView({ viewer }: { viewer: Viewer }) {
               <div style={{ width: "min(300px,100%)" }}>
                 <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm VĐV" />
               </div>
-              {clb && (
-                <button type="button" className={cn("chip", onlyMine && "on")} onClick={() => setOnlyMine(!onlyMine)}>
-                  Chỉ VĐV đơn vị tôi
-                </button>
-              )}
             </div>
             <Chips value={slot} onChange={setSlot} options={[{ value: "all", label: "Mọi sàn" }, ...daySlots.map((x) => ({ value: x.slotId, label: x.name }))]} />
           </div>
@@ -109,13 +96,8 @@ export function PublishedScheduleView({ viewer }: { viewer: Viewer }) {
                       </div>
                     )}
                     {items.map(({ m, i }) => {
-                      const isMine = clb && [m.red.unitId, m.blue.unitId].includes(mine);
                       return (
-                        <div
-                          key={m.id}
-                          className={cn("qi", m.status === "FIGHTING" && "live", m.status === "FINISHED" && "done")}
-                          style={isMine ? { boxShadow: "inset 3px 0 0 var(--gold)" } : undefined}
-                        >
+                        <div key={m.id} className={cn("qi", m.status === "FIGHTING" && "live", m.status === "FINISHED" && "done")}>
                           <div className="tm">
                             {timeAt(col, i)}
                             <small>{m.bout ? `#${m.bout}` : "—"}</small>

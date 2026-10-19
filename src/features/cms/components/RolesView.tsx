@@ -5,6 +5,7 @@ import { Badge, Button, Card, Icon, PageHeader } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useCreateRole, useRoles, useSaveRolePermissions } from "../hooks";
 import { CmsFormModal } from "./CmsFormModal";
+import { LegacyBand } from "./CmsPage";
 
 /** Hệ thống · Vai trò & quyền: permission matrix by module (each permission is one endpoint). */
 export function RolesView() {
@@ -16,7 +17,7 @@ export function RolesView() {
   const [creating, setCreating] = useState(false);
   const role = roles.find((r) => r.id === selected) ?? roles[0];
   if (!role) return null;
-  const locked = !!role.root || !!role.viewOnly;
+  const locked = !!role.root;
   const on = draft[role.id] ?? new Set(role.perms.flatMap((g) => g.items.filter((i) => i.on).map((i) => i.id)));
   const dirty = !!draft[role.id];
   const toggle = (id: number) => {
@@ -32,7 +33,7 @@ export function RolesView() {
         tag="VAI TRÒ"
         eyebrow="Hệ thống · Vai trò"
         title="Vai trò & quyền"
-        subtitle="Ma trận quyền theo module — mỗi quyền là một endpoint (method)."
+        subtitle="Ma trận quyền theo service sở hữu (identity, competition, scoring, commerce) — mỗi quyền là một endpoint (method)."
         actions={
           <>
             <Button variant="ghost" icon="plus" onClick={() => setCreating(true)}>
@@ -60,16 +61,14 @@ export function RolesView() {
           </>
         }
       />
-      <div className="legacy-band">
-        <b className="lg">LEGACY</b>Màn CMS — phạm vi kế thừa chưa chốt (file 08).
-      </div>
+      <LegacyBand />
       <div className="split" style={{ gridTemplateColumns: "220px minmax(0,1fr)" }}>
         <Card>
           <div className="card-b stack" style={{ gap: 4 }}>
             {roles.map((r) => (
               <button key={r.id} type="button" className={cn("rl-item", r.id === role.id && "on")} onClick={() => setSelected(r.id)}>
                 <b>{r.name}</b>
-                {(r.root || r.viewOnly) && <span className="tag">{r.root ? "root" : "view-only"}</span>}
+                {r.root && <span className="tag">root</span>}
               </button>
             ))}
           </div>
@@ -82,7 +81,7 @@ export function RolesView() {
             {locked && (
               <Badge tone="ink">
                 <Icon name="lockSm" />
-                {role.root ? "Vai root — khóa sửa" : "Vai chỉ xem — khóa sửa"}
+                Vai root — khóa sửa
               </Badge>
             )}
             {dirty && <Badge tone="pending">Có thay đổi chưa lưu</Badge>}

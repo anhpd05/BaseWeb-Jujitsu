@@ -27,7 +27,7 @@ export type ConnState = "online" | "reconnecting" | "offline";
 export type JudgeBoardState = "active" | "sending" | "submitted" | "error";
 
 /** What the judge's own tablet holds. */
-export type JudgeBoard = { pos: JudgePos; red: Stats; blue: Stats; state: JudgeBoardState; variant: "TTTC" | "PRO"; proWin: { red: number; blue: number }; conn: ConnState };
+export type JudgeBoard = { pos: JudgePos; red: Stats; blue: Stats; state: JudgeBoardState; conn: ConnState };
 
 export type LiveState = {
   /** Match being run on the mat, null until picked. */
@@ -94,7 +94,7 @@ export function initialLive(): LiveState {
     pin: "",
     pinPos: "J2",
     pair: "idle",
-    judge: { pos: "J2", red: stats({ plus2: 1, td: 1, str: 4 }), blue: stats({ td: 2, str: 1 }), state: "active", variant: "TTTC", proWin: { red: 10, blue: 9 }, conn: "online" },
+    judge: { pos: "J2", red: stats({ plus2: 1, td: 1, str: 4 }), blue: stats({ td: 2, str: 1 }), state: "active", conn: "online" },
   };
 }
 

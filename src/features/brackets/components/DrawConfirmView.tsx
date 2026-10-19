@@ -71,7 +71,7 @@ export function DrawConfirmView({ categoryId }: { categoryId: string }) {
       <BracketBand category={c} athletes={b.participants.length} matches={matches.filter((m) => m.categoryId === c.id)} />
       <div className="draft-band">
         <Icon name="eyeOff" />
-        {" Bản nháp — VĐV và CLB chưa thể xem sơ đồ này"}
+        {" Bản nháp — chưa công khai sơ đồ này"}
       </div>
       {b.sameClubPairs.length > 0 && (
         <Alert tone="warn">

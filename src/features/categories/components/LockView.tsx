@@ -72,7 +72,7 @@ export function LockView() {
           </>
         }
         title="Khóa danh sách"
-        subtitle="Khóa một nội dung để CLB ngừng thêm hoặc sửa đăng ký vào nội dung đó cho đến khi BTC mở khóa. Cần khóa trước khi tạo sơ đồ."
+        subtitle="Khóa một nội dung để ngừng thêm hoặc sửa đăng ký vào nội dung đó cho đến khi BTC mở khóa. Cần khóa trước khi tạo sơ đồ."
         actions={
           <Button variant="ghost" icon="refresh" onClick={() => refetch().then(() => toast(`Đã tải lại trạng thái khóa của ${cats.length} nội dung.`))}>
             Làm mới
@@ -213,7 +213,7 @@ export function LockView() {
               </tbody>
             </Table>
             <CardFooter>
-              <span>Mở khóa cho phép CLB sửa đăng ký lại; kiểm tra sơ đồ nếu đã tạo.</span>
+              <span>Mở khóa cho phép sửa đăng ký lại; kiểm tra sơ đồ nếu đã tạo.</span>
               <Pager p={page} always />
             </CardFooter>
           </>

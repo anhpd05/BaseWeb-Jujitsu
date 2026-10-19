@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 import { Badge, Button, Field, FormGrid, Input, Modal, Select, Switch, useToast } from "@/components/ui";
+import { useAthletes } from "@/features/athletes";
+import { useEvents } from "@/features/events";
+import { useMatches } from "@/features/matches";
 import { isYoutubeUrl, type CmsVideo } from "../api";
 import { useFetchVideoMetadata, useSaveVideo } from "../hooks";
 
 const CATS = ["Full fight", "Highlight", "Hướng dẫn", "Phỏng vấn", "Faceoff"];
 type Meta = { channel: string; duration: string; views: number };
 
-/** Add / edit a CMS video: YouTube link, optional metadata fetch, category, order, flags. */
+/** Add / edit a CMS video: YouTube link, optional metadata fetch, category, order, flags, links to event / match / athlete. */
 export function VideoFormModal({ video, count, onClose }: { video: CmsVideo | null; count: number; onClose: () => void }) {
   const toast = useToast();
   const save = useSaveVideo();
@@ -19,7 +22,16 @@ export function VideoFormModal({ video, count, onClose }: { video: CmsVideo | nu
   const [order, setOrder] = useState(String(video?.order ?? count + 1));
   const [featured, setFeatured] = useState(video?.featured ?? false);
   const [active, setActive] = useState(video?.active ?? true);
+  const [eventId, setEventId] = useState(video?.eventId ?? "");
+  const [matchId, setMatchId] = useState(video?.matchId ?? "");
+  const [athleteId, setAthleteId] = useState(video?.athleteId ? String(video.athleteId) : "");
   const [meta, setMeta] = useState<Meta | null>(video ? { channel: "Kênh minh họa", duration: `12:4${video.order}`, views: video.views } : null);
+  const { data: events = [] } = useEvents();
+  const { data: matches = [] } = useMatches(eventId);
+  const { data: athletes = [] } = useAthletes();
+  const match = matches.find((m) => m.id === matchId);
+  // A chosen match narrows the athlete choice to its two corners.
+  const athleteChoices = match ? athletes.filter((a) => a.id === match.redAthleteId || a.id === match.blueAthleteId) : athletes;
   const valid = isYoutubeUrl(url);
 
   const load = () => {
@@ -33,7 +45,10 @@ export function VideoFormModal({ video, count, onClose }: { video: CmsVideo | nu
   };
   const submit = () => {
     if (!valid || !title.trim()) return toast("Cần link hợp lệ và tiêu đề.", "err");
-    save.mutate({ id: video?.id ?? null, input: { url, title, cat, order: +order || 1, featured, active } }, { onSuccess: onClose });
+    save.mutate(
+      { id: video?.id ?? null, input: { url, title, cat, order: +order || 1, featured, active, eventId: eventId || null, matchId: matchId || null, athleteId: athleteId ? +athleteId : null } },
+      { onSuccess: onClose },
+    );
   };
 
   return (
@@ -90,6 +105,30 @@ export function VideoFormModal({ video, count, onClose }: { video: CmsVideo | nu
         </Field>
         <Field label="Hiển thị" as="div">
           <Switch on={active} label="" onToggle={() => setActive(!active)} />
+        </Field>
+        <Field label="Giải" as="div">
+          <Select
+            value={eventId}
+            onChange={(e) => {
+              setEventId(e.target.value);
+              setMatchId("");
+            }}
+            options={[{ value: "", label: "Không gắn giải" }, ...events.map((e) => ({ value: e.id, label: e.name }))]}
+          />
+        </Field>
+        <Field label="Trận" as="div">
+          <Select
+            value={matchId}
+            disabled={!eventId}
+            onChange={(e) => {
+              setMatchId(e.target.value);
+              setAthleteId("");
+            }}
+            options={[{ value: "", label: "Không gắn trận" }, ...matches.filter((m) => m.bout != null).map((m) => ({ value: m.id, label: `#${m.bout} · ${m.categoryName}` }))]}
+          />
+        </Field>
+        <Field label="VĐV" as="div" full>
+          <Select value={athleteId} onChange={(e) => setAthleteId(e.target.value)} options={[{ value: "", label: "Không gắn VĐV" }, ...athleteChoices.map((a) => ({ value: String(a.id), label: `${a.fullName} · ${a.unitName}` }))]} />
         </Field>
       </FormGrid>
     </Modal>

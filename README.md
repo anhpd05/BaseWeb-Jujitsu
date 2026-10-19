@@ -1,6 +1,7 @@
 # ViMMA Web (Next.js)
 
-Giao diện hệ thống thi đấu Jujitsu, dựng từ `../VIMMA_Jujitsu_UI_Final_v1` (5 vai trò, 48 màn, 62 modal).
+Giao diện hệ thống thi đấu Jujitsu, dựng từ `../VIMMA_Jujitsu_UI_Final_v1`, đã thu gọn phạm vi theo
+`../Docs/thay-doi-quan-trong/quyet-dinh-thu-gon-business-va-dong-bo-ui-2026-10-19.md`.
 Next.js App Router, TypeScript, TanStack Query, Zustand. Dữ liệu hiện là dữ liệu mẫu trong bộ nhớ, chưa có API.
 
 ```bash
@@ -12,8 +13,25 @@ npm run lint     # tsc --noEmit
 
 ## Trạng thái
 
-Toàn bộ 5 vai trò đã dựng trên kiến trúc feature + design system (không còn mã prototype sinh tự động).
-Giao diện khớp ảnh thiết kế 1440×900 (lệch điểm ảnh thường < 1%).
+4 vai trò dựng trên kiến trúc feature + design system: Ban tổ chức, Quản trị hệ thống, Trọng tài chính, Giám định.
+
+Phạm vi đã thu gọn:
+
+- **Không có tài khoản CLB/HLV/VĐV.** BTC nhập hồ sơ CLB, VĐV và đăng ký thi đấu thay CLB
+  (`/btc/athletes`, `/btc/register`); đăng ký vào `PENDING`, BTC xác nhận ở `/btc/approval` → `CONFIRMED`.
+  CLB vẫn là dữ liệu (đơn vị của VĐV, tổng sắp huy chương theo CLB). Lịch, bảng đấu, kết quả xem ở trang công khai
+  (`/lich-thi-dau`, `/bang-dau`, `/ket-qua`).
+- **Không có nhánh PRO.** Một mô hình giải Jujitsu: giải → ngày thi đấu → thảm → trận. Đã bỏ VĐV PRO, league,
+  event/trận PRO, xếp hạng PRO và công tắc TTTC/PRO ở bàn trọng tài và bảng giám định.
+- **Hai khu nội bộ, chung tài khoản nội bộ**, chuyển khu ở thanh bên:
+  - `/btc`: tổ chức giải (giải, hạng cân, CLB, VĐV, nhập/xác nhận đăng ký, khóa danh sách, sơ đồ) và
+    vận hành thi đấu (lịch, cân, trận, hồ sơ trọng tài, trọng tài của giải, phân công, kết quả).
+  - `/admin`: thương mại (đơn hàng, sản phẩm), nội dung (thông báo theo giải, video gắn giải/trận/VĐV), hệ thống (tài khoản nội bộ, vai trò).
+- **Vai trò & quyền** theo Docs: `SUPER_ADMIN`, `ADMIN` (BTC), `STAFF`, `HEAD_REFEREE`, `FAN`; quyền nhóm theo service
+  sở hữu (identity, competition, scoring, commerce), mỗi quyền là một endpoint.
+- **Thương mại:** đơn shop theo saga 2 của Docs: `PENDING_PAYMENT` → `PAID` (IPN VNPay thành công) hoặc → `CANCELLED`
+  (IPN lỗi / hết hạn giữ hàng 10 phút). Commerce chuyển mọi trạng thái; CMS chỉ xem. Màn mua vé/mua hàng của fan
+  chưa có trong repo này; phân công CMS / Fan App và hình thức demo chưa chốt.
 
 ## Kiến trúc
 
@@ -22,30 +40,29 @@ src/
 ├── app/                      # Chỉ routing + layout. Page mỏng, chỉ ghép component của feature
 │   ├── layout.tsx            # Font, Providers
 │   ├── login/ lich-thi-dau/ ket-qua/          # đăng nhập, trang công khai
-│   ├── btc/(native)/…        # Ban tổ chức (AppShell)
-│   ├── clb/(native)/…        # Câu lạc bộ (AppShell + đổi mật khẩu)
+│   ├── btc/(native)/…        # Ban tổ chức: tổ chức giải + vận hành thi đấu (AppShell)
 │   ├── headjudge/(native)/…  # Trọng tài chính: màn có shell
 │   ├── headjudge/(full)/…    # màn toàn màn hình: trình chiếu 1–3, tablet, observer
 │   ├── judge/(full)/…        # Giám định: ghép trận, bảng chấm (toàn màn hình)
-│   └── admin/(native)/…      # Admin CMS (legacy)
+│   └── admin/(native)/…      # Quản trị hệ thống: thương mại, nội dung, hệ thống
 │
 ├── components/
 │   ├── ui/                   # DESIGN SYSTEM — không chứa nghiệp vụ, chỉ nhận props
 │   └── layout/               # AppShell, Rail (thanh bên), Topbar
 │
 ├── features/                 # Nghiệp vụ, mỗi thư mục tự chứa
-│   ├── events/ categories/ registration/ dashboard/   # giải, nội dung, hồ sơ đăng ký (BTC + CLB), tổng quan
-│   ├── clubs/ announcements/ brackets/ matches/       # đơn vị, thông báo, sơ đồ, trận
-│   ├── schedule/ weigh-in/ results/ referees/         # lịch sàn, cân, kết quả, trọng tài + phân công
+│   ├── events/ categories/ registration/ dashboard/   # giải, nội dung, nhập + xác nhận đăng ký, tổng quan
+│   ├── clubs/ athletes/ announcements/                # CLB (dữ liệu, không tài khoản), VĐV mọi CLB, thông báo của giải
+│   ├── brackets/ matches/ schedule/ weigh-in/         # sơ đồ, trận, lịch sàn, cân
+│   ├── results/ referees/                             # kết quả, hồ sơ trọng tài + trọng tài của giải + phân công
 │   ├── docs/                 # sitemap bàn giao
-│   ├── athletes/ club-portal/                         # VĐV của CLB; dashboard, giải, thông báo, bảng đấu của CLB
 │   ├── public-site/          # lịch + kết quả công khai theo ?eventId
 │   ├── live-scoring/         # vận hành sàn: store realtime (đồng hồ, giám định, điểm), bàn điều khiển, trình chiếu
 │   ├── judge-board/          # giám định: ghép PIN, bảng chấm
-│   ├── auth/                 # đăng nhập, đổi mật khẩu
-│   └── cms/                  # CMS/PRO/thương mại (admin)
+│   ├── auth/                 # đăng nhập, đổi mật khẩu tài khoản nội bộ
+│   └── cms/                  # khu admin: sản phẩm, đơn hàng, video, tài khoản, vai trò
 │
-├── lib/                      # format ngày/tên, http client, mock-db, navigation, session, cn
+├── lib/                      # format ngày/tên, http client, mock-db, navigation, cn
 ├── types/domain.ts           # Kiểu domain (Event, Category, Athlete, Registration, Match…)
 ├── mocks/                    # Backend giả: seed.ts (dữ liệu), engine.ts (luật thi đấu), weigh, referees, cms
 └── styles/                   # tokens.css (màu, font), design.css (CSS thiết kế), hover.css
@@ -115,14 +132,18 @@ Giữ nguyên kiểu DTO trả về thì component và hook không phải đổi
 | URL | Màn |
 |---|---|
 | `/login` | Đăng nhập (chọn vai trò, không cần mật khẩu) |
-| `/btc/<màn>`, `/clb/<màn>`, `/headjudge/<màn>`, `/judge/<màn>`, `/admin/<màn>` | Các vai trò (khóa màn lấy từ `NAV` trong `src/lib/navigation.ts`) |
-| `/lich-thi-dau?eventId=…`, `/ket-qua?eventId=…` | Trang công khai. Lịch không có `eventId` hiển thị dữ liệu demo; kết quả bắt buộc có `eventId` |
+| `/btc/<màn>`, `/admin/<màn>`, `/headjudge/<màn>`, `/judge/<màn>` | Các vai trò (khóa màn lấy từ `NAV` trong `src/lib/navigation.ts`) |
+| `/lich-thi-dau?eventId=…`, `/bang-dau?eventId=…&cat=…`, `/ket-qua?eventId=…` | Trang công khai. Lịch không có `eventId` hiển thị dữ liệu demo; bảng đấu (chỉ sơ đồ đã công bố) và kết quả bắt buộc có `eventId`. Giải bật “ẩn khỏi trang công khai” không hiện ở bảng đấu/kết quả |
 
-URL không có trong cây `src/app` trả về 404. Vào thẳng URL là vào luôn màn đó, chưa có đăng nhập thật (`lib/session.ts` cố định tài khoản CLB demo).
+URL không có trong cây `src/app` trả về 404. Vào thẳng URL là vào luôn màn đó, chưa có đăng nhập thật.
 
 ## Còn thiếu
 
 - Chưa có API, đăng nhập thật, phân quyền; mọi `api.ts` đang đọc dữ liệu mẫu trong bộ nhớ.
 - Chưa có unit test (nên bắt đầu với các file `model.ts` và `filters.ts`, đều là hàm thuần).
 - Luật Jujitsu chưa chốt: engine chấm điểm đang là engine MMA (xem trang Sitemap › "Chưa chốt nghiệp vụ").
+- Quy trình đăng ký khi BTC nhập thay CLB mới giữ `PENDING → CONFIRMED`; ai được chuyển từng trạng thái, có thêm trạng thái hay không còn chưa chốt.
+- **Vé chưa dựng.** Cần thêm ở khu admin: loại vé theo ngày thi đấu (giá, số lượng), đơn vé (hoàn tiền do commerce chạy khi ngày thi đấu bị hủy; admin xử lý tay đơn `REFUND_FAILED`), soát vé QR cho STAFF.
+  Làm được trên dữ liệu mẫu theo cùng mẫu với đơn shop; thanh toán, cấp vé, hoàn tiền thật cần service commerce và IPN VNPay.
+- Màn `cmsDemo` (dashboard mẫu) và `cmsError` (trang lỗi mẫu) còn giữ, chưa quyết định bỏ.
 - Ảnh võ sĩ ném ngã (`vo-si-nem-nga-tach-nen.png`) chưa copy vì README thiết kế ghi cần kiểm tra quyền sử dụng.

@@ -73,11 +73,14 @@ export function ApprovalView() {
       <PageHeader
         tag="XÉT DUYỆT"
         eyebrow="Vận động viên"
-        title="Duyệt đăng ký"
+        title="Xác nhận đăng ký"
         subtitle={`${pending.length} chờ duyệt · ${approved} đã duyệt · ${all.length} tổng hồ sơ (đội tính 1 hồ sơ)`}
         actionsStyle={{ flexDirection: "column", alignItems: "flex-end", gap: 6 }}
         actions={
           <>
+            <Button variant="ghost" size="lg" icon="plus" href="/btc/register">
+              {" Nhập đăng ký"}
+            </Button>
             <Button variant="ok" fill size="lg" icon="checkcheck" disabled={!pending.length} onClick={() => setApproveAllOpen(true)}>
               {` Duyệt tất cả (${pending.length})`}
             </Button>

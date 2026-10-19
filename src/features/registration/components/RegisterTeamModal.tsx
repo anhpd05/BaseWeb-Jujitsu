@@ -5,9 +5,9 @@ import { Alert, Button, Field, IconButton, Label, Modal, Select } from "@/compon
 import { useAthletes } from "@/features/athletes";
 import type { CategorySummary } from "@/features/categories";
 import { genderLabel } from "@/lib/format";
-import { useRegisterTeam } from "../club-hooks";
+import { useRegisterTeam } from "../entry-hooks";
 
-/** Club registers a team: a lead plus members. The lead's entry owns the members' entries. */
+/** BTC registers a team of the chosen club: a lead plus members. The lead's entry owns the members' entries. */
 export function RegisterTeamModal({ eventId, unitId, categories, onClose }: { eventId: string; unitId: number; categories: CategorySummary[]; onClose: () => void }) {
   const { data: athletes = [] } = useAthletes(unitId);
   const register = useRegisterTeam();
@@ -50,13 +50,13 @@ export function RegisterTeamModal({ eventId, unitId, categories, onClose }: { ev
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="primary" loading={register.isPending} loadingText="Đang gửi…" onClick={submit}>
-            Gửi đăng ký đội
+          <Button variant="primary" loading={register.isPending} loadingText="Đang lưu…" onClick={submit}>
+            Nhập đăng ký đội
           </Button>
         </>
       }
     >
-      {teams.length === 0 && <Alert tone="warn">Giải chưa có hạng thi đấu đội đang mở. Liên hệ BTC.</Alert>}
+      {teams.length === 0 && <Alert tone="warn">Giải chưa có hạng thi đấu đội đang mở. Cấu hình nội dung trước khi nhập đăng ký.</Alert>}
       {tried && errs.length > 0 && (
         <Alert tone="err" icon={null}>
           {errs.map((e) => (

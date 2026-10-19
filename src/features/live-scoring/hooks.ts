@@ -64,7 +64,6 @@ export function deriveCore(l: LiveState, m: MatchDTO | undefined, now: number) {
 export const useLiveStart = () => useApiMutation((v: { matchId: string; bout: number | null }) => api.startMatch(v.matchId), { invalidate: [["matches"], ["live"]] });
 
 export const useMatCards = (eventId: string, day: number) => useQuery({ queryKey: ["live", "mats", eventId, day], queryFn: () => api.listMatCards(eventId, day) });
-export const useProTournaments = () => useQuery({ queryKey: ["live", "pro"], queryFn: api.listProTournaments });
 
 /**
  * Records the official result and takes the next match of the mat to "fighting".

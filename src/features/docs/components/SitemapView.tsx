@@ -9,7 +9,7 @@ import { pad2 } from "@/lib/format";
 import { screenUrl, type Role } from "@/lib/navigation";
 import { OPEN_DECISIONS, SITEMAP, type SitemapRole } from "../sitemap-data";
 
-const tone = (st: string): BadgeTone => (st.startsWith("Có") ? (st.includes("MMA") ? "pending" : "ok") : st.startsWith("Legacy") ? "outline" : "red");
+const tone = (st: string): BadgeTone => (st.startsWith("Có") ? (st.includes("MMA") ? "pending" : "ok") : st.startsWith("Legacy") || st.startsWith("Bỏ") ? "outline" : "red");
 
 /** Hand-off sitemap: source routes ↔ screens, with open business decisions. Rows open the matching screen. */
 export function SitemapView({ role }: { role: Role }) {
@@ -26,16 +26,16 @@ export function SitemapView({ role }: { role: Role }) {
         tag="SƠ ĐỒ"
         eyebrow="Tài liệu bàn giao · file 09 & 10"
         title="Sitemap & quyết định"
-        subtitle="68 page.tsx trong source và màn tương ứng trong prototype. Bấm một dòng để mở đúng màn (tự đổi vai đăng nhập)."
+        subtitle={`${SITEMAP.filter((r) => !r[0].startsWith("(")).length} route trong source cũ, kèm màn mới “(mới)” và màn chưa dựng “(chưa có)”. Bấm một dòng để mở đúng màn.`}
       />
       <CategoryTiles
-        tiles={SITEMAP.map((r) => ({ color: r[3].startsWith("Có") ? "var(--ink)" : r[3].startsWith("Legacy") ? "var(--ghost)" : "var(--red)", title: r[0], label: "" }))}
+        tiles={SITEMAP.map((r) => ({ color: r[3].startsWith("Có") ? "var(--ink)" : r[3].startsWith("Legacy") || r[3].startsWith("Bỏ") ? "var(--ghost)" : "var(--red)", title: r[0], label: "" }))}
         stats={[
-          ["Route trong source", SITEMAP.length],
-          ["Đã dựng trong prototype", SITEMAP.filter((r) => r[2]).length],
+          ["Route trong source", SITEMAP.filter((r) => !r[0].startsWith("(")).length],
+          ["Có màn tương ứng", SITEMAP.filter((r) => r[2]).length],
           ["Quyết định chưa chốt", OPEN_DECISIONS.length],
         ]}
-        caption="Mỗi ô là một page.tsx — đen: có, xám: legacy, đỏ: mock/redirect/không dựng"
+        caption="Mỗi ô là một route — đen: có, xám: đã bỏ theo phạm vi mới, đỏ: mock/redirect/chưa dựng"
       />
       <div className="split" style={{ gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)" }}>
         <div className="stack">

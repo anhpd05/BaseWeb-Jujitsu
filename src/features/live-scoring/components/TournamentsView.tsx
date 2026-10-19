@@ -2,22 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Badge, Button, Card, CardBody, ConfirmDialog, EmptyState, Icon, PageHeader, Select, useToast } from "@/components/ui";
+import { Badge, Button, Card, CardBody, ConfirmDialog, EmptyState, Icon, PageHeader, Select, useToast } from "@/components/ui";
 import { EventStatusBadge, useEvents } from "@/features/events";
 import { useDays } from "@/features/matches";
 import { TimelineBand } from "@/features/schedule";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { useMatCards, useProTournaments } from "../hooks";
+import { useMatCards } from "../hooks";
 import { EnterScoreModal } from "./EnterScoreModal";
 
-type Format = "TTTC" | "PRO";
-
-/** HJ-01 · Chọn giải & sàn: pick the event and mat to run. TTTC takes the schedule BTC published; PRO events come from the CMS. */
+/** HJ-01 · Chọn giải & sàn: pick the event, competition day and mat to run. Only the schedule BTC published is accepted. */
 export function TournamentsView() {
   const router = useRouter();
   const toast = useToast();
   const { data: allEvents = [] } = useEvents();
-  const [format, setFormat] = useState<Format>("TTTC");
   const [eventId, setEventId] = useState("EV01");
   const [day, setDay] = useState(1);
   const [ending, setEnding] = useState(false);
@@ -25,7 +22,6 @@ export function TournamentsView() {
   const events = allEvents.filter((e) => e.status !== "UPCOMING" || e.id === "EV02");
   const ev = allEvents.find((e) => e.id === eventId);
   const { data: mats = [] } = useMatCards(eventId, day);
-  const { data: pro = [] } = useProTournaments();
   const { data: days = [] } = useDays();
   if (!ev) return null;
   const published = !!ev.schedulePublishedAt;
@@ -53,7 +49,7 @@ export function TournamentsView() {
           </>
         }
       />
-      {format === "TTTC" && published && mats.length > 0 && (
+      {published && mats.length > 0 && (
         <TimelineBand
           day={day}
           rows={mats.map((m) => ({ name: m.timeline.name, start: m.timeline.start, n: m.timeline.count, per: m.timeline.pace, done: m.timeline.started }))}
@@ -66,37 +62,14 @@ export function TournamentsView() {
         />
       )}
       <div className="row sb">
-        <div className="seg" style={{ minWidth: 300 }}>
-          {(["TTTC", "PRO"] as const).map((k) => (
-            <button key={k} type="button" className={format === k ? "on" : ""} onClick={() => setFormat(k)}>
-              {k === "TTTC" ? "MMA TTTC" : "MMA PRO"}
-            </button>
-          ))}
-        </div>
+        <span className="lbl">Giải → ngày thi đấu → sàn (thảm) → trận</span>
         <Badge tone="red-outline">Engine MMA hiện tại — luật Jujitsu chưa chốt</Badge>
       </div>
 
-      {format === "PRO" && (
-        <>
-          <Alert tone="info">Định dạng PRO: khởi tạo/chia sàn và xếp hàng đợi ngay tại đây (dữ liệu event PRO ở khu CMS).</Alert>
-          <Card>
-            {pro.map((e) => (
-              <div key={e.id} className="lrow">
-                <b className="grow">{e.name}</b>
-                <span className="tag">{e.league}</span>
-                <span style={{ fontSize: 12, color: "var(--muted)" }}>
-                  {e.date} · {e.matchCount} trận
-                </span>
-              </div>
-            ))}
-          </Card>
-        </>
-      )}
-
-      {format === "TTTC" && !published && (
+      {!published && (
         <Card>
           <EmptyState title="BTC chưa công bố lịch">
-            Định dạng TTTC chỉ nhận lịch đã chốt từ BTC — không tạo lịch mới tại đây.
+            Chỉ nhận lịch đã chốt từ BTC — không tạo lịch mới tại đây.
             <Button variant="ghost" onClick={() => toast("Lịch do BTC chốt ở màn Lịch thi đấu — đăng nhập vai Ban tổ chức để chốt.")}>
               Hướng dẫn
             </Button>
@@ -104,7 +77,7 @@ export function TournamentsView() {
         </Card>
       )}
 
-      {format === "TTTC" && published && (
+      {published && (
         <>
           <div className="tabs">
             {days.map((d) => (

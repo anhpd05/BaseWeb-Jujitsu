@@ -7,21 +7,16 @@ import { Alert, Button, Card, EmptyState, PageHeader, Select, SignatureBand, Tab
 import { MedalAdjustDialog } from "@/features/brackets";
 import { useCategories, useDisciplines } from "@/features/categories";
 import { EventStatusBadge, useCurrentEvent } from "@/features/events";
-import { cn } from "@/lib/cn";
 import { genderLabel } from "@/lib/format";
-import { getResults, type Medalist } from "../api";
+import { getResults } from "../api";
 
-type Viewer = { role: "btc" } | { role: "clb"; unitId: number; unitName: string };
 type Tab = "podium" | "detail" | "overall";
 
-const bigNum = { fontFamily: "var(--f-display)", fontSize: 27.2, fontWeight: 700 } as const;
-const small = { fontSize: 12, fontFamily: "var(--f-body)", fontWeight: 700 } as const;
-
-/** Kết quả giải (BTC & CLB-09): podiums, detail table and the medal table by club. */
-export function ResultsView({ viewer }: { viewer: Viewer }) {
+/** Kết quả giải: podiums, detail table and the medal table by club. */
+export function ResultsView() {
   const router = useRouter();
   const toast = useToast();
-  const { event, eventId } = useCurrentEvent({ forClub: viewer.role === "clb" });
+  const { event, eventId } = useCurrentEvent();
   const { data: r, refetch } = useQuery({ queryKey: ["results", eventId], queryFn: () => getResults(eventId) });
   const { data: discs = [] } = useDisciplines();
   const { data: cats = [] } = useCategories(eventId);
@@ -30,11 +25,8 @@ export function ResultsView({ viewer }: { viewer: Viewer }) {
   const [medalFor, setMedalFor] = useState<string | null>(null);
   if (!r || !event) return null;
 
-  const clb = viewer.role === "clb" ? viewer : null;
-  const isMine = (m?: Medalist) => !!clb && !!m && m.unitId === clb.unitId;
   const podiums = r.podiums.filter((p) => (f.disc === "all" || String(p.disciplineId) === f.disc) && (f.g === "all" || String(p.gender) === f.g) && (f.age === "all" || p.ageGroup === f.age));
   const tally = r.tally.map((t, i) => ({ ...t, rank: i + 1 }));
-  const mine = clb && tally.find((t) => t.unitId === clb.unitId);
   const golds = r.tally.filter((t) => t.gold > 0).sort((a, b) => b.gold - a.gold);
   const meta = (p: (typeof podiums)[number]) => `${p.disciplineName} · ${genderLabel(p.gender)} · ${p.ageGroup}`;
 
@@ -83,7 +75,7 @@ export function ResultsView({ viewer }: { viewer: Viewer }) {
           caption="Bục vinh quang theo số HCV đơn vị"
         />
       )}
-      {!clb && r.walkovers.length > 0 && (
+      {r.walkovers.length > 0 && (
         <Alert tone="warn">
           <b>VĐV thắng/thua WO cần rà huy chương.</b>
           <div className="row" style={{ gap: 6, marginTop: 6 }}>
@@ -94,33 +86,6 @@ export function ResultsView({ viewer }: { viewer: Viewer }) {
             ))}
           </div>
         </Alert>
-      )}
-      {clb && !r.participatingUnitIds.includes(clb.unitId) && <Alert tone="info">{clb.unitName} chưa có VĐV tham gia giải này — vẫn xem được kết quả toàn giải.</Alert>}
-      {mine && (
-        <Card style={{ borderColor: "var(--red)" }}>
-          <div className="card-b row sb">
-            <div>
-              <div className="eyebrow">Đơn vị của bạn</div>
-              <div className="h2" style={{ marginTop: 6 }}>
-                {clb!.unitName} · hạng {mine.rank} toàn đoàn
-              </div>
-            </div>
-            <div className="row" style={{ gap: 22 }}>
-              <div className="c-gold" style={bigNum}>
-                {mine.gold}
-                <small style={small}> VÀNG</small>
-              </div>
-              <div className="c-muted" style={bigNum}>
-                {mine.silver}
-                <small style={small}> BẠC</small>
-              </div>
-              <div className="c-red" style={bigNum}>
-                {mine.bronze}
-                <small style={small}> ĐỒNG</small>
-              </div>
-            </div>
-          </div>
-        </Card>
       )}
       <div className="row sb">
         <Tabs<Tab>
@@ -172,14 +137,14 @@ export function ResultsView({ viewer }: { viewer: Viewer }) {
                 </div>
               </div>
               <div className="podium">
-                <div className={cn("p", isMine(p.silver) && "mine")}>
+                <div className="p">
                   <div className="n">{p.silver.name}</div>
                   <div className="u">{p.silver.unit}</div>
                   <div className="blk" style={{ height: 70, background: "#CFC8BA", fontSize: 30 }}>
                     2
                   </div>
                 </div>
-                <div className={cn("p", isMine(p.gold) && "mine")}>
+                <div className="p">
                   <div className="n" style={{ fontWeight: 700 }}>
                     {p.gold.name}
                   </div>
@@ -188,7 +153,7 @@ export function ResultsView({ viewer }: { viewer: Viewer }) {
                     1
                   </div>
                 </div>
-                <div className={cn("p", isMine(p.bronze[0]) && "mine")}>
+                <div className="p">
                   <div className="n">{p.bronze[0]?.name ?? "—"}</div>
                   <div className="u">{p.bronze[0]?.unit ?? ""}</div>
                   {p.bronze[1] && (
@@ -233,7 +198,7 @@ export function ResultsView({ viewer }: { viewer: Viewer }) {
                   </tr>
                 ))}
                 {podiums.map((p) => (
-                  <tr key={p.categoryId} className={cn([p.gold, p.silver, ...p.bronze].some(isMine) && "mine")}>
+                  <tr key={p.categoryId}>
                     <td>
                       <div style={{ fontWeight: 700 }}>{p.name}</div>
                       <div style={{ fontSize: 11, color: "var(--muted)" }}>{meta(p)}</div>
@@ -271,7 +236,7 @@ export function ResultsView({ viewer }: { viewer: Viewer }) {
               </thead>
               <tbody>
                 {tally.map((t, i) => (
-                  <tr key={t.unitId} className={cn(clb && t.unitId === clb.unitId && "mine")}>
+                  <tr key={t.unitId}>
                     <td className={`num ${i === 0 ? "c-gold" : i < 3 ? "c-ink" : "c-muted"}`} style={{ fontSize: 26 }}>
                       {t.rank}
                     </td>

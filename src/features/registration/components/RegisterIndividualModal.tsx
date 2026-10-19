@@ -6,16 +6,15 @@ import { AthleteFormModal, useAthletes } from "@/features/athletes";
 import { ageRange, type CategorySummary } from "@/features/categories";
 import { cn } from "@/lib/cn";
 import { ageAt, formatDate, genderLabel, initials } from "@/lib/format";
-import { useAthleteEntries, useRegisterIndividual } from "../club-hooks";
+import { useAthleteEntries, useRegisterIndividual } from "../entry-hooks";
 import { STATUS_BADGE } from "../model";
 import { RegistrationStatusBadge } from "./RegistrationStatusBadge";
 
-/** Club registers one athlete into an individual category. Warns (never blocks) when the athlete has other entries. */
-export function RegisterIndividualModal({ eventId, eventStart, unitId, unitName, categories, onClose }: {
+/** BTC registers one athlete of the chosen club into an individual category. Warns (never blocks) when the athlete has other entries. */
+export function RegisterIndividualModal({ eventId, eventStart, unitId, categories, onClose }: {
   eventId: string;
   eventStart: string;
   unitId: number;
-  unitName: string;
   categories: CategorySummary[];
   onClose: () => void;
 }) {
@@ -56,7 +55,7 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, unitName,
     return (
       <AthleteFormModal
         unitId={unitId}
-        unitName={unitName}
+        lockUnit
         athlete={null}
         defaultGender={cat?.gender ?? "M"}
         onClose={() => setStage("pick")}
@@ -116,7 +115,7 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, unitName,
       note={
         <>
           <b>{cat && ath ? `${ath.fullName} → ${cat.name}` : "Chọn hạng thi đấu và VĐV"}</b>
-          {" · Gửi xong hồ sơ ở trạng thái Chờ duyệt."}
+          {" · Nhập xong hồ sơ ở trạng thái Chờ duyệt."}
         </>
       }
       actions={
@@ -124,13 +123,13 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, unitName,
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="primary" disabled={!cat || !ath} loading={register.isPending} loadingText="Đang gửi…" onClick={submit}>
-            Gửi đăng ký
+          <Button variant="primary" disabled={!cat || !ath} loading={register.isPending} loadingText="Đang lưu…" onClick={submit}>
+            Nhập đăng ký
           </Button>
         </>
       }
     >
-      {individual.length === 0 && <Alert tone="warn">Giải chưa cấu hình hạng mục cá nhân. Liên hệ BTC.</Alert>}
+      {individual.length === 0 && <Alert tone="warn">Giải chưa cấu hình hạng mục cá nhân. Cấu hình nội dung trước khi nhập đăng ký.</Alert>}
       <div className="split even">
         <div className="stack">
           <span className="lbl">1 · Hạng thi đấu</span>
@@ -167,7 +166,7 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, unitName,
         </div>
         <div className="stack">
           <div className="row sb">
-            <span className="lbl">2 · VĐV của đơn vị</span>
+            <span className="lbl">2 · VĐV của CLB</span>
             <LinkButton icon="plus" onClick={() => setStage("newAthlete")}>
               Tạo VĐV mới
             </LinkButton>

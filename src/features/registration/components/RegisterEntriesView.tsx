@@ -1,28 +1,38 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { Alert, Button, Card, CardFooter, EmptyState, Icon, KeyValue, KpiStrip, LinkButton, Modal, PageHeader, Pager, PersonCell, SearchInput, Select, Table, Tabs, Tr, usePagination, WarnChip, ConfirmDialog } from "@/components/ui";
-import { useAthletes } from "@/features/athletes";
+import { Alert, Button, Card, CardFooter, ConfirmDialog, EmptyState, Field, Icon, KeyValue, KpiStrip, LinkButton, Modal, PageHeader, Pager, PersonCell, SearchInput, Select, Table, Tabs, Tr, usePagination, WarnChip } from "@/components/ui";
+import { useAthletes, type AthleteDTO } from "@/features/athletes";
 import { useCategories } from "@/features/categories";
+import { useClubs } from "@/features/clubs";
 import { EventStatusBadge, registrationWindow, useCurrentEvent } from "@/features/events";
 import { formatDateTime, genderLabel, initials } from "@/lib/format";
-import { useRouter } from "next/navigation";
-import { useAthleteEntries, useCancelEntry, useClubEntries } from "../club-hooks";
-import type { AthleteEntryDTO, ClubEntryDTO } from "../club-api";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAthleteEntries, useCancelEntry, useClubEntries } from "../entry-hooks";
+import type { AthleteEntryDTO, ClubEntryDTO } from "../entry-api";
 import { registrationView } from "../model";
+import { ClubRegistrationRing } from "./ClubRegistrationRing";
 import { EntryBadge } from "./EntryBadge";
 import { RegisterIndividualModal } from "./RegisterIndividualModal";
 import { RegisterTeamModal } from "./RegisterTeamModal";
-import { ClubRegistrationRing } from "./ClubRegistrationRing";
 
 type Dialog = { kind: "individual" | "team" } | { kind: "removed"; entry: ClubEntryDTO } | { kind: "cancel"; entry: ClubEntryDTO };
 type StatusFilter = "all" | "PENDING" | "CONFIRMED" | "DISQUALIFIED" | "REMOVED";
 
-/** CLB · Đăng ký VĐV into the current event: entries by record or by athlete, with individual / team registration. */
-export function ClubRegisterView({ unitId, unitName }: { unitId: number; unitName: string }) {
+/**
+ * BTC · Nhập đăng ký: BTC enters registrations into the current event on behalf of a club (chosen at the top,
+ * `?unitId=` pre-selects it). Entries land as PENDING and are confirmed in the Xác nhận đăng ký screen.
+ */
+export function RegisterEntriesView() {
   const router = useRouter();
-  const { event, eventId } = useCurrentEvent({ forClub: true });
+  const initialUnit = useSearchParams().get("unitId");
+  const { event, eventId } = useCurrentEvent();
+  const { data: clubs = [] } = useClubs();
+  const { data: athletes = [] } = useAthletes();
   const { data: categories = [] } = useCategories(eventId);
+  const [unit, setUnit] = useState(initialUnit && /^\d+$/.test(initialUnit) ? Number(initialUnit) : null);
+  const club = clubs.find((c) => c.id === unit);
+  const unitId = club?.id ?? null;
   const { data: entries = [] } = useClubEntries(eventId, unitId);
   const { data: athleteEntries = [] } = useAthleteEntries(eventId, unitId);
   const cancel = useCancelEntry();
@@ -36,7 +46,7 @@ export function ClubRegisterView({ unitId, unitName }: { unitId: number; unitNam
 
   const query = q.trim().toLowerCase();
   const rows = entries.filter((r) => (!query || r.athlete.fullName.toLowerCase().includes(query)) && (cat === "all" || r.category.id === cat) && (st === "all" || (st === "REMOVED" ? r.removed : !r.removed && r.status === st)));
-  const page = usePagination(rows, 10, `${query}|${cat}|${st}|${eventId}`);
+  const page = usePagination(rows, 10, `${query}|${cat}|${st}|${eventId}|${unitId}`);
   if (!event) return null;
 
   const rw = registrationWindow(event);
@@ -52,19 +62,19 @@ export function ClubRegisterView({ unitId, unitName }: { unitId: number; unitNam
     .map(([id, list]) => ({ id, list, n: list.filter((e) => !e.removed).length }))
     .sort((a, b) => b.n - a.n);
 
-  const alertText = `${removed.length ? `${removed.length} hồ sơ bị BTC gỡ` : ""}${removed.length && rejected.length ? " và " : ""}${rejected.length ? `${rejected.length} hồ sơ bị từ chối/loại` : ""}. Muốn thi lại cần đăng ký lại và chờ BTC duyệt.`;
+  const alertText = `${removed.length ? `${removed.length} hồ sơ bị BTC gỡ` : ""}${removed.length && rejected.length ? " và " : ""}${rejected.length ? `${rejected.length} hồ sơ bị từ chối/loại` : ""}. Muốn thi lại cần nhập đăng ký lại và xác nhận ở màn Xác nhận đăng ký.`;
 
   return (
     <>
-      <button type="button" className="back" onClick={() => router.push("/clb/comp")}>
+      <button type="button" className="back" onClick={() => router.push("/btc/approval")}>
         <Icon name="back" />
-        {" Danh sách giải"}
+        {" Xác nhận đăng ký"}
       </button>
       <PageHeader
         tag="VĐV"
         eyebrow={
           <>
-            {"Đăng ký VĐV · "}
+            {"Nhập đăng ký · "}
             <EventStatusBadge status={event.status} />
           </>
         }
@@ -72,184 +82,208 @@ export function ClubRegisterView({ unitId, unitName }: { unitId: number; unitNam
         subtitle={`Bắt đầu ${formatDateTime(event.startTime)} · ${event.locationName}`}
         actions={
           <>
-            <Button size="lg" variant="ghost" icon="users" disabled={!canReg || !categories.length} onClick={() => setDialog({ kind: "team" })}>
+            <Button size="lg" variant="ghost" icon="users" disabled={!club || !canReg || !categories.length} onClick={() => setDialog({ kind: "team" })}>
               {" Đăng ký đội"}
             </Button>
-            <Button size="lg" variant="primary" icon="plus" disabled={!canReg || !categories.length} onClick={() => setDialog({ kind: "individual" })}>
+            <Button size="lg" variant="primary" icon="plus" disabled={!club || !canReg || !categories.length} onClick={() => setDialog({ kind: "individual" })}>
               {" Đăng ký cá nhân"}
             </Button>
           </>
         }
       />
-      <ClubRegistrationRing entries={live} />
-      <Alert tone={rw.kind === "open" ? (rw.closingSoon ? "warn" : "ok") : rw.kind === "closed" ? "err" : "info"} icon="clock">
-        <b>Đăng ký: {rw.label}.</b> {rw.text}
-        {!canReg && " Không thể thêm hoặc hủy hồ sơ lúc này."}
-      </Alert>
-      {categories.length === 0 && <Alert tone="warn">Giải chưa cấu hình hạng mục thi đấu. Liên hệ BTC trước khi đăng ký.</Alert>}
-      <KpiStrip
-        items={[
-          { label: "Tổng đăng ký", value: live.length, sub: "Đội tính 1" },
-          { label: "Chờ duyệt", value: live.filter((r) => r.status === "PENDING").length, tone: "amber", sub: "BTC chưa xử lý" },
-          { label: "Đã duyệt", value: live.filter((r) => r.status === "CONFIRMED").length, tone: "green", sub: "CONFIRMED" },
-          { label: "Bị gỡ / loại", value: removed.length + rejected.length, tone: "red", sub: `${removed.length} BTC gỡ · ${rejected.length} loại` },
-        ]}
-      />
-      {removed.length + rejected.length > 0 && <Alert tone="err">{alertText}</Alert>}
-      <div className="row sb">
-        <Tabs
-          style={{ border: 0 }}
-          value={view}
-          onChange={setView}
-          items={[
-            { value: "reg", label: "Theo hồ sơ", count: entries.length },
-            { value: "ath", label: "Theo VĐV", count: matrix.length },
-          ]}
-        />
-        <div className="row" style={{ gap: 8 }}>
-          <div style={{ width: 220 }}>
-            <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm VĐV" />
-          </div>
-          <div style={{ width: 220 }}>
-            <Select value={cat} onChange={(e) => setCat(e.target.value)} options={[{ value: "all", label: "Mọi nội dung" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
-          </div>
-          <div style={{ width: 170 }}>
-            <Select
-              value={st}
-              onChange={(e) => setSt(e.target.value as StatusFilter)}
-              options={[
-                { value: "all", label: "Mọi trạng thái" },
-                { value: "PENDING", label: "Chờ duyệt" },
-                { value: "CONFIRMED", label: "Đã duyệt" },
-                { value: "DISQUALIFIED", label: "Loại" },
-                { value: "REMOVED", label: "BTC đã gỡ" },
+      <Card>
+        <div className="card-b">
+          <Field label="CLB nhập đăng ký" required help="BTC nhập đăng ký thay CLB. Chọn CLB trước, sau đó chọn VĐV và nội dung. Hồ sơ nhập xong ở trạng thái Chờ duyệt.">
+            <div style={{ maxWidth: 420 }}>
+              <Select
+                value={club ? String(club.id) : ""}
+                onChange={(e) => {
+                  setUnit(e.target.value ? Number(e.target.value) : null);
+                  setOpen(new Set());
+                }}
+                options={[{ value: "", label: "— Chọn CLB —" }, ...clubs.map((c) => ({ value: String(c.id), label: c.name }))]}
+              />
+            </div>
+          </Field>
+        </div>
+      </Card>
+      {!club ? (
+        <Card>
+          <EmptyState title="Chưa chọn CLB">Chọn CLB ở trên để xem và nhập đăng ký của CLB đó vào giải.</EmptyState>
+        </Card>
+      ) : (
+        <>
+          <ClubRegistrationRing entries={live} />
+          <Alert tone={rw.kind === "open" ? (rw.closingSoon ? "warn" : "ok") : rw.kind === "closed" ? "err" : "info"} icon="clock">
+            <b>Đăng ký: {rw.label}.</b> {rw.text}
+            {!canReg && " Không thể thêm hoặc hủy hồ sơ lúc này."}
+          </Alert>
+          {categories.length === 0 && <Alert tone="warn">Giải chưa cấu hình hạng mục thi đấu. Cấu hình nội dung trước khi nhập đăng ký.</Alert>}
+          <KpiStrip
+            items={[
+              { label: "Tổng đăng ký", value: live.length, sub: "Đội tính 1" },
+              { label: "Chờ duyệt", value: live.filter((r) => r.status === "PENDING").length, tone: "amber", sub: "Chờ xác nhận" },
+              { label: "Đã duyệt", value: live.filter((r) => r.status === "CONFIRMED").length, tone: "green", sub: "CONFIRMED" },
+              { label: "Bị gỡ / loại", value: removed.length + rejected.length, tone: "red", sub: `${removed.length} BTC gỡ · ${rejected.length} loại` },
+            ]}
+          />
+          {removed.length + rejected.length > 0 && <Alert tone="err">{alertText}</Alert>}
+          <div className="row sb">
+            <Tabs
+              style={{ border: 0 }}
+              value={view}
+              onChange={setView}
+              items={[
+                { value: "reg", label: "Theo hồ sơ", count: entries.length },
+                { value: "ath", label: "Theo VĐV", count: matrix.length },
               ]}
             />
+            <div className="row" style={{ gap: 8 }}>
+              <div style={{ width: 220 }}>
+                <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm VĐV" />
+              </div>
+              <div style={{ width: 220 }}>
+                <Select value={cat} onChange={(e) => setCat(e.target.value)} options={[{ value: "all", label: "Mọi nội dung" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
+              </div>
+              <div style={{ width: 170 }}>
+                <Select
+                  value={st}
+                  onChange={(e) => setSt(e.target.value as StatusFilter)}
+                  options={[
+                    { value: "all", label: "Mọi trạng thái" },
+                    { value: "PENDING", label: "Chờ duyệt" },
+                    { value: "CONFIRMED", label: "Đã duyệt" },
+                    { value: "DISQUALIFIED", label: "Loại" },
+                    { value: "REMOVED", label: "BTC đã gỡ" },
+                  ]}
+                />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {view === "reg" && (
-        <Card>
-          {entries.length === 0 && <EmptyState title="Chưa có hồ sơ">Bấm Đăng ký cá nhân hoặc Đăng ký đội để nộp hồ sơ đầu tiên.</EmptyState>}
-          {entries.length > 0 && rows.length === 0 && <EmptyState title="Không khớp bộ lọc" />}
-          {rows.length > 0 && (
-            <>
-              <Table minWidth={960}>
-                <thead>
-                  <tr>
-                    <th>Vận động viên</th>
-                    <th>Hình thức</th>
-                    <th>Nội dung</th>
-                    <th>Ngày nộp</th>
-                    <th>Trạng thái</th>
-                    <th className="r">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {page.rows.map((r) => {
-                    const v = registrationView(r);
-                    const isOpen = open.has(r.id);
-                    return (
-                      <Fragment key={r.id}>
-                        <Tr hover className={r.removed ? "dim" : undefined}>
-                          <td>
-                            <PersonCell initials={v.initials} color="var(--ink)" name={v.name} meta={`${v.year} · ${v.gender}`}>
-                              {v.warnings.length > 0 && (
-                                <div className="warns">
-                                  {v.warnings.map((w) => (
-                                    <WarnChip key={w.text} icon={false} tone={w.severe ? "red" : "amber"}>
-                                      {w.text}
-                                    </WarnChip>
-                                  ))}
+          {view === "reg" && (
+            <Card>
+              {entries.length === 0 && <EmptyState title="Chưa có hồ sơ">Bấm Đăng ký cá nhân hoặc Đăng ký đội để nhập hồ sơ đầu tiên của {club.name}.</EmptyState>}
+              {entries.length > 0 && rows.length === 0 && <EmptyState title="Không khớp bộ lọc" />}
+              {rows.length > 0 && (
+                <>
+                  <Table minWidth={960}>
+                    <thead>
+                      <tr>
+                        <th>Vận động viên</th>
+                        <th>Hình thức</th>
+                        <th>Nội dung</th>
+                        <th>Ngày nộp</th>
+                        <th>Trạng thái</th>
+                        <th className="r">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {page.rows.map((r) => {
+                        const v = registrationView(r);
+                        const isOpen = open.has(r.id);
+                        return (
+                          <Fragment key={r.id}>
+                            <Tr hover className={r.removed ? "dim" : undefined}>
+                              <td>
+                                <PersonCell initials={v.initials} color="var(--ink)" name={v.name} meta={`${v.year} · ${v.gender}`}>
+                                  {v.warnings.length > 0 && (
+                                    <div className="warns">
+                                      {v.warnings.map((w) => (
+                                        <WarnChip key={w.text} icon={false} tone={w.severe ? "red" : "amber"}>
+                                          {w.text}
+                                        </WarnChip>
+                                      ))}
+                                    </div>
+                                  )}
+                                  {r.isTeam && (
+                                    <LinkButton
+                                      icon={isOpen ? "chevU" : "chevD"}
+                                      style={{ fontSize: 11.5, marginTop: 3 }}
+                                      onClick={() =>
+                                        setOpen((o) => {
+                                          const n = new Set(o);
+                                          if (!n.delete(r.id)) n.add(r.id);
+                                          return n;
+                                        })
+                                      }
+                                    >
+                                      {`Đội · ${r.members.length} thành viên`}
+                                    </LinkButton>
+                                  )}
+                                </PersonCell>
+                              </td>
+                              <td>{r.category.isTeam ? "Đội" : "Cá nhân"}</td>
+                              <td>
+                                <div className="cat">
+                                  <span className="tagk">{v.categoryTag}</span>
+                                  <div>
+                                    <div className="t">{v.category}</div>
+                                    <div className="m">{v.categoryMeta}</div>
+                                  </div>
                                 </div>
-                              )}
-                              {r.isTeam && (
-                                <LinkButton
-                                  icon={isOpen ? "chevU" : "chevD"}
-                                  style={{ fontSize: 11.5, marginTop: 3 }}
-                                  onClick={() =>
-                                    setOpen((o) => {
-                                      const n = new Set(o);
-                                      if (!n.delete(r.id)) n.add(r.id);
-                                      return n;
-                                    })
-                                  }
-                                >
-                                  {`Đội · ${r.members.length} thành viên`}
-                                </LinkButton>
-                              )}
-                            </PersonCell>
-                          </td>
-                          <td>{r.category.isTeam ? "Đội" : "Cá nhân"}</td>
-                          <td>
-                            <div className="cat">
-                              <span className="tagk">{v.categoryTag}</span>
-                              <div>
-                                <div className="t">{v.category}</div>
-                                <div className="m">{v.categoryMeta}</div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="nw">{v.submitted}</td>
-                          <td>
-                            <EntryBadge status={r.status} removed={r.removed} />
-                            {r.removed && (
-                              <div style={{ fontSize: 11.5, color: "var(--red)", marginTop: 4, maxWidth: 240 }}>
-                                {"Lý do: "}
-                                {r.removedReason || "Không ghi lý do"}{" "}
-                                <LinkButton style={{ fontSize: 11.5 }} onClick={() => setDialog({ kind: "removed", entry: r })}>
-                                  Chi tiết
-                                </LinkButton>
-                              </div>
-                            )}
-                          </td>
-                          <td>
-                            <div className="acts">
-                              {canReg && !r.removed && r.status === "PENDING" && (
-                                <Button variant="danger" size="sm" onClick={() => setDialog({ kind: "cancel", entry: r })}>
-                                  Hủy hồ sơ
-                                </Button>
-                              )}
-                            </div>
-                          </td>
-                        </Tr>
-                        {isOpen &&
-                          v.members.map((m) => (
-                            <Tr key={m.name} sub>
-                              <td colSpan={6}>
-                                <PersonCell initials={m.initials} color="var(--ghost)" size={28} name={<span style={{ fontWeight: 500 }}>{m.name}</span>} meta={`Thành viên · ${m.gender} · ${m.year}`} style={{ paddingLeft: 44 }} />
+                              </td>
+                              <td className="nw">{v.submitted}</td>
+                              <td>
+                                <EntryBadge status={r.status} removed={r.removed} />
+                                {r.removed && (
+                                  <div style={{ fontSize: 11.5, color: "var(--red)", marginTop: 4, maxWidth: 240 }}>
+                                    {"Lý do: "}
+                                    {r.removedReason || "Không ghi lý do"}{" "}
+                                    <LinkButton style={{ fontSize: 11.5 }} onClick={() => setDialog({ kind: "removed", entry: r })}>
+                                      Chi tiết
+                                    </LinkButton>
+                                  </div>
+                                )}
+                              </td>
+                              <td>
+                                <div className="acts">
+                                  {canReg && !r.removed && r.status === "PENDING" && (
+                                    <Button variant="danger" size="sm" onClick={() => setDialog({ kind: "cancel", entry: r })}>
+                                      Hủy hồ sơ
+                                    </Button>
+                                  )}
+                                </div>
                               </td>
                             </Tr>
-                          ))}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </Table>
-              <CardFooter>
-                <span>Hồ sơ BTC đã gỡ vẫn hiển thị kèm lý do. Số đăng ký không đồng nghĩa số VĐV.</span>
-                <Pager p={page} always />
-              </CardFooter>
-            </>
+                            {isOpen &&
+                              v.members.map((m) => (
+                                <Tr key={m.name} sub>
+                                  <td colSpan={6}>
+                                    <PersonCell initials={m.initials} color="var(--ghost)" size={28} name={<span style={{ fontWeight: 500 }}>{m.name}</span>} meta={`Thành viên · ${m.gender} · ${m.year}`} style={{ paddingLeft: 44 }} />
+                                  </td>
+                                </Tr>
+                              ))}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </Table>
+                  <CardFooter>
+                    <span>Hồ sơ BTC đã gỡ vẫn hiển thị kèm lý do. Số đăng ký không đồng nghĩa số VĐV.</span>
+                    <Pager p={page} always />
+                  </CardFooter>
+                </>
+              )}
+            </Card>
           )}
-        </Card>
+
+          {view === "ath" && (
+            <Card>
+              {entries.length === 0 && <EmptyState>Chưa có VĐV nào được đăng ký.</EmptyState>}
+              {matrix.map((a) => (
+                <AthleteMatrixRow key={a.id} athlete={athletes.find((x) => x.id === a.id)} list={a.list} n={a.n} />
+              ))}
+              <CardFooter>
+                <span>Hồ sơ “BTC đã gỡ” không tính là đã đăng ký — có thể nhập lại nội dung đó cho VĐV.</span>
+              </CardFooter>
+            </Card>
+          )}
+        </>
       )}
 
-      {view === "ath" && (
-        <Card>
-          {entries.length === 0 && <EmptyState>Chưa có VĐV nào được đăng ký.</EmptyState>}
-          {matrix.map((a) => (
-            <AthleteMatrixRow key={a.id} unitId={unitId} athleteId={a.id} list={a.list} n={a.n} />
-          ))}
-          <CardFooter>
-            <span>Hồ sơ “BTC đã gỡ” không tính là đã đăng ký — đơn vị có thể nộp lại nội dung đó.</span>
-          </CardFooter>
-        </Card>
-      )}
-
-      {dialog?.kind === "individual" && <RegisterIndividualModal eventId={eventId} eventStart={event.startTime} unitId={unitId} unitName={unitName} categories={categories} onClose={close} />}
-      {dialog?.kind === "team" && <RegisterTeamModal eventId={eventId} unitId={unitId} categories={categories} onClose={close} />}
+      {club && dialog?.kind === "individual" && <RegisterIndividualModal eventId={eventId} eventStart={event.startTime} unitId={club.id} categories={categories} onClose={close} />}
+      {club && dialog?.kind === "team" && <RegisterTeamModal eventId={eventId} unitId={club.id} categories={categories} onClose={close} />}
       {dialog?.kind === "removed" && (
         <Modal
           open
@@ -276,7 +310,7 @@ export function ClubRegisterView({ unitId, unitName }: { unitId: number; unitNam
               ],
             ]}
           />
-          <Alert tone="info">Muốn thi lại nội dung này, đơn vị đăng ký lại và chờ BTC duyệt. Hồ sơ cũ vẫn hiển thị để đối chiếu.</Alert>
+          <Alert tone="info">Muốn thi lại nội dung này, nhập đăng ký lại cho VĐV và xác nhận ở màn Xác nhận đăng ký. Hồ sơ cũ vẫn hiển thị để đối chiếu.</Alert>
         </Modal>
       )}
       {dialog?.kind === "cancel" && (
@@ -286,7 +320,7 @@ export function ClubRegisterView({ unitId, unitName }: { unitId: number; unitNam
           danger
           confirmLabel="Hủy hồ sơ"
           loading={cancel.isPending}
-          body={[`Rút hồ sơ khỏi nội dung ${dialog.entry.category.name}. VĐV vẫn còn trong danh sách VĐV của đơn vị.`]}
+          body={[`Rút hồ sơ khỏi nội dung ${dialog.entry.category.name}. VĐV vẫn còn trong danh sách VĐV của CLB.`]}
           onClose={close}
           onConfirm={() => cancel.mutate(dialog.entry.id, { onSuccess: close })}
         />
@@ -295,9 +329,7 @@ export function ClubRegisterView({ unitId, unitName }: { unitId: number; unitNam
   );
 }
 
-function AthleteMatrixRow({ unitId, athleteId, list, n }: { unitId: number; athleteId: number; list: AthleteEntryDTO[]; n: number }) {
-  const { data: athletes = [] } = useAthletes(unitId);
-  const a = athletes.find((x) => x.id === athleteId);
+function AthleteMatrixRow({ athlete: a, list, n }: { athlete: AthleteDTO | undefined; list: AthleteEntryDTO[]; n: number }) {
   if (!a) return null;
   return (
     <div className="lrow" style={{ alignItems: "flex-start" }}>

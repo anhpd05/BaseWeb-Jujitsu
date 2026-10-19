@@ -2,7 +2,7 @@ import { NOW } from "@/lib/clock";
 import { ApiError } from "@/lib/http";
 import { getMockDb, latency } from "@/lib/mock-db";
 import { ensureReferees } from "@/mocks/referees";
-import type { EventReferee, MockData } from "@/types/domain";
+import type { CatalogReferee, EventReferee, MockData } from "@/types/domain";
 
 export type EventRefereeDTO = {
   id: string;
@@ -33,6 +33,13 @@ export type CatalogRefereeDTO = {
   unitName: string | null;
   unitShort: string | null;
   inEvent: boolean;
+};
+
+export type RefereeProfileDTO = Omit<CatalogRefereeDTO, "inEvent">;
+
+const toProfile = (d: MockData, c: CatalogReferee): RefereeProfileDTO => {
+  const u = d.units.find((x) => x.id === c.unit_id);
+  return { id: c.id, name: c.full_name, level: c.level, nationality: c.nationality, birthYear: c.birth_year, unitId: c.unit_id, unitName: u?.name ?? null, unitShort: u?.short_name ?? null };
 };
 
 function db(): MockData {
@@ -82,10 +89,7 @@ export async function listCatalog(eventId: string): Promise<CatalogRefereeDTO[]>
   await latency(120);
   const d = db();
   const inEvent = new Set(d.eventRefs!.filter((r) => r.event_id === eventId).map((r) => r.referee_id));
-  return d.refCatalog!.map((c) => {
-    const u = d.units.find((x) => x.id === c.unit_id);
-    return { id: c.id, name: c.full_name, level: c.level, nationality: c.nationality, birthYear: c.birth_year, unitId: c.unit_id, unitName: u?.name ?? null, unitShort: u?.short_name ?? null, inEvent: inEvent.has(c.id) };
-  });
+  return d.refCatalog!.map((c) => ({ ...toProfile(d, c), inEvent: inEvent.has(c.id) }));
 }
 
 export type AddPick = { refereeId: number; neutral: boolean; note: string };
@@ -128,6 +132,32 @@ export async function createCatalogReferee(input: CatalogInput) {
 export async function setCatalogUnit(refereeId: number, unitId: number) {
   await latency();
   db().refCatalog!.find((x) => x.id === refereeId)!.unit_id = unitId;
+}
+
+export type RefereeProfileInput = { name: string; level: string; nationality: string };
+
+// GET /referees — the whole system catalog (hồ sơ trọng tài), independent of any event.
+export async function listRefereeProfiles(): Promise<RefereeProfileDTO[]> {
+  await latency(100);
+  const d = db();
+  return d.refCatalog!.map((c) => toProfile(d, c));
+}
+
+// GET /referees/:id
+export async function getRefereeProfile(id: number): Promise<RefereeProfileDTO> {
+  await latency(80);
+  const d = db();
+  const c = d.refCatalog!.find((x) => x.id === id);
+  if (!c) throw new ApiError("Không tìm thấy trọng tài.", 404);
+  return toProfile(d, c);
+}
+
+// PATCH /referees/:id — edits the system record only; event snapshots keep their own copy.
+export async function saveRefereeProfile(id: number, input: RefereeProfileInput) {
+  await latency();
+  const c = db().refCatalog!.find((x) => x.id === id);
+  if (!c) throw new ApiError("Không tìm thấy trọng tài.", 404);
+  Object.assign(c, { full_name: input.name, level: input.level, nationality: input.nationality });
 }
 
 export type SnapshotInput = { name: string; level: string; nationality: string; unitId: number; neutral: boolean };

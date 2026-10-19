@@ -30,11 +30,11 @@ export function BracketGlyph({ n, done }: { n: number; done: number }) {
   );
 }
 
-function BoxSide({ m, k, mine }: { m: MatchDTO; k: "red" | "blue"; mine?: boolean }) {
+function BoxSide({ m, k }: { m: MatchDTO; k: "red" | "blue" }) {
   const s: Side = m[k];
   const score = m.status === "SCHEDULED" || m.bye ? "" : k === "red" ? m.scoreRed : m.scoreBlue;
   return (
-    <div className={cn("sd", k === "red" ? "r" : "b", s.state, mine && "mine")}>
+    <div className={cn("sd", k === "red" ? "r" : "b", s.state)}>
       <span className="cb" />
       <div className="nm">
         <div>{s.name}</div>
@@ -46,8 +46,8 @@ function BoxSide({ m, k, mine }: { m: MatchDTO; k: "red" | "blue"; mine?: boolea
   );
 }
 
-/** Knockout tree with a champion column. `highlightUnitId` marks a club's athletes (CLB view). */
-export function KnockoutTree({ bracket, onMatchClick, highlightUnitId }: { bracket: BracketDTO; onMatchClick?: (m: MatchDTO) => void; highlightUnitId?: number }) {
+/** Knockout tree with a champion column. */
+export function KnockoutTree({ bracket, onMatchClick }: { bracket: BracketDTO; onMatchClick?: (m: MatchDTO) => void }) {
   const champ = bracket.champion;
   return (
     <div className="tw" style={{ padding: "22px 22px 26px" }}>
@@ -71,7 +71,7 @@ export function KnockoutTree({ bracket, onMatchClick, highlightUnitId }: { brack
                     <span>{m.bye ? "ĐẶC CÁCH" : `TRẬN ${m.bout ? `#${m.bout}` : "· chưa có số"}`}</span>
                     <span className={m.status === "FIGHTING" ? "c-red" : ""}>{m.bye ? "BYE" : MATCH_STATUS[m.status].label}</span>
                   </div>
-                  <BoxSide m={m} k="red" mine={!!highlightUnitId && m.red.unitId === highlightUnitId} />
+                  <BoxSide m={m} k="red" />
                   <BoxSide m={m} k="blue" />
                 </div>
               ))}

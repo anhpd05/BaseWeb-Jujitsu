@@ -5,5 +5,5 @@ export const metadata: Metadata = { title: "Chi tiết sơ đồ · Ban tổ ch�
 
 export default async function Page({ params }: { params: Promise<{ catId: string }> }) {
   const { catId } = await params;
-  return <BracketDetailView categoryId={catId} viewer={{ role: "btc" }} />;
+  return <BracketDetailView categoryId={catId} />;
 }

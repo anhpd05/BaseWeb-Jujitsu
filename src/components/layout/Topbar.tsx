@@ -5,8 +5,8 @@ import { Badge, Icon, IconButton, type BadgeTone } from "@/components/ui";
 import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/events";
 
 /** Breadcrumbs + current event picker + notifications. */
-export function Topbar({ crumbs, showEvent, forClub, note }: { crumbs: string[]; showEvent: boolean; forClub?: boolean; note?: { label: string; tone: BadgeTone } }) {
-  const { event } = useCurrentEvent({ forClub });
+export function Topbar({ crumbs, showEvent, note }: { crumbs: string[]; showEvent: boolean; note?: { label: string; tone: BadgeTone } }) {
+  const { event } = useCurrentEvent();
   const [picking, setPicking] = useState(false);
 
   return (
@@ -35,7 +35,7 @@ export function Topbar({ crumbs, showEvent, forClub, note }: { crumbs: string[];
         {note && <Badge tone={note.tone} style={{ padding: "6px 10px" }}>{note.label}</Badge>}
         <IconButton icon="bell" label="Thông báo (chưa có trung tâm thông báo)" size={36} style={{ position: "relative" }} />
       </div>
-      <EventPickerModal open={picking} onClose={() => setPicking(false)} forClub={forClub} />
+      <EventPickerModal open={picking} onClose={() => setPicking(false)} />
     </div>
   );
 }

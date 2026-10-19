@@ -1,7 +1,7 @@
 import { Ring, SignatureBand } from "@/components/ui";
-import type { ClubEntryDTO } from "../club-api";
+import type { ClubEntryDTO } from "../entry-api";
 
-/** Signature band of the club's registrations: red ring = approved share, gold ring = share BTC already processed. */
+/** Signature band of one club's registrations: red ring = approved share, gold ring = share already processed. */
 export function ClubRegistrationRing({ entries }: { entries: ClubEntryDTO[] }) {
   const live = entries.filter((r) => !r.removed);
   const ok = live.filter((r) => r.status === "CONFIRMED").length;

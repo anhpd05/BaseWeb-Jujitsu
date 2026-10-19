@@ -7,9 +7,8 @@ import { useEvents } from "../hooks";
 import { useWorkspace } from "../store";
 import { EventStatusBadge } from "./EventStatusBadge";
 
-export function EventPickerModal({ open, onClose, forClub }: { open: boolean; onClose: () => void; forClub?: boolean }) {
-  const { data: all = [] } = useEvents();
-  const events = forClub ? all.filter((e) => !e.hiddenForClb) : all;
+export function EventPickerModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { data: events = [] } = useEvents();
   const { eventId, setEventId } = useWorkspace();
   const toast = useToast();
 

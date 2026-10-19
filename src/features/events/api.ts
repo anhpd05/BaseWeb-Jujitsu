@@ -12,7 +12,7 @@ export type EventSummary = {
   posterUrl: string | null;
   /** Big vertical word on the poster. */
   posterWord: string;
-  hiddenForClb: boolean;
+  hiddenFromPublic: boolean;
   registrationOpenAt: string | null;
   registrationCloseAt: string | null;
   schedulePublishedAt: string | null;
@@ -43,7 +43,7 @@ const toSummary = (e: TournamentEvent): EventSummary => {
     status: e.status,
     posterUrl: e.poster_url,
     posterWord: e.kanji || "JUJITSU",
-    hiddenForClb: e.hiddenForClb,
+    hiddenFromPublic: e.hiddenFromPublic,
     registrationOpenAt: e.registration_open_at,
     registrationCloseAt: e.registration_close_at,
     schedulePublishedAt: e.schedulePublishedAt,
@@ -83,14 +83,14 @@ export async function saveEvent(id: string | null, input: EventInput): Promise<s
     return id;
   }
   const newId = `EV${db.events.length + 11}`;
-  db.events.unshift({ id: newId, hiddenForClb: false, schedulePublishedAt: null, kanji: "GIẢI ĐẤU", ...data });
+  db.events.unshift({ id: newId, hiddenFromPublic: false, schedulePublishedAt: null, kanji: "GIẢI ĐẤU", ...data });
   return newId;
 }
 
-// PATCH /events/:id { hiddenForClb } — hidden events stay intact, clubs just don't see them.
-export async function setHiddenForClb(id: string, hidden: boolean) {
+// PATCH /events/:id { hiddenFromPublic } — hidden events stay intact, the public pages (/lich-thi-dau, /ket-qua) just don't show them.
+export async function setHiddenFromPublic(id: string, hidden: boolean) {
   await latency(200);
-  findEvent(id).hiddenForClb = hidden;
+  findEvent(id).hiddenFromPublic = hidden;
 }
 
 // POST /events/:id/end — results and snapshots are kept, event operations close.

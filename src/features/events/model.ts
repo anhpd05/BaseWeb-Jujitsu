@@ -9,7 +9,7 @@ export type RegistrationWindow = { kind: "nolimit" | "soon" | "closed" | "open";
 export function registrationWindow(e: Pick<EventSummary, "registrationOpenAt" | "registrationCloseAt">, now = NOW): RegistrationWindow {
   const o = e.registrationOpenAt;
   const c = e.registrationCloseAt;
-  if (!o && !c) return { kind: "nolimit", label: "Không giới hạn", tone: "outline", text: "Không đặt mốc đăng ký — CLB đăng ký bất kỳ lúc nào trước khi BTC khóa danh sách." };
+  if (!o && !c) return { kind: "nolimit", label: "Không giới hạn", tone: "outline", text: "Không đặt mốc đăng ký — BTC nhận đăng ký bất kỳ lúc nào trước khi khóa danh sách." };
   if (o && now < o) return { kind: "soon", label: "Sắp mở", tone: "blue", text: `Mở đăng ký lúc ${formatDateTime(o)}${c ? `, đóng ${formatDateTime(c)}` : ""}.` };
   if (c && now > c) return { kind: "closed", label: "Đã đóng", tone: "neutral", text: `Đã đóng đăng ký lúc ${formatDateTime(c)}.` };
   const left = c ? (new Date(c).getTime() - new Date(now).getTime()) / 864e5 : null;

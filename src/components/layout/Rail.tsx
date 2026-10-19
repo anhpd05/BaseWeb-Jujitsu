@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Icon } from "@/components/ui";
 import { ChangePasswordModal } from "@/features/auth";
 import { cn } from "@/lib/cn";
-import { NAV, ROLE_INFO, type Role } from "@/lib/navigation";
+import { homeOf, INTERNAL_AREAS, NAV, ROLE_INFO, type Role } from "@/lib/navigation";
 
 /** Dark left sidebar (bottom bar on phones, via CSS). */
 export function Rail({ role, active }: { role: Role; active: string }) {
@@ -54,7 +54,14 @@ export function Rail({ role, active }: { role: Role; active: string }) {
         >
           {user.initials}
         </div>
-        {role === "clb" && (
+        {INTERNAL_AREAS.includes(role) &&
+          INTERNAL_AREAS.filter((r) => r !== role).map((r) => (
+            <Link key={r} href={homeOf(r)} className="navi" style={{ padding: 4 }} title={`Chuyển sang khu ${ROLE_INFO[r].label}`}>
+              <Icon name="chevron" />
+              <span className="l">{ROLE_INFO[r].label}</span>
+            </Link>
+          ))}
+        {INTERNAL_AREAS.includes(role) && (
           <button type="button" className="navi" style={{ padding: 4 }} title="Đổi mật khẩu" onClick={() => setChangingPassword(true)}>
             <Icon name="key" />
             <span className="l">Mật khẩu</span>

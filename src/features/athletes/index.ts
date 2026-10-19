@@ -1,5 +1,5 @@
-// Public API of the athletes feature ("VĐV của đơn vị": the club's own athlete records).
-export { RosterView } from "./components/RosterView";
+// Public API of the athletes feature ("VĐV": master athlete records kept per club, managed by BTC).
+export { AthletesView } from "./components/AthletesView";
 export { AthleteFormModal } from "./components/AthleteFormModal";
 export { useAthletes, athleteKeys } from "./hooks";
 export type { AthleteDTO } from "./api";

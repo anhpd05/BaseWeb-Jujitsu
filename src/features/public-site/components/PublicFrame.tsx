@@ -5,17 +5,20 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
-type Page = "lich" | "kq";
-const PATH: Record<Page, string> = { lich: "/lich-thi-dau", kq: "/ket-qua" };
+type Page = "lich" | "bd" | "kq";
+const PAGES: Record<Page, { path: string; label: string; title: string }> = {
+  lich: { path: "/lich-thi-dau", label: "Lịch", title: "VIMMA · LỊCH THI ĐẤU" },
+  bd: { path: "/bang-dau", label: "Bảng đấu", title: "VIMMA · BẢNG ĐẤU" },
+  kq: { path: "/ket-qua", label: "Kết quả", title: "VIMMA · KẾT QUẢ" },
+};
 
-/** Header bar shared by the two spectator pages: event link switcher (demo of the ?eventId contract), cross link, exit. */
+/** Header bar shared by the spectator pages: event link switcher (demo of the ?eventId contract), cross links, exit. */
 export function PublicBar({ page }: { page: Page }) {
   const router = useRouter();
   const eventId = useSearchParams().get("eventId");
-  const other: Page = page === "lich" ? "kq" : "lich";
   const go = (path: string, id: string | null) => router.push(id ? `${path}?eventId=${id}` : path);
   const chip = (label: string, id: string | null) => (
-    <button key={label} type="button" className={cn("chip", eventId === id && "on")} onClick={() => go(PATH[page], id)}>
+    <button key={label} type="button" className={cn("chip", eventId === id && "on")} onClick={() => go(PAGES[page].path, id)}>
       {label}
     </button>
   );
@@ -24,7 +27,7 @@ export function PublicBar({ page }: { page: Page }) {
       <div className="row">
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo, same markup as the design */}
         <img src="/assets/logo-jujitsu-trong-suot.png" alt="ViMMA" style={{ width: 30 }} />
-        <b style={{ fontFamily: "var(--f-display)", letterSpacing: ".1em", fontWeight: 700 }}>{page === "lich" ? "VIMMA · LỊCH THI ĐẤU" : "VIMMA · KẾT QUẢ"}</b>
+        <b style={{ fontFamily: "var(--f-display)", letterSpacing: ".1em", fontWeight: 700 }}>{PAGES[page].title}</b>
       </div>
       <div className="row">
         <div className="chips">
@@ -32,9 +35,13 @@ export function PublicBar({ page }: { page: Page }) {
           {chip(page === "lich" ? "?eventId=EV02 (chưa chốt)" : "?eventId=EV02", "EV02")}
           {chip("Không có eventId", null)}
         </div>
-        <Button variant="ghost" size="sm" onClick={() => go(PATH[other], eventId)}>
-          {page === "lich" ? "Kết quả" : "Lịch"}
-        </Button>
+        {(Object.keys(PAGES) as Page[])
+          .filter((p) => p !== page)
+          .map((p) => (
+            <Button key={p} variant="ghost" size="sm" onClick={() => go(PAGES[p].path, eventId)}>
+              {PAGES[p].label}
+            </Button>
+          ))}
         <Button variant="ghost" size="sm" onClick={() => (window.history.length > 1 ? router.back() : router.push("/login"))}>
           Thoát
         </Button>

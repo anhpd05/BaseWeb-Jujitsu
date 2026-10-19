@@ -1,7 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Belt, Button, Card, CardFooter, Chips, ConfirmDialog, EmptyState, IconButton, KpiStrip, PageHeader, Pager, SearchInput, SignatureBand, Table, usePagination } from "@/components/ui";
+import { Badge, Belt, Button, Card, CardFooter, Chips, ConfirmDialog, EmptyState, IconButton, KpiStrip, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
+import { useClubs } from "@/features/clubs";
 import { formatDate, genderLabel, initials, maskId } from "@/lib/format";
 import type { Gender } from "@/types/domain";
 import type { AthleteDTO } from "../api";
@@ -10,34 +12,44 @@ import { AthleteFormModal } from "./AthleteFormModal";
 
 type Dialog = { kind: "form"; athlete: AthleteDTO | null } | { kind: "delete"; athlete: AthleteDTO };
 
-/** CLB · VĐV của tôi: the club's own athlete records (not event registrations). */
-export function RosterView({ unitId, unitName }: { unitId: number; unitName: string }) {
-  const { data: all = [] } = useAthletes(unitId);
+/** BTC · VĐV: master athlete records of every club (not event registrations). `?unitId=` pre-selects the club filter. */
+export function AthletesView() {
+  const initialUnit = useSearchParams().get("unitId");
+  const { data: all = [] } = useAthletes();
+  const { data: clubs = [] } = useClubs();
   const del = useDeleteAthlete();
+  const [unit, setUnit] = useState(initialUnit && /^\d+$/.test(initialUnit) ? initialUnit : "all");
   const [q, setQ] = useState("");
   const [gender, setGender] = useState<Gender | "all">("all");
   const [active, setActive] = useState<"all" | "true" | "false">("all");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
 
+  const club = unit === "all" ? undefined : clubs.find((c) => String(c.id) === unit);
+  const scoped = unit === "all" ? all : all.filter((a) => String(a.unitId) === unit);
   const query = q.trim().toLowerCase();
-  const rows = all.filter((a) => (!query || a.fullName.toLowerCase().includes(query)) && (gender === "all" || a.gender === gender) && (active === "all" || String(a.isActive) === active));
-  const page = usePagination(rows, 10, `${query}|${gender}|${active}`);
-  const male = all.filter((a) => a.gender === "M" && a.isActive).length;
-  const female = all.filter((a) => a.gender === "F" && a.isActive).length;
-  const inactive = all.filter((a) => !a.isActive).length;
+  const rows = scoped.filter((a) => (!query || a.fullName.toLowerCase().includes(query)) && (gender === "all" || a.gender === gender) && (active === "all" || String(a.isActive) === active));
+  const page = usePagination(rows, 10, `${unit}|${query}|${gender}|${active}`);
+  const male = scoped.filter((a) => a.gender === "M" && a.isActive).length;
+  const female = scoped.filter((a) => a.gender === "F" && a.isActive).length;
+  const inactive = scoped.filter((a) => !a.isActive).length;
 
   return (
     <>
       <PageHeader
         tag="VĐV"
         eyebrow="Đăng ký"
-        title="VĐV của tôi"
-        subtitle={`${unitName} · ${all.length} vận động viên. Đây là hồ sơ gốc của đơn vị, không phải hồ sơ đăng ký một giải.`}
+        title="Vận động viên"
+        subtitle={`${club ? club.name : "Tất cả CLB"} · ${scoped.length} vận động viên. Đây là hồ sơ gốc của VĐV theo CLB, không phải hồ sơ đăng ký một giải.`}
         actions={
-          <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "form", athlete: null })}>
-            {" Thêm VĐV"}
-          </Button>
+          <>
+            <Button variant="ghost" size="lg" icon="users" href={club ? `/btc/register?unitId=${club.id}` : "/btc/register"}>
+              {" Nhập đăng ký"}
+            </Button>
+            <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "form", athlete: null })}>
+              {" Thêm VĐV"}
+            </Button>
+          </>
         }
       />
       <SignatureBand
@@ -52,21 +64,26 @@ export function RosterView({ unitId, unitName }: { unitId: number; unitName: str
           />
         }
         stats={[
-          ["VĐV", all.length],
-          ["Hoạt động", all.filter((a) => a.isActive).length],
+          ["VĐV", scoped.length],
+          ["Hoạt động", scoped.filter((a) => a.isActive).length],
         ]}
-        caption="Đai đơn vị: Nam · Nữ · ngừng hoạt động"
+        caption="Đai VĐV: Nam · Nữ · ngừng hoạt động"
       />
       <KpiStrip
         items={[
-          { label: "Tổng VĐV", value: all.length, sub: "Toàn đơn vị" },
-          { label: "Hoạt động", value: page.rows.filter((a) => a.isActive).length, tone: "green", sub: "Trên trang hiện tại" },
-          { label: "Ngừng hoạt động", value: page.rows.filter((a) => !a.isActive).length, tone: "muted", sub: "Trên trang hiện tại" },
+          { label: "Tổng VĐV", value: scoped.length, sub: club ? "Của CLB đang chọn" : "Toàn hệ thống" },
+          { label: "Hoạt động", value: rows.filter((a) => a.isActive).length, tone: "green", sub: "Theo bộ lọc hiện tại" },
+          { label: "Ngừng hoạt động", value: rows.filter((a) => !a.isActive).length, tone: "muted", sub: "Theo bộ lọc hiện tại" },
         ]}
       />
       <div className="row sb">
-        <div style={{ width: "min(320px,100%)" }}>
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên VĐV" />
+        <div className="row">
+          <div style={{ width: "min(320px,100%)" }}>
+            <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên VĐV" />
+          </div>
+          <div style={{ width: 260 }}>
+            <Select value={unit} onChange={(e) => setUnit(e.target.value)} options={[{ value: "all", label: "Mọi CLB" }, ...clubs.map((c) => ({ value: String(c.id), label: c.name }))]} />
+          </div>
         </div>
         <div className="row">
           <Chips
@@ -94,12 +111,13 @@ export function RosterView({ unitId, unitName }: { unitId: number; unitName: str
           <EmptyState title="Không có VĐV phù hợp">Đổi từ khóa hoặc bộ lọc.</EmptyState>
         ) : (
           <>
-            <Table minWidth={980}>
+            <Table minWidth={1100}>
               <thead>
                 <tr>
                   <th>Ảnh</th>
                   <th>ID</th>
                   <th>Họ tên</th>
+                  <th>CLB</th>
                   <th>Giới</th>
                   <th>Ngày sinh</th>
                   <th>CCCD</th>
@@ -118,6 +136,7 @@ export function RosterView({ unitId, unitName }: { unitId: number; unitName: str
                     </td>
                     <td className="mono">{a.id}</td>
                     <td style={{ fontWeight: 600 }}>{a.fullName}</td>
+                    <td>{a.unitName}</td>
                     <td>{genderLabel(a.gender)}</td>
                     <td className="nw">{a.dob ? formatDate(a.dob) : "Chưa có"}</td>
                     <td className="mono nw">{maskId(a.cccd)}</td>
@@ -145,7 +164,7 @@ export function RosterView({ unitId, unitName }: { unitId: number; unitName: str
         )}
       </Card>
 
-      {dialog?.kind === "form" && <AthleteFormModal unitId={unitId} unitName={unitName} athlete={dialog.athlete} onClose={close} />}
+      {dialog?.kind === "form" && <AthleteFormModal unitId={dialog.athlete ? undefined : club?.id} athlete={dialog.athlete} onClose={close} />}
       {dialog?.kind === "delete" && (
         <ConfirmDialog
           title="Xóa VĐV"
@@ -153,7 +172,10 @@ export function RosterView({ unitId, unitName }: { unitId: number; unitName: str
           danger
           confirmLabel="Xóa VĐV"
           loading={del.isPending}
-          body={[`Xóa hồ sơ gốc của ${dialog.athlete.fullName} (ID ${dialog.athlete.id}, sinh ${dialog.athlete.dob ? formatDate(dialog.athlete.dob) : "—"}) khỏi đơn vị.`, "Khác với hủy một hồ sơ đăng ký giải."]}
+          body={[
+            `Xóa hồ sơ gốc của ${dialog.athlete.fullName} (ID ${dialog.athlete.id}, sinh ${dialog.athlete.dob ? formatDate(dialog.athlete.dob) : "—"}) khỏi ${dialog.athlete.unitName}.`,
+            "VĐV đã có hồ sơ đăng ký giải không xóa được — chuyển sang Ngừng hoạt động thay thế.",
+          ]}
           onClose={close}
           onConfirm={() => del.mutate({ id: dialog.athlete.id, name: dialog.athlete.fullName }, { onSuccess: close })}
         />

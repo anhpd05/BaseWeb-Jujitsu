@@ -28,11 +28,11 @@ export function AnnouncementsView() {
         tag="THÔNG BÁO"
         eyebrow={
           <>
-            Quản trị · <Scope>Giải: <span>{event?.name}</span></Scope>
+            Nội dung · <Scope>Giải: <span>{event?.name}</span></Scope>
           </>
         }
         title="Thông báo"
-        subtitle={`${list.length} thông báo · ${list.filter((n) => !n.isVisible).length} đang ẩn. Thứ tự dưới đây là thứ tự hiển thị trên trang CLB; tin ẩn không công khai.`}
+        subtitle={`${list.length} thông báo · ${list.filter((n) => !n.isVisible).length} đang ẩn. Thứ tự dưới đây là thứ tự hiển thị khi công khai; tin ẩn không công khai.`}
         actions={
           <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "new" })}>
             {" Tạo thông báo"}
@@ -92,7 +92,7 @@ export function AnnouncementsView() {
         <ConfirmDialog
           title="Xóa thông báo"
           eyebrow={dialog.item.title}
-          body={["Thông báo sẽ bị xóa khỏi trang của CLB và không khôi phục được."]}
+          body={["Thông báo sẽ bị xóa khỏi nội dung công khai và không khôi phục được."]}
           confirmLabel="Xóa thông báo"
           danger
           loading={del.isPending}

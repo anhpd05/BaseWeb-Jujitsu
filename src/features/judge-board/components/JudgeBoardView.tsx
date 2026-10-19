@@ -7,15 +7,10 @@ import { cn } from "@/lib/cn";
 
 type Counter = "oob" | "minus" | "plus2" | "td" | "str";
 
-const ROWS_TTTC: [Counter, string][] = [
+const ROWS: [Counter, string][] = [
   ["oob", "Out of boundary"],
   ["minus", "Minus point (−1)"],
   ["plus2", "Plus two points (+2)"],
-  ["td", "Takedown (+1)"],
-  ["str", "Striking (+1)"],
-];
-const ROWS_PRO: [Counter, string][] = [
-  ["minus", "Penalty (−1)"],
   ["td", "Takedown (+1)"],
   ["str", "Striking (+1)"],
 ];
@@ -35,7 +30,6 @@ export function JudgeBoardView() {
   const live = useLive();
   const J = live.judge;
   const ro = J.state === "submitted" || J.state === "sending";
-  const pro = J.variant === "PRO";
   const w = winningPoints(J.red, J.blue);
   const conn = CONN[J.conn];
 
@@ -49,7 +43,7 @@ export function JudgeBoardView() {
           <b>{who.name}</b>
           <small>{who.unit}</small>
         </div>
-        {(pro ? ROWS_PRO : ROWS_TTTC).map(([key, label]) => (
+        {ROWS.map(([key, label]) => (
           <div key={key} className="jctr">
             <span className="jl">{label}</span>
             <button type="button" className="jb-btn" onClick={() => live.bump(k, key, -1)}>
@@ -75,17 +69,7 @@ export function JudgeBoardView() {
           </div>
           <div className="w">
             <span>Winning</span>
-            <b>{pro ? J.proWin[k] : w[k]}</b>
-            {pro && (
-              <span className="row" style={{ gap: 4 }}>
-                <button type="button" className="jb-btn sm" onClick={() => live.setProWin(k, -1)}>
-                  −
-                </button>
-                <button type="button" className="jb-btn sm add" onClick={() => live.setProWin(k, 1)}>
-                  +
-                </button>
-              </span>
-            )}
+            <b>{w[k]}</b>
           </div>
         </div>
       </div>
@@ -104,13 +88,6 @@ export function JudgeBoardView() {
             </div>
           </div>
           <div className="row">
-            <div className="seg dark" style={{ minWidth: 220 }}>
-              {(["TTTC", "PRO"] as const).map((v) => (
-                <button key={v} type="button" className={cn(J.variant === v && "on")} onClick={() => live.patch((x) => ({ judge: { ...x.judge, variant: v } }))}>
-                  {v === "TTTC" ? "Bản TTTC" : "Bản PRO"}
-                </button>
-              ))}
-            </div>
             <button type="button" className={`badge ${conn.cls}`} style={{ border: 0, cursor: "pointer" }} title="Bấm để mô phỏng mất/khôi phục kết nối" onClick={live.cycleConnection}>
               {conn.label}
             </button>

@@ -1,4 +1,3 @@
-import { getCms } from "@/mocks/cms";
 import { ApiError } from "@/lib/http";
 import { getMockDb, latency } from "@/lib/mock-db";
 import { hhmm, minutes, slotOf, sideOf, type Side } from "@/mocks/engine";
@@ -75,12 +74,4 @@ export async function getNextInQueue(id: string): Promise<MatchDTO | null> {
   const slot = slotOf(db, m);
   const next = slot?.queue.find((z) => z.status === "SCHEDULED" && z !== m);
   return next ? toMatchDTO(db, next) : null;
-}
-
-export type ProTournament = { id: number; name: string; league: string; date: string; matchCount: number };
-
-// GET /pro/events — PRO format events (managed in the CMS area).
-export async function listProTournaments(): Promise<ProTournament[]> {
-  await latency(100);
-  return getCms().proEvents.map((e) => ({ id: e.id, name: e.name, league: e.league, date: e.start, matchCount: e.matches.length }));
 }

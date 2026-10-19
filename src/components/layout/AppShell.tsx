@@ -9,8 +9,11 @@ import { Topbar } from "./Topbar";
 
 const TOP_NOTE: Partial<Record<Role, { label: string; tone: "pending" | "outline" }>> = {
   headjudge: { label: "Engine MMA · luật Jujitsu chưa chốt", tone: "pending" },
-  admin: { label: "CMS legacy · phạm vi chưa chốt", tone: "outline" },
+  admin: { label: "Dữ liệu mẫu · chưa nối commerce/identity", tone: "outline" },
 };
+
+/** Admin screens scoped to the tournament being worked on (topbar shows the event picker). */
+const ADMIN_EVENT_SCREENS: Record<string, true> = { ann: true };
 
 /** Sidebar + topbar + scrolling content area for one role. */
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
@@ -22,7 +25,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
     <div className={cn("app", role === "headjudge" && "ops", role === "admin" && "cms")}>
       <Rail role={role} active={active} />
       <div className="main">
-        <Topbar crumbs={["ViMMA", ROLE_INFO[role].label, title]} showEvent={role === "btc" || role === "clb" || role === "headjudge"} forClub={role === "clb"} note={TOP_NOTE[role]} />
+        <Topbar crumbs={["ViMMA", ROLE_INFO[role].label, title]} showEvent={role === "btc" || role === "headjudge" || (role === "admin" && !!ADMIN_EVENT_SCREENS[active])} note={TOP_NOTE[role]} />
         <div className="scroll">
           <div className="wrap">{children}</div>
         </div>

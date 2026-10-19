@@ -9,15 +9,15 @@ import { homeOf, type Role } from "@/lib/navigation";
 
 const ROLES: { value: Role; label: string }[] = [
   { value: "btc", label: "Ban tổ chức" },
-  { value: "clb", label: "Câu lạc bộ" },
+  { value: "admin", label: "Quản trị hệ thống" },
   { value: "headjudge", label: "Trọng tài chính" },
   { value: "judge", label: "Giám định" },
-  { value: "admin", label: "Admin CMS" },
 ];
 
 const NOTE: Partial<Record<Role, string>> = {
+  btc: "Ban tổ chức nhập hồ sơ CLB, VĐV và đăng ký thi đấu thay CLB — CLB/HLV/VĐV không có tài khoản.",
+  admin: "Thương mại, nội dung và tài khoản nội bộ. Cùng tài khoản nội bộ với Ban tổ chức, chuyển khu ở thanh bên.",
   judge: "Giám định vào bằng PIN do trọng tài chính cấp — không cần mật khẩu.",
-  admin: "Khu CMS/PRO/thương mại còn trong source — phạm vi kế thừa chưa chốt.",
   headjudge: "Vận hành sàn dùng engine chấm MMA hiện tại — luật Jujitsu chưa chốt.",
 };
 
@@ -104,7 +104,7 @@ export function LoginView() {
               </div>
             </div>
             <Field label="Vai trò" as="div">
-              <div className="seg seg5">
+              <div className="seg seg5" style={{ gridTemplateColumns: "repeat(2,1fr)" }}>
                 {ROLES.map((r) => (
                   <button key={r.value} type="button" className={r.value === role ? "on" : ""} onClick={() => setRole(r.value)}>
                     {r.label}
@@ -139,6 +139,9 @@ export function LoginView() {
               <div className="row">
                 <Button variant="ghost" icon="calendar" onClick={() => router.push("/lich-thi-dau?eventId=EV01")}>
                   Lịch thi đấu công khai
+                </Button>
+                <Button variant="ghost" icon="bracket" onClick={() => router.push("/bang-dau?eventId=EV01")}>
+                  Bảng đấu
                 </Button>
                 <Button variant="ghost" icon="trophySm" onClick={() => router.push("/ket-qua?eventId=EV01")}>
                   Kết quả

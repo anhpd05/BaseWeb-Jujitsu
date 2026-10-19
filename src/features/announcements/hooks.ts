@@ -15,7 +15,7 @@ export const useSaveAnnouncement = () =>
 
 export const useSetAnnouncementVisible = () =>
   useApiMutation((v: { id: number; visible: boolean }) => api.setAnnouncementVisible(v.id, v.visible), {
-    success: (v) => (v.visible ? "Thông báo đã hiển thị với CLB." : "Đã ẩn — CLB không còn thấy thông báo này."),
+    success: (v) => (v.visible ? "Thông báo đã công khai." : "Đã ẩn — thông báo không còn công khai."),
   });
 
 export const useMoveAnnouncement = () =>

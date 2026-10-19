@@ -46,12 +46,12 @@ export function LockConfirmModal({ category: c, onClose, onLocked }: { category:
       </p>
       {locking ? (
         <Alert tone="info" icon="lockSm">
-          CLB ngừng thêm/sửa đăng ký vào nội dung này cho đến khi BTC mở khóa. Sau khi khóa có thể cấu hình sơ đồ.
+          Ngừng thêm/sửa đăng ký vào nội dung này cho đến khi BTC mở khóa. Sau khi khóa có thể cấu hình sơ đồ.
           {c.pending ? " Còn hồ sơ chờ duyệt — nên xử lý trước khi chốt." : ""}
         </Alert>
       ) : (
         <Alert tone="warn" icon="unlock">
-          CLB có thể thêm/sửa đăng ký lại. Nếu đã tạo sơ đồ, kiểm tra lại danh sách trước khi công khai.
+          Có thể thêm/sửa đăng ký lại. Nếu đã tạo sơ đồ, kiểm tra lại danh sách trước khi công khai.
         </Alert>
       )}
     </Modal>

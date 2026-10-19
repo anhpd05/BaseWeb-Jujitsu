@@ -64,7 +64,7 @@ export function DrawView() {
         actions={
           <>
             <Button variant="ghost" icon="users" onClick={() => router.push("/btc/clubs")}>
-              CLB & Tài khoản
+              CLB
             </Button>
             <Button variant="ghost" icon="refresh" onClick={() => refetch().then(() => toast("Đã làm mới tình trạng sơ đồ."))}>
               Làm mới
@@ -158,7 +158,7 @@ export function DrawView() {
   );
 }
 
-/** Category card with a belt, approved/capacity bar and stage badges. Shared with the CLB bracket list. */
+/** Category card with a belt, approved/capacity bar and stage badges. */
 export function CategoryCard({ c, matchCount, onClick, hoverClass = "scp-hover-0", meta, nameLineHeight = 1.3, children }: {
   c: CategorySummary;
   matchCount: number;

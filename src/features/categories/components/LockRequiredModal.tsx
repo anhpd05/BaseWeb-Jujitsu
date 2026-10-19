@@ -33,7 +33,7 @@ export function LockRequiredModal({ category: c, onClose, onLocked }: { category
       }
     >
       <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55 }}>
-        Sơ đồ được tạo từ danh sách VĐV đã duyệt. Cần chốt (khóa) danh sách trước khi tạo sơ đồ để CLB không thay đổi đăng ký giữa chừng.
+        Sơ đồ được tạo từ danh sách VĐV đã duyệt. Cần chốt (khóa) danh sách trước khi tạo sơ đồ để đăng ký không thay đổi giữa chừng.
       </p>
       <KeyValue
         items={[

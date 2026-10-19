@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, Button, Field, Input, Modal } from "@/components/ui";
 import { useChangePassword } from "../hooks";
 
-/** Tài khoản CLB · Đổi mật khẩu. Validation errors show together after the first submit attempt. */
+/** Tài khoản nội bộ · Đổi mật khẩu. Validation errors show together after the first submit attempt. */
 export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   const change = useChangePassword();
   const [cur, setCur] = useState("");
@@ -26,7 +26,7 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     <Modal
       open
       onClose={onClose}
-      eyebrow="Tài khoản CLB"
+      eyebrow="Tài khoản nội bộ"
       title="Đổi mật khẩu"
       note=""
       actions={

@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
 import { Badge, Button, Card, CardFooter, EmptyState, Icon, IconButton, KpiStrip, PageHeader, Pager, SearchInput, SignatureBand, Stamp, type BadgeTone, type Pagination } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
-/** The "CLB / LEGACY" stamp band every legacy CMS page without its own visual carries. */
+/** The "CMS" stamp band every CMS page without its own visual carries: the data is sample data, not wired to commerce/identity yet. */
 export const LegacyBand = () => (
-  <SignatureBand kind="stamp" visual={<Stamp value="CLB" label="LEGACY" />} stats={[["Phạm vi", "Chưa chốt"]]} caption="Màn CMS/PRO còn trong source — giữ để đối chiếu, chờ quyết định phạm vi (file 08)" />
+  <SignatureBand kind="stamp" visual={<Stamp value="CMS" label="DỮ LIỆU MẪU" />} stats={[["Nguồn", "Dữ liệu mẫu"]]} caption="Dữ liệu mẫu — chưa nối commerce/identity" />
 );
 
 /** One table cell of the CMS tables: avatar/thumbnail, main text, small text, badge. */
@@ -21,8 +21,6 @@ export type CmsRow = {
   action?: string;
   /** Extra line under the row. */
   expand?: ReactNode;
-  onUp?: () => void;
-  onDown?: () => void;
 };
 
 const cellOf = (c: CmsCell | string): CmsCell => (typeof c === "string" ? { t: c } : c);
@@ -150,17 +148,16 @@ function RowFragment({ row: r, colSpan }: { row: CmsRow; colSpan: number }) {
   );
 }
 
-export type CmsTable = { title: string; cols: string[]; rows: CmsRow[]; empty?: boolean; reorder?: boolean; filterTabs?: ReactNode; note?: string };
+export type CmsTable = { title: string; cols: string[]; rows: CmsRow[]; empty?: boolean; filterTabs?: ReactNode; note?: string };
 
-/** Generic CMS detail: back link, actions, optional transitions, key/value sections and tables. */
-export function CmsDetail({ backLabel, onBack, kanji, eyebrow, title, actions, transitions, sections, tables }: {
+/** Generic CMS detail: back link, actions, key/value sections and tables. */
+export function CmsDetail({ backLabel, onBack, kanji, eyebrow, title, actions, sections, tables }: {
   backLabel: string;
   onBack: () => void;
   kanji: string;
   eyebrow: string;
   title: string;
   actions?: { label: string; onClick: () => void }[];
-  transitions?: { label: string; onClick: () => void }[];
   sections: { title: string; items: [string, ReactNode][] }[];
   tables?: CmsTable[];
 }) {
@@ -180,18 +177,6 @@ export function CmsDetail({ backLabel, onBack, kanji, eyebrow, title, actions, t
         ))}
       />
       <LegacyBand />
-      {transitions && transitions.length > 0 && (
-        <Card>
-          <div className="card-b row">
-            <span className="lbl">Chuyển trạng thái hợp lệ</span>
-            {transitions.map((t) => (
-              <Button key={t.label} variant="dark" size="sm" onClick={t.onClick}>
-                {t.label}
-              </Button>
-            ))}
-          </div>
-        </Card>
-      )}
       <div className="grid-cards" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))" }}>
         {sections.map((s) => (
           <Card key={s.title}>
@@ -215,7 +200,6 @@ export function CmsDetail({ backLabel, onBack, kanji, eyebrow, title, actions, t
         <Card key={t.title}>
           <div className="card-h">
             <span className="h3">{t.title}</span>
-            {t.reorder && <span className="badge b-line">Sắp xếp bằng ↑↓ (source dùng kéo-thả)</span>}
           </div>
           {t.filterTabs && <div style={{ padding: "0 16px" }}>{t.filterTabs}</div>}
           {t.empty ? (
@@ -225,7 +209,6 @@ export function CmsDetail({ backLabel, onBack, kanji, eyebrow, title, actions, t
               <table className="tbl" style={{ minWidth: 720 }}>
                 <thead>
                   <tr>
-                    {t.reorder && <th />}
                     {t.cols.map((c, i) => (
                       <th key={i}>{c}</th>
                     ))}
@@ -235,12 +218,6 @@ export function CmsDetail({ backLabel, onBack, kanji, eyebrow, title, actions, t
                 <tbody>
                   {t.rows.map((r) => (
                     <tr key={r.key} className={cn(r.onClick && "click")} onClick={r.onClick}>
-                      {t.reorder && (
-                        <td onClick={(e) => e.stopPropagation()} style={{ width: 70 }}>
-                          <IconButton icon="up" label="Lên" size={26} onClick={r.onUp} />
-                          <IconButton icon="down" label="Xuống" size={26} onClick={r.onDown} />
-                        </td>
-                      )}
                       {r.cells.map((c, i) => (
                         <Cell key={i} cell={c} />
                       ))}

@@ -9,7 +9,7 @@ export type PublicEvent = { id: string; name: string; locationName: string; star
 // GET /public/events/:id — null when the id is unknown.
 export async function getPublicEvent(eventId: string): Promise<PublicEvent | null> {
   await latency(100);
-  const e = getMockDb().events.find((x) => x.id === eventId && !x.hiddenForClb);
+  const e = getMockDb().events.find((x) => x.id === eventId && !x.hiddenFromPublic);
   return e ? { id: e.id, name: e.name, locationName: e.location_name, startTime: e.start_time, schedulePublishedAt: e.schedulePublishedAt } : null;
 }
 

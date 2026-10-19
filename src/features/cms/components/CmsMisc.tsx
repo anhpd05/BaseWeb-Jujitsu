@@ -2,127 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Card, EmptyState, Field, Icon, IconButton, ImageUpload, Input, KpiStrip, PageHeader, Tabs, Textarea, useToast } from "@/components/ui";
-import { cn } from "@/lib/cn";
-import { initials } from "@/lib/format";
-import { useCreateProduct, useRankings, useSaveRanking } from "../hooks";
+import { Alert, Button, Card, Field, Icon, IconButton, ImageUpload, Input, KpiStrip, PageHeader, Tabs, Textarea, useToast } from "@/components/ui";
+import { useCreateProduct } from "../hooks";
 import { money } from "../model";
 import { LegacyBand } from "./CmsPage";
-
-const LegacyNote = ({ children }: { children: string }) => (
-  <div className="legacy-band">
-    <b className="lg">LEGACY</b>
-    {children}
-  </div>
-);
-
-/** CMS · Xếp hạng PRO by weight class; edit mode reorders, removes and adds athletes. */
-export function RankingView() {
-  const { data } = useRankings();
-  const save = useSaveRanking();
-  const [wc, setWc] = useState<string | null>(null);
-  const [edit, setEdit] = useState(false);
-  const [draft, setDraft] = useState<Record<string, { list: number[]; unranked: number[] }>>({});
-  if (!data) return null;
-  const cur = wc ?? data.weightClasses[0];
-  const base = data.rankings.find((r) => r.wc === cur)!;
-  const r = draft[cur] ?? base;
-  const dirty = !!draft[cur];
-  const A = (id: number) => data.athletes.find((a) => a.id === id)!;
-  const set = (list: number[], unranked: number[]) => setDraft({ ...draft, [cur]: { list, unranked } });
-  const move = (i: number, d: number) => {
-    const j = i + d;
-    if (j < 0 || j >= r.list.length) return;
-    const l = [...r.list];
-    [l[i], l[j]] = [l[j], l[i]];
-    set(l, r.unranked);
-  };
-
-  return (
-    <>
-      <PageHeader
-        tag="XẾP HẠNG"
-        eyebrow="CMS · Xếp hạng PRO"
-        title="Xếp hạng theo hạng cân"
-        subtitle="Tối đa 15 vị trí (hằng số source) · /rankings redirect sang hạng cân đầu tiên."
-        actions={
-          <>
-            <button type="button" className={cn("chip", edit && "on")} onClick={() => setEdit(!edit)}>
-              {edit ? "Chế độ chỉnh" : "Chỉ đọc"}
-            </button>
-            {dirty && (
-              <Button
-                variant="primary"
-                loading={save.isPending}
-                onClick={() =>
-                  save.mutate(
-                    { wc: cur, list: r.list, unranked: r.unranked },
-                    {
-                      onSuccess: () =>
-                        setDraft((d) => {
-                          const { [cur]: _, ...rest } = d;
-                          return rest;
-                        }),
-                    },
-                  )
-                }
-              >
-                Lưu xếp hạng
-              </Button>
-            )}
-          </>
-        }
-      />
-      <LegacyNote>Ranking PRO — không phải bảng tổng sắp huy chương TTTC.</LegacyNote>
-      <Tabs value={cur} onChange={(v) => setWc(v)} items={data.weightClasses.map((w) => ({ value: w, label: w }))} />
-      <div className="split" style={{ gridTemplateColumns: "minmax(0,1fr) 300px" }}>
-        <Card>
-          {!r.list.length && <EmptyState title="Chưa có ai trong bảng" />}
-          {r.list.map((id, i) => {
-            const a = A(id);
-            return (
-              <div key={id} className="rk-row">
-                <span className="rk-n">{i + 1}</span>
-                <span className="av">{initials(`${a.full_name} X`)}</span>
-                <div className="grow">
-                  <b>{a.full_name}</b>
-                  <div className="cs">{`"${a.nickname}" · ${a.club}`}</div>
-                </div>
-                {edit && (
-                  <div className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
-                    <IconButton icon="up" label="Lên" onClick={() => move(i, -1)} />
-                    <IconButton icon="down" label="Xuống" onClick={() => move(i, 1)} />
-                    <IconButton icon="xl" label="Bỏ khỏi bảng" onClick={() => set(r.list.filter((x) => x !== id), [...r.unranked, id])} />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </Card>
-        <Card>
-          <div className="card-h">
-            <span className="h3">Chưa xếp hạng</span>
-          </div>
-          <div className="card-b stack" style={{ gap: 6 }}>
-            {r.unranked.map((id) => (
-              <div key={id} className="row sb">
-                <div>
-                  <b style={{ fontSize: 13 }}>{A(id).full_name}</b>
-                  <div className="cs">{A(id).club}</div>
-                </div>
-                {edit && (
-                  <Button variant="ghost" size="sm" onClick={() => set([...r.list, id], r.unranked.filter((x) => x !== id))}>
-                    Thêm
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-    </>
-  );
-}
 
 type VariantRow = { name: string; price: string; display: string; qty: string };
 
@@ -164,7 +47,7 @@ export function ProductNewView() {
           </Button>
         }
       />
-      <LegacyNote>Commerce — không liên quan lệ phí giải.</LegacyNote>
+      <LegacyBand />
       {result && (
         <Alert tone="warn" icon={null}>
           <b>Sản phẩm cha “{result.parent}” đã tạo.</b>
@@ -262,7 +145,7 @@ export function ProductNewView() {
 export function DemoDashboardView() {
   return (
     <>
-      <PageHeader tag="CLB" eyebrow="/dashboard" title="Dashboard cũ" subtitle="Số liệu cứng trong source — không phải dữ liệu thật." />
+      <PageHeader tag="CMS" eyebrow="/dashboard" title="Dashboard cũ" subtitle="Số liệu cứng trong source — không phải dữ liệu thật." />
       <LegacyBand />
       <div className="mock-wrap">
         <div className="mock-stamp">MOCK</div>

@@ -10,23 +10,21 @@ export const eventKeys = { all: ["events"] as const };
 export const useEvents = () => useQuery({ queryKey: eventKeys.all, queryFn: api.listEvents });
 
 /** The event selected in the topbar picker. Falls back to the first event if the selected one was deleted. */
-export function useCurrentEvent(opts: { forClub?: boolean } = {}) {
+export function useCurrentEvent() {
   const eventId = useWorkspace((s) => s.eventId);
-  const { data: all, ...rest } = useEvents();
-  // Clubs never see events BTC hid from them.
-  const data = opts.forClub ? all?.filter((e) => !e.hiddenForClb) : all;
+  const { data, ...rest } = useEvents();
   const event = data?.find((e) => e.id === eventId) ?? data?.[0];
   return { event, eventId: event?.id ?? eventId, ...rest };
 }
 
 export const useSaveEvent = () =>
   useApiMutation((v: { id: string | null; input: api.EventInput }) => api.saveEvent(v.id, v.input), {
-    success: (v) => (v.id ? "Đã lưu thay đổi giải." : "Đã tạo giải mới. Giải được gắn hệ thống TTTC tự động."),
+    success: (v) => (v.id ? "Đã lưu thay đổi giải." : "Đã tạo giải mới."),
   });
 
 export const useSetHidden = () =>
-  useApiMutation((v: { id: string; name: string; hidden: boolean }) => api.setHiddenForClb(v.id, v.hidden), {
-    success: (v) => (v.hidden ? `Đã ẩn "${v.name}" với CLB. Dữ liệu giải vẫn giữ nguyên.` : `CLB đã thấy lại "${v.name}".`),
+  useApiMutation((v: { id: string; name: string; hidden: boolean }) => api.setHiddenFromPublic(v.id, v.hidden), {
+    success: (v) => (v.hidden ? `Đã ẩn "${v.name}" khỏi trang công khai. Dữ liệu giải vẫn giữ nguyên.` : `Trang công khai đã hiện lại "${v.name}".`),
   });
 
 export const useEndEvent = () =>

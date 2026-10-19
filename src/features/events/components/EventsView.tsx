@@ -18,8 +18,8 @@ import { ExportBracketsModal } from "./ExportBracketsModal";
 
 type Dialog = { kind: "end" | "export" | "delete"; event: EventSummary };
 
-/** Countdown to the next upcoming event (shared by the BTC and CLB event lists). */
-export function NextEventCountdown({ events }: { events: EventSummary[] }) {
+/** Countdown to the next upcoming event. */
+function NextEventCountdown({ events }: { events: EventSummary[] }) {
   const next = events.filter((e) => e.status === "UPCOMING").sort((a, b) => (a.startTime < b.startTime ? -1 : 1))[0];
   if (!next) return null;
   return (
@@ -60,7 +60,7 @@ export function EventsView() {
         tag="GIẢI ĐẤU"
         eyebrow="Quản trị"
         title="Giải đấu"
-        subtitle={`"Ẩn với CLB" chỉ làm CLB không thấy giải; "Xóa" gỡ giải khỏi toàn hệ thống. Kết thúc giải giữ kết quả và bản chụp, đóng nghiệp vụ.`}
+        subtitle={`"Ẩn khỏi trang công khai" chỉ làm giải không hiện ở trang lịch thi đấu và kết quả công khai; "Xóa" gỡ giải khỏi toàn hệ thống. Kết thúc giải giữ kết quả và bản chụp, đóng nghiệp vụ.`}
         actions={
           <Button variant="primary" size="lg" icon="plus" onClick={() => router.push("/btc/events/new")}>
             {" Tạo giải đấu"}
@@ -88,17 +88,17 @@ export function EventsView() {
           const cur = e.id === eventId;
           const rw = registrationWindow(e);
           return (
-            <div key={e.id} className={cn("ev-card", cur && "cur")} style={{ opacity: e.hiddenForClb ? 0.72 : 1 }}>
+            <div key={e.id} className={cn("ev-card", cur && "cur")} style={{ opacity: e.hiddenFromPublic ? 0.72 : 1 }}>
               <EventPoster word={e.posterWord} startTime={e.startTime} posterUrl={e.posterUrl} corner={e.id} />
               <div className="bd">
                 <div className="row" style={{ gap: 8 }}>
                   <EventStatusBadge status={e.status} />
                   <Badge tone={rw.tone}>ĐK: {rw.label}</Badge>
                   {cur && <Badge tone="red-outline">Đang quản lý</Badge>}
-                  {e.hiddenForClb && (
+                  {e.hiddenFromPublic && (
                     <Badge tone="outline">
                       <Icon name="eyeOff" />
-                      Ẩn với CLB
+                      Ẩn khỏi trang công khai
                     </Badge>
                   )}
                 </div>
@@ -127,7 +127,7 @@ export function EventsView() {
                 </div>
               </div>
               <div className="ac">
-                <Switch on={!e.hiddenForClb} label={e.hiddenForClb ? "Đang ẩn với CLB" : "Hiện với CLB"} onToggle={() => setHidden.mutate({ id: e.id, name: e.name, hidden: !e.hiddenForClb })} />
+                <Switch on={!e.hiddenFromPublic} label={e.hiddenFromPublic ? "Đang ẩn khỏi trang công khai" : "Hiện trên trang công khai"} onToggle={() => setHidden.mutate({ id: e.id, name: e.name, hidden: !e.hiddenFromPublic })} />
                 <div className="acts">
                   {!cur && (
                     <Button
@@ -157,8 +157,8 @@ export function EventsView() {
           title="Xóa giải đấu"
           eyebrow="Thao tác không hoàn tác"
           body={[
-            `Xóa "${dialog.event.name}" khỏi toàn hệ thống. Đây không phải "Ẩn với CLB": giải sẽ không còn trong danh sách của BTC lẫn CLB.`,
-            "Nếu chỉ muốn CLB không thấy giải, dùng công tắc Ẩn với CLB.",
+            `Xóa "${dialog.event.name}" khỏi toàn hệ thống. Đây không phải "Ẩn khỏi trang công khai": giải sẽ không còn trong danh sách của BTC.`,
+            "Nếu chỉ muốn giải không hiện ở trang công khai, dùng công tắc Ẩn khỏi trang công khai.",
           ]}
           confirmLabel="Xóa giải"
           danger

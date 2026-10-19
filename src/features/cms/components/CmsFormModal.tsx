@@ -13,7 +13,7 @@ export type CmsField = {
 };
 type Values = Record<string, string | boolean | null>;
 
-/** Generic legacy-CMS form dialog: fields come from a small schema; required fields are checked on submit. */
+/** Generic CMS form dialog: fields come from a small schema; required fields are checked on submit. */
 export function CmsFormModal({ title, fields, loading, onSubmit, onClose }: {
   title: string;
   fields: CmsField[];
@@ -31,9 +31,9 @@ export function CmsFormModal({ title, fields, loading, onSubmit, onClose }: {
     <Modal
       open
       onClose={onClose}
-      eyebrow="CMS legacy"
+      eyebrow="CMS"
       title={title}
-      note="Màn legacy — phạm vi kế thừa chưa chốt."
+      note="Dữ liệu mẫu — chưa nối commerce/identity."
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>

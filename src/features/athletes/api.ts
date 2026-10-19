@@ -5,10 +5,11 @@ import type { Gender } from "@/types/domain";
 
 // ---------- response shapes ----------
 
-/** A club's own athlete record ("hồ sơ gốc"), not an event registration. */
+/** An athlete's master record ("hồ sơ gốc") kept by BTC under a club, not an event registration. */
 export type AthleteDTO = {
   id: number;
   unitId: number;
+  unitName: string;
   fullName: string;
   gender: Gender;
   dob: string | null;
@@ -21,19 +22,21 @@ export type AthleteDTO = {
   createdAt: string;
 };
 
-export type AthleteInput = Omit<AthleteDTO, "id" | "unitId" | "createdAt">;
+export type AthleteInput = Omit<AthleteDTO, "id" | "unitId" | "unitName" | "createdAt">;
 
 // ---------- endpoints ----------
 
-// GET /units/:id/athletes — newest first.
-export async function listAthletes(unitId: number): Promise<AthleteDTO[]> {
+// GET /athletes?unitId= — every club's athletes, or one club's when `unitId` is given. Newest first.
+export async function listAthletes(unitId?: number): Promise<AthleteDTO[]> {
   await latency(120);
-  return getMockDb()
-    .athletes.filter((a) => a.unit_id === unitId)
+  const db = getMockDb();
+  return db.athletes
+    .filter((a) => unitId === undefined || a.unit_id === unitId)
     .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
     .map((a) => ({
       id: a.id,
       unitId: a.unit_id,
+      unitName: db.units.find((u) => u.id === a.unit_id)?.name ?? "",
       fullName: a.full_name,
       gender: a.gender,
       dob: a.dob,
@@ -67,14 +70,18 @@ export async function saveAthlete(unitId: number, id: number | null, input: Athl
     Object.assign(a, data);
     return id;
   }
+  if (!db.units.some((u) => u.id === unitId)) throw new ApiError("Chọn CLB cho VĐV.");
   const newId = 2401 + db.athletes.length + 50;
   db.athletes.push({ id: newId, unit_id: unitId, created_at: NOW, ...data });
   return newId;
 }
 
-// DELETE /athletes/:id — removes the club's athlete record (not an event registration).
+// DELETE /athletes/:id — removes the master record. Registrations (removed ones included) read the master record,
+// so an athlete that has any registration cannot be deleted; set it inactive instead.
 export async function deleteAthlete(id: number) {
   await latency();
   const db = getMockDb();
+  if (db.regs.some((r) => r.tttc_athlete_id === id))
+    throw new ApiError("VĐV đã có hồ sơ đăng ký giải (kể cả hồ sơ đã bị gỡ) nên không xóa được. Chuyển VĐV sang Ngừng hoạt động.", 409);
   db.athletes = db.athletes.filter((x) => x.id !== id);
 }

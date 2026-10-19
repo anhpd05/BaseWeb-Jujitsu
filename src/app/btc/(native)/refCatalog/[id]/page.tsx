@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { CatalogRefereeDetail } from "@/features/cms";
+import { CatalogRefereeDetail } from "@/features/referees";
 
-export const metadata: Metadata = { title: "Chi tiết trọng tài · Admin CMS" };
+export const metadata: Metadata = { title: "Hồ sơ trọng tài · Ban tổ chức" };
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -75,8 +75,8 @@ function EventForm({ event }: { event?: EventSummary }) {
 
   const window =
     f.od || f.cd
-      ? `CLB chỉ đăng ký trong khung ${f.od ? `${formatDate(f.od)} ${f.ot}` : "không giới hạn"} → ${f.cd ? `${formatDate(f.cd)} ${f.ct}` : "không giới hạn"}.`
-      : "Không đặt mốc: CLB đăng ký không giới hạn thời gian.";
+      ? `Chỉ nhận đăng ký trong khung ${f.od ? `${formatDate(f.od)} ${f.ot}` : "không giới hạn"} → ${f.cd ? `${formatDate(f.cd)} ${f.ct}` : "không giới hạn"}.`
+      : "Không đặt mốc: nhận đăng ký không giới hạn thời gian.";
 
   const dateTime = (d: keyof Form, t: keyof Form) => (
     <div className="row" style={{ flexWrap: "nowrap" }}>
@@ -91,7 +91,7 @@ function EventForm({ event }: { event?: EventSummary }) {
         <Icon name="back" />
         {" Danh sách giải"}
       </button>
-      <PageHeader tag="GIẢI ĐẤU" eyebrow={event ? event.name : "Quản trị · Giải mới"} title={event ? "Sửa giải đấu" : "Tạo giải đấu"} subtitle="Giải tự gắn hệ thống TTTC — không cần chọn league thủ công." />
+      <PageHeader tag="GIẢI ĐẤU" eyebrow={event ? event.name : "Quản trị · Giải mới"} title={event ? "Sửa giải đấu" : "Tạo giải đấu"} subtitle="Thông tin chung, thời gian đăng ký và địa điểm của giải." />
       <div className="split">
         <Card>
           <CardHeader title="Thông tin giải" />
@@ -181,7 +181,7 @@ function EventForm({ event }: { event?: EventSummary }) {
         <ConfirmDialog
           title="Xóa giải đấu"
           eyebrow="Thao tác không hoàn tác"
-          body={[`Xóa "${event.name}" khỏi toàn hệ thống.`, "Khác với Ẩn với CLB: thao tác này không thể khôi phục từ giao diện."]}
+          body={[`Xóa "${event.name}" khỏi toàn hệ thống.`, "Khác với Ẩn khỏi trang công khai: thao tác này không thể khôi phục từ giao diện."]}
           confirmLabel="Xóa giải"
           danger
           loading={del.isPending}

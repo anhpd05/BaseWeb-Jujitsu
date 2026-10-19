@@ -4,7 +4,6 @@ export type ISODateTime = string; // "2026-11-14T08:00"
 export type ISODate = string; // "2026-11-14"
 
 export type Gender = "M" | "F";
-export type UnitStatus = "ACTIVE" | "LOCKED";
 export type EventStatus = "LIVE" | "UPCOMING" | "ENDED";
 export type RegistrationStatus = "PENDING" | "CONFIRMED" | "DISQUALIFIED";
 export type CategoryType = "INDIVIDUAL" | "TEAM";
@@ -19,12 +18,12 @@ export interface Unit {
   id: number;
   name: string;
   short_name: string;
+  /** Optional contact email (not a login). Empty string = none. */
   email: string;
   city: string;
   contact_name: string;
   contact_phone: string;
   color: string;
-  status: UnitStatus;
   logo_url: string | null;
 }
 
@@ -48,7 +47,8 @@ export interface TournamentEvent {
   status: EventStatus;
   registration_open_at: ISODateTime | null;
   registration_close_at: ISODateTime | null;
-  hiddenForClb: boolean;
+  /** Hidden from the public pages (/lich-thi-dau, /ket-qua). */
+  hiddenFromPublic: boolean;
   schedulePublishedAt: ISODateTime | null;
   /** Big vertical word on the event poster. */
   kanji: string;

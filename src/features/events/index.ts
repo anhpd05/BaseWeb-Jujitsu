@@ -6,5 +6,5 @@ export type { EventSummary } from "./api";
 export { EventStatusBadge } from "./components/EventStatusBadge";
 export { EventPickerModal } from "./components/EventPickerModal";
 export { EventPoster } from "./components/EventPoster";
-export { EventsView, NextEventCountdown } from "./components/EventsView";
+export { EventsView } from "./components/EventsView";
 export { EventFormView } from "./components/EventFormView";
