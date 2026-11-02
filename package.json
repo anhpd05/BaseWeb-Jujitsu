@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "build:webpack": "next build --webpack",
-    "start": "next start",
+    "dev": "node init && next dev",
+    "build": "node init && next build",
+    "build:webpack": "node init && next build --webpack",
+    "start": "node init && next start",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

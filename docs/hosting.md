@@ -1,0 +1,51 @@
+# Hosting (Hostinger)
+
+Live site: https://anhpddev.com
+Verified 2026-11-02: `/` redirects (307) to `/login`; `/login` and `/ket-qua` return 200.
+
+## Plan
+
+| Item | Value |
+|---|---|
+| Plan | `hostinger_unlimited_v6` (order `1010273512`) |
+| Disk | 50 GB |
+| RAM | 3072 MB |
+| CPU cores | 2 |
+| Inodes | 600000 |
+| Max processes | 120 |
+| PHP workers | 60 |
+| Websites / bandwidth | unlimited |
+
+Website type: Node.js, username `u957070523`, Node 22, npm.
+
+## Git repository
+
+Main repo: `anhpd05/BaseWeb-Jujitsu` (private), branch `master`. The team works here.
+Hostinger's GitHub connection is on `anhpd05`, so every push to `master` auto-deploys to https://anhpddev.com.
+
+Replaced repo: `dangquan18/BaseWeb-Jujitsu` is no longer used (Hostinger cannot read it, and it is not updated).
+
+Deploy a change:
+
+```bash
+git pull origin master
+git push origin master
+```
+
+Teammates need collaborator access to the private repo (GitHub > Settings > Collaborators).
+
+## Build settings on Hostinger
+
+| Setting | Value | Why |
+|---|---|---|
+| Build script | `build:webpack` (`next build --webpack`) | Turbopack crashes on Hostinger build servers (PostCSS worker exits before connecting; Hostinger documents an old glibc for Next.js 16.3.3+). |
+| Output directory | `.next` | Left empty, the build succeeds but publish fails with `Deployment failed unexpectedly`. |
+| `experimental.cpus` | `1` (in `next.config.ts`) | Without it Next.js opens 61 build workers (it counts host CPUs) and the build dies with `OS can't spawn worker thread (os error 11)`. The 120-process cap is the likely limit. |
+| Environment variables | none | Old NestJS variables were removed on 2026-11-02. `NEXT_PUBLIC_API_URL` is needed only once a real API exists; set it, then rebuild (it is baked in at build time). |
+
+## Troubleshooting
+
+- hPanel: Websites > anhpddev.com > Dashboard > "Triển khai cuối cùng" > "Xem chi tiết" shows the build log.
+- Build fails in `next build` with a Turbopack/PostCSS error: confirm the build script is `build:webpack`.
+- `os error 11` during "Collecting page data": confirm `experimental.cpus` is still `1`.
+- Build completes but the deploy fails: confirm output directory is `.next`.
