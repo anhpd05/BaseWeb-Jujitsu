@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { WeighDayView } from "@/features/weigh-in";
+import { WeighDayView } from "@/features/competition/weigh-in";
 
 export const metadata: Metadata = { title: "Cân theo ngày · Ban tổ chức" };
 

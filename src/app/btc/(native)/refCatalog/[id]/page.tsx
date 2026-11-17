@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CatalogRefereeDetail } from "@/features/referees";
+import { CatalogRefereeDetail } from "@/features/competition/referees";
 
 export const metadata: Metadata = { title: "Hồ sơ trọng tài · Ban tổ chức" };
 

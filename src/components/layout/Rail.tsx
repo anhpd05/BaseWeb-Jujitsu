@@ -1,17 +1,24 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useSession } from "@/api/gateway";
+import { logout } from "@/api/identity/auth";
 import { Icon } from "@/components/ui";
-import { ChangePasswordModal } from "@/features/auth";
+import { ChangePasswordModal } from "@/features/identity/auth";
 import { cn } from "@/lib/cn";
+import { initials } from "@/lib/format";
 import { homeOf, INTERNAL_AREAS, NAV, ROLE_INFO, type Role } from "@/lib/navigation";
 
 /** Dark left sidebar (bottom bar on phones, via CSS). */
 export function Rail({ role, active }: { role: Role; active: string }) {
   const router = useRouter();
-  const user = ROLE_INFO[role].user;
+  const session = useSession();
+  const qc = useQueryClient();
+  const fallback = ROLE_INFO[role].user;
+  const user = session ? { name: `${session.user.fullName} · ${session.user.roles.join(", ")}`, initials: initials(session.user.fullName) || fallback.initials } : fallback;
   const [changingPassword, setChangingPassword] = useState(false);
   return (
     <aside className="rail">
@@ -67,7 +74,7 @@ export function Rail({ role, active }: { role: Role; active: string }) {
             <span className="l">Mật khẩu</span>
           </button>
         )}
-        <button type="button" className="navi" style={{ padding: 4 }} title="Đăng xuất" onClick={() => router.push("/login")}>
+        <button type="button" className="navi" style={{ padding: 4 }} title="Đăng xuất" onClick={() => void logout().finally(() => (qc.clear(), router.push("/login")))}>
           <Icon name="logout" />
           <span className="l">Đăng xuất</span>
         </button>

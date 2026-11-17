@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { LoginView } from "@/features/auth";
+import { Suspense } from "react";
+import { LoginView } from "@/features/identity/auth";
 
 export const metadata: Metadata = { title: "Đăng nhập · ViMMA" };
 
 export default function LoginPage() {
-  return <LoginView />;
+  return (
+    <Suspense>
+      <LoginView />
+    </Suspense>
+  );
 }

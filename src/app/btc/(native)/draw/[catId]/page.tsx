@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BracketDetailView } from "@/features/brackets";
+import { BracketDetailView } from "@/features/competition/brackets";
 
 export const metadata: Metadata = { title: "Chi tiết sơ đồ · Ban tổ chức" };
 

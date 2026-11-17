@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SitemapView } from "@/features/docs";
+import { SitemapView } from "@/features/system";
 
 export const metadata: Metadata = { title: "Sitemap · Trọng tài chính" };
 

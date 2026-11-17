@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JudgeBoardView } from "@/features/judge-board";
+import { JudgeBoardView } from "@/features/scoring/judge-board";
 
 export const metadata: Metadata = { title: "Bảng chấm · Giám định" };
 
