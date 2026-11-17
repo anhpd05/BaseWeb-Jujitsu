@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { Badge, Icon, IconButton, type BadgeTone } from "@/components/ui";
-import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/events";
+import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 
 /** Breadcrumbs + current event picker + notifications. */
 export function Topbar({ crumbs, showEvent, note }: { crumbs: string[]; showEvent: boolean; note?: { label: string; tone: BadgeTone } }) {

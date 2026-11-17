@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DashboardView } from "@/features/dashboard";
+import { DashboardView } from "@/features/competition/dashboard";
 
 export const metadata: Metadata = { title: "Dashboard · Ban tổ chức" };
 

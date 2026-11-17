@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DemoDashboardView } from "@/features/cms";
+import { DemoDashboardView } from "@/features/system";
 
 export const metadata: Metadata = { title: "Dashboard cũ · Quản trị hệ thống" };
 

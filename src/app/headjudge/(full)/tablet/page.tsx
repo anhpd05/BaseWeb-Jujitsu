@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TabletView } from "@/features/live-scoring";
+import { TabletView } from "@/features/scoring/live-scoring";
 
 export const metadata: Metadata = { title: "Tablet · Trọng tài chính" };
 

@@ -1,3 +1,4 @@
+import type { InternalRole } from "@/api/gateway";
 import type { IconName } from "@/components/ui";
 
 export type Role = "btc" | "headjudge" | "judge" | "admin";
@@ -11,6 +12,20 @@ export const ROLE_INFO: Record<Role, { label: string; user: { name: string; init
   judge: { label: "Giám định", user: { name: "Giám định", initials: "GĐ" } },
   admin: { label: "Quản trị hệ thống", user: { name: "Quản trị hệ thống", initials: "QT" } },
 };
+
+/**
+ * Internal roles (identity) allowed into each area of the web app. `null` = no account: giám định sign in with a PIN
+ * at the venue laptop, not through identity.
+ */
+export const AREA_ROLES: Record<Role, InternalRole[] | null> = {
+  btc: ["SUPER_ADMIN", "ADMIN", "STAFF"],
+  admin: ["SUPER_ADMIN", "ADMIN"],
+  headjudge: ["SUPER_ADMIN", "HEAD_REFEREE"],
+  judge: null,
+};
+
+/** Demo account of each area in the mock identity service (password for all: vijj2026). */
+export const DEMO_ACCOUNT: Partial<Record<Role, string>> = { btc: "btc.admin", admin: "root", headjudge: "trongtai.chinh" };
 
 /** First screen after signing in as a role. */
 export const homeOf = (role: Role) => ({ btc: "/btc/dash", headjudge: "/headjudge/tournaments", judge: "/judge/pairing", admin: "/admin/cmsOrders" })[role];

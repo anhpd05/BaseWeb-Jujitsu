@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PairingView } from "@/features/judge-board";
+import { PairingView } from "@/features/scoring/judge-board";
 
 export const metadata: Metadata = { title: "Ghép trận · Giám định" };
 
