@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EventFormView } from "@/features/events";
+import { EventFormView } from "@/features/competition/events";
 
 export const metadata: Metadata = { title: "Sửa giải đấu · Ban tổ chức" };
 

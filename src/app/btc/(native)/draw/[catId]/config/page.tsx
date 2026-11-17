@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DrawConfigView } from "@/features/brackets";
+import { DrawConfigView } from "@/features/competition/brackets";
 
 export const metadata: Metadata = { title: "Cấu hình sơ đồ · Ban tổ chức" };
 

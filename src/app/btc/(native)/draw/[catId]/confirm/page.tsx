@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DrawConfirmView } from "@/features/brackets";
+import { DrawConfirmView } from "@/features/competition/brackets";
 
 export const metadata: Metadata = { title: "Xác nhận bản nháp · Ban tổ chức" };
 

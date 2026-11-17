@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WeighListView } from "@/features/weigh-in";
+import { WeighListView } from "@/features/competition/weigh-in";
 
 export const metadata: Metadata = { title: "Cân võ sĩ · Ban tổ chức" };
 

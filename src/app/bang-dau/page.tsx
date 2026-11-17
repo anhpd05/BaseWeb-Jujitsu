@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PublicBracketView } from "@/features/public-site";
+import { PublicBracketView } from "@/features/competition/public-site";
 
 export const metadata: Metadata = { title: "Bảng đấu · ViMMA" };
 

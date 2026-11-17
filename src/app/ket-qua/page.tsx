@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PublicResultsView } from "@/features/public-site";
+import { PublicResultsView } from "@/features/competition/public-site";
 
 export const metadata: Metadata = { title: "Kết quả · ViMMA" };
 
