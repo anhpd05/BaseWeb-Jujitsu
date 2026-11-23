@@ -61,7 +61,8 @@ export const listProducts = () => commerce.get<Product[]>("/products");
 
 export const getProduct = (id: number) => commerce.get<Product>(`/products/${id}`);
 
-export const updateProduct = (id: number, input: { name: string; price: number; display: number }) => commerce.patch(`/products/${id}`, input);
+/** `active: false` takes the whole product line off sale (variants keep their own switch). */
+export const updateProduct = (id: number, input: { name: string; price: number; display: number; active: boolean }) => commerce.patch(`/products/${id}`, input);
 
 export const addVariant = (id: number, input: { name: string; price: number; qty: number }) => commerce.post(`/products/${id}/variants`, input);
 

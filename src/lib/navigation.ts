@@ -28,7 +28,7 @@ export const AREA_ROLES: Record<Role, InternalRole[] | null> = {
 export const DEMO_ACCOUNT: Partial<Record<Role, string>> = { btc: "btc.admin", admin: "root", headjudge: "trongtai.chinh" };
 
 /** First screen after signing in as a role. */
-export const homeOf = (role: Role) => ({ btc: "/btc/dash", headjudge: "/headjudge/tournaments", judge: "/judge/pairing", admin: "/admin/cmsOrders" })[role];
+export const homeOf = (role: Role) => ({ btc: "/btc/dash", headjudge: "/headjudge/tournaments", judge: "/judge/pairing", admin: "/admin/adDash" })[role];
 
 export type NavItem = { key: string; label: string; icon: IconName; title: string };
 export type NavGroup = { group: string; items: NavItem[] };
@@ -79,11 +79,21 @@ export const NAV: Record<Role, NavGroup[]> = {
   ],
   judge: [],
   admin: [
-    { group: "Thương mại", items: [item("cmsOrders", "Đơn hàng", "file"), item("cmsProducts", "Sản phẩm", "sheet")] },
-    { group: "Nội dung", items: [item("ann", "Thông báo", "flag"), item("cmsVideos", "Video", "monitor")] },
+    {
+      group: "Tổng quan",
+      items: [
+        item("adDash", "Tổng quan hệ thống", "dashboard"),
+        item("adLeague", "Hệ thống giải", "trophyNav"),
+        item("adReferees", "Trọng tài", "user"),
+        item("cmsVideos", "Video", "monitor"),
+        item("ann", "Thông báo", "flag"),
+      ],
+    },
+    { group: "PRO", items: [item("adEvents", "Event PRO", "swords"), item("adFighters", "Võ sĩ PRO", "users"), item("adRanking", "Xếp hạng", "sort")] },
+    { group: "Cửa hàng", items: [item("cmsProducts", "Sản phẩm", "sheet"), item("cmsOrders", "Đơn hàng", "file")] },
     {
       group: "Hệ thống",
-      items: [item("cmsAdmins", "Tài khoản", "key", "Tài khoản nội bộ"), item("cmsRoles", "Vai trò", "lock", "Vai trò & quyền"), item("cmsDemo", "Dashboard cũ", "dashboard", "Dashboard cũ (demo)"), item("cmsError", "Trang lỗi", "alert"), item("sitemap", "Sitemap", "sheet", "Sitemap & quyết định")],
+      items: [item("cmsAdmins", "Tài khoản & vai trò", "key", "Tài khoản nội bộ"), item("cmsRoles", "Vai trò", "lock", "Vai trò & quyền"), item("cmsError", "Trang lỗi", "alert"), item("sitemap", "Sitemap", "sheet", "Sitemap & quyết định")],
     },
   ],
 };
@@ -98,6 +108,7 @@ const SUB_PAGES: [RegExp, string][] = [
   [/^\/btc\/weighList\/\d+$/, "Cân theo ngày"],
   [/^\/btc\/refCatalog\/[^/]+$/, "Chi tiết hồ sơ trọng tài"],
   [/^\/admin\/cmsProducts\/[^/]+$/, "Chi tiết sản phẩm"],
+  [/^\/admin\/adReferees\/[^/]+$/, "Hồ sơ trọng tài"],
   [/^\/admin\/cmsProductNew$/, "Tạo sản phẩm"],
   [/^\/admin\/cmsOrders\/[^/]+$/, "Chi tiết đơn hàng"],
 ];

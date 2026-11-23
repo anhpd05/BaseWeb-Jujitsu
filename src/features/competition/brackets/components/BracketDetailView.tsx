@@ -114,7 +114,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
               Góc xanh
             </span>
             <span>
-              <span className="w" style={{ fontFamily: "var(--f-display)", fontSize: 12, color: "var(--white)", background: "var(--green)", padding: "0 4px", borderRadius: 2, fontWeight: 700 }}>
+              <span className="w" style={{ fontFamily: "var(--f-display)", fontSize: 12, color: "var(--white)", background: "var(--green)", padding: "0 4px", fontWeight: 700 }}>
                 W
               </span>
               {" Người thắng"}

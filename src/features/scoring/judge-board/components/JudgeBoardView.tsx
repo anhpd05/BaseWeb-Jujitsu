@@ -100,7 +100,7 @@ export function JudgeBoardView() {
           <div className="jb-lock">
             <Icon name="lockSm" />
             {" Đã gửi — điểm khóa, chỉ xem. "}
-            <button type="button" className="link" style={{ color: "#FFD9CF" }} onClick={live.newRound}>
+            <button type="button" className="link" style={{ color: "var(--redTx)" }} onClick={live.newRound}>
               Mô phỏng sang hiệp mới
             </button>
           </div>

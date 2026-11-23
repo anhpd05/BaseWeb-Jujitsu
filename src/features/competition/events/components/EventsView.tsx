@@ -78,7 +78,7 @@ export function EventsView() {
           { value: "ENDED", label: "Đã kết thúc", count: count("ENDED") },
         ]}
       />
-      <div className="md side-r">
+      <div className="mdv side-r">
         <section className="panel">
           <div className="panel-h">
             <b className="h2">Danh sách giải</b>
@@ -89,13 +89,12 @@ export function EventsView() {
           {rows.length === 0 ? (
             <EmptyState title="Không có giải">Chưa có giải nào khớp.</EmptyState>
           ) : (
-            <Table minWidth={560}>
+            <Table minWidth={480}>
               <thead>
                 <tr>
                   <th>Giải</th>
                   <th>Thời gian</th>
                   <th>Địa điểm</th>
-                  <th>Quy mô</th>
                   <th>Trạng thái</th>
                 </tr>
               </thead>
@@ -104,14 +103,14 @@ export function EventsView() {
                   <tr key={e.id} className={cn("hov clk", sel?.id === e.id && "hl")} onClick={() => setSelectedId(e.id)} style={{ opacity: e.hiddenFromPublic ? 0.65 : 1 }}>
                     <td style={{ fontWeight: 600, maxWidth: 240 }}>
                       <div className="ell">{e.name}</div>
-                      {e.id === eventId && <small style={{ color: "var(--red)", fontSize: 11.5 }}>Đang quản lý</small>}
+                      <small style={{ color: e.id === eventId ? "var(--red)" : "var(--muted)", fontSize: 11.5, fontWeight: 400 }}>
+                        {e.id === eventId ? "Đang quản lý · " : ""}
+                        {e.categoryCount} nội dung · {e.bracketCount} sơ đồ
+                      </small>
                     </td>
                     <td className="nw">{formatDate(e.startTime)}</td>
                     <td style={{ maxWidth: 180 }}>
                       <div className="ell">{e.locationName}</div>
-                    </td>
-                    <td className="nw" style={{ color: "var(--muted)" }}>
-                      {e.categoryCount} ND · {e.bracketCount} sơ đồ
                     </td>
                     <td>
                       <EventStatusBadge status={e.status} />

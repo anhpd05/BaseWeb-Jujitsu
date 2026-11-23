@@ -141,7 +141,7 @@ export function PublicResultsView() {
                           </td>
                           <td>
                             <div className="row" style={{ gap: 8 }}>
-                              <span style={{ width: 12, height: 12, background: t.color, borderRadius: 2 }} />
+                              <span style={{ width: 12, height: 12, background: t.color }} />
                               <b>{t.name}</b>
                               <span className="tag">{t.shortName}</span>
                             </div>

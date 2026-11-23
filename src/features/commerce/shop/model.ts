@@ -1,6 +1,7 @@
 import type { BadgeTone } from "@/components/ui";
 
-export const money = (n: number) => `${Number(n).toLocaleString("vi-VN")} ₫`;
+/** "1.280.000đ" — letter đ (in every font, upper-cases to Đ like the design), not the ₫ sign Barlow lacks. */
+export const money = (n: number) => `${Number(n).toLocaleString("vi-VN")}đ`;
 
 /**
  * Shop order states of saga 2 (báo cáo kiến trúc, mục 3.3 V1): PENDING_PAYMENT → PAID when the SePay IPN succeeds,

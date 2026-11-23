@@ -88,7 +88,7 @@ export function RegisterTeamModal({ eventId, unitId, categories, onClose }: { ev
           Thêm thành viên
         </Button>
       </div>
-      <div className="mono" style={{ fontSize: 11, background: "var(--greyBg)", padding: "8px 10px", borderRadius: 3 }}>
+      <div className="mono" style={{ fontSize: 11, background: "var(--greyBg)", padding: "8px 10px" }}>
         {`athleteLeaderId: ${lead || "null"} · athleteMemberIds: [${members.filter(Boolean).join(", ")}]`}
       </div>
     </Modal>

@@ -1,0 +1,135 @@
+# Quy tắc giao diện — viết màn hình cho đồng bộ
+
+Áp dụng cho mọi người và mọi AI agent sửa giao diện trong repo này. Token màu/chữ: [design-tokens.md](design-tokens.md).
+Thiết kế gốc: `VIMMA-Jujitsu-MMA-Full.html` (mở bằng trình duyệt, đổi màn bằng sidebar).
+
+Kiểm tra trước khi gửi code:
+
+```bash
+npm run lint       # tsc + kiểm tra UI
+npm run lint:ui    # chỉ kiểm tra UI (scripts/check-ui.mjs)
+```
+
+## 1. Quy tắc cứng (máy kiểm tra)
+
+| Mã | Quy tắc |
+|---|---|
+| C1 | Không viết mã màu (`#hex`, `rgb()`, `hsl()`) trong `.ts/.tsx`. Dùng `"var(--token)"`. |
+| C2 | Không viết mã hex trong CSS, trừ `src/styles/tokens.css`. |
+| R1, R2 | Không `borderRadius`. Trong CSS chỉ `border-radius: 0` hoặc `50%`. Thiết kế là góc vuông. |
+| F1, F2 | Không viết tên font. Dùng `var(--f-display)`, `var(--f-body)`, `var(--f-mono)`. |
+| T1 | Mọi `var(--x)` phải có định nghĩa. Gõ sai tên token là lỗi. |
+| X1 | Class modifier (`.x` trong `.a.x`) không được trùng tên một class component dùng độc lập. Đã gây lỗi thật: `.md` (lưới) phá mọi modal cỡ vừa (`.modal.md`), `.main` của khung app phá trận chính trong thẻ đấu. Đặt modifier dạng `is-…` (`is-main`, `is-link`) hoặc có tiền tố component. |
+
+Ngoại lệ thật sự cần (ví dụ `<meta theme-color>` bắt buộc giá trị thực): thêm comment `ui-check-ignore` trên cùng dòng hoặc `ui-check-ignore-next` ở dòng trên, **kèm lý do**. Dữ liệu trong `src/mocks/` không bị kiểm tra.
+
+## 2. Kiến trúc
+
+- `src/app/**/page.tsx` chỉ ghép component của feature, không chứa giao diện hay logic.
+- `src/components/ui/` là design system: chỉ nhận props, không gọi API, không biết nghiệp vụ. Import từ `@/components/ui`.
+- `src/components/patterns/` là mẫu trang dùng chung (danh sách CMS `AdminList`, form theo schema).
+- `src/features/<miền>/` chứa nghiệp vụ: `components/`, `hooks.ts`, `model.ts` (hàm thuần), `index.ts` (API công khai). Feature khác chỉ import qua `index.ts`.
+- Style dùng chung nằm trong `src/styles/design.css` (trong `@layer components`). Style một lần dùng có thể để `style={{…}}` nhưng vẫn phải dùng token.
+- Trước khi tạo class/component mới, tìm trong `design.css` và `components/ui/index.ts`. Thứ gì dùng ở ≥ 2 màn thì đưa vào design system.
+
+## 3. Bố cục một trang
+
+Mọi trang trong khu nội bộ (BTC, Admin, Trọng tài chính) theo đúng thứ tự:
+
+```
+<PageHeader eyebrow title subtitle actions />     tiêu đề trang
+<SignatureBand kind="stats" stats=[…] />          dải số liệu hero (không bắt buộc)
+<div className="toolbar"> <Tabs/> <SearchInput/> </div>
+<section className="panel"> … </section>          nội dung chính
+```
+
+```tsx
+<PageHeader
+  eyebrow="Vận động viên · Giải Vô địch 2026"     // ngữ cảnh, đỏ, in hoa
+  title="Duyệt đăng ký"                            // ngắn, 1–3 từ
+  subtitle="Một câu nói màn này làm gì."
+  actions={<>
+    <Button variant="ghost" icon="download">Xuất Excel</Button>
+    <Button variant="primary" icon="check">Duyệt tất cả (5)</Button>   // tối đa 1 nút primary
+  </>}
+/>
+<SignatureBand kind="stats" stats={[["Chờ duyệt", 9], ["Đã duyệt", 69], ["Có cảnh báo", 4, "amber"]]} />
+```
+
+- **Chỉ một dải số liệu.** Không đặt `SignatureBand` và `KpiStrip` cạnh nhau. `KpiStrip` chỉ dùng khi trang không có hero (ví dụ Tổng quan).
+- `SignatureBand` chỉ vẽ hình minh họa với `kind` là `gauge`, `ring`, `tiles`; các `kind` khác chỉ hiện số. Không thêm hình trang trí mới (đai obi, con dấu…).
+- `PageHeader` không còn vẽ con dấu `tag` — đừng truyền `tag` cho trang mới.
+- Thanh trên và sidebar do `AppShell` dựng; trang không tự vẽ lại.
+
+## 4. Mẫu bố cục
+
+| Mẫu | Khi nào | Class / component | Ví dụ |
+|---|---|---|---|
+| Bảng trong panel | Danh sách thường | `.panel` > `.panel-h` + `<Table>` | CLB, Khóa danh sách |
+| Danh sách + popup xử lý | Xử lý lần lượt từng mục (duyệt, chấm, kiểm tra) | Hàng bấm được mở `Modal`; popup có nút Trước / Sau và tự sang mục kế tiếp sau khi quyết định | Duyệt đăng ký (`ReviewModal`) |
+| Danh sách + chi tiết cạnh nhau | Xem một mục trong khi vẫn thấy cả danh sách (không phải thao tác lặp) | `.mdv` (rộng 1.5 : 1), `.mdv.side` (240px bên trái), `.mdv.side-r` (450px bên phải) | Sơ đồ, Giải đấu |
+| Thẻ đấu | Mọi danh sách trận | `FightRow` từ `@/features/competition/matches` | Tổng quan, Trận đấu |
+| Lưới thẻ | Thực thể có ảnh / số lớn | `.livegrid`, `.fgridc`, `.grid-cards` | Trận đang đấu, Võ sĩ PRO |
+| Màn hero riêng | Tổng quan | `.dash-*` | Tổng quan BTC |
+
+Panel:
+
+```tsx
+<section className="panel">
+  <div className="panel-h">
+    <b className="h2">Hồ sơ chờ duyệt</b>
+    <span className="badge">8 / 9</span>
+  </div>
+  {/* hàng nội dung, hoặc <div className="panel-b">…</div> */}
+</section>
+```
+
+Nút Lưu / Hủy của form: đặt `<div className="mf">` **bên trong** panel/thẻ, cuối cùng — nền trong suốt, vạch ngăn phía trên, nút chính bên phải. Không tô nền tối riêng cho thanh này: nền gần trùng `--ground` làm thanh nút "rơi" khỏi thẻ, và nền của phần tử con đè mất viền `inset` của thẻ. Chân `Modal` đã tự xử lý (nền `--raise`, dính đáy).
+
+Bảng: `<Table minWidth={…}>`, hàng `className="hov"` (hover), `"clk"` (bấm được), `"hl"` (đang chọn — vạch đỏ bên trái). Cột thao tác dùng `IconButton` căn phải.
+
+## 5. Thành phần — chọn đúng cái
+
+| Cần | Dùng | Không dùng |
+|---|---|---|
+| Nút | `Button` với `variant`: `primary` (đỏ, hành động chính), `default`, `ghost`, `dark` (nút sáng), `ok`, `danger`; `size` `sm`/`lg`; `icon` | `<button className="…">` tự chế |
+| Nút chỉ icon | `IconButton icon label tone` — `label` bắt buộc (tooltip + accessibility) | icon không nhãn |
+| Trạng thái | `Badge tone`: `pending` (chờ), `ok`, `red`, `live` (nhấp nháy), `blue`, `navy`, `teal`, `ink`, `outline`, `neutral` | chữ màu tự tô |
+| Lọc theo nhóm | `Tabs` (có `count`) | `Chips` cho lọc cấp trang |
+| Chọn trong modal | `Chips` | — |
+| Tìm kiếm | `SearchInput` bọc trong `div` có `width` | `<input>` trần |
+| Bộ lọc nhiều trường | `FilterBar` + `FilterItem`, để sau nút "Bộ lọc" nếu template không có | — |
+| Rỗng | `EmptyState title` | đoạn chữ trống |
+| Thông báo trong trang | `Alert tone` (`info`, `warn`, `err`, `ok`) | — |
+| Phản hồi sau thao tác | `useToast()` | `alert()` |
+| Xác nhận xóa / không hoàn tác | `ConfirmDialog danger` | `confirm()` |
+| Form | `Field`, `FormGrid`, `Input`, `Select`, `Textarea`, `Switch` | — |
+| Icon | `Icon name` từ `components/ui/icons.ts` (nét đơn, 14–20px) | emoji, ảnh icon |
+
+Thêm icon: thêm vào `icons.ts` theo cùng định dạng (dữ liệu path lucide), không nhúng SVG lẻ trong feature.
+
+## 6. Văn phong và dữ liệu
+
+- Tiếng Việt có dấu. Nhãn nút là động từ ngắn ("Duyệt", "Khóa", "Tạo giải"); CSS tự in hoa — viết chữ thường trong code.
+- Tiền: `money()` (`features/commerce/shop/model.ts`) → `1.280.000đ`. Không dùng ký hiệu `₫`: font Barlow không có, trình duyệt lấy font khác nên lệch kiểu chữ.
+- Số và thời gian: dùng hàm trong `@/lib/format` (`formatDate`, `formatDateTime`, `initials`…). Giờ hệ thống mẫu: `NOW` trong `@/lib/clock`.
+- Màn hình mới đi qua API như mọi màn khác: hàm gọi trong `src/api/<service>/`, mock backend trong `src/mocks/<service>/` (dữ liệu khởi tạo + route + kiểm tra nghiệp vụ, trả lỗi `HttpError` có thông điệp tiếng Việt). Ví dụ đầy đủ: nhánh PRO — `src/api/competition/pro.ts` + `src/mocks/competition/pro.ts` + `src/features/pro/`. Không để dữ liệu mẫu trong component.
+- Mọi nút trên màn phải làm việc thật qua API (tạo / sửa / xóa / chuyển trạng thái), kể cả khi backend còn là mock. Thao tác không hoàn tác dùng `ConfirmDialog`; nghiệp vụ bị chặn (xóa thứ đang được dùng…) do backend từ chối kèm lý do, giao diện hiện lý do bằng toast.
+- Không tự thêm nghiệp vụ mà README/Docs đã loại khỏi phạm vi (xem mục "Phạm vi đã thu gọn" trong README).
+
+## 7. Responsive và trạng thái
+
+- Mốc: 1100px (sidebar thu, ẩn ô tìm nhanh), 900px (sidebar chỉ icon, lưới về 1 cột), 640px (sidebar thành thanh dưới).
+- Lưới hai cột dùng `minmax(0, …)` để không tràn; bảng rộng dùng `minWidth` của `Table` (cuộn ngang).
+- Mọi phần tử bấm được có `:hover`, và focus thấy được (viền đỏ 2px có sẵn trong `design.css` cho button/input/a).
+- Hiệu ứng nhấp nháy dùng `vmPulse`; đã tự tắt khi người dùng bật `prefers-reduced-motion`.
+
+## 8. Checklist trước khi mở PR
+
+- [ ] `npm run lint` không lỗi.
+- [ ] Trang theo thứ tự: PageHeader → (SignatureBand) → toolbar → panel.
+- [ ] Chỉ một nút `primary` trong header; chỉ một dải số liệu.
+- [ ] Không có màu, font, bo góc viết trực tiếp; không có class/component trùng cái đã có.
+- [ ] Có trạng thái rỗng (`EmptyState`) và trạng thái đang tải (component trả `null` khi chưa có dữ liệu như các màn hiện có).
+- [ ] Đã mở thử ở 1440px và 390px.
+- [ ] So với màn tương ứng trong `VIMMA-Jujitsu-MMA-Full.html` nếu thiết kế có màn đó.

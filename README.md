@@ -8,8 +8,15 @@ Next.js App Router, TypeScript, TanStack Query, Zustand. Dữ liệu hiện là 
 npm install
 npm run dev      # http://localhost:3000  (tự chuyển tới /login)
 npm run build
-npm run lint     # tsc --noEmit
+npm run lint     # tsc --noEmit + kiểm tra quy tắc UI
+npm run lint:ui  # chỉ kiểm tra quy tắc UI
 ```
+
+## Giao diện
+
+Theo file thiết kế `VIMMA-Jujitsu-MMA-Full.html` (nền tối, góc vuông, Barlow Condensed). Trước khi làm giao diện đọc
+[`docs/ui-rules.md`](docs/ui-rules.md) và [`docs/design-tokens.md`](docs/design-tokens.md). `npm run lint` kiểm tra cả
+quy tắc UI (màu/font/bo góc chỉ qua token) bằng `scripts/check-ui.mjs`.
 
 ## Trạng thái
 
@@ -21,8 +28,9 @@ Phạm vi đã thu gọn:
   (`/btc/athletes`, `/btc/register`); đăng ký vào `PENDING`, BTC xác nhận ở `/btc/approval` → `CONFIRMED`.
   CLB vẫn là dữ liệu (đơn vị của VĐV, tổng sắp huy chương theo CLB). Lịch, bảng đấu, kết quả xem ở trang công khai
   (`/lich-thi-dau`, `/bang-dau`, `/ket-qua`).
-- **Không có nhánh PRO.** Một mô hình giải Jujitsu: giải → ngày thi đấu → thảm → trận. Đã bỏ VĐV PRO, league,
-  event/trận PRO, xếp hạng PRO và công tắc TTTC/PRO ở bàn trọng tài và bảng giám định.
+- **Nhánh PRO chỉ ở Admin CMS** (theo file thiết kế VIMMA, 2026-11): hệ thống giải (league), event PRO đơn ngày với
+  thẻ đấu, võ sĩ PRO, bảng xếp hạng — dịch vụ competition, hiện là mock (`src/mocks/competition/pro.ts`). Giải phong
+  trào vẫn là một mô hình: giải → ngày thi đấu → thảm → trận; bàn trọng tài và bảng giám định không có công tắc TTTC/PRO.
 - **Hai khu nội bộ, chung tài khoản nội bộ**, chuyển khu ở thanh bên:
   - `/btc`: tổ chức giải (giải, hạng cân, CLB, VĐV, nhập/xác nhận đăng ký, khóa danh sách, sơ đồ) và
     vận hành thi đấu (lịch, cân, trận, hồ sơ trọng tài, trọng tài của giải, phân công, kết quả).

@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   description: "Quản lý giải, đăng ký VĐV, sơ đồ, lịch sàn và kết quả cho giải Jujitsu.",
 };
 
+// ui-check-ignore-next: <meta name="theme-color"> needs a literal colour; keep it equal to --ground in src/styles/tokens.css.
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0B0B0C", colorScheme: "dark" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

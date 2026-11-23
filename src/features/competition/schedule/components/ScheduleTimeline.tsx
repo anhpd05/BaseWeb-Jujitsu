@@ -18,7 +18,7 @@ export function TimelineBand({ day, rows, caption, stats }: { day: number; rows:
   const t0 = 7 * 60;
   const t1 = 20 * 60;
   const X = (m: number) => 10 + ((m - t0) / (t1 - t0)) * (W - 20);
-  const font = { fontSize: 10, fill: "currentColor", fontFamily: "Archivo, sans-serif" };
+  const font = { fontSize: 10, fill: "currentColor", style: { fontFamily: "var(--f-display)" } };
   const now = day === 1 ? 570 : null;
 
   return (
@@ -48,7 +48,7 @@ export function TimelineBand({ day, rows, caption, stats }: { day: number; rows:
               </g>
             );
           })}
-          {now && <line x1={X(now)} y1={0} x2={X(now)} y2={H - 14} stroke="#D4111B" strokeWidth={2} />}
+          {now && <line x1={X(now)} y1={0} x2={X(now)} y2={H - 14} style={{ stroke: "var(--red)" }} strokeWidth={2} />}
         </svg>
       }
       stats={

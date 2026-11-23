@@ -12,7 +12,7 @@ import { CategoryWizardModal } from "./CategoryWizardModal";
 import { DisciplineFormModal } from "./DisciplineFormModal";
 
 /** Tile colour per discipline: white Ne-Waza, red Fighting, gold Duo. */
-const DISC_COLOR: Record<number, string> = { 1: "#F4F4F5", 2: "#D4111B", 3: "#E0B455" };
+const DISC_COLOR: Record<number, string> = { 1: "var(--ink)", 2: "var(--red)", 3: "var(--goldHi)" };
 
 type Dialog =
   | { kind: "wizard" | "newDisc" }
@@ -58,7 +58,7 @@ export function WeightsView() {
         }
       />
       <CategoryTiles
-        tiles={cats.map((c) => ({ color: DISC_COLOR[c.disciplineId] ?? "#888", title: c.name, label: c.kg ?? "D" }))}
+        tiles={cats.map((c) => ({ color: DISC_COLOR[c.disciplineId] ?? "var(--muted)", title: c.name, label: c.kg ?? "D" }))}
         stats={discs.map((d) => [d.name, cats.filter((c) => c.disciplineId === d.id).length])}
         caption="Ô nội dung theo loại hình — trắng Ne-Waza, đỏ Fighting, vàng Duo"
       />

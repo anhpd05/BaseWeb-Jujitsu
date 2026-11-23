@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { listOrders } from "@/api/commerce/shop";
 import { getDashboardSummary } from "@/api/competition/dashboard";
 import { logout } from "@/api/identity/auth";
 import { Icon } from "@/components/ui";
@@ -22,7 +23,12 @@ export function Rail({ role, active }: { role: Role; active: string }) {
     queryFn: () => getDashboardSummary(eventId),
     enabled: role === "btc" && !!eventId,
   });
-  const counts: Record<string, number | undefined> = { approval: summary?.pendingEntries };
+  // Same query key as the shop feature's useOrders, so the list page reuses this fetch.
+  const { data: orders } = useQuery({ queryKey: ["commerce", "orders"], queryFn: listOrders, enabled: role === "admin" });
+  const counts: Record<string, number | undefined> = {
+    approval: summary?.pendingEntries,
+    cmsOrders: orders?.filter((o) => o.status === "PENDING_PAYMENT").length,
+  };
 
   return (
     <aside className="rail">

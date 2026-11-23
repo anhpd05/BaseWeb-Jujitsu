@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Tabs } from "@/components/ui";
+import { Button, Tabs, useToast } from "@/components/ui";
+import { downloadCsv } from "@/lib/csv";
 import { AdminList, ConfirmActionDialog, filterSelect as sel, type ConfirmAction as Confirm } from "@/components/patterns";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useOrders, useProducts } from "../hooks";
@@ -81,14 +82,32 @@ export function OrdersList() {
   const { data: all = [] } = useOrders();
   const [q, setQ] = useState("");
   const [st, setSt] = useState("all");
-  const rows = all.filter((o) => (!q || o.code.toLowerCase().includes(q.toLowerCase())) && (st === "all" || o.status === st));
+  const toast = useToast();
+  const key = q.trim().toLowerCase();
+  const rows = all.filter((o) => (!key || `${o.code} ${o.customer}`.toLowerCase().includes(key)) && (st === "all" || o.status === st));
   return (
     <AdminList
       kanji="ĐƠN HÀNG"
       eyebrow="Thương mại · Đơn hàng"
       title="Đơn hàng"
       subtitle="Thanh toán qua SePay — commerce chuyển trạng thái đơn (IPN thành công → đã thanh toán; IPN lỗi hoặc hết hạn giữ hàng → hủy). CMS chỉ xem."
-      search={{ value: q, onChange: setQ, placeholder: "Tìm mã đơn" }}
+      search={{ value: q, onChange: setQ, placeholder: "Tìm mã đơn, khách hàng" }}
+      actions={
+        <Button
+          variant="ghost"
+          icon="download"
+          disabled={!rows.length}
+          onClick={() => {
+            downloadCsv(`don-hang-${st === "all" ? "tat-ca" : st.toLowerCase()}`, [
+              ["Mã đơn", "Khách hàng", "Điện thoại", "Địa chỉ", "Sản phẩm", "Tiền hàng", "Ship", "Tổng", "Cổng thanh toán", "Mã giao dịch", "Trạng thái", "Tạo lúc", "Ghi chú"],
+              ...rows.map((o) => [o.code, o.customer, o.phone, o.address, o.items.map((i) => `${i.name} x${i.qty}`).join("; "), o.total - o.ship, o.ship, o.total, o.payment, o.txnRef, orderStatus(o.status).label, formatDateTime(o.created), o.reason]),
+            ]);
+            toast(`Đã xuất ${rows.length} đơn hàng ra file CSV.`);
+          }}
+        >
+          Xuất CSV
+        </Button>
+      }
       tabs={
         <Tabs
           value={st}

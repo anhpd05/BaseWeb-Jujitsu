@@ -15,9 +15,7 @@ import { RegistrationStatusBadge } from "./RegistrationStatusBadge";
 
 type Tab = StatusFilter | "WARN";
 
-const isImage = (u: string | null) => !!u && /^(https?:|\/|data:|blob:)/.test(u);
-
-/** BTC-06 · Duyệt đăng ký — VIMMA layout: tabs + search, list of entries on the left, the selected entry on the right. */
+/** BTC-06 · Duyệt đăng ký — VIMMA layout: tabs + search, the list of entries; a row opens the review dialog (decide there, step with Trước / Sau). */
 export function ApprovalView() {
   const { event, eventId } = useCurrentEvent();
   const { data: all = [] } = useRegistrations(eventId);
@@ -29,7 +27,6 @@ export function ApprovalView() {
   const [filters, setFilters] = useState<RegistrationFilters>(EMPTY_FILTERS);
   const [tab, setTab] = useState<Tab>("PENDING");
   const [showFilters, setShowFilters] = useState(false);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [approveAllOpen, setApproveAllOpen] = useState(false);
   const setFilter = (k: keyof RegistrationFilters) => (v: string) => setFilters((f) => ({ ...f, [k]: v }));
 
@@ -42,7 +39,6 @@ export function ApprovalView() {
 
   const pending = all.filter((r) => r.status === "PENDING");
   const approved = all.filter((r) => r.status === "CONFIRMED").length;
-  const selected = rows.find((r) => r.id === selectedId) ?? page.rows[0] ?? null;
 
   const kgs = [...new Set(categories.flatMap((c) => (c.kg ? [c.kg] : [])))].sort((a, b) => a - b);
   const units = [...new Map(all.map((r) => [r.unit.id, r.unit])).values()];
@@ -120,8 +116,7 @@ export function ApprovalView() {
         </FilterBar>
       )}
 
-      <div className="md">
-        <section className="panel">
+      <section className="panel">
           <div className="panel-h">
             <b className="h2">{tabTitle}</b>
             <span className="badge">
@@ -133,7 +128,7 @@ export function ApprovalView() {
           {page.rows.map((r) => {
             const v = registrationView(r);
             return (
-              <button key={r.id} type="button" className={cn("mrow-i", selected?.id === r.id && "on")} onClick={() => setSelectedId(r.id)}>
+              <button key={r.id} type="button" className={cn("mrow-i", dialogs.dialog?.registrationId === r.id && "on")} onClick={() => dialogs.open("review", r.id)}>
                 <span className="c1">
                   <b>{v.name}</b>
                   <small>
@@ -157,7 +152,12 @@ export function ApprovalView() {
                     </small>
                   )}
                 </span>
+                <span className="c4 mono">{v.cccd}</span>
                 <span className="c3">{v.submitted.slice(0, 5)}</span>
+                <span className="c5">
+                  <RegistrationStatusBadge status={r.status} />
+                </span>
+                <Icon name="chevron" />
               </button>
             );
           })}
@@ -167,140 +167,10 @@ export function ApprovalView() {
               <Pager p={page} />
             </div>
           )}
-        </section>
+      </section>
 
-        {selected && <EntryDetail r={selected} onOpen={(k) => dialogs.open(k, selected.id)} actions={actions} />}
-      </div>
-
-      <RegistrationDialogs dialog={dialogs.dialog} rows={all} actions={actions} onClose={dialogs.close} />
+      <RegistrationDialogs dialog={dialogs.dialog} rows={all} actions={actions} onClose={dialogs.close} order={rows.map((r) => r.id)} onOpen={dialogs.open} />
       {approveAllOpen && <ApproveAllModal eventId={eventId} pending={pending} filtered={hasActiveFilters(filters, tab === "WARN" ? "PENDING" : tab)} actions={actions} onClose={() => setApproveAllOpen(false)} />}
     </>
-  );
-}
-
-type DialogKind = Parameters<ReturnType<typeof useRegistrationDialog>["open"]>[0];
-
-/** Right-hand panel: the selected entry with its papers and the decision buttons. */
-function EntryDetail({ r, onOpen, actions }: { r: RegistrationDTO; onOpen: (k: DialogKind) => void; actions: ReturnType<typeof useRegistrationActions> }) {
-  const v = registrationView(r);
-  const target = { id: r.id, name: v.name };
-  return (
-    <section className="panel detail">
-      <div className="panel-h">
-        <b className="h2">{v.name}</b>
-        <RegistrationStatusBadge status={r.status} />
-      </div>
-      <div className="detail-b">
-        <div className="row" style={{ gap: 16, alignItems: "flex-end", flexWrap: "nowrap" }}>
-          <div className="photo34">
-            {/* eslint-disable-next-line @next/next/no-img-element -- uploaded 3×4 photo preview */}
-            {isImage(r.athlete.avatar) ? <img src={r.athlete.avatar!} alt="" /> : <span>Ảnh 3×4</span>}
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <small style={{ fontSize: 11.5, color: "var(--muted)" }}>Hồ sơ #{r.id}</small>
-            <div className="h2" style={{ fontSize: 30, fontStyle: "italic", lineHeight: 0.95 }}>
-              {v.name}
-            </div>
-            <div style={{ fontSize: 13, color: "var(--ink2)" }}>{v.unit}</div>
-          </div>
-        </div>
-        {v.warnings.map((w) => (
-          <div key={w.text} className={cn("alert", w.severe ? "err" : "warn")}>
-            <span className="ico">
-              <Icon name="alert" />
-            </span>
-            <b>{w.text}</b>
-          </div>
-        ))}
-        <dl className="kvgrid">
-          <div>
-            <dt>Ngày sinh</dt>
-            <dd>{v.dob}</dd>
-          </div>
-          <div>
-            <dt>Giới tính</dt>
-            <dd>{v.gender}</dd>
-          </div>
-          <div>
-            <dt>CCCD</dt>
-            <dd>{v.cccd}</dd>
-          </div>
-          <div>
-            <dt>Tuổi tại giải</dt>
-            <dd>{v.age}</dd>
-          </div>
-          <div>
-            <dt>Nội dung</dt>
-            <dd>{v.category}</dd>
-          </div>
-          <div>
-            <dt>Ngày nộp</dt>
-            <dd>{v.submitted}</dd>
-          </div>
-        </dl>
-        {r.isTeam && (
-          <div className="stack" style={{ gap: 6 }}>
-            <span className="lbl">Thành viên đội · {v.members.length}</span>
-            {v.members.map((m, i) => (
-              <div key={i} className="row sb" style={{ fontSize: 13, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-                <span>{m.name}</span>
-                <span style={{ color: "var(--muted)" }}>
-                  {m.gender} · {m.year} · {m.cccd}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="docs2">
-          {[
-            ["CCCD mặt trước", r.athlete.cccdFront],
-            ["CCCD mặt sau", r.athlete.cccdBack],
-          ].map(([label, url]) => (
-            <div key={label} className="docph">
-              {/* eslint-disable-next-line @next/next/no-img-element -- uploaded ID card preview */}
-              {isImage(url) && <img src={url!} alt="" />}
-              <span>{url ? label : `${label} · chưa có`}</span>
-            </div>
-          ))}
-        </div>
-        <div className="row sb">
-          <div className="row" style={{ gap: 6 }}>
-            <Button variant="ghost" icon="eye" onClick={() => onOpen("review")}>
-              Kiểm tra
-            </Button>
-            <Button variant="ghost" icon="trash" title="Gỡ hồ sơ khỏi giải" onClick={() => onOpen("remove")}>
-              Gỡ
-            </Button>
-          </div>
-          <div className="row" style={{ gap: 6 }}>
-            {r.status === "PENDING" && (
-              <>
-                <Button variant="danger" onClick={() => actions.reject.mutate(target)}>
-                  Từ chối
-                </Button>
-                <Button variant="primary" icon="check" onClick={() => actions.approve.mutate(target)}>
-                  Duyệt
-                </Button>
-              </>
-            )}
-            {r.status === "CONFIRMED" && (
-              <>
-                <Button variant="ghost" icon="edit" onClick={() => onOpen("snapshot")}>
-                  Sửa bản chụp
-                </Button>
-                <Button variant="danger" icon="flagSm" onClick={() => onOpen("disqualify")}>
-                  Loại
-                </Button>
-              </>
-            )}
-            {r.status === "DISQUALIFIED" && (
-              <Button variant="primary" icon="check" onClick={() => actions.approve.mutate(target)}>
-                Duyệt lại
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }

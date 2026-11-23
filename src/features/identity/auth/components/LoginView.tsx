@@ -71,7 +71,7 @@ export function LoginView() {
           style={{
             position: "relative",
             overflow: "hidden",
-            background: "radial-gradient(ellipse at 40% 110%,#5A0B12 0%,var(--ground) 60%)",
+            background: "radial-gradient(ellipse at 40% 110%,var(--redGlow) 0%,var(--ground) 60%)",
             color: "var(--ink)",
             minHeight: 560,
           }}

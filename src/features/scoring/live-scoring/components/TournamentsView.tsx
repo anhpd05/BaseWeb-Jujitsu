@@ -107,7 +107,7 @@ export function TournamentsView() {
                       <b>{m.waiting}</b> chờ
                     </span>
                   </div>
-                  <div className="prog" style={{ background: "rgba(255,255,255,.12)" }}>
+                  <div className="prog" style={{ background: "var(--track)" }}>
                     <i style={{ width: `${Math.round((m.done / Math.max(1, m.total)) * 100)}%`, background: "var(--red)" }} />
                   </div>
                 </div>

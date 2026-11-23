@@ -46,7 +46,7 @@ export function SignatureBand({ kind, visual, stats, caption }: {
 
 /** "Obi" belt: proportional coloured segments with a knot at the end. */
 export function Belt({ segments }: { segments: { weight: number; color: string; title: string; label?: string }[] }) {
-  const segs = segments.length ? segments : [{ weight: 1, color: "rgba(255,255,255,.12)", title: "Chưa có dữ liệu" }];
+  const segs = segments.length ? segments : [{ weight: 1, color: "var(--track)", title: "Chưa có dữ liệu" }];
   return (
     <div className="obi">
       <div className="obi-body">

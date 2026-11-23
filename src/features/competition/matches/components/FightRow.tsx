@@ -19,7 +19,7 @@ export function FightRow({ m, onClick, extra }: { m: MatchDTO; onClick?: () => v
   const redWin = done && m.winCorner === "RED";
   const blueWin = done && m.winCorner === "BLUE";
   return (
-    <div className={cn("fight", live && "live", onClick && "clk", extra != null && "x")} onClick={onClick} role={onClick ? "button" : undefined}>
+    <div className={cn("fight", live && "live", onClick && "is-link", extra != null && "x")} onClick={onClick} role={onClick ? "button" : undefined}>
       <span className="fmat">
         {m.slotName ?? "—"}
         {m.bout && <small>#{m.bout}</small>}
