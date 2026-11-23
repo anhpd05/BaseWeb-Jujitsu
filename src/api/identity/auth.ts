@@ -1,7 +1,7 @@
 // identity · đăng nhập tài khoản nội bộ (admin). Access token 15 phút (bộ nhớ + cookie vijj_admin_at); refresh token
 // 7 ngày do identity đặt cookie HttpOnly, xoay vòng mỗi lần làm mới. Giám định không có tài khoản: vào bằng PIN tại sân.
 import { ApiError, endLocalSession, identity, saveAccessToken } from "@/lib/http";
-import { getSession, setSession } from "@/store/session";
+import { endSessionByUser, getSession, setSession } from "@/store/session";
 import type { IAccessTokenResponse, IAdminProfileResponse, ISession } from "@/types/identity.auth";
 
 // Lấy hồ sơ admin đang đăng nhập rồi ghi vào phiên (role đơn của identity thành mảng roles của giao diện);
@@ -46,7 +46,8 @@ export function restoreSession(): Promise<ApiError | null> {
 }
 
 // Đăng xuất: identity kết thúc phiên và xóa cookie refresh. Không bao giờ ném lỗi (nút đăng xuất chỉ chờ xong rồi
-// chuyển trang); phiên trên tab luôn bị xóa, kể cả khi không gọi được identity.
+// chuyển trang); phiên trên tab luôn bị xóa, kể cả khi không gọi được identity. Đánh dấu do người dùng thoát để về
+// /login trơn, người đăng nhập sau trên cùng máy không bị đưa vào trang của người trước.
 export async function logout(): Promise<void> {
   try {
     await identity.post("/admin/auth/logout");
@@ -54,6 +55,7 @@ export async function logout(): Promise<void> {
     // Không tới được identity: cookie refresh có thể còn hiệu lực tới hết hạn; tab vẫn đăng xuất.
   } finally {
     endLocalSession();
+    endSessionByUser();
   }
 }
 

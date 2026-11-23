@@ -45,6 +45,8 @@ export interface ISession {
 /** State của store phiên (src/store/session.ts): undefined = chưa biết (đang khôi phục sau F5), null = chưa đăng nhập. */
 export interface ISessionState {
   session: ISession | null | undefined;
+  /** Phiên kết thúc vì người dùng bấm Thoát (không phải hết hạn): về /login trơn, không giữ trang cũ trong next. */
+  endedByUser: boolean;
 }
 
 /** Giá trị AuthContext cấp cho mọi màn trong một khu; TArea là kiểu tên khu (Role của src/lib/navigation). */
