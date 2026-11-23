@@ -35,7 +35,7 @@ export function PublicScheduleView() {
   const [slot, setSlot] = useState("all");
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
-  const [view, setView] = useState<"table" | "cards">("table");
+  const [view, setView] = useState<"mats" | "table" | "cards">("mats");
   const [auto, setAuto] = useState(true);
 
   const published = !!event && (demo || !!event.schedulePublishedAt);
@@ -103,7 +103,7 @@ export function PublicScheduleView() {
               <div className="row sb">
                 <div>
                   <span className="badge b-teal">Công khai</span>
-                  <h1 className="h1" style={{ color: "var(--paper)", fontSize: 44 }}>
+                  <h1 className="h1" style={{ color: "var(--ink)", fontSize: 58 }}>
                     {event.name}
                   </h1>
                   <div style={{ color: "var(--faint)" }}>
@@ -128,10 +128,10 @@ export function PublicScheduleView() {
                   </button>
                 ))}
               </div>
-              <div className="seg" style={{ minWidth: 160 }}>
-                {(["table", "cards"] as const).map((k) => (
+              <div className="seg" style={{ minWidth: 220 }}>
+                {(["mats", "table", "cards"] as const).map((k) => (
                   <button key={k} type="button" className={view === k ? "on" : ""} onClick={() => setView(k)}>
-                    {k === "table" ? "Bảng" : "Thẻ"}
+                    {k === "mats" ? "Theo sàn" : k === "table" ? "Bảng" : "Thẻ"}
                   </button>
                 ))}
               </div>
@@ -180,6 +180,43 @@ export function PublicScheduleView() {
               <Card>
                 <EmptyState title="Không có trận phù hợp">Đổi bộ lọc hoặc chọn ngày/sàn khác.</EmptyState>
               </Card>
+            )}
+            {view === "mats" && items.length > 0 && (
+              <div className="matcols">
+                {daySlots
+                  .filter((col) => items.some((x) => x.col.slotId === col.slotId))
+                  .map((col) => {
+                    const its = items.filter((x) => x.col.slotId === col.slotId);
+                    return (
+                      <div key={col.slotId} className="matcol">
+                        <div className="matcol-h">
+                          <b>{col.name}</b>
+                          <span>
+                            {its[0]?.time} → {its[its.length - 1]?.time}
+                          </span>
+                        </div>
+                        {its.map(({ m, time }) => {
+                          const st = statusOf(m);
+                          return (
+                            <div key={m.id} className={cn("mc", rowCls(m))}>
+                              <div className="row sb">
+                                <b className="mc-t">{time}</b>
+                                <span className="mc-n">
+                                  #{boutNo(m)} · {m.status === "FINISHED" ? `${m.scoreRed}-${m.scoreBlue}` : st.label}
+                                </span>
+                              </div>
+                              <small>
+                                {m.roundLabel} · {m.categoryName}
+                              </small>
+                              <span className="mc-c r">{m.red.name}</span>
+                              <span className="mc-c b">{m.blue.name}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+              </div>
             )}
             {view === "table" && (
               <Card>

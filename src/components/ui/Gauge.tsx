@@ -23,11 +23,11 @@ export function Gauge({ percent, size = 150 }: { percent: number; size?: number 
   return (
     <svg width={w} height={w * 0.62} viewBox={`0 0 ${w} ${w * 0.62}`} className="gauge" role="img" aria-label={`${Math.round(percent)}%`}>
       <path d={arc(Math.PI, 0.0001)} fill="none" stroke="currentColor" strokeOpacity={0.18} strokeWidth={w * 0.07} />
-      {p > 0 && <path d={arc(Math.PI, Math.max(a, 0.0001))} fill="none" stroke="#D3381C" strokeWidth={w * 0.07} />}
+      {p > 0 && <path d={arc(Math.PI, Math.max(a, 0.0001))} fill="none" stroke="#D4111B" strokeWidth={w * 0.07} />}
       {ticks}
       <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" />
-      <circle cx={cx} cy={cy} r={4} fill="#D3381C" />
-      <text x={cx} y={cy - r * 0.32} textAnchor="middle" fontFamily="Archivo, sans-serif" fontWeight={700} fontSize={w * 0.13} fill="currentColor">
+      <circle cx={cx} cy={cy} r={4} fill="#D4111B" />
+      <text x={cx} y={cy - r * 0.32} textAnchor="middle" fontFamily="Barlow Condensed, sans-serif" fontWeight={800} fontSize={w * 0.13} fill="currentColor">
         {Math.round(percent)}%
       </text>
     </svg>
@@ -43,10 +43,10 @@ export function Ring({ outer, inner }: { outer: number; inner: number }) {
   return (
     <svg width={104} height={104} viewBox="0 0 104 104" className="ring">
       <circle cx={52} cy={52} r={R1} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={9} />
-      <circle cx={52} cy={52} r={R1} fill="none" stroke="#D3381C" strokeWidth={9} strokeDasharray={`${C1 * outer} ${C1}`} transform="rotate(-90 52 52)" />
+      <circle cx={52} cy={52} r={R1} fill="none" stroke="#D4111B" strokeWidth={9} strokeDasharray={`${C1 * outer} ${C1}`} transform="rotate(-90 52 52)" />
       <circle cx={52} cy={52} r={R2} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={7} />
       <circle cx={52} cy={52} r={R2} fill="none" stroke="#E0B455" strokeWidth={7} strokeDasharray={`${C2 * inner} ${C2}`} transform="rotate(-90 52 52)" />
-      <text x={52} y={58} textAnchor="middle" fontFamily="Archivo, sans-serif" fontWeight={700} fontSize={17} fill="currentColor">
+      <text x={52} y={58} textAnchor="middle" fontFamily="Barlow Condensed, sans-serif" fontWeight={800} fontSize={17} fill="currentColor">
         {Math.round(outer * 100)}%
       </text>
     </svg>

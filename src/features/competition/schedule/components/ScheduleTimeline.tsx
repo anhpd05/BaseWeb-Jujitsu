@@ -48,7 +48,7 @@ export function TimelineBand({ day, rows, caption, stats }: { day: number; rows:
               </g>
             );
           })}
-          {now && <line x1={X(now)} y1={0} x2={X(now)} y2={H - 14} stroke="#D3381C" strokeWidth={2} />}
+          {now && <line x1={X(now)} y1={0} x2={X(now)} y2={H - 14} stroke="#D4111B" strokeWidth={2} />}
         </svg>
       }
       stats={

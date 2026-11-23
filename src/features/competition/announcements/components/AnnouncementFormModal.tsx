@@ -103,7 +103,7 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
       </div>
       <div className="field">
         <Label hint="không bắt buộc nếu có ảnh">Nội dung</Label>
-        <div className="row" style={{ gap: 4, border: "1px solid var(--line)", borderBottom: 0, padding: 4, borderRadius: "3px 3px 0 0", background: "var(--white)" }}>
+        <div className="row" style={{ gap: 4, border: "1px solid var(--line)", borderBottom: 0, padding: 4, background: "var(--raise)" }}>
           <button type="button" className="ibtn" style={{ ...toolBtn, fontWeight: 800 }} title="Đậm" onClick={() => set("body", `${f.body}**văn bản**`)}>
             B
           </button>

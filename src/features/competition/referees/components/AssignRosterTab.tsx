@@ -55,7 +55,7 @@ export function RosterTab({ s }: { s: AssignState }) {
             <button type="button" className={cn("chip", onlyNeutral && "on")} style={{ alignSelf: "flex-start" }} onClick={() => setOnlyNeutral(!onlyNeutral)}>
               Chỉ trung lập
             </button>
-            <div style={{ maxHeight: 360, overflowY: "auto", border: "1px solid var(--line2)", borderRadius: 3 }}>
+            <div style={{ maxHeight: 360, overflowY: "auto", border: "1px solid var(--line)" }}>
               {refs.map((r) => {
                 const on = roster.includes(r.id);
                 const chg = on !== base.includes(r.id) ? (on ? "+ thêm" : "− bỏ") : "";
@@ -133,7 +133,7 @@ export function RosterTab({ s }: { s: AssignState }) {
               </div>
             </div>
             {fxRes && (
-              <div className="card-b" style={{ borderTop: "1px solid var(--line2)" }}>
+              <div className="card-b" style={{ borderTop: "1px solid var(--line)" }}>
                 <div className="row sb">
                   <b>
                     Kết quả ghi · {fxRes.role} → {fxRes.who}

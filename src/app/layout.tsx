@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
 import "@/styles/hover.css";
 
-const archivo = Archivo({
+const barlow = Barlow({
   subsets: ["latin", "latin-ext", "vietnamese"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-archivo",
+  variable: "--font-barlow",
+  display: "swap",
+});
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin", "latin-ext", "vietnamese"],
+  weight: ["600", "700", "800"],
+  style: ["normal", "italic"],
+  variable: "--font-barlow-condensed",
   display: "swap",
 });
 
@@ -16,11 +24,11 @@ export const metadata: Metadata = {
   description: "Quản lý giải, đăng ký VĐV, sơ đồ, lịch sàn và kết quả cho giải Jujitsu.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0B0B0C", colorScheme: "dark" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={archivo.variable}>
+    <html lang="vi" className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body>
         <Providers>
           {children}

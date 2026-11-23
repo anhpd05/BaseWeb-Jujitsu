@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Badge, Button, Card, Chips, EmptyState, Gauge, Icon, IconButton, KpiStrip, PageHeader, SearchInput, Segmented, SignatureBand } from "@/components/ui";
+import { Alert, Badge, Button, Card, Chips, EmptyState, Gauge, Icon, IconButton, PageHeader, SearchInput, Segmented, SignatureBand } from "@/components/ui";
 import { weekday } from "@/features/competition/schedule";
 import { cn } from "@/lib/cn";
 import { formatDate, genderLabel, initials, pad2 } from "@/lib/format";
@@ -96,21 +96,13 @@ export function WeighDayView({ day }: { day: number }) {
         kind="gauge"
         visual={<Gauge percent={s.total ? (s.weighed / s.total) * 100 : 0} size={168} />}
         stats={[
-          ["Đã cân", `${s.weighed}/${s.total}`],
-          ["Đạt", s.passed],
-          ["Rớt", s.failed],
-          ["Chờ người (TBD)", s.tbd],
+          ["Đã cân", `${s.weighed}/${s.total}`, "ink"],
+          ["Đạt", s.passed, "green"],
+          ["Chưa cân", s.pending, "amber"],
+          ["Rớt cân", s.failed, "red"],
+          ["Chờ người (TBD)", s.tbd, "ink"],
         ]}
         caption={`Kim cân ngày ${day} — góc chờ thắng trận nguồn không tính vào tổng`}
-      />
-      <KpiStrip
-        items={[
-          { label: "Đã cân", value: s.weighed },
-          { label: "Đạt", value: s.passed, tone: "green" },
-          { label: "Chưa cân", value: s.pending, tone: "amber" },
-          { label: "Rớt cân", value: s.failed, tone: "red" },
-          { label: "Tiến độ", value: `${pct}%` },
-        ]}
       />
       <div className="row sb">
         <div style={{ minWidth: 360 }}>

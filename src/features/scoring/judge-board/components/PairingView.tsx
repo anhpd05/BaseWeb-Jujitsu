@@ -35,9 +35,8 @@ export function PairingView() {
         <div className="pair-card">
           <div className="row sb">
             <div className="row">
-              <div className="kanji" style={{ width: 52, height: 52, fontSize: 10 }}>
-                TRỌNG TÀI
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element -- static logo, same markup as the design */}
+              <img src="/assets/logo-jujitsu-trong-suot.png" alt="ViMMA" style={{ width: 52, height: 52, objectFit: "contain" }} />
               <div>
                 <div className="eyebrow">Giám định · /paring-score</div>
                 <div className="h2" style={{ fontSize: 30 }}>

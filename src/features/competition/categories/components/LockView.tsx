@@ -12,7 +12,7 @@ import {
   CardHeader,
   Chips,
   EmptyState,
-  KpiStrip,
+ 
   LinkButton,
   PageHeader,
   Pager,
@@ -80,10 +80,12 @@ export function LockView() {
         }
       />
       <CategoryTiles
-        tiles={cats.map((c) => ({ color: c.isLocked ? "#FBF8F1" : "#D3381C", title: `${c.name}${c.isLocked ? " · đã khóa" : " · đang mở"}`, label: c.kg ?? "D" }))}
+        tiles={cats.map((c) => ({ color: c.isLocked ? "#F4F4F5" : "#D4111B", title: `${c.name}${c.isLocked ? " · đã khóa" : " · đang mở"}`, label: c.kg ?? "D" }))}
         stats={[
-          ["Đã khóa", cats.filter((c) => c.isLocked).length],
-          ["Đang mở", cats.filter((c) => !c.isLocked).length],
+          ["Tổng nội dung", cats.length, "ink"],
+          ["Đã khóa", cats.filter((c) => c.isLocked).length, "green"],
+          ["Đang mở", cats.filter((c) => !c.isLocked).length, "red"],
+          ["Hồ sơ đã duyệt", cats.reduce((n, c) => n + c.approved, 0), "ink"],
         ]}
         caption="Chiếu tatami: ô sáng là nội dung đã khóa, ô đỏ còn mở đăng ký"
       />
@@ -125,14 +127,6 @@ export function LockView() {
           </CardBody>
         </Card>
       )}
-      <KpiStrip
-        items={[
-          { label: "Tổng nội dung", value: cats.length },
-          { label: "Đã khóa", value: cats.filter((c) => c.isLocked).length, tone: "green" },
-          { label: "Đang mở đăng ký", value: cats.filter((c) => !c.isLocked).length, tone: "amber" },
-          { label: "Hồ sơ đã duyệt", value: cats.reduce((n, c) => n + c.approved, 0) },
-        ]}
-      />
       <div className="row sb">
         <div style={{ width: "min(340px,100%)" }}>
           <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên hoặc mã nội dung" />

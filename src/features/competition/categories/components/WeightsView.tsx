@@ -12,7 +12,7 @@ import { CategoryWizardModal } from "./CategoryWizardModal";
 import { DisciplineFormModal } from "./DisciplineFormModal";
 
 /** Tile colour per discipline: white Ne-Waza, red Fighting, gold Duo. */
-const DISC_COLOR: Record<number, string> = { 1: "#FBF8F1", 2: "#D3381C", 3: "#E0B455" };
+const DISC_COLOR: Record<number, string> = { 1: "#F4F4F5", 2: "#D4111B", 3: "#E0B455" };
 
 type Dialog =
   | { kind: "wizard" | "newDisc" }

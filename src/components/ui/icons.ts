@@ -18,6 +18,7 @@ export const ICONS = {
   flagSm: { size: 14, nodes: [["path",{"d":"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"}],["path",{"d":"M4 22v-7"}]] as IconNode[] },
   logout: { size: 14, nodes: [["path",{"d":"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"}],["path",{"d":"M16 17l5-5-5-5"}],["path",{"d":"M21 12H9"}]] as IconNode[] },
   bell: { size: 18, nodes: [["path",{"d":"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"}],["path",{"d":"M10.3 21a1.94 1.94 0 0 0 3.4 0"}]] as IconNode[] },
+  globe: { size: 16, nodes: [["circle",{"cx":12,"cy":12,"r":10}],["path",{"d":"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"}],["path",{"d":"M2 12h20"}]] as IconNode[] },
   search: { size: 16, nodes: [["circle",{"cx":11,"cy":11,"r":8}],["path",{"d":"m21 21-4.3-4.3"}]] as IconNode[] },
   check: { size: 14, nodes: [["path",{"d":"M20 6 9 17l-5-5"}]] as IconNode[] },
   x: { size: 14, nodes: [["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]] as IconNode[] },

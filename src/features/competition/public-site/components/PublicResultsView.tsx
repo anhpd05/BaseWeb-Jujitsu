@@ -40,7 +40,7 @@ export function PublicResultsView() {
               <div className="row sb">
                 <div>
                   {r.finished ? <Badge tone="live">Đang cập nhật kết quả</Badge> : <Badge tone="outline">Chưa có kết quả</Badge>}
-                  <h1 className="h1" style={{ color: "var(--paper)", fontSize: 44 }}>
+                  <h1 className="h1" style={{ color: "var(--ink)", fontSize: 58 }}>
                     {event.name}
                   </h1>
                 </div>

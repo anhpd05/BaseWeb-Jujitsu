@@ -60,20 +60,22 @@ export function ScoreSystemView() {
 
       <div className="console">
         <Card className="con-clock">
-          <div className={cn("clockface", c.lowCls)}>
-            <span className="rd">{c.roundLabel}</span>
-            <b>{c.clock}</b>
-          </div>
-          <div className="vsbar">
-            <div className="r">
-              <span>ĐỎ</span>
+          <div className="arena">
+            <div className="ar-side r">
+              <span>Góc đỏ</span>
               <b>{c.red.name}</b>
               <small>{c.red.unit}</small>
+              <i>{c.totals.red}</i>
             </div>
-            <div className="b">
-              <span>XANH</span>
+            <div className={cn("ar-clock", c.lowCls)}>
+              <span>{c.roundLabel}</span>
+              <b>{c.clock}</b>
+            </div>
+            <div className="ar-side b">
+              <span>Góc xanh</span>
               <b>{c.blue.name}</b>
               <small>{c.blue.unit}</small>
+              <i>{c.totals.blue}</i>
             </div>
           </div>
           <div className="card-b stack" style={{ gap: 10 }}>
@@ -221,7 +223,7 @@ export function ScoreSystemView() {
             <div className="stack" style={{ gap: 6 }}>
               <span className="lbl">Giám định J1–J5</span>
               {l.judges.map((j) => (
-                <div key={j.pos} className="lrow" style={{ border: "1px solid var(--line2)", borderRadius: 3 }}>
+                <div key={j.pos} className="lrow" style={{ border: "1px solid var(--line)" }}>
                   <b style={{ width: 30, fontFamily: "var(--f-display)", fontSize: 18, fontWeight: 700 }}>{j.pos}</b>
                   <span className="grow">{j.name || "Chưa có giám định"}</span>
                   <Badge tone={j.online ? "ok" : "neutral"}>{j.online ? "Online" : "Offline"}</Badge>
@@ -233,7 +235,7 @@ export function ScoreSystemView() {
               <span className="lbl">Yêu cầu ghép đang chờ</span>
               {l.pending.length === 0 && <div className="fhelp">Không có yêu cầu.</div>}
               {l.pending.map((p) => (
-                <div key={p.pos} className="lrow" style={{ border: "1px solid var(--amber)", borderRadius: 3, background: "#FBF4E6" }}>
+                <div key={p.pos} className="lrow" style={{ boxShadow: "inset 0 0 0 1px var(--amber)", background: "var(--amberBg)" }}>
                   <b>{p.pos}</b>
                   <span className="grow">
                     {p.name} · {p.at}

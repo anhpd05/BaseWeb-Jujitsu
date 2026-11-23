@@ -93,7 +93,7 @@ export function ScheduleView() {
         }
       />
       <ScheduleTimeline day={day} slots={daySlots} byId={byId} />
-      <div className="row sb" style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: 4, padding: "12px 16px" }}>
+      <div className="row sb" style={{ background: "var(--paper)", boxShadow: "inset 0 0 0 1px var(--line)", padding: "12px 16px" }}>
         <div className="tabs" style={{ border: 0 }}>
           {b.days.map((d) => (
             <button key={d.day} type="button" className={cn("tab", d.day === day && "on")} onClick={() => setDay(d.day)}>
@@ -259,7 +259,7 @@ export function ScheduleView() {
   );
 }
 
-const matBtn = { color: "var(--paper)", borderColor: "rgba(255,255,255,.2)" };
+const matBtn = { color: "var(--ink)" };
 
 function MatColumn({ s, date, byId, visible, board, onDialog }: {
   s: BoardSlot;
@@ -283,7 +283,7 @@ function MatColumn({ s, date, byId, visible, board, onDialog }: {
           <div className="row" style={{ gap: 6 }}>
             <IconButton icon="check2" label="Chọn vòng vào sàn" style={matBtn} onClick={() => onDialog("rounds")} />
             <IconButton icon="edit" label="Đổi tên/giờ" style={matBtn} onClick={() => onDialog("edit")} />
-            <IconButton icon="trash" label="Xóa sàn" tone="red" style={{ borderColor: "rgba(255,255,255,.2)" }} onClick={() => onDialog(items.some(isLocked) ? "protected" : "delete")} />
+            <IconButton icon="trash" label="Xóa sàn" tone="red" onClick={() => onDialog(items.some(isLocked) ? "protected" : "delete")} />
           </div>
         </div>
         <div className="meta">
@@ -307,7 +307,7 @@ function MatColumn({ s, date, byId, visible, board, onDialog }: {
           {cur && <Badge tone="live">Trận #{cur.bout} đang đấu</Badge>}
         </div>
       </div>
-      <div className="row" style={{ padding: "10px 12px", gap: 8, borderBottom: "1px solid var(--line2)", background: "var(--white)", fontSize: 11.5 }}>
+      <div className="row" style={{ padding: "10px 12px", gap: 8, borderBottom: "1px solid var(--line)", background: "var(--raise)", fontSize: 11.5 }}>
         <label className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
           Phút/trận
           <input className="inp" style={{ width: 56, height: 30, padding: "0 6px" }} type="number" min={1} value={s.matchMin} onChange={num("matchMin", 1)} />

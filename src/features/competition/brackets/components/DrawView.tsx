@@ -2,12 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, EmptyState, FilterBar, FilterItem, Icon, KpiStrip, PageHeader, SearchInput, Select, SignatureBand, Tabs, useToast, WarnChip } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, FilterBar, FilterItem, Icon, PageHeader, SearchInput, Select, SignatureBand, Tabs, useToast, WarnChip } from "@/components/ui";
 import { bracketBadge, categoryLabels, lockBadge, LockRequiredModal, progressBadge, stageOf, STAGES, useCategories, useDisciplines, type CategoryStage, type CategorySummary } from "@/features/competition/categories";
 import { useCurrentEvent } from "@/features/competition/events";
-import { useMatches } from "@/features/competition/matches";
+import { MatchDialogs, useMatchDialogs, useMatches } from "@/features/competition/matches";
+import { cn } from "@/lib/cn";
+import { useBracket } from "../hooks";
 import { genderLabel } from "@/lib/format";
-import { BracketGlyph } from "./BracketTree";
+import { BracketGlyph, KnockoutTree, RoundRobinRounds } from "./BracketTree";
 
 const ACTION: Record<CategoryStage, string> = {
   nolock: "Cần khóa danh sách",
@@ -17,6 +19,75 @@ const ACTION: Record<CategoryStage, string> = {
   live: "Xem sơ đồ · đang đấu",
   fin: "Xem kết quả sơ đồ",
 };
+
+const STAGE_DOT: Record<CategoryStage, string> = { fin: "var(--green)", live: "var(--red)", pub: "var(--blue)", draft: "var(--amber)", locked: "var(--ink)", nolock: "var(--ghost)" };
+const STAGE_SHORT: Record<CategoryStage, string> = { fin: "Xong", live: "Đang đấu", pub: "Công khai", draft: "Nháp", locked: "Đã khóa", nolock: "Chưa khóa" };
+const STEPS = ["Khóa DS", "Cấu hình", "Nháp", "Công khai", "Thi đấu", "Kết thúc"];
+const STEP_OF: Record<CategoryStage, number> = { nolock: -1, locked: 0, draft: 2, pub: 3, live: 4, fin: 5 };
+
+/** Right-hand side of the draw screen: the selected category's stage strip and its bracket. */
+function CategoryBracket({ c, matchCount, onAction }: { c: CategorySummary; matchCount: number; onAction: () => void }) {
+  const st = stageOf(c);
+  const { data: b } = useBracket(c.bracket !== "none" ? c.id : undefined);
+  const dialogs = useMatchDialogs();
+  const prog = progressBadge(c);
+  const l = categoryLabels(c);
+  const done = STEP_OF[st];
+  return (
+    <div className="stack" style={{ gap: 18 }}>
+      <section className="panel" style={{ padding: 18 }}>
+        <div className="row sb" style={{ alignItems: "flex-start" }}>
+          <div className="stack" style={{ gap: 6 }}>
+            <div className="row" style={{ gap: 8 }}>
+              {prog ? <Badge tone={prog.tone}>{prog.label}</Badge> : <Badge tone={bracketBadge(c).tone}>{bracketBadge(c).label}</Badge>}
+              <span style={{ fontSize: 12, color: "var(--muted)" }}>
+                {l.formatLabel} · {c.approved} VĐV · {matchCount} trận
+              </span>
+            </div>
+            <div className="h1" style={{ fontSize: 38 }}>
+              {c.name}
+            </div>
+          </div>
+          <div className="row" style={{ gap: 6 }}>
+            {c.bracket !== "none" && (
+              <Button icon="monitor" href={`/bang-dau?eventId=${c.eventId}`}>
+                Màn khán giả
+              </Button>
+            )}
+            <Button variant={st === "nolock" || st === "locked" || st === "draft" ? "primary" : "default"} icon="chevron" onClick={onAction}>
+              {ACTION[st]}
+            </Button>
+          </div>
+        </div>
+        <div className="stagebar">
+          {STEPS.map((label, i) => (
+            <div key={label} className={cn(i < done && "done", i === done && "now")}>
+              <i />
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+        {st === "nolock" && c.pending > 0 && (
+          <div style={{ marginTop: 12 }}>
+            <WarnChip>{c.pending} hồ sơ còn chờ duyệt</WarnChip>
+          </div>
+        )}
+      </section>
+      <section className="panel">
+        {!b ? (
+          <EmptyState title={c.bracket === "none" ? "Chưa có sơ đồ" : "Đang tải sơ đồ"}>
+            {c.bracket === "none" ? (st === "nolock" ? "Khóa danh sách nội dung này trước khi tạo sơ đồ." : "Cấu hình và bốc thăm để tạo sơ đồ.") : "…"}
+          </EmptyState>
+        ) : b.type === "KO" ? (
+          <KnockoutTree bracket={b} onMatchClick={(m) => dialogs.open("detail", m)} />
+        ) : (
+          <RoundRobinRounds bracket={b} onMatchClick={(m) => dialogs.open("detail", m)} />
+        )}
+      </section>
+      <MatchDialogs eventId={c.eventId} state={dialogs} />
+    </div>
+  );
+}
 
 /** Route of the next step for a category, by stage. */
 export const bracketRoute = (c: Pick<CategorySummary, "id">, stage: CategoryStage) =>
@@ -33,6 +104,7 @@ export function DrawView() {
   const [f, setF] = useState({ q: "", disc: "all", g: "all", kg: "all" });
   const [stage, setStage] = useState<CategoryStage | "all">("all");
   const [lockFor, setLockFor] = useState<CategorySummary | null>(null);
+  const [selId, setSelId] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
 
   const q = f.q.trim().toLowerCase();
@@ -47,6 +119,8 @@ export function DrawView() {
     const k = `${c.disciplineName} · ${c.ageGroup}`;
     groups.set(k, [...(groups.get(k) ?? []), c]);
   });
+
+  const sel = list.find((c) => c.id === selId) ?? list.find((c) => stageOf(c) === "live") ?? list[0];
 
   const open = (c: CategorySummary) => {
     const s = stageOf(c);
@@ -75,18 +149,14 @@ export function DrawView() {
       <SignatureBand
         kind="bracket"
         visual={<BracketGlyph n={8} done={2} />}
-        stats={STAGES.filter((s) => all(s.stage))
-          .slice(0, 4)
-          .map((s) => [s.label, all(s.stage)])}
-        caption="Mỗi nội dung đi qua: khóa DS → cấu hình → nháp → công khai"
-      />
-      <KpiStrip
-        items={[
-          { label: "Tổng nội dung", value: cats.length },
-          { label: "Đã có sơ đồ", value: cats.filter((c) => c.bracket !== "none").length, tone: "green" },
-          { label: "Chưa tạo sơ đồ", value: cats.filter((c) => c.bracket === "none").length, tone: "amber" },
-          { label: "Chưa khóa DS", value: cats.filter((c) => !c.isLocked).length, tone: "red" },
+        stats={[
+          ["Tổng nội dung", cats.length, "ink"],
+          ["Đã có sơ đồ", cats.filter((c) => c.bracket !== "none").length, "green"],
+          ["Chưa tạo sơ đồ", cats.filter((c) => c.bracket === "none").length, "amber"],
+          ["Chưa khóa DS", cats.filter((c) => !c.isLocked).length, "red"],
+          ["Đang đấu", all("live"), "red"],
         ]}
+        caption="Mỗi nội dung đi qua: khóa DS → cấu hình → nháp → công khai"
       />
       <FilterBar>
         <FilterItem label="Tên nội dung" width="lg">
@@ -128,31 +198,35 @@ export function DrawView() {
           { value: "fin", label: "Kết thúc", count: count("fin") },
         ]}
       />
-      {cats.length === 0 && (
+      {cats.length === 0 ? (
         <Card>
           <EmptyState title="Giải chưa có nội dung">Tạo nội dung ở Quản trị → Hạng cân & Nội dung.</EmptyState>
         </Card>
-      )}
-      {cats.length > 0 && list.length === 0 && (
-        <Card>
-          <EmptyState title="Không có nội dung ở trạng thái này">Đổi tab hoặc bộ lọc.</EmptyState>
-        </Card>
-      )}
-      {[...groups].map(([title, cards]) => (
-        <div key={title} className="stack" style={{ gap: 12 }}>
-          <div className="row sb" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 6 }}>
-            <span className="h2">{title}</span>
-            <span style={{ fontSize: 12, color: "var(--muted)", fontWeight: 700 }}>
-              {cards.length} nội dung · {cards.reduce((n, c) => n + c.approved, 0)} hồ sơ đã duyệt
-            </span>
-          </div>
-          <div className="grid-cards">
-            {cards.map((c) => (
-              <CategoryCard key={c.id} c={c} matchCount={matches.filter((m) => m.categoryId === c.id).length} onClick={() => open(c)} />
+      ) : (
+        <div className="md side">
+          <section className="panel catlist">
+            {list.length === 0 && <div className="empty">Không có nội dung ở trạng thái này.</div>}
+            {[...groups].map(([title, items]) => (
+              <div key={title} className="cl-g">
+                <span className="cl-gh">{title}</span>
+                {items.map((c) => {
+                  const st = stageOf(c);
+                  return (
+                    <button key={c.id} type="button" className={cn("cl-i", sel?.id === c.id && "on")} onClick={() => setSelId(c.id)} title={c.name}>
+                      <i style={{ background: STAGE_DOT[st] }} />
+                      <span className="ell">
+                        {genderLabel(c.gender)} {categoryLabels(c).kgLabel}
+                      </span>
+                      <small>{STAGE_SHORT[st]}</small>
+                    </button>
+                  );
+                })}
+              </div>
             ))}
-          </div>
+          </section>
+          {sel && <CategoryBracket c={sel} matchCount={matches.filter((m) => m.categoryId === sel.id && !m.bye).length} onAction={() => open(sel)} />}
         </div>
-      ))}
+      )}
       {lockFor && <LockRequiredModal category={lockFor} onClose={() => setLockFor(null)} onLocked={() => router.push(`/btc/draw/${lockFor.id}/config`)} />}
     </>
   );
