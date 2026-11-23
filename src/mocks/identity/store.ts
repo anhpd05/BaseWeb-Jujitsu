@@ -22,13 +22,16 @@ export function getIdentityStore(): IdentityStore {
       ["soat.ve", "Nhân viên soát vé", "STAFF", "Soát vé QR", true, "2025-07-19"],
       ["trongtai.chinh", "Trọng tài chính", "HEAD_REFEREE", "Mở trận, cấp PIN giám định", true, "2026-01-05"],
     ] as const
-  ).map(([username, full_name, role, desc, active, created]) => ({
+  ).map(([username, full_name, role, desc, active, created], i) => ({
     username,
     full_name,
     role,
     desc,
     active,
     created,
+    email: `${username}@vimma.vn`,
+    invited: false,
+    lastLogin: i < 3 ? `2026-11-1${5 - i}T${String(8 + i).padStart(2, "0")}:${String(20 + i * 7).padStart(2, "0")}` : null,
   }));
   // Shared permission catalog (Docs 05 `libs/contracts/permissions`): id, method, grouped by owning service.
   // Announcements/videos are the content module of competition (Docs D14).
@@ -87,11 +90,11 @@ export function getIdentityStore(): IdentityStore {
   });
   // Docs 02 `roles`: SUPER_ADMIN, ADMIN (BTC), STAFF (cân đo, soát vé), HEAD_REFEREE, FAN.
   const roles = [
-    mkRole(1, "SUPER_ADMIN", Object.keys(MOD), { root: true }),
-    mkRole(2, "ADMIN", ["competition", "commerce", "ACCOUNT_READ", "MATCH_SCORE_READ"]),
-    mkRole(3, "STAFF", ["ATHLETE_READ", "ATHLETE_CREATE", "WEIGHIN_COMMIT", "TICKET_CHECKIN"]),
-    mkRole(4, "HEAD_REFEREE", ["EVENT_READ", "MATCH_OPEN", "MATCH_SCORE_READ", "JUDGE_PIN_ISSUE"]),
-    mkRole(5, "FAN", []),
+    mkRole(1, "SUPER_ADMIN", Object.keys(MOD), { root: true, system: true }),
+    mkRole(2, "ADMIN", ["competition", "commerce", "ACCOUNT_READ", "MATCH_SCORE_READ"], { system: true }),
+    mkRole(3, "STAFF", ["ATHLETE_READ", "ATHLETE_CREATE", "WEIGHIN_COMMIT", "TICKET_CHECKIN"], { system: true }),
+    mkRole(4, "HEAD_REFEREE", ["EVENT_READ", "MATCH_OPEN", "MATCH_SCORE_READ", "JUDGE_PIN_ISSUE"], { system: true }),
+    mkRole(5, "FAN", [], { system: true }),
   ];
   // Demo accounts: every password is "vijj2026" (bcrypt on the real identity service).
   const passwords = Object.fromEntries(admins.map((a) => [a.username, "vijj2026"]));

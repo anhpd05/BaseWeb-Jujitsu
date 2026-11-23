@@ -57,9 +57,9 @@ export function AthletesView() {
         visual={
           <Belt
             segments={[
-              { weight: male, color: "#F4F4F5", title: "Nam", label: "Nam" },
-              { weight: female, color: "#D4111B", title: "Nữ", label: "Nữ" },
-              { weight: inactive, color: "rgba(255,255,255,.2)", title: "Ngừng", label: "Ngừng" },
+              { weight: male, color: "var(--ink)", title: "Nam", label: "Nam" },
+              { weight: female, color: "var(--red)", title: "Nữ", label: "Nữ" },
+              { weight: inactive, color: "var(--track)", title: "Ngừng", label: "Ngừng" },
             ]}
           />
         }

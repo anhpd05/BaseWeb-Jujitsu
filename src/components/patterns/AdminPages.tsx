@@ -72,6 +72,7 @@ export function AdminList({
   subtitle,
   addLabel,
   onAdd,
+  actions,
   kpis,
   tabs,
   search,
@@ -88,6 +89,8 @@ export function AdminList({
   subtitle: string;
   addLabel?: string;
   onAdd?: () => void;
+  /** Extra header buttons (export…), before the add button. */
+  actions?: ReactNode;
   kpis?: { label: string; value: ReactNode }[];
   tabs?: ReactNode;
   search?: {
@@ -110,10 +113,15 @@ export function AdminList({
         title={title}
         subtitle={subtitle}
         actions={
-          onAdd && (
-            <Button variant="primary" icon="plus" onClick={onAdd}>
-              {addLabel}
-            </Button>
+          (actions || onAdd) && (
+            <>
+              {actions}
+              {onAdd && (
+                <Button variant="primary" icon="plus" onClick={onAdd}>
+                  {addLabel}
+                </Button>
+              )}
+            </>
           )
         }
       />

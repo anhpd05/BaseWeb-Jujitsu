@@ -9,6 +9,11 @@ export type Account = {
   desc: string;
   active: boolean;
   created: string;
+  email: string | null;
+  /** Invited, not activated yet (cannot sign in until activated). */
+  invited: boolean;
+  /** "YYYY-MM-DDTHH:mm" of the last sign-in, null if never. */
+  lastLogin: string | null;
 };
 export type Permission = {
   id: number;
@@ -22,6 +27,8 @@ export type RoleDTO = {
   name: string;
   perms: { mod: string; items: Permission[] }[];
   root?: boolean;
+  /** Built-in role the app refers to by name (SUPER_ADMIN, ADMIN…): cannot be renamed or deleted. */
+  system?: boolean;
 };
 
 export const listAdmins = () => identity.get<Account[]>("/accounts");
@@ -35,3 +42,15 @@ export const saveRolePermissions = (id: number, onIds: number[]) => identity.put
 
 /** A new role starts with no permission. */
 export const createRole = (name: string) => identity.post("/roles", { name });
+
+/** Custom roles only. Accounts holding the role follow the new name. */
+export const renameRole = (id: number, name: string) => identity.patch(`/roles/${id}`, { name });
+
+/** Custom roles with no account only. */
+export const deleteRole = (id: number) => identity.del(`/roles/${id}`);
+
+/** Invites an internal account: it cannot sign in until activated (mock: initial password vijj2026). */
+export const inviteAccount = (input: { username: string; full_name: string; email: string; role: string }) => identity.post("/accounts", input);
+
+/** Locks / unlocks an account; activating an invited account completes the invitation. Locked accounts cannot sign in. */
+export const setAccountActive = (username: string, active: boolean) => identity.patch(`/accounts/${encodeURIComponent(username)}`, { active });

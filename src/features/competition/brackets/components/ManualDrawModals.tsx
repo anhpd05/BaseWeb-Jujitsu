@@ -27,7 +27,7 @@ export function ManualKnockoutModal({ categoryId, name, bracket, onClose }: { ca
     const sameClub = !!a && !!b && a.unitId === b.unitId;
     if (!a && !b) errs.push(`Cặp ${i + 1} có hai Bye.`);
     if (sameClub) warns.push(`Cặp ${i + 1}: cùng đơn vị ${a!.unitShort}.`);
-    pairs.push({ n: i + 1, a, b, border: !a && !b ? "var(--red)" : sameClub ? "#E0A030" : "var(--line)", flag: !a && !b ? "HAI BYE · LỖI" : sameClub ? "CÙNG ĐƠN VỊ" : "" });
+    pairs.push({ n: i + 1, a, b, border: !a && !b ? "var(--red)" : sameClub ? "var(--amber)" : "var(--line)", flag: !a && !b ? "HAI BYE · LỖI" : sameClub ? "CÙNG ĐƠN VỊ" : "" });
   }
 
   const slotRow = (p: Participant | undefined, k: number, color: string) => (

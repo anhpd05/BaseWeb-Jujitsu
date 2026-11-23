@@ -1,51 +1,90 @@
 "use client";
 
-import { Alert, Badge, Button, DocumentPreview, Help, KeyValue, Modal } from "@/components/ui";
+import { Alert, Badge, Button, DocumentPreview, Help, IconButton, KeyValue, Modal } from "@/components/ui";
 import type { RegistrationDTO } from "@/api/competition/registrations";
 import type { RegistrationActions } from "../hooks";
 import { registrationView } from "../model";
 import { RegistrationStatusBadge } from "./RegistrationStatusBadge";
 
-/** Full check of one entry before approving: personal data, ID card images, team, other entries. */
-export function ReviewModal({ registration: r, actions, onClose }: { registration: RegistrationDTO; actions: RegistrationActions; onClose: () => void }) {
+/** Position of this entry in the list the user opened it from, to step through entries without closing. */
+export type ReviewNav = { pos: number; total: number; prev?: () => void; next?: () => void };
+
+/**
+ * Everything about one entry and every decision on it: personal data, ID card images, team, other entries;
+ * approve / reject (pending), edit snapshot / disqualify (confirmed), approve again (disqualified), remove.
+ * `onDone` runs after approve / reject succeeds (the list view moves on to the next entry).
+ */
+export function ReviewModal({ registration: r, actions, onClose, nav, onDone, onOpen }: {
+  registration: RegistrationDTO;
+  actions: RegistrationActions;
+  onClose: () => void;
+  nav?: ReviewNav;
+  onDone?: () => void;
+  /** Opens another dialog on this entry (snapshot, disqualify, remove). */
+  onOpen?: (kind: "snapshot" | "disqualify" | "remove") => void;
+}) {
   const v = registrationView(r);
-  const approve = actions.approve;
+  const target = { id: r.id, name: v.name };
+  const done = { onSuccess: onDone ?? onClose };
+  const busy = actions.approve.isPending || actions.reject.isPending;
 
   return (
     <Modal
       open
       onClose={onClose}
       size="md"
-      eyebrow={`Kiểm tra hồ sơ · Hồ sơ #${r.id}`}
+      eyebrow={`Hồ sơ #${r.id} · ${v.unit}`}
       title={v.name}
-      note="Duyệt chuyển hồ sơ sang CONFIRMED."
+      footerStart={
+        <div className="row" style={{ gap: 6 }}>
+          {nav && (
+            <>
+              <IconButton icon="back" label="Hồ sơ trước" onClick={nav.prev} disabled={!nav.prev} />
+              <span className="lbl" style={{ minWidth: 48, justifyContent: "center" }}>
+                {nav.pos} / {nav.total}
+              </span>
+              <IconButton icon="chevron" label="Hồ sơ sau" onClick={nav.next} disabled={!nav.next} />
+            </>
+          )}
+          {onOpen && <IconButton icon="trash" label="Gỡ hồ sơ khỏi giải" tone="red" onClick={() => onOpen("remove")} />}
+        </div>
+      }
+      note=""
       actions={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            Hủy
-          </Button>
           {r.status === "PENDING" && (
-            <Button
-              variant="ok"
-              fill
-              icon="check"
-              loading={approve.isPending}
-              loadingText="Đang duyệt…"
-              onClick={() => approve.mutate({ id: r.id, name: v.name }, { onSuccess: onClose })}
-            >
-              Xác nhận duyệt
+            <>
+              <Button variant="danger" loading={actions.reject.isPending} loadingText="Đang từ chối…" disabled={busy} onClick={() => actions.reject.mutate(target, done)}>
+                Từ chối
+              </Button>
+              <Button variant="primary" icon="check" loading={actions.approve.isPending} loadingText="Đang duyệt…" disabled={busy} onClick={() => actions.approve.mutate(target, done)}>
+                Duyệt
+              </Button>
+            </>
+          )}
+          {r.status === "CONFIRMED" && onOpen && (
+            <>
+              <Button variant="ghost" icon="edit" onClick={() => onOpen("snapshot")}>
+                Sửa bản chụp
+              </Button>
+              <Button variant="danger" icon="flagSm" onClick={() => onOpen("disqualify")}>
+                Loại
+              </Button>
+            </>
+          )}
+          {r.status === "DISQUALIFIED" && (
+            <Button variant="primary" icon="check" loading={actions.approve.isPending} loadingText="Đang duyệt…" onClick={() => actions.approve.mutate(target, done)}>
+              Duyệt lại
             </Button>
           )}
         </>
       }
     >
-      {v.warnings.length > 0 && (
-        <Alert tone="warn">
-          {v.warnings.map((w) => (
-            <div key={w.text}>{w.text}</div>
-          ))}
+      {v.warnings.map((w) => (
+        <Alert key={w.text} tone={w.severe ? "err" : "warn"}>
+          {w.text}
         </Alert>
-      )}
+      ))}
       <div className="split" style={{ gridTemplateColumns: "minmax(0,1fr) 150px" }}>
         <KeyValue
           items={[
@@ -96,7 +135,7 @@ export function ReviewModal({ registration: r, actions, onClose }: { registratio
       <div className="stack" style={{ gap: 6 }}>
         <span className="lbl">Nội dung đăng ký trong giải</span>
         <div className="row" style={{ fontSize: 13 }}>
-          <Badge tone="ink">Đang duyệt</Badge>
+          <Badge tone="ink">Đang xem</Badge>
           <b>{v.category}</b>
         </div>
         {r.otherEntries.map((o, i) => (

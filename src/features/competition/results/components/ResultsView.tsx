@@ -56,9 +56,9 @@ export function ResultsView() {
             <div className="mini-pod">
               {(
                 [
-                  [golds[1], 2, 46, "#C9C9CF"],
-                  [golds[0], 1, 70, "#E0B455"],
-                  [golds[2], 3, 32, "#D4111B"],
+                  [golds[1], 2, 46, "var(--silver)"],
+                  [golds[0], 1, 70, "var(--goldHi)"],
+                  [golds[2], 3, 32, "var(--bronze)"],
                 ] as const
               ).map(([t, n, h, c]) => (
                 <div key={n} className="mp">
@@ -140,7 +140,7 @@ export function ResultsView() {
                 <div className="p">
                   <div className="n">{p.silver.name}</div>
                   <div className="u">{p.silver.unit}</div>
-                  <div className="blk" style={{ height: 70, background: "#3A3A40", color: "var(--ink)", fontSize: 34 }}>
+                  <div className="blk" style={{ height: 70, background: "var(--podium2)", color: "var(--ink)", fontSize: 34 }}>
                     2
                   </div>
                 </div>
@@ -164,7 +164,7 @@ export function ResultsView() {
                       <div className="u">{p.bronze[1].unit}</div>
                     </>
                   )}
-                  <div className="blk" style={{ height: 48, background: "#2A2A2F", color: "var(--ink)", fontSize: 30 }}>
+                  <div className="blk" style={{ height: 48, background: "var(--podium3)", color: "var(--ink)", fontSize: 30 }}>
                     3
                   </div>
                 </div>
@@ -242,7 +242,7 @@ export function ResultsView() {
                     </td>
                     <td>
                       <div className="row" style={{ gap: 10 }}>
-                        <span style={{ width: 12, height: 12, borderRadius: 2, background: t.color }} />
+                        <span style={{ width: 12, height: 12, background: t.color }} />
                         <b>{t.name}</b>
                       </div>
                     </td>

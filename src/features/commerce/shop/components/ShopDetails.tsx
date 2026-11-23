@@ -180,6 +180,7 @@ export function ProductDetail({ id }: { id: number }) {
                     type: "number",
                     value: p.display,
                   },
+                  { key: "active", label: "Đang bán", type: "switch", value: p.active },
                 ],
                 run: (o) =>
                   update.mutate(
@@ -189,6 +190,7 @@ export function ProductDetail({ id }: { id: number }) {
                         name: o.name as string,
                         price: num(o.price),
                         display: num(o.display),
+                        active: !!o.active,
                       },
                     },
                     { onSuccess: f.close },

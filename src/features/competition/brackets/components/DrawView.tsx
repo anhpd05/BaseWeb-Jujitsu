@@ -203,7 +203,7 @@ export function DrawView() {
           <EmptyState title="Giải chưa có nội dung">Tạo nội dung ở Quản trị → Hạng cân & Nội dung.</EmptyState>
         </Card>
       ) : (
-        <div className="md side">
+        <div className="mdv side">
           <section className="panel catlist">
             {list.length === 0 && <div className="empty">Không có nội dung ở trạng thái này.</div>}
             {[...groups].map(([title, items]) => (

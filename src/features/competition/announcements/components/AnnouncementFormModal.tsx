@@ -114,7 +114,7 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
             •
           </button>
         </div>
-        <Textarea style={{ minHeight: 140, borderRadius: "0 0 3px 3px" }} value={f.body} onChange={(e) => set("body", e.target.value)} />
+        <Textarea style={{ minHeight: 140 }} value={f.body} onChange={(e) => set("body", e.target.value)} />
       </div>
     </Modal>
   );

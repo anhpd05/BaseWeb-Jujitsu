@@ -15,3 +15,13 @@ export const useCreateRole = () =>
   useApiMutation((name: string) => api.createRole(name), {
     success: () => "Đã tạo vai trò.",
   });
+export const useInviteAccount = () =>
+  useApiMutation((v: { username: string; full_name: string; email: string; role: string }) => api.inviteAccount(v), {
+    success: (v) => `Đã gửi lời mời tới ${v.email}. Tài khoản ${v.username} chờ kích hoạt.`,
+  });
+export const useSetAccountActive = () =>
+  useApiMutation((v: { username: string; active: boolean; invited?: boolean }) => api.setAccountActive(v.username, v.active), {
+    success: (v) => (v.invited ? `Đã kích hoạt ${v.username}.` : v.active ? `Đã mở khóa ${v.username}.` : `Đã khóa ${v.username} — tài khoản không đăng nhập được.`),
+  });
+export const useRenameRole = () => useApiMutation((v: { id: number; name: string }) => api.renameRole(v.id, v.name), { success: () => "Đã đổi tên vai trò." });
+export const useDeleteRole = () => useApiMutation((v: { id: number; name: string }) => api.deleteRole(v.id), { success: (v) => `Đã xóa vai trò ${v.name}.` });

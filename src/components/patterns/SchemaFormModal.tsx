@@ -6,8 +6,11 @@ import { Alert, Button, Field, ImageUpload, Input, Modal, Select, Switch, Textar
 export type SchemaField = {
   key: string;
   label: string;
-  type?: "text" | "number" | "datetime-local" | "select" | "textarea" | "upload" | "switch";
-  options?: string[];
+  type?: "text" | "number" | "email" | "datetime-local" | "select" | "textarea" | "upload" | "switch";
+  /** Plain strings are both value and label. */
+  options?: (string | { value: string; label: string })[];
+  /** Help text under the field. */
+  hint?: string;
   required?: boolean;
   value?: string | number | boolean | null;
 };
@@ -20,8 +23,14 @@ export function SchemaFormModal({
   loading,
   onSubmit,
   onClose,
+  eyebrow = "CMS",
+  note = "Dữ liệu mẫu — chưa nối commerce/identity.",
+  submitLabel = "Lưu",
 }: {
   title: string;
+  eyebrow?: string;
+  note?: string;
+  submitLabel?: string;
   fields: SchemaField[];
   loading?: boolean;
   /** Receives the raw values (strings/booleans/image URL); the caller parses numbers. */
@@ -39,16 +48,16 @@ export function SchemaFormModal({
     <Modal
       open
       onClose={onClose}
-      eyebrow="CMS"
+      eyebrow={eyebrow}
       title={title}
-      note="Dữ liệu mẫu — chưa nối commerce/identity."
+      note={note}
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
           <Button variant="primary" loading={loading} onClick={() => (errs.length ? setTried(true) : onSubmit(v))}>
-            Lưu
+            {submitLabel}
           </Button>
         </>
       }
@@ -69,9 +78,10 @@ export function SchemaFormModal({
               label={f.label}
               required={f.required}
               full={full}
-              as={f.type === "text" || f.type === "number" || f.type === "datetime-local" || f.type === "textarea" || !f.type ? "label" : "div"}
+              as={f.type === "text" || f.type === "number" || f.type === "email" || f.type === "datetime-local" || f.type === "textarea" || !f.type ? "label" : "div"}
+              hint={f.hint}
             >
-              {(!f.type || f.type === "text" || f.type === "number" || f.type === "datetime-local") && (
+              {(!f.type || f.type === "text" || f.type === "number" || f.type === "email" || f.type === "datetime-local") && (
                 <Input type={f.type ?? "text"} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />
               )}
               {f.type === "textarea" && <Textarea style={{ height: 80, padding: 8 }} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />}
@@ -79,7 +89,7 @@ export function SchemaFormModal({
                 <Select
                   value={(v[f.key] as string) ?? ""}
                   onChange={(e) => set(f.key, e.target.value)}
-                  options={[{ value: "", label: "— Chọn —" }, ...(f.options ?? []).map((o) => ({ value: o, label: o }))]}
+                  options={[{ value: "", label: "— Chọn —" }, ...(f.options ?? []).map((o) => (typeof o === "string" ? { value: o, label: o } : o))]}
                 />
               )}
               {f.type === "switch" && <Switch on={!!v[f.key]} label="" onToggle={() => set(f.key, !v[f.key])} />}

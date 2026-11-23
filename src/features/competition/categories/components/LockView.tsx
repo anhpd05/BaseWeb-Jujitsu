@@ -80,7 +80,7 @@ export function LockView() {
         }
       />
       <CategoryTiles
-        tiles={cats.map((c) => ({ color: c.isLocked ? "#F4F4F5" : "#D4111B", title: `${c.name}${c.isLocked ? " · đã khóa" : " · đang mở"}`, label: c.kg ?? "D" }))}
+        tiles={cats.map((c) => ({ color: c.isLocked ? "var(--ink)" : "var(--red)", title: `${c.name}${c.isLocked ? " · đã khóa" : " · đang mở"}`, label: c.kg ?? "D" }))}
         stats={[
           ["Tổng nội dung", cats.length, "ink"],
           ["Đã khóa", cats.filter((c) => c.isLocked).length, "green"],

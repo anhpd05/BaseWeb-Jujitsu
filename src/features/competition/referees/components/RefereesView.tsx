@@ -68,7 +68,7 @@ export function RefereesView() {
           <Belt
             segments={[
               ...dist.map((d) => ({ weight: d.n, color: d.color, title: `${d.full} · ${d.n}` })),
-              ...(neutral ? [{ weight: neutral, color: "repeating-linear-gradient(90deg,#F4F4F5 0 3px,#55555C 3px 6px)", title: `Trung lập · ${neutral}` }] : []),
+              ...(neutral ? [{ weight: neutral, color: "repeating-linear-gradient(90deg,var(--ink) 0 3px,var(--ghost) 3px 6px)", title: `Trung lập · ${neutral}` }] : []),
             ]}
           />
         }

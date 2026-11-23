@@ -4,10 +4,13 @@
 @import "../styles/tokens.css";
 @import "../styles/design.css";
 
-/* Tailwind utilities mapped to the design tokens (bg-paper, text-brand, font-display…). */
+/* Tailwind utilities mapped to the design tokens (bg-paper, text-brand, font-display…). Token reference: docs/design-tokens.md */
 @theme inline {
   --color-ground: var(--ground);
+  --color-panel: var(--panel);
   --color-paper: var(--paper);
+  --color-raise: var(--raise);
+  --color-field: var(--field);
   --color-ink: var(--ink);
   --color-ink2: var(--ink2);
   --color-muted: var(--muted);
