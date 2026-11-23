@@ -2,7 +2,8 @@
 
 Giao diện hệ thống thi đấu Jujitsu, dựng từ `../VIMMA_Jujitsu_UI_Final_v1`, đã thu gọn phạm vi theo
 `../Docs/thay-doi-quan-trong/quyet-dinh-thu-gon-business-va-dong-bo-ui-2026-10-19.md`.
-Next.js App Router, TypeScript, TanStack Query, Zustand. Dữ liệu hiện là dữ liệu mẫu trong bộ nhớ, chưa có API.
+Next.js App Router, TypeScript, TanStack Query, Zustand, axios. Đăng nhập admin gọi identity thật khi đặt
+`NEXT_PUBLIC_REAL_SERVICES=identity`; mọi đích khác (và mặc định, khi không đặt biến) trả lời bằng backend giả `src/mocks`.
 
 ```bash
 npm install
@@ -48,7 +49,7 @@ src/
 ├── app/                      # Chỉ routing + layout. Page mỏng, chỉ ghép component của feature
 │   ├── layout.tsx            # Font, Providers
 │   ├── login/ lich-thi-dau/ ket-qua/          # đăng nhập, trang công khai
-│   ├── btc/(native)/…        # Ban tổ chức: tổ chức giải + vận hành thi đấu (AppShell)
+│   ├── btc/(native)/…        # Ban tổ chức: tổ chức giải + vận hành thi đấu (AppLayout)
 │   ├── headjudge/(native)/…  # Trọng tài chính: màn có shell
 │   ├── headjudge/(full)/…    # màn toàn màn hình: trình chiếu 1–3, tablet, observer
 │   ├── judge/(full)/…        # Giám định: ghép trận, bảng chấm (toàn màn hình)
@@ -56,7 +57,8 @@ src/
 │
 ├── components/
 │   ├── ui/                   # DESIGN SYSTEM — không chứa nghiệp vụ, chỉ nhận props
-│   └── layout/               # AppShell, Rail (thanh bên), Topbar
+│   └── layout/               # AppLayout (khung khu nội bộ), Sidebar (menu trái), Topbar (thanh trên),
+│                             # PageStates (màn chờ / lỗi / 404 cho loading.tsx, error.tsx, not-found.tsx)
 │
 ├── features/                 # Nghiệp vụ, mỗi thư mục tự chứa
 │   ├── events/ categories/ registration/ dashboard/   # giải, nội dung, nhập + xác nhận đăng ký, tổng quan
@@ -70,9 +72,17 @@ src/
 │   ├── auth/                 # đăng nhập, đổi mật khẩu tài khoản nội bộ
 │   └── cms/                  # khu admin: sản phẩm, đơn hàng, video, tài khoản, vai trò
 │
-├── lib/                      # format ngày/tên, http client, mock-db, navigation, cn
-├── types/domain.ts           # Kiểu domain (Event, Category, Athlete, Registration, Match…)
+├── api/<service>/<feature>.ts   # Chỉ hàm gọi BE, mỗi feature 1 file: identity/auth.ts, competition/events.ts…
+├── lib/
+│   ├── http/                 # Axios dùng chung cả web: custom.axios.ts (instance, token, refresh, interceptor, mock
+│   │                         # adapter, client từng service), errors.ts (ApiError, retry), index.ts (import qua đây)
+│   └── …                     # format ngày/tên, navigation, cn
+├── store/                    # Zustand: session.ts (phiên của tab), toast.ts (thông báo nổi)
+├── context/                  # React Context: AuthContext.tsx (AuthProvider bọc khung khu, useAuth() → { area, user })
+├── types/                    # Kiểu dùng chung, tên <app>.<module>.ts: gateway.http.ts, identity.auth.ts, web.ui.ts;
+│                             # domain.ts (giải, VĐV, trận…)
 ├── mocks/                    # Backend giả: seed.ts (dữ liệu), engine.ts (luật thi đấu), weigh, referees, cms
+├── proxy.ts                  # Chặn khu nội bộ trên server trước khi trả trang (Next 16: middleware → proxy)
 └── styles/                   # tokens.css (màu, font), design.css (CSS thiết kế), hover.css
 ```
 
@@ -98,15 +108,29 @@ features/registration/
 ### Dữ liệu và state
 
 - **Dữ liệu server**: TanStack Query. Key theo feature (`registrationKeys`, `categoryKeys`…). Mutation xong thì invalidate các query liên quan.
-- **State toàn cục giao diện**: Zustand (`features/events/store.ts`: giải đang làm việc).
+- **State toàn cục giao diện**: Zustand trong `src/store/` (phiên, thông báo) và `features/events/store.ts` (giải đang làm việc).
+- **State ít đổi, bọc xuyên suốt một khu**: React Context trong `src/context/` (`useAuth()`: khu đang dùng + tài khoản).
 - **State cục bộ** (bộ lọc, modal đang mở, trang): `useState` trong component.
-- Mọi `api.ts` dùng **chung một bộ dữ liệu** (`lib/mock-db.ts`, riêng CMS là `mocks/cms.ts`), nên thao tác ở màn này hiện đúng ở màn khác. Hàm đọc của api trả về bản sao để React Query nhận ra thay đổi.
+- Đích chưa có BE thật trả lời bằng backend giả `src/mocks/<service>/` (chạy trong trình duyệt, đi qua adapter của axios), nên thao tác ở màn này hiện đúng ở màn khác.
 - **Live scoring** (đồng hồ, giám định, điểm từng hiệp) là store Zustand `features/live-scoring/store.ts` đóng vai kênh realtime; khi có backend thì thay bằng WebSocket/SSE với cùng các action. Tải lại trang sẽ về trạng thái ban đầu.
 
 ### Nối API thật
 
-Chỉ sửa thân các hàm trong `features/*/api.ts`, dùng `http()` trong `lib/http.ts` (đặt `NEXT_PUBLIC_API_URL`).
-Giữ nguyên kiểu DTO trả về thì component và hook không phải đổi. Khi xong thì xóa `mocks/` và `lib/mock-db.ts`.
+Mọi request đi qua axios trong `src/lib/http/custom.axios.ts` (instance, access token, refresh, interceptor, client từng
+service); `src/api/<service>/*.ts` import client từ `@/lib/http`. Đích nào có BE thật thì ghi vào
+`NEXT_PUBLIC_REAL_SERVICES` (vd. `identity`); đích còn lại vẫn trả lời bằng `src/mocks`. Chạy `npm run dev` với BE thật:
+tạo `.env.development.local` có `NEXT_PUBLIC_API_URL=` (để trống), `NEXT_PUBLIC_REAL_SERVICES=identity`,
+`DEV_API_PROXY_TARGET=https://api.anhpddev.com`; Next chuyển `/api/*` tới gateway nên cookie refresh của admin
+(`SameSite=Strict`) vẫn chạy trên `localhost`. Đổi hợp đồng một service thì sửa `src/api/<service>/*.ts` và route mock
+tương ứng trong `src/mocks/<service>/`.
+
+**Chặn 2 lớp.** `src/proxy.ts` chạy trên server Next trước mỗi request vào `/btc`, `/admin`, `/headjudge`: đọc cookie
+`vijj_admin_at`, kiểm JWT (identity thật: chữ ký bằng JWKS `/api/identity/.well-known/jwks.json` qua `jose`, `iss`
+`identity`, `aud` `vijj-api`; identity mock: token giả của `src/mocks/identity/tokens.ts`) và vai trò theo `AREA_ROLES`;
+sai thì chuyển về `/login?next=…` (sai vai trò thêm `reason=forbidden`). Gateway + BE vẫn kiểm JWT ở mọi request API.
+Màn chiếu/tablet ở sân (`OPEN_HEADJUDGE_SCREENS`) và `/judge` (PIN) không bị chặn. Không tải được JWKS thì proxy cho qua
+và ghi log. `/login` có `next` thì thử khôi phục phiên một lần (cookie access hết hạn sau ~15 phút, cookie refresh còn)
+rồi tự quay lại trang cũ.
 
 ## Design system (`components/ui`)
 
@@ -124,14 +148,14 @@ Giữ nguyên kiểu DTO trả về thì component và hook không phải đổi
 | `Tabs` | Tab có đếm số |
 | `Modal` | Hộp thoại (Esc / bấm nền để đóng) |
 | `Alert`, `EmptyState`, `KeyValue`, `Help` | Thông báo, trạng thái rỗng, danh sách khóa–giá trị |
-| `ToastProvider`, `useToast` | Thông báo nổi |
+| `Toaster` (+ `useToast` ở `@/store/toast`) | Thông báo nổi thả xuống ở đầu trang (`ok` / `err`, có nút đóng); còn hiện sau `router.push` và F5 |
 | `ImageUpload`, `DocumentPreview` | Ảnh CCCD, ảnh 3×4 |
 | `Icon` | 54 icon của thiết kế (`components/ui/icons.ts`) |
 
 ## Thêm một màn mới
 
 1. Tạo hoặc mở feature trong `src/features/`: `api.ts` (DTO + endpoint, ghi chú `// GET /...`), `model.ts`, `hooks.ts`, `components/<Màn>View.tsx`. Chỉ dùng `components/ui`; thiếu thì thêm component vào design system.
-2. Tạo `src/app/<vai trò>/(native)/<màn>/page.tsx` (page mỏng) và thêm nav vào `NAV` trong `src/lib/navigation.ts`. Màn toàn màn hình đặt trong nhóm `(full)` (không có AppShell).
+2. Tạo `src/app/<vai trò>/(native)/<màn>/page.tsx` (page mỏng) và thêm nav vào `NAV` trong `src/lib/navigation.ts`. Màn toàn màn hình đặt trong nhóm `(full)` (không có AppLayout).
 3. Màn con (chi tiết, tạo/sửa) thêm regex tiêu đề vào `SUB_PAGES`; nếu cần giữ mục cha sáng trên thanh bên thì thêm vào `NAV_PARENT`.
 4. So ảnh chụp với `../VIMMA_Jujitsu_UI_Final_v1/screenshots/desktop` ở khổ 1440×900.
 
@@ -147,7 +171,8 @@ URL không có trong cây `src/app` trả về 404. Vào thẳng URL là vào lu
 
 ## Còn thiếu
 
-- Chưa có API, đăng nhập thật, phân quyền; mọi `api.ts` đang đọc dữ liệu mẫu trong bộ nhớ.
+- Chỉ đăng nhập admin (identity) nối được BE thật; competition, commerce, scoring vẫn dùng dữ liệu mẫu trong `src/mocks`.
+  Tài khoản, vai trò, đổi mật khẩu chưa có route ở BE.
 - Chưa có unit test (nên bắt đầu với các file `model.ts` và `filters.ts`, đều là hàm thuần).
 - Luật Jujitsu chưa chốt: engine chấm điểm đang là engine MMA (xem trang Sitemap › "Chưa chốt nghiệp vụ").
 - Quy trình đăng ký khi BTC nhập thay CLB mới giữ `PENDING → CONFIRMED`; ai được chuyển từng trạng thái, có thêm trạng thái hay không còn chưa chốt.
