@@ -1,5 +1,5 @@
 // scoring · phiếu điểm từng giám định (match_scores trong scoring_db), tra qua API Gateway.
-import { scoring } from "@/api/gateway";
+import { scoring } from "@/lib/http";
 
 export type ScoreLine = { tech: number; win: number; pen: number; fin: number };
 export type JudgeScore = {

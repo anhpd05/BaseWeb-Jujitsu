@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useToast } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import type { MatchDTO } from "@/features/competition/matches";
 import { useApiMutation } from "@/lib/query";
 import * as api from "@/api/competition/schedule";

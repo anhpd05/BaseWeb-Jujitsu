@@ -1,6 +1,6 @@
 // competition · dữ liệu công khai cho khán giả (lịch, sơ đồ, kết quả). Không cần đăng nhập; nginx cache 5 s
 // các GET này (báo cáo kiến trúc, mục 3.1, 4.8), nên kết quả công khai có thể trễ tối đa ≈ 6 s.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { BracketDTO } from "./brackets";
 import type { CategorySummary } from "./categories";
 import type { EventSummary } from "./events";

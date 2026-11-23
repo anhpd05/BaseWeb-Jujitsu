@@ -1,5 +1,5 @@
 // competition · kết quả chính thức: bục trao giải từng nội dung và bảng tổng sắp theo CLB.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { Gender } from "@/types/domain";
 
 export type Medalist = {

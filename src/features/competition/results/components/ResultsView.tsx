@@ -3,7 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Card, EmptyState, PageHeader, Select, SignatureBand, Tabs, useToast } from "@/components/ui";
+import { Alert, Button, Card, EmptyState, PageHeader, Select, SignatureBand, Tabs } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { MedalAdjustDialog } from "@/features/competition/brackets";
 import { useCategories, useDisciplines } from "@/features/competition/categories";
 import { EventStatusBadge, useCurrentEvent } from "@/features/competition/events";

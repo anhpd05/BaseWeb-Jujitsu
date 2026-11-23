@@ -1,5 +1,5 @@
 // competition · trận đấu và kết quả chính thức (bảng matches thuộc competition; scoring chỉ báo qua S1/E1).
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { BracketState, Gender, MatchStatus } from "@/types/domain";
 
 /** One corner of a match as shown everywhere. */

@@ -1,6 +1,7 @@
 "use client";
 
-import { Badge, Button, Modal, useToast } from "@/components/ui";
+import { Badge, Button, Modal } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useEvents } from "../hooks";

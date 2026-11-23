@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Field, FormGrid, Input, Modal, Select, Switch, useToast } from "@/components/ui";
+import { Badge, Button, Field, FormGrid, Input, Modal, Select, Switch } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { useAthletes } from "@/features/competition/athletes";
 import { useEvents } from "@/features/competition/events";
 import { useMatches } from "@/features/competition/matches";

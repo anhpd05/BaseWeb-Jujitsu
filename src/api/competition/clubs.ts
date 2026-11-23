@@ -1,5 +1,5 @@
 // competition · CLB: dữ liệu đơn vị của VĐV (CLB không có tài khoản).
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 
 export type Club = {
   id: number;

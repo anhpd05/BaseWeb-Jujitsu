@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Badge, Button, Card, CardHeader, Icon, IconButton, LinkButton, PageHeader, Scope, SearchInput, Select, useToast, FilterBar, FilterItem } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, Icon, IconButton, LinkButton, PageHeader, Scope, SearchInput, Select, FilterBar, FilterItem } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
 import { MATCH_STATUS, useMatches, type MatchDTO } from "@/features/competition/matches";
 import { useClubs } from "@/features/competition/clubs";

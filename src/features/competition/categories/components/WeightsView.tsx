@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Switch, Table, Tabs, useToast } from "@/components/ui";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Switch, Table, Tabs } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
 import type { CategorySummary, DisciplineSummary } from "@/api/competition/categories";
 import { useCategories, useDeleteCategory, useDeleteDiscipline, useDisciplines, useSetDisciplineActive, useToggleRegistration } from "../hooks";

@@ -1,5 +1,5 @@
 // competition · sơ đồ thi đấu (bốc thăm, nháp, công bố, xếp hạng).
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { BracketType } from "@/types/domain";
 import type { MatchDTO } from "./matches";
 

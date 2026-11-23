@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Card, Field, Icon, IconButton, ImageUpload, Input, KpiStrip, PageHeader, Tabs, Textarea, useToast } from "@/components/ui";
+import { Alert, Button, Card, Field, Icon, IconButton, ImageUpload, Input, KpiStrip, PageHeader, Tabs, Textarea } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { useCreateProduct } from "../hooks";
 import { money } from "../model";
 import { LegacyBand } from "@/components/patterns";

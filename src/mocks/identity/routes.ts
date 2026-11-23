@@ -1,10 +1,10 @@
-import type { Session, InternalRole } from "@/api/gateway";
+import type { IAccessTokenResponse, InternalRole } from "@/types/identity.auth";
 import { HttpError, route, type Route } from "../http";
 import { getIdentityStore } from "./store";
 import { ACCESS_TTL_MS, REFRESH_TTL_MS, signAccessToken } from "./tokens";
 
-// identity behind the gateway: login (bcrypt), JWT issue, refresh-token rotation with reuse detection, accounts and
-// roles. Nobody calls identity at run time to check a token — the gateway verifies the JWT signature itself.
+// identity giả sau gateway, theo hợp đồng admin của BE: đăng nhập trả access token trong body; refresh token nằm trong
+// "cookie" giả (sessionStorage, chỉ mock đọc), đóng vai cookie HttpOnly vijj_admin_rt mà JS của trang không đọc được.
 
 type Refresh = {
   username: string;
@@ -31,6 +31,28 @@ const persist = () => {
   }
 };
 
+// Khóa sessionStorage thay cho cookie HttpOnly vijj_admin_rt của identity thật.
+const REFRESH_COOKIE_KEY = "vijj.mock.cookie.vijj_admin_rt";
+
+// Đọc refresh token trong cookie giả; null khi chưa đăng nhập hoặc storage bị chặn.
+function readRefreshCookie(): string | null {
+  try {
+    return sessionStorage.getItem(REFRESH_COOKIE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+// Ghi refresh token vào cookie giả; null thì xóa (đăng xuất, token hỏng).
+function writeRefreshCookie(refreshToken: string | null) {
+  try {
+    if (refreshToken) sessionStorage.setItem(REFRESH_COOKIE_KEY, refreshToken);
+    else sessionStorage.removeItem(REFRESH_COOKIE_KEY);
+  } catch {
+    // storage bị chặn: không lưu được phiên giả
+  }
+}
+
 const rnd = () => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
 
 function account(username: string) {
@@ -39,46 +61,75 @@ function account(username: string) {
   return a;
 }
 
-function issue(username: string, chain = rnd()): Session {
-  const a = account(username);
-  const roles = [a.role as InternalRole];
-  const refreshToken = rnd();
-  refreshTokens.set(refreshToken, {
-    username,
-    chain,
-    used: false,
-    expiresAt: Date.now() + REFRESH_TTL_MS,
-  });
+// Cấp access token và refresh token mới (ghi vào cookie giả). Làm mới thì giữ chuỗi và hạn tuyệt đối của phiên, như BE.
+function issue(username: string, chain = rnd(), expiresAt = Date.now() + REFRESH_TTL_MS): IAccessTokenResponse {
+  const admin = account(username);
+  const newRefreshToken = rnd();
+  refreshTokens.set(newRefreshToken, { username, chain, used: false, expiresAt });
   persist();
+  writeRefreshCookie(newRefreshToken);
   return {
-    accessToken: signAccessToken(username, roles),
-    refreshToken,
-    accessExpiresAt: Date.now() + ACCESS_TTL_MS,
-    user: { username, fullName: a.full_name, roles },
+    access_token: signAccessToken(username, [admin.role as InternalRole]),
+    token_type: "Bearer",
+    expires_in: ACCESS_TTL_MS / 1000,
   };
 }
 
-function login(username: string, password: string) {
+// Đăng nhập admin bằng email. Sai email, sai mật khẩu, tài khoản khóa hay chưa kích hoạt đều trả cùng một 401
+// INVALID_CREDENTIALS như identity thật, để không lộ lý do.
+function login(email: string, password: string) {
   const s = getIdentityStore();
-  const a = s.admins.find((x) => x.username === username);
-  if (!a || s.passwords[username] !== password) throw new HttpError("Sai tên đăng nhập hoặc mật khẩu.", 401, "BAD_CREDENTIALS");
-  if (a.invited) throw new HttpError("Tài khoản chưa kích hoạt lời mời.", 403, "ACCOUNT_INVITED");
-  if (!a.active) throw new HttpError("Tài khoản đang bị khóa. Liên hệ quản trị.", 403, "ACCOUNT_DISABLED");
+  const normalizedEmail = String(email ?? "").trim().toLowerCase();
+  const a = s.admins.find((x) => (x.email ?? "").toLowerCase() === normalizedEmail);
+  if (!a || s.passwords[a.username] !== password || a.invited || !a.active) {
+    throw new HttpError("Sai email hoặc mật khẩu.", 401, "INVALID_CREDENTIALS");
+  }
   a.lastLogin = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  return issue(username);
+  return issue(a.username);
 }
 
-/** Rotation: each refresh token works once; presenting a used one revokes the whole chain (stolen token). */
-function refresh(token: string) {
-  const r = refreshTokens.get(token);
-  if (!r || r.expiresAt < Date.now() || revokedChains.has(r.chain)) throw new HttpError("Phiên đăng nhập đã hết hạn.", 401, "REFRESH_INVALID");
-  if (r.used) {
-    revokedChains.add(r.chain);
-    persist();
-    throw new HttpError("Phiên đăng nhập bị thu hồi do refresh token bị dùng lại.", 401, "REFRESH_REUSED");
+// Bản ghi của refresh token đang nằm trong cookie giả; undefined khi chưa đăng nhập hoặc token lạ.
+function currentRefresh(): Refresh | undefined {
+  const refreshToken = readRefreshCookie();
+  return refreshToken ? refreshTokens.get(refreshToken) : undefined;
+}
+
+// Thu hồi cả chuỗi của refresh token (nếu có) rồi xóa cookie giả.
+function revokeRefresh(r: Refresh | undefined) {
+  if (r) revokedChains.add(r.chain);
+  persist();
+  writeRefreshCookie(null);
+}
+
+// Làm mới bằng refresh token trong cookie giả: mỗi token dùng một lần (dùng lại thì thu hồi cả chuỗi); hết hạn, bị thu
+// hồi, hoặc tài khoản đã bị khóa thì trả 401 INVALID_REFRESH_TOKEN.
+function refresh() {
+  const r = currentRefresh();
+  const owner = r ? getIdentityStore().admins.find((x) => x.username === r.username) : undefined;
+  if (!r || r.used || r.expiresAt < Date.now() || revokedChains.has(r.chain) || !owner?.active) {
+    revokeRefresh(r);
+    throw new HttpError("Phiên đăng nhập đã hết hạn.", 401, "INVALID_REFRESH_TOKEN");
   }
   r.used = true;
-  return issue(r.username, r.chain);
+  return issue(r.username, r.chain, r.expiresAt);
+}
+
+// Đăng xuất: thu hồi chuỗi refresh token của cookie giả rồi xóa cookie.
+function logout() {
+  revokeRefresh(currentRefresh());
+}
+
+// Hồ sơ admin đúng dạng GET /admin/me của identity; mock trả permissions rỗng cho mọi role.
+function adminProfile(username: string) {
+  const a = account(username);
+  return {
+    id: a.username,
+    email: a.email ?? "",
+    full_name: a.full_name,
+    status: a.active ? "ACTIVE" : "LOCKED",
+    role: a.role as InternalRole,
+    permissions: [],
+  };
 }
 
 function changePassword(username: string, current: string, next: string) {
@@ -88,6 +139,7 @@ function changePassword(username: string, current: string, next: string) {
   s.passwords[username] = next;
 }
 
+// Mời tài khoản nội bộ: username hoặc email trùng thì 409, vai trò gốc thì 403; tài khoản chờ kích hoạt.
 function inviteAccount(input: { username?: string; full_name?: string; email?: string; role?: string }) {
   const s = getIdentityStore();
   const username = (input.username ?? "").trim().toLowerCase();
@@ -97,6 +149,8 @@ function inviteAccount(input: { username?: string; full_name?: string; email?: s
   if (!full_name) throw new HttpError("Nhập họ tên.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError("Email không hợp lệ.");
   if (s.admins.some((a) => a.username === username)) throw new HttpError(`Username ${username} đã tồn tại.`, 409);
+  // Email là khóa đăng nhập nên không được trùng.
+  if (s.admins.some((a) => (a.email ?? "").toLowerCase() === email.toLowerCase())) throw new HttpError(`Email ${email} đã được dùng.`, 409);
   const r = s.roles.find((x) => x.name === input.role);
   if (!r) throw new HttpError("Chọn vai trò.");
   if (r.root) throw new HttpError("Không mời thêm tài khoản vai trò gốc.", 403);
@@ -118,22 +172,12 @@ function role(id: number) {
   return r;
 }
 
+// Bảng route của identity giả: auth admin (login, refresh, logout, me), đổi mật khẩu, tài khoản, vai trò.
 export const identityRoutes: Route[] = [
-  route("POST /auth/login", ({ body }) => login(body.username, body.password), {
-    public: true,
-  }),
-  route("POST /auth/refresh", ({ body }) => refresh(body.refreshToken), {
-    public: true,
-  }),
-  route(
-    "POST /auth/logout",
-    ({ body }) => {
-      const r = refreshTokens.get(body?.refreshToken);
-      if (r) revokedChains.add(r.chain);
-      persist();
-    },
-    { public: true },
-  ),
+  route("POST /admin/auth/login", ({ body }) => login(body?.email, body?.password), { public: true }),
+  route("POST /admin/auth/refresh", () => refresh(), { public: true }),
+  route("POST /admin/auth/logout", () => logout()),
+  route("GET /admin/me", ({ caller }) => adminProfile(caller!.username)),
   route("POST /auth/change-password", ({ caller, body }) => changePassword(caller!.username, body.current, body.next)),
   route("GET /accounts", () => getIdentityStore().admins),
   route("PUT /accounts/:username/role", ({ params, body }) => void (account(params.username).role = body.role)),

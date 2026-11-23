@@ -1,5 +1,5 @@
 // competition · tổng quan BTC của một giải.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 
 export type DashboardSummary = {
   /** Distinct people (team members included) with any active registration. */

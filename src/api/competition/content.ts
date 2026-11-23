@@ -1,6 +1,6 @@
 // competition · nội dung (competition_content_db): video gắn tuỳ chọn với giải / trận / VĐV. Video phát bằng player
 // YouTube nhúng, không đi qua hệ thống.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 
 /** `eventId` / `athleteId` / `matchId`: optional links to the tournament data. */
 export type Video = {

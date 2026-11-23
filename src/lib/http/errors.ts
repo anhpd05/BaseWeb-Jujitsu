@@ -1,0 +1,104 @@
+import { AxiosError } from "axios";
+import type { ApiErrorKind } from "@/types/gateway.http";
+
+// Hợp đồng lỗi giữa API Gateway và web (báo cáo kiến trúc, mục 3.2): vi phạm luật nghiệp vụ trả 4xx kèm mã và không
+// bao giờ thử lại; 503 = phụ thuộc không sẵn sàng / circuit mở, 504 = chờ quá lâu, 429 = nginx giới hạn tần suất.
+
+const KIND_BY_STATUS: Record<number, ApiErrorKind> = {
+  401: "unauthorized",
+  403: "forbidden",
+  404: "notFound",
+  429: "rateLimited",
+  503: "unavailable",
+  504: "timeout",
+};
+
+/** Mọi lỗi của một lời gọi API; `message` là câu tiếng Việt hiện thẳng cho người dùng được. */
+export class ApiError extends Error {
+  readonly kind: ApiErrorKind;
+
+  constructor(
+    message: string,
+    readonly status = 0,
+    /** Mã lỗi nghiệp vụ của service, vd. "CATEGORY_LOCKED". */
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.kind = status === 0 ? "network" : (KIND_BY_STATUS[status] ?? (status >= 500 ? "unavailable" : "business"));
+  }
+
+  /** Lỗi hạ tầng có thể khỏi nếu thử lại; lỗi nghiệp vụ thì không bao giờ. */
+  get retriable() {
+    return this.kind === "rateLimited" || this.kind === "unavailable" || this.kind === "timeout" || this.kind === "network";
+  }
+}
+
+const FALLBACK: Record<ApiErrorKind, string> = {
+  business: "Yêu cầu không hợp lệ.",
+  unauthorized: "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
+  forbidden: "Tài khoản không có quyền thực hiện thao tác này.",
+  notFound: "Không tìm thấy dữ liệu.",
+  rateLimited: "Hệ thống đang đông, thử lại sau ít giây.",
+  unavailable: "Dịch vụ tạm thời không sẵn sàng, thử lại sau.",
+  timeout: "Máy chủ phản hồi quá lâu, thử lại sau.",
+  network: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+};
+
+// Mã lỗi mà identity và gateway trả về → câu hiện cho người dùng.
+const MESSAGE_BY_CODE: Record<string, string> = {
+  INVALID_CREDENTIALS: "Sai email hoặc mật khẩu.",
+  LOGIN_LOCKED: "Sai quá nhiều lần. Vui lòng thử lại sau ít phút.",
+  INVALID_REFRESH_TOKEN: "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
+  AUTH_UNAVAILABLE: "Hệ thống đăng nhập tạm thời không sẵn sàng, thử lại sau.",
+  UNAUTHORIZED: "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
+  FORBIDDEN: "Tài khoản không có quyền thực hiện thao tác này.",
+  PERMISSION_DENIED: "Tài khoản không có quyền thực hiện thao tác này.",
+};
+
+// Chuỗi viết hoa có gạch dưới như "INVALID_CREDENTIALS" là mã lỗi, không phải câu cho người đọc.
+const ERROR_CODE_PATTERN = /^[A-Z][A-Z0-9_]+$/;
+
+// Dựng ApiError từ response không phải 2xx. Nest đặt mã lỗi trong `message`; mock và gateway gửi `code` riêng
+// kèm `message` là câu tiếng Việt; lỗi validate có `message` là mảng nên dùng câu mặc định.
+function errorFromResponse(status: number, body: unknown): ApiError {
+  const { message, code, error } = (body !== null && typeof body === "object" ? body : {}) as { message?: unknown; code?: unknown; error?: unknown };
+  const textMessage = typeof message === "string" ? message : undefined;
+  const messageIsCode = textMessage !== undefined && ERROR_CODE_PATTERN.test(textMessage);
+  const errorCode = typeof code === "string" ? code : messageIsCode ? textMessage : undefined;
+  // Body mặc định của Nest ({ message, error, statusCode }) chứa câu tiếng Anh nội bộ như "Cannot POST /api/...":
+  // không hiện cho người dùng. Mock và gateway không có `error` nên câu tiếng Việt của chúng vẫn được giữ.
+  const isNestDefaultBody = typeof error === "string" && typeof code !== "string";
+  const kind = new ApiError("", status).kind;
+  let readableMessage = FALLBACK[kind];
+  if (errorCode && MESSAGE_BY_CODE[errorCode]) readableMessage = MESSAGE_BY_CODE[errorCode];
+  else if (textMessage && !messageIsCode && !isNestDefaultBody) readableMessage = textMessage;
+  return new ApiError(readableMessage, status, errorCode);
+}
+
+const networkError = () => new ApiError(FALLBACK.network, 0);
+const timeoutError = () => new ApiError(FALLBACK.timeout, 504);
+
+// Đổi lỗi của axios (hoặc lỗi bất kỳ) sang ApiError mà hook, toast và luật retry đang dùng.
+export function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  if (error instanceof AxiosError) {
+    if (error.response) return errorFromResponse(error.response.status, error.response.data);
+    // clarifyTimeoutError tách timeout (ETIMEDOUT) khỏi request bị hủy (ECONNABORTED); bị hủy thì coi là lỗi mạng.
+    if (error.code === AxiosError.ETIMEDOUT) return timeoutError();
+  }
+  return networkError();
+}
+
+// Luật thử lại của web. Gateway không bao giờ thử lại và service tự thử lại lời gọi của mình (mục 3.2: "chỉ retry ở
+// một tầng"), nên trình duyệt chỉ thử lại lệnh đọc bị lỗi hạ tầng.
+
+const MAX_RETRIES = 2;
+
+/** `retry` của React Query cho lệnh đọc: chỉ 429 / 503 / 504 / mất mạng, tối đa 2 lần; lỗi nghiệp vụ dừng ngay. */
+export function shouldRetry(failureCount: number, error: unknown) {
+  return error instanceof ApiError && error.retriable && failureCount < MAX_RETRIES;
+}
+
+/** Chờ tăng dần 200 ms → 400 ms có jitter đầy đủ, để các client bị nginx chặn (429) không cùng thử lại một lúc. */
+export const retryDelay = (attempt: number) => Math.round(200 * 2 ** attempt * (0.5 + Math.random()));

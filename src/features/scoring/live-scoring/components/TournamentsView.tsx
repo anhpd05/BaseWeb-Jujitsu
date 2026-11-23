@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, CardBody, ConfirmDialog, EmptyState, Icon, PageHeader, Select, useToast } from "@/components/ui";
+import { Badge, Button, Card, CardBody, ConfirmDialog, EmptyState, Icon, PageHeader, Select } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { EventStatusBadge, useEvents } from "@/features/competition/events";
 import { useDays } from "@/features/competition/matches";
 import { TimelineBand } from "@/features/competition/schedule";

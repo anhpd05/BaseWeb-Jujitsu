@@ -25,3 +25,21 @@ export function verifyAccessToken(token: string): Caller {
     return null;
   }
 }
+
+// Đọc người gọi từ JWT admin thật của identity (payload base64url, exp tính bằng giây) khi identity chạy BE thật.
+// Mock không giữ khóa công khai nên không kiểm chữ ký: chỉ dùng trong backend giả chạy ở trình duyệt, không phải lớp
+// bảo mật (gateway và guard của service thật mới kiểm chữ ký).
+export function readRealJwtCaller(token: string): Caller {
+  const [, payload] = token.split(".");
+  if (!payload) return null;
+  try {
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(payload.length / 4) * 4, "=");
+    const claims = JSON.parse(atob(base64)) as { sub?: unknown; type?: unknown; roles?: unknown; exp?: unknown };
+    if (typeof claims.sub !== "string" || claims.type !== "admin") return null;
+    if (typeof claims.exp !== "number" || claims.exp * 1000 <= Date.now()) return null;
+    const roles = Array.isArray(claims.roles) ? claims.roles.filter((role): role is string => typeof role === "string") : [];
+    return { username: claims.sub, roles };
+  } catch {
+    return null;
+  }
+}

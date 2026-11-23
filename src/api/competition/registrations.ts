@@ -1,5 +1,5 @@
 // competition · hồ sơ đăng ký thi đấu: BTC xác nhận / loại / gỡ, sửa bản chụp VĐV của giải.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { AthleteSnapshot, Gender, RegistrationStatus } from "@/types/domain";
 
 export type PersonDTO = {

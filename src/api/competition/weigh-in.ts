@@ -1,5 +1,5 @@
 // competition · cân võ sĩ theo ngày thi đấu; chốt cân ghi thắng WO vào trận và sơ đồ.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { Gender } from "@/types/domain";
 
 export type WeighStatus = "PASS" | "FAIL" | null;

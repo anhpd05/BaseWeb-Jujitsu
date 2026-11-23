@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, FormGrid, Icon, Input, Label, LinkButton, Modal, Select, Switch, Textarea, useToast } from "@/components/ui";
+import { Alert, Button, Field, FormGrid, Icon, Input, Label, LinkButton, Modal, Select, Switch, Textarea } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import type { AnnouncementType } from "@/types/domain";
 import type { Announcement } from "@/api/competition/announcements";
 import { useSaveAnnouncement } from "../hooks";

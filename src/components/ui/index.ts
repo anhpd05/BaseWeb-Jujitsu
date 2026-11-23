@@ -11,7 +11,7 @@ export { Field, FormGrid, Label, Input, Textarea, Select, SearchInput, Segmented
 export { Tabs, type TabItem } from "./Tabs";
 export { Alert, EmptyState, KeyValue, Help } from "./Feedback";
 export { Modal } from "./Modal";
-export { ToastProvider, useToast } from "./Toast";
+export { Toaster } from "./Toast";
 export { ImageUpload, DocumentPreview } from "./Upload";
 export { SignatureBand, Belt, Stamp, statTone, type Stat, type StatTone } from "./SignatureBand";
 export { ConfirmDialog } from "./Confirm";

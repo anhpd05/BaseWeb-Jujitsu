@@ -1,5 +1,5 @@
 // competition · phân công trọng tài theo sàn: roster, vai cố định, ghế từng trận, đề xuất tự động, duyệt chính thức.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { FixedRole, Match, Seat, SeatRole } from "@/types/domain";
 import type { Side } from "./matches";
 import type { EventRefereeDTO } from "./referees";

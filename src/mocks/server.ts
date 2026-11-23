@@ -1,9 +1,10 @@
-import type { WireRequest, WireResponse } from "@/api/gateway/transport";
+import type { IWireRequest, IWireResponse } from "@/types/gateway.http";
+import { isRealTarget } from "@/lib/http";
 import { HttpError, type Route } from "./http";
 import { commerceRoutes } from "./commerce/routes";
 import { competitionRoutes } from "./competition/routes";
 import { identityRoutes } from "./identity/routes";
-import { verifyAccessToken } from "./identity/tokens";
+import { readRealJwtCaller, verifyAccessToken } from "./identity/tokens";
 import { scoringRoutes } from "./scoring/routes";
 import { venueRoutes } from "./scoring/venue-routes";
 
@@ -35,12 +36,18 @@ function match(routes: Route[], method: string, path: string) {
   return null;
 }
 
-const json = (status: number, body: unknown): WireResponse => ({
+const json = (status: number, body: unknown): IWireResponse => ({
   status,
   body: body === undefined ? "" : JSON.stringify(body),
 });
 
-export async function handle(target: "gateway" | "venue", req: WireRequest, signal: AbortSignal): Promise<WireResponse> {
+// Chọn đúng một cách đọc token: identity giả thì token giả, identity thật thì JWT thật (không nhận lẫn hai loại).
+function readCaller(accessToken: string) {
+  return isRealTarget("identity") ? readRealJwtCaller(accessToken) : verifyAccessToken(accessToken);
+}
+
+// Trả lời một request như gateway (kiểm token rồi chuyển vào bảng route của service) hoặc như laptop sân.
+export async function handle(target: "gateway" | "venue", req: IWireRequest, signal: AbortSignal): Promise<IWireResponse> {
   await delay(req.method);
   if (signal.aborted) throw new DOMException("aborted", "AbortError");
   const url = new URL(req.path, "http://mock");
@@ -62,11 +69,11 @@ export async function handle(target: "gateway" | "venue", req: WireRequest, sign
   let caller = null;
   if (target === "gateway" && !found.route.public) {
     const token = req.headers.Authorization?.replace(/^Bearer /, "");
-    caller = token ? verifyAccessToken(token) : null;
+    caller = token ? readCaller(token) : null;
     if (!caller)
       return json(401, {
-        message: "Phiên đăng nhập đã hết hạn.",
-        code: "TOKEN_INVALID",
+        message: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+        code: "UNAUTHORIZED",
       });
   }
   try {
@@ -76,7 +83,8 @@ export async function handle(target: "gateway" | "venue", req: WireRequest, sign
       body: req.body ? JSON.parse(req.body) : undefined,
       caller,
     });
-    return json(out === undefined ? 204 : 200, out ?? undefined);
+    // null là dữ liệu hợp lệ ("không tìm thấy") nên gửi thành JSON null; chỉ undefined mới là 204 không body.
+    return json(out === undefined ? 204 : 200, out);
   } catch (e) {
     if (e instanceof HttpError) return json(e.status, { message: e.message, code: e.code });
     console.error("[mock]", req.method, req.path, e);

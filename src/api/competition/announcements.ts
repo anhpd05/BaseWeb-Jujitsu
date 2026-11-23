@@ -1,5 +1,5 @@
 // competition · thông báo của giải (content module).
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { AnnouncementType } from "@/types/domain";
 
 export type Announcement = {

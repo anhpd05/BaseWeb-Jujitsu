@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, FormGrid, Input, KeyValue, Modal, Segmented, Select, Help, useToast } from "@/components/ui";
+import { Alert, Button, Field, FormGrid, Input, KeyValue, Modal, Segmented, Select, Help } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { useEndMatch, useNextInQueue, useLiveCore } from "../hooks";
 import { mainRemaining, mmss, technical, winningPoints, type JudgePos } from "../model";
 import { useLive } from "../store";

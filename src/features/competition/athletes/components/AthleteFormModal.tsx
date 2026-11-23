@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, FormGrid, ImageUpload, Input, Modal, Segmented, Select, Switch, useToast } from "@/components/ui";
+import { Alert, Button, Field, FormGrid, ImageUpload, Input, Modal, Segmented, Select, Switch } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { useClubs } from "@/features/competition/clubs";
 import { formatDate } from "@/lib/format";
 import type { Gender } from "@/types/domain";

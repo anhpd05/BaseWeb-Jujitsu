@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { Alert, Badge, Button, Card, Icon, LinkButton, SearchInput, Select, useToast } from "@/components/ui";
+import { Alert, Badge, Button, Card, Icon, LinkButton, SearchInput, Select } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { cn } from "@/lib/cn";
 import type { FixedRole } from "@/types/domain";
 import { ROLE_LABEL, sameClubWarning, type FixedResult } from "@/api/competition/assignments";

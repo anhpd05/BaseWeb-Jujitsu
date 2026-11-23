@@ -2,7 +2,7 @@
 // (báo cáo kiến trúc, mục 2.5). The head-judge console works against it so scoring never stops when the hall's
 // Internet drops: the laptop holds the day package, opens matches "tạm" and forwards S1 / scoring operations to
 // scoring·writer over kênh V when it can; the writer publishes E1 match.finished to competition.
-import { venueClient } from "@/api/gateway";
+import { venueClient } from "@/lib/http";
 import type { MatchDTO, ResultInput, Side } from "@/api/competition/matches";
 
 /** One mat of the day as the "choose a mat" screen shows it. */

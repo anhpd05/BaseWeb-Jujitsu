@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Card, CardHeader, ConfirmDialog, Field, Icon, Input, LinkButton, PageHeader, Select, useToast } from "@/components/ui";
+import { Alert, Button, Card, CardHeader, ConfirmDialog, Field, Icon, Input, LinkButton, PageHeader, Select } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { formatDate } from "@/lib/format";
 import type { EventStatus } from "@/types/domain";
 import type { EventSummary } from "@/api/competition/events";

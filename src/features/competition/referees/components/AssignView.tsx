@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Card, EmptyState, PageHeader, Ring, Scope, SignatureBand, Tabs, useToast } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, PageHeader, Ring, Scope, SignatureBand, Tabs } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
