@@ -1,49 +1,53 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { usePublicEvents } from "../hooks";
 
 type Page = "lich" | "bd" | "kq";
-const PAGES: Record<Page, { path: string; label: string; title: string }> = {
-  lich: { path: "/lich-thi-dau", label: "Lịch", title: "VIMMA · LỊCH THI ĐẤU" },
-  bd: { path: "/bang-dau", label: "Bảng đấu", title: "VIMMA · BẢNG ĐẤU" },
-  kq: { path: "/ket-qua", label: "Kết quả", title: "VIMMA · KẾT QUẢ" },
+const PAGES: Record<Page, { path: string; label: string }> = {
+  lich: { path: "/lich-thi-dau", label: "Lịch thi đấu" },
+  bd: { path: "/bang-dau", label: "Bảng đấu" },
+  kq: { path: "/ket-qua", label: "Kết quả" },
 };
 
-/** Header bar shared by the spectator pages: event link switcher (demo of the ?eventId contract), cross links, exit. */
+/** Header bar of the spectator pages (VIMMA design): logo, page nav in the middle, event switcher + exits on the right. */
 export function PublicBar({ page }: { page: Page }) {
   const router = useRouter();
   const eventId = useSearchParams().get("eventId");
+  const { data: events = [] } = usePublicEvents();
   const go = (path: string, id: string | null) => router.push(id ? `${path}?eventId=${id}` : path);
-  const chip = (label: string, id: string | null) => (
-    <button key={label} type="button" className={cn("chip", eventId === id && "on")} onClick={() => go(PAGES[page].path, id)}>
-      {label}
-    </button>
-  );
   return (
     <div className="pub-bar">
-      <div className="row">
+      <Link href={eventId ? `/lich-thi-dau?eventId=${eventId}` : "/lich-thi-dau"} className="pub-logo">
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo, same markup as the design */}
-        <img src="/assets/logo-jujitsu-trong-suot.png" alt="ViMMA" style={{ width: 30 }} />
-        <b style={{ fontFamily: "var(--f-display)", letterSpacing: ".1em", fontWeight: 700 }}>{PAGES[page].title}</b>
-      </div>
-      <div className="row">
-        <div className="chips">
-          {chip("?eventId=EV01", "EV01")}
-          {chip(page === "lich" ? "?eventId=EV02 (chưa chốt)" : "?eventId=EV02", "EV02")}
-          {chip("Không có eventId", null)}
-        </div>
-        {(Object.keys(PAGES) as Page[])
-          .filter((p) => p !== page)
-          .map((p) => (
-            <Button key={p} variant="ghost" size="sm" onClick={() => go(PAGES[p].path, eventId)}>
-              {PAGES[p].label}
-            </Button>
+        <img src="/assets/logo-jujitsu-trong-suot.png" alt="" />
+        <b>VIMMA</b>
+      </Link>
+      <nav className="pub-nav">
+        {(Object.keys(PAGES) as Page[]).map((p) => (
+          <button key={p} type="button" className={cn(p === page && "on")} onClick={() => go(PAGES[p].path, eventId)}>
+            {PAGES[p].label}
+          </button>
+        ))}
+      </nav>
+      <div className="row" style={{ gap: 8 }}>
+        <select className="inp pub-ev" value={eventId ?? ""} onChange={(e) => go(PAGES[page].path, e.target.value || null)} title="Chọn giải">
+          <option value="">Chưa chọn giải</option>
+          {events.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.name}
+            </option>
           ))}
-        <Button variant="ghost" size="sm" onClick={() => (window.history.length > 1 ? router.back() : router.push("/login"))}>
-          Thoát
+        </select>
+        <Button variant="ghost" icon="back" onClick={() => router.push("/btc/dash")}>
+          Về bàn điều hành
+        </Button>
+        <Button variant="primary" icon="key" onClick={() => router.push("/login")}>
+          Đăng nhập
         </Button>
       </div>
     </div>

@@ -40,7 +40,7 @@ export function PublicBracketView() {
           <div className="pub-hero">
             <div className="pub-wrap">
               <div className="row sb">
-                <h1 className="h1" style={{ color: "var(--paper)", fontSize: 44 }}>
+                <h1 className="h1" style={{ color: "var(--ink)", fontSize: 58 }}>
                   {event.name}
                 </h1>
                 <SyncBox tick={tick} />

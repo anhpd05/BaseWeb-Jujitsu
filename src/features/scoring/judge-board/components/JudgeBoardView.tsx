@@ -91,7 +91,7 @@ export function JudgeBoardView() {
             <button type="button" className={`badge ${conn.cls}`} style={{ border: 0, cursor: "pointer" }} title="Bấm để mô phỏng mất/khôi phục kết nối" onClick={live.cycleConnection}>
               {conn.label}
             </button>
-            <button type="button" className="btn ghost sm" style={{ color: "var(--paper)", borderColor: "rgba(255,255,255,.3)", background: "transparent" }} onClick={() => router.push("/judge/pairing")}>
+            <button type="button" className="btn ghost sm"  onClick={() => router.push("/judge/pairing")}>
               Thoát
             </button>
           </div>

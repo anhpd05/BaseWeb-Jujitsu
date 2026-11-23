@@ -18,7 +18,7 @@ export function BracketGlyph({ n, done }: { n: number; done: number }) {
     for (let i = 0; i < k; i++) {
       const y = ((i + 0.5) * H) / k;
       const x = c * colW;
-      lines.push(<line key={`${c}-${i}`} x1={x + 4} y1={y} x2={x + colW - 4} y2={y} stroke={c === cols ? "#D3381C" : "currentColor"} strokeWidth={c === cols ? 3 : 1.5} strokeOpacity={opacity} />);
+      lines.push(<line key={`${c}-${i}`} x1={x + 4} y1={y} x2={x + colW - 4} y2={y} stroke={c === cols ? "#D4111B" : "currentColor"} strokeWidth={c === cols ? 3 : 1.5} strokeOpacity={opacity} />);
       if (c < cols && i % 2 === 0)
         lines.push(<line key={`v${c}-${i}`} x1={x + colW - 4} y1={y} x2={x + colW - 4} y2={((i + 1.5) * H) / k} stroke="currentColor" strokeWidth={1.5} strokeOpacity={opacity} />);
     }

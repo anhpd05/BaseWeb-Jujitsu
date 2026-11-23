@@ -1,33 +1,51 @@
-/* Design tokens (colours, fonts) from VIMMA_Jujitsu_UI_Final_v1. Change brand values here only. */
+/*
+ * Design tokens (colours, fonts) from VIMMA · Jujitsu MMA (dark arena look). Change brand values here only.
+ *
+ * Roles:
+ *   --ground  page background            --panel  deepest panels (sidebar, hero bands, dark headers)
+ *   --paper   card / surface             --raise  raised surface, hover, selected row
+ *   --field   input background           --raise2 stronger raise (pressed, scrollbar, placeholders)
+ *   --ink     primary text (light)       --on-inv text on an --ink (light) fill
+ *   --white   text on coloured fills (red / blue / green buttons)
+ */
 :root {
-  --ground:#EFE9DC;
-  --paper:#FBF8F1;
+  --ground:#0B0B0C;
+  --panel:#070708;
+  --paper:#141416;
+  --raise:#1C1C1F;
+  --raise2:#2A2A2F;
+  --field:#0F0F11;
   --white:#FFFFFF;
-  --ink:#141210;
-  --ink2:#3D3830;
-  --muted:#7A7164;
-  --faint:#A79E8F;
-  --ghost:#B5AB9B;
-  --line:#D9D1C1;
-  --line2:#E6DFD1;
-  --hover:#F6F1E6;
-  --red:#D3381C;
-  --redBg:#F8E3DD;
-  --blue:#2B4A78;
-  --blueBg:#E4E9F1;
-  --green:#2F7D4F;
-  --greenBg:#E3EFE5;
-  --amber:#9A6412;
-  --amberBg:#F6EBD3;
-  --grey:#6A6255;
-  --greyBg:#E8E2D6;
-  --teal:#0F766E;
-  --tealBg:#E2F1EE;
-  --gold:#9A6E1A;
+  --on-inv:#0B0B0C;
+  --ink:#F4F4F5;
+  --ink2:#C9C9CF;
+  --muted:#8A8A92;
+  --faint:#6E6E76;
+  --ghost:#55555C;
+  --line:#26262A;
+  --line2:#1F1F23;
+  --line3:#3A3A40;
+  --hover:#1C1C1F;
+  --red:#D4111B;
+  --redHi:#FF4A52;
+  --redBg:rgba(212,17,27,.14);
+  --redDeep:#4A0A0F;
+  --blue:#2F6BFF;
+  --blueTx:#7FA2FF;
+  --blueBg:rgba(47,107,255,.16);
+  --green:#2FBF71;
+  --greenBg:rgba(47,191,113,.14);
+  --amber:#E0A030;
+  --amberBg:rgba(224,160,48,.14);
+  --grey:#8A8A92;
+  --greyBg:#1C1C1F;
+  --teal:#2BB3A3;
+  --tealBg:rgba(43,179,163,.14);
+  --gold:#C9A14A;
   --goldHi:#E0B455;
-  --f-display:var(--font-archivo),'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --f-body:var(--font-archivo),'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --f-kanji:var(--font-archivo),'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-display:var(--font-barlow-condensed),'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --f-body:var(--font-barlow),'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-kanji:var(--font-barlow-condensed),'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
   --f-mono:ui-monospace,'SFMono-Regular',Menlo,monospace;
-  color-scheme:light;
+  color-scheme:dark;
 }

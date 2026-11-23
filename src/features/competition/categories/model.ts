@@ -16,10 +16,10 @@ export function stageOf(c: Pick<CategorySummary, "isLocked" | "bracket" | "progr
 
 /** Display order, label and belt colour of each stage. */
 export const STAGES: { stage: CategoryStage; label: string; color: string }[] = [
-  { stage: "fin", label: "Kết thúc", color: "#FBF8F1" },
-  { stage: "live", label: "Đang đấu", color: "#D3381C" },
+  { stage: "fin", label: "Kết thúc", color: "#F4F4F5" },
+  { stage: "live", label: "Đang đấu", color: "#D4111B" },
   { stage: "pub", label: "Công khai", color: "#7FC4BA" },
-  { stage: "draft", label: "Bản nháp", color: "#E0A43A" },
+  { stage: "draft", label: "Bản nháp", color: "#E0A030" },
   { stage: "locked", label: "Khóa, chưa sơ đồ", color: "#6FA77F" },
   { stage: "nolock", label: "Chưa khóa DS", color: "rgba(255,255,255,.18)" },
 ];

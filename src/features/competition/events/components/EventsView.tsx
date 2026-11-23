@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, ConfirmDialog, EmptyState, Icon, IconButton, PageHeader, SignatureBand, Switch, Tabs, useToast } from "@/components/ui";
+import { Badge, Button, ConfirmDialog, EmptyState, IconButton, PageHeader, SearchInput, SignatureBand, Switch, Table, Tabs, useToast, type Stat } from "@/components/ui";
 import { daysUntil } from "@/lib/clock";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -12,35 +12,23 @@ import { useDeleteEvent, useEvents, useSetHidden } from "../hooks";
 import { registrationWindow } from "../model";
 import { useWorkspace } from "../store";
 import { EndEventModal } from "./EndEventModal";
-import { EventPoster } from "./EventPoster";
 import { EventStatusBadge } from "./EventStatusBadge";
 import { ExportBracketsModal } from "./ExportBracketsModal";
 
 type Dialog = { kind: "end" | "export" | "delete"; event: EventSummary };
 
-/** Countdown to the next upcoming event. */
-function NextEventCountdown({ events }: { events: EventSummary[] }) {
-  const next = events.filter((e) => e.status === "UPCOMING").sort((a, b) => (a.startTime < b.startTime ? -1 : 1))[0];
-  if (!next) return null;
+const STATUS_LABEL: Record<EventStatus, string> = { LIVE: "Đang đấu", UPCOMING: "Sắp tới", ENDED: "Đã kết thúc" };
+
+function ValueBox({ label, value, hot }: { label: string; value: string; hot?: boolean }) {
   return (
-    <SignatureBand
-      kind="countdown"
-      visual={
-        <div className="cdown">
-          <b>{daysUntil(next.startTime)}</b>
-          <span>ngày</span>
-        </div>
-      }
-      stats={[
-        ["Giải kế tiếp", next.name],
-        ["Bắt đầu", formatDate(next.startTime)],
-      ]}
-      caption="Đếm ngược tới giải sắp diễn ra"
-    />
+    <div className="field">
+      <span className="lbl">{label}</span>
+      <div className={cn("vbox", hot && "hot")}>{value}</div>
+    </div>
   );
 }
 
-/** BTC-02 · Giải đấu */
+/** BTC-02 · Giải đấu — VIMMA layout: event table on the left, the selected event's settings on the right. */
 export function EventsView() {
   const router = useRouter();
   const toast = useToast();
@@ -49,25 +37,37 @@ export function EventsView() {
   const setHidden = useSetHidden();
   const del = useDeleteEvent();
   const [status, setStatus] = useState<EventStatus | "all">("all");
+  const [q, setQ] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
 
-  const rows = events.filter((e) => status === "all" || e.status === status);
+  const key = q.trim().toLowerCase();
+  const rows = events.filter((e) => (status === "all" || e.status === status) && (!key || e.name.toLowerCase().includes(key)));
   const count = (s: EventStatus) => events.filter((e) => e.status === s).length;
+  const sel = events.find((e) => e.id === (selectedId ?? eventId)) ?? rows[0];
+  const next = events.filter((e) => e.status === "UPCOMING").sort((a, b) => (a.startTime < b.startTime ? -1 : 1))[0];
+
+  const stats: Stat[] = [
+    ["Giải trong hệ thống", events.length, "ink"],
+    ["Đang đấu", count("LIVE"), "red"],
+    ["Sắp tới", count("UPCOMING"), "blue"],
+    ["Đã kết thúc", count("ENDED"), "ink"],
+  ];
+  if (next) stats.push(["Ngày tới giải kế tiếp", daysUntil(next.startTime), "gold"]);
 
   return (
     <>
       <PageHeader
-        tag="GIẢI ĐẤU"
-        eyebrow="Quản trị"
+        eyebrow="Quản trị giải"
         title="Giải đấu"
-        subtitle={`"Ẩn khỏi trang công khai" chỉ làm giải không hiện ở trang lịch thi đấu và kết quả công khai; "Xóa" gỡ giải khỏi toàn hệ thống. Kết thúc giải giữ kết quả và bản chụp, đóng nghiệp vụ.`}
+        subtitle="Mỗi giải có lịch, sàn, nội dung và hạn đăng ký riêng. Giải đang chọn hiển thị trên thanh trên cùng."
         actions={
-          <Button variant="primary" size="lg" icon="plus" onClick={() => router.push("/btc/events/new")}>
-            {" Tạo giải đấu"}
+          <Button variant="primary" icon="plus" onClick={() => router.push("/btc/events/new")}>
+            Tạo giải
           </Button>
         }
       />
-      <NextEventCountdown events={events} />
+      <SignatureBand kind="stats" stats={stats} />
       <Tabs<EventStatus | "all">
         value={status}
         onChange={setStatus}
@@ -78,77 +78,70 @@ export function EventsView() {
           { value: "ENDED", label: "Đã kết thúc", count: count("ENDED") },
         ]}
       />
-      {rows.length === 0 && (
-        <Card>
-          <EmptyState title="Không có giải">Chưa có giải nào ở trạng thái này.</EmptyState>
-        </Card>
-      )}
-      <div className="stack" style={{ gap: 14 }}>
-        {rows.map((e) => {
-          const cur = e.id === eventId;
-          const rw = registrationWindow(e);
-          return (
-            <div key={e.id} className={cn("ev-card", cur && "cur")} style={{ opacity: e.hiddenFromPublic ? 0.72 : 1 }}>
-              <EventPoster word={e.posterWord} startTime={e.startTime} posterUrl={e.posterUrl} corner={e.id} />
-              <div className="bd">
-                <div className="row" style={{ gap: 8 }}>
-                  <EventStatusBadge status={e.status} />
-                  <Badge tone={rw.tone}>ĐK: {rw.label}</Badge>
-                  {cur && <Badge tone="red-outline">Đang quản lý</Badge>}
-                  {e.hiddenFromPublic && (
-                    <Badge tone="outline">
-                      <Icon name="eyeOff" />
-                      Ẩn khỏi trang công khai
-                    </Badge>
-                  )}
-                </div>
-                <div className="ev-name">{e.name}</div>
-                <div className="facts">
-                  <span>
-                    <Icon name="calendar" />
-                  </span>
-                  <span>
-                    <b>Bắt đầu</b> {formatDateTime(e.startTime)}
-                  </span>
-                  <span>
-                    <b>{e.locationName}</b> · {e.locationAddress}
-                  </span>
-                </div>
-                <div className="facts">
-                  <span>{rw.text}</span>
-                </div>
-                <div className="facts">
-                  <span>
-                    <b>{e.categoryCount}</b> nội dung
-                  </span>
-                  <span>
-                    <b>{e.bracketCount}</b> nội dung có sơ đồ
-                  </span>
-                </div>
-              </div>
-              <div className="ac">
-                <Switch on={!e.hiddenFromPublic} label={e.hiddenFromPublic ? "Đang ẩn khỏi trang công khai" : "Hiện trên trang công khai"} onToggle={() => setHidden.mutate({ id: e.id, name: e.name, hidden: !e.hiddenFromPublic })} />
-                <div className="acts">
-                  {!cur && (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setEventId(e.id);
-                        toast(`Đang quản lý: ${e.name}`);
-                      }}
-                    >
-                      Chuyển sang giải này
-                    </Button>
-                  )}
-                  <IconButton icon="edit" label="Sửa giải" onClick={() => router.push(`/btc/events/${e.id}`)} />
-                  <IconButton icon="sheet" label="Xuất Excel bảng đấu" onClick={() => setDialog({ kind: "export", event: e })} />
-                  {e.status !== "ENDED" && <IconButton icon="flagSm" label="Kết thúc giải" tone="red" onClick={() => setDialog({ kind: "end", event: e })} />}
-                  <IconButton icon="trash" label="Xóa giải" tone="red" onClick={() => setDialog({ kind: "delete", event: e })} />
-                </div>
-              </div>
+      <div className="md side-r">
+        <section className="panel">
+          <div className="panel-h">
+            <b className="h2">Danh sách giải</b>
+            <div style={{ width: 220 }}>
+              <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên giải" />
             </div>
-          );
-        })}
+          </div>
+          {rows.length === 0 ? (
+            <EmptyState title="Không có giải">Chưa có giải nào khớp.</EmptyState>
+          ) : (
+            <Table minWidth={560}>
+              <thead>
+                <tr>
+                  <th>Giải</th>
+                  <th>Thời gian</th>
+                  <th>Địa điểm</th>
+                  <th>Quy mô</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((e) => (
+                  <tr key={e.id} className={cn("hov clk", sel?.id === e.id && "hl")} onClick={() => setSelectedId(e.id)} style={{ opacity: e.hiddenFromPublic ? 0.65 : 1 }}>
+                    <td style={{ fontWeight: 600, maxWidth: 240 }}>
+                      <div className="ell">{e.name}</div>
+                      {e.id === eventId && <small style={{ color: "var(--red)", fontSize: 11.5 }}>Đang quản lý</small>}
+                    </td>
+                    <td className="nw">{formatDate(e.startTime)}</td>
+                    <td style={{ maxWidth: 180 }}>
+                      <div className="ell">{e.locationName}</div>
+                    </td>
+                    <td className="nw" style={{ color: "var(--muted)" }}>
+                      {e.categoryCount} ND · {e.bracketCount} sơ đồ
+                    </td>
+                    <td>
+                      <EventStatusBadge status={e.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </section>
+
+        {sel && (
+          <section className="panel">
+            <div className="panel-h">
+              <b className="h2">{sel.id === eventId ? "Cấu hình giải đang chọn" : "Cấu hình giải"}</b>
+              <EventStatusBadge status={sel.status} />
+            </div>
+            <EventSettings
+              e={sel}
+              current={sel.id === eventId}
+              onSwitch={() => {
+                setEventId(sel.id);
+                toast(`Đang quản lý: ${sel.name}`);
+              }}
+              onEdit={() => router.push(`/btc/events/${sel.id}`)}
+              onToggleHidden={() => setHidden.mutate({ id: sel.id, name: sel.name, hidden: !sel.hiddenFromPublic })}
+              onDialog={(kind) => setDialog({ kind, event: sel })}
+            />
+          </section>
+        )}
       </div>
       {dialog?.kind === "end" && <EndEventModal event={dialog.event} otherLive={events.some((x) => x.id !== dialog.event.id && x.status === "LIVE")} onClose={() => setDialog(null)} />}
       {dialog?.kind === "export" && <ExportBracketsModal event={dialog.event} onClose={() => setDialog(null)} />}
@@ -168,5 +161,46 @@ export function EventsView() {
         />
       )}
     </>
+  );
+}
+
+function EventSettings({ e, current, onSwitch, onEdit, onToggleHidden, onDialog }: {
+  e: EventSummary;
+  current: boolean;
+  onSwitch: () => void;
+  onEdit: () => void;
+  onToggleHidden: () => void;
+  onDialog: (kind: Dialog["kind"]) => void;
+}) {
+  const rw = registrationWindow(e);
+  return (
+    <div className="panel-b">
+      <ValueBox label="Tên giải" value={e.name} />
+      <div className="fgrid">
+        <ValueBox label="Bắt đầu" value={formatDateTime(e.startTime)} />
+        <ValueBox label="Trạng thái" value={STATUS_LABEL[e.status]} />
+        <ValueBox label="Mở đăng ký" value={e.registrationOpenAt ? formatDateTime(e.registrationOpenAt) : "Không giới hạn"} />
+        <ValueBox label="Hạn đăng ký" value={e.registrationCloseAt ? formatDateTime(e.registrationCloseAt) : "Không giới hạn"} hot={rw.closingSoon} />
+      </div>
+      <ValueBox label="Địa điểm" value={`${e.locationName} · ${e.locationAddress}`} />
+      <ValueBox label="Quy mô" value={`${e.categoryCount} nội dung · ${e.bracketCount} có sơ đồ${e.schedulePublishedAt ? ` · lịch chốt ${formatDateTime(e.schedulePublishedAt)}` : ""}`} />
+      <div className="row sb">
+        <Switch on={!e.hiddenFromPublic} label={e.hiddenFromPublic ? "Đang ẩn khỏi trang công khai" : "Hiện trên trang công khai"} onToggle={onToggleHidden} />
+        <Badge tone={rw.tone}>ĐK: {rw.label}</Badge>
+      </div>
+      <div className="row sb" style={{ paddingTop: 4 }}>
+        <div className="row" style={{ gap: 6 }}>
+          <IconButton icon="sheet" label="Xuất Excel bảng đấu" onClick={() => onDialog("export")} />
+          {e.status !== "ENDED" && <IconButton icon="flagSm" label="Kết thúc giải" tone="red" onClick={() => onDialog("end")} />}
+          <IconButton icon="trash" label="Xóa giải" tone="red" onClick={() => onDialog("delete")} />
+        </div>
+        <div className="row" style={{ gap: 6 }}>
+          {!current && <Button onClick={onSwitch}>Chuyển sang giải này</Button>}
+          <Button variant="primary" icon="edit" onClick={onEdit}>
+            Sửa giải
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

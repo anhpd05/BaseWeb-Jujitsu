@@ -186,7 +186,7 @@ export function RegisterEntriesView() {
                           <Fragment key={r.id}>
                             <Tr hover className={r.removed ? "dim" : undefined}>
                               <td>
-                                <PersonCell initials={v.initials} color="var(--ink)" name={v.name} meta={`${v.year} · ${v.gender}`}>
+                                <PersonCell initials={v.initials} color="var(--raise2)" name={v.name} meta={`${v.year} · ${v.gender}`}>
                                   {v.warnings.length > 0 && (
                                     <div className="warns">
                                       {v.warnings.map((w) => (
@@ -333,7 +333,7 @@ function AthleteMatrixRow({ athlete: a, list, n }: { athlete: AthleteDTO | undef
   if (!a) return null;
   return (
     <div className="lrow" style={{ alignItems: "flex-start" }}>
-      <div className="av" style={{ background: "var(--ink)" }}>
+      <div className="av" style={{ background: "var(--raise2)" }}>
         {initials(a.fullName)}
       </div>
       <div style={{ width: 220, flexShrink: 0 }}>

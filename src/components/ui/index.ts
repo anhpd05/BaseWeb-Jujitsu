@@ -13,7 +13,7 @@ export { Alert, EmptyState, KeyValue, Help } from "./Feedback";
 export { Modal } from "./Modal";
 export { ToastProvider, useToast } from "./Toast";
 export { ImageUpload, DocumentPreview } from "./Upload";
-export { SignatureBand, Belt, Stamp } from "./SignatureBand";
+export { SignatureBand, Belt, Stamp, statTone, type Stat, type StatTone } from "./SignatureBand";
 export { ConfirmDialog } from "./Confirm";
 export { Chips, Switch, Progress, Scope, Dot } from "./Controls";
 export { Steps } from "./Steps";

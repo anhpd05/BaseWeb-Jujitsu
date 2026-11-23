@@ -2,17 +2,17 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button, Field, Icon, Input } from "@/components/ui";
+import { Button, Field, Icon, Input, type IconName } from "@/components/ui";
 import { login } from "@/api/identity/auth";
 import { usePublicEvents } from "@/features/competition/public-site";
 import { formatDate } from "@/lib/format";
 import { AREA_ROLES, DEMO_ACCOUNT, homeOf, type Role } from "@/lib/navigation";
 
-const ROLES: { value: Role; label: string }[] = [
-  { value: "btc", label: "Ban tổ chức" },
-  { value: "admin", label: "Quản trị hệ thống" },
-  { value: "headjudge", label: "Trọng tài chính" },
-  { value: "judge", label: "Giám định" },
+const ROLES: { value: Role; label: string; icon: IconName }[] = [
+  { value: "btc", label: "Ban tổ chức", icon: "users" },
+  { value: "headjudge", label: "Trọng tài chính", icon: "swords" },
+  { value: "judge", label: "Giám định", icon: "flag" },
+  { value: "admin", label: "Admin CMS", icon: "sheet" },
 ];
 
 const NOTE: Partial<Record<Role, string>> = {
@@ -61,7 +61,7 @@ export function LoginView() {
         style={{
           flex: 1,
           display: "grid",
-          gridTemplateColumns: "minmax(0,1.15fr) minmax(0,1fr)",
+          gridTemplateColumns: "minmax(0,1.2fr) minmax(380px,520px)",
           minHeight: "100%",
           overflowY: "auto",
         }}
@@ -69,127 +69,56 @@ export function LoginView() {
         <div
           className="hero"
           style={{
-            background:
-              'linear-gradient(180deg,rgba(20,18,16,1) 0,rgba(20,18,16,1) 70px,rgba(20,18,16,0) 230px),linear-gradient(0deg,rgba(20,18,16,.92) 0%,rgba(20,18,16,.55) 32%,transparent 60%),linear-gradient(90deg,rgba(20,18,16,.7) 0%,rgba(20,18,16,.15) 55%,transparent 75%),radial-gradient(ellipse 60% 55% at 72% 45%,rgba(214,58,38,.30),transparent 70%),url("/assets/nen-dang-nhap-vo-si.webp") no-repeat right -90px top 70px/min(860px,115%) auto,var(--ink)',
-            color: "var(--paper)",
-            padding: "44px 56px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
             position: "relative",
             overflow: "hidden",
+            background: "radial-gradient(ellipse at 40% 110%,#5A0B12 0%,var(--ground) 60%)",
+            color: "var(--ink)",
+            minHeight: 560,
           }}
         >
+          {/* eslint-disable-next-line @next/next/no-img-element -- decorative hero photo, same markup as the design */}
+          <img
+            src="/assets/nen-hero-vo-si-toi.png"
+            alt=""
+            style={{ position: "absolute", left: "4%", bottom: "-6%", width: "92%", filter: "contrast(1.1) brightness(.9)", pointerEvents: "none" }}
+          />
           <div
             style={{
               position: "absolute",
-              right: 20,
-              top: 28,
-              fontFamily: "var(--f-kanji)",
-              fontSize: "min(96px,19vh)",
-              opacity: 0.9,
-              lineHeight: 1,
-              letterSpacing: ".02em",
-              writingMode: "vertical-rl",
-              color: "var(--red)",
+              inset: 0,
+              background: "linear-gradient(0deg,var(--ground) 0%,transparent 45%),linear-gradient(90deg,transparent 70%,var(--ground) 100%)",
               pointerEvents: "none",
-              fontWeight: 700,
             }}
-          >
-            JUJITSU
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 14,
-              position: "relative",
-            }}
-          >
+          />
+          <div style={{ position: "relative", padding: "36px 40px", display: "flex", alignItems: "center", gap: 12 }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- static logo, same markup as the design */}
-            <img src="/assets/logo-jujitsu-trong-suot.png" alt="ViMMA" style={{ width: 48, height: "auto", display: "block" }} />
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: ".22em",
-                textTransform: "uppercase",
-                color: "var(--faint)",
-              }}
-            >
-              ViMMA · Hệ thống thi đấu
+            <img src="/assets/logo-jujitsu-trong-suot.png" alt="ViMMA" style={{ width: 52, height: 52, objectFit: "contain", display: "block" }} />
+            <div>
+              <b style={{ fontFamily: "var(--f-display)", textTransform: "uppercase", fontSize: 28, fontWeight: 800, fontStyle: "italic", letterSpacing: ".06em" }}>VIMMA</b>
+              <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Hệ thống thi đấu Jujitsu</div>
             </div>
           </div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 24,
-              position: "relative",
-              maxWidth: 520,
-              zIndex: 1,
-              marginTop: "min(220px,30vh)",
-            }}
-          >
-            <div
+          <div style={{ position: "absolute", left: 40, bottom: 40, right: 40, display: "flex", flexDirection: "column", gap: 10 }}>
+            <span className="eyebrow">
+              <i className="dot-live" style={{ width: 7, height: 7 }} />
+              {ev ? "Giải đang diễn ra" : "Quản lý giải đấu"}
+            </span>
+            <b
               style={{
                 fontFamily: "var(--f-display)",
-                fontSize: 96,
-                lineHeight: 0.92,
                 textTransform: "uppercase",
-                letterSpacing: ".005em",
-                fontWeight: 700,
+                fontSize: "clamp(44px,5.4vw,72px)",
+                fontWeight: 800,
+                fontStyle: "italic",
+                lineHeight: 0.88,
+                textWrap: "balance",
               }}
             >
-              Ju‑Jitsu
-            </div>
-            <div
-              style={{
-                fontSize: 16,
-                lineHeight: 1.6,
-                color: "#E3DCCD",
-                maxWidth: 400,
-                textWrap: "pretty",
-              }}
-            >
-              Quản lý giải, đăng ký VĐV, sơ đồ, lịch sàn và kết quả cho giải Jujitsu.
-            </div>
-          </div>
-          <div
-            style={{
-              display: "flex",
-              gap: 40,
-              fontSize: 12,
-              position: "relative",
-              flexWrap: "wrap",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              <span
-                style={{
-                  letterSpacing: ".18em",
-                  textTransform: "uppercase",
-                  fontWeight: 700,
-                  color: "#8C8375",
-                }}
-              >
-                Giải đang diễn ra
-              </span>
-              <span style={{ color: "var(--paper)", fontWeight: 600, fontSize: 13 }}>{ev?.name}</span>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              <span
-                style={{
-                  letterSpacing: ".18em",
-                  textTransform: "uppercase",
-                  fontWeight: 700,
-                  color: "#8C8375",
-                }}
-              >
-                Bắt đầu
-              </span>
-              <span style={{ color: "var(--paper)", fontWeight: 600, fontSize: 13 }}>{ev && `${formatDate(ev.startTime)} · ${ev.locationName}`}</span>
-            </div>
+              {ev?.name ?? "Ju‑Jitsu"}
+            </b>
+            <span style={{ fontSize: 14, color: "var(--ink2)" }}>
+              {ev ? `${formatDate(ev.startTime)} · ${ev.locationName}` : "Quản lý giải, đăng ký VĐV, sơ đồ, lịch sàn và kết quả cho giải Jujitsu."}
+            </span>
           </div>
         </div>
         <div
@@ -197,8 +126,9 @@ export function LoginView() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "48px 24px",
-            background: 'var(--ground) url("/assets/nen-bong-2-vo-si-do.png") no-repeat center/min(620px,90%) auto',
+            padding: "48px 40px",
+            borderLeft: "1px solid var(--line)",
+            background: "var(--ground)",
           }}
         >
           <div
@@ -207,22 +137,22 @@ export function LoginView() {
               maxWidth: 400,
               display: "flex",
               flexDirection: "column",
-              gap: 28,
+              gap: 22,
             }}
           >
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 18 }}>
-              <div className="kanji">VÕ ĐƯỜNG</div>
-              <div>
-                <div className="eyebrow">Đăng nhập</div>
-                <div className="h1" style={{ fontSize: 44 }}>
-                  Vào sàn đấu
-                </div>
+            <div>
+              <div className="h1" style={{ fontSize: 44, lineHeight: 1 }}>
+                Đăng nhập
+              </div>
+              <div className="sub" style={{ marginTop: 6 }}>
+                Chọn vai trò để vào đúng bàn làm việc.
               </div>
             </div>
             <Field label="Vai trò" as="div">
-              <div className="seg seg5" style={{ gridTemplateColumns: "repeat(2,1fr)" }}>
+              <div className="roletiles">
                 {ROLES.map((r) => (
                   <button key={r.value} type="button" className={r.value === role ? "on" : ""} onClick={() => setRole(r.value)}>
+                    <Icon name={r.icon} size={18} />
                     {r.label}
                   </button>
                 ))}
@@ -230,7 +160,7 @@ export function LoginView() {
             </Field>
             <Field label="Tên đăng nhập">
               <Input
-                style={{ height: 48 }}
+                style={{ height: 50 }}
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
                 placeholder={DEMO_ACCOUNT[role] ? `${DEMO_ACCOUNT[role]} (tài khoản demo)` : "Không cần tài khoản"}
@@ -254,29 +184,30 @@ export function LoginView() {
                   Quên mật khẩu?
                 </a>
               </span>
-              <input className="inp" style={{ height: 48 }} type="password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={!AREA_ROLES[role]} />
+              <input className="inp" style={{ height: 50 }} type="password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={!AREA_ROLES[role]} />
             </label>
             {error ? <div className="fhelp c-red">{error}</div> : NOTE[role] && <div className="fhelp">{NOTE[role]}</div>}
             <button
               type="button"
               className="btn pri lg"
               style={{
-                height: 56,
-                fontFamily: "var(--f-display)",
-                fontSize: 17.6,
-                letterSpacing: ".1em",
-                textTransform: "uppercase",
-                justifyContent: "space-between",
-                fontWeight: 700,
+                height: 54,
+                fontSize: 20,
+                fontWeight: 800,
+                letterSpacing: ".06em",
               }}
               onClick={() => void submit()}
               disabled={busy}
             >
-              {busy ? "Đang đăng nhập… " : "Đăng nhập "}
+              {busy ? "Đang đăng nhập… " : "Vào sàn đấu "}
               <Icon name="chevron" />
             </button>
-            <div className="publinks">
-              <span className="lbl">Không cần đăng nhập</span>
+            <div className="publinks" style={{ borderTop: 0, paddingTop: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12, color: "var(--muted)" }}>
+                <i style={{ flex: 1, height: 1, background: "var(--line)" }} />
+                Không cần đăng nhập
+                <i style={{ flex: 1, height: 1, background: "var(--line)" }} />
+              </div>
               <div className="row">
                 <Button variant="ghost" icon="calendar" onClick={() => router.push("/lich-thi-dau?eventId=EV01")}>
                   Lịch thi đấu công khai

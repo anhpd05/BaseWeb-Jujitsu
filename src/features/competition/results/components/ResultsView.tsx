@@ -56,9 +56,9 @@ export function ResultsView() {
             <div className="mini-pod">
               {(
                 [
-                  [golds[1], 2, 46, "#CFC8BA"],
+                  [golds[1], 2, 46, "#C9C9CF"],
                   [golds[0], 1, 70, "#E0B455"],
-                  [golds[2], 3, 32, "#D3381C"],
+                  [golds[2], 3, 32, "#D4111B"],
                 ] as const
               ).map(([t, n, h, c]) => (
                 <div key={n} className="mp">
@@ -140,7 +140,7 @@ export function ResultsView() {
                 <div className="p">
                   <div className="n">{p.silver.name}</div>
                   <div className="u">{p.silver.unit}</div>
-                  <div className="blk" style={{ height: 70, background: "#CFC8BA", fontSize: 30 }}>
+                  <div className="blk" style={{ height: 70, background: "#3A3A40", color: "var(--ink)", fontSize: 34 }}>
                     2
                   </div>
                 </div>
@@ -149,7 +149,7 @@ export function ResultsView() {
                     {p.gold.name}
                   </div>
                   <div className="u">{p.gold.unit}</div>
-                  <div className="blk" style={{ height: 104, background: "var(--ink)", color: "var(--goldHi)", fontSize: 40 }}>
+                  <div className="blk" style={{ height: 104, background: "var(--gold)", color: "var(--on-inv)", fontSize: 44 }}>
                     1
                   </div>
                 </div>
@@ -164,7 +164,7 @@ export function ResultsView() {
                       <div className="u">{p.bronze[1].unit}</div>
                     </>
                   )}
-                  <div className="blk" style={{ height: 48, background: "var(--red)", color: "var(--white)", fontSize: 26 }}>
+                  <div className="blk" style={{ height: 48, background: "#2A2A2F", color: "var(--ink)", fontSize: 30 }}>
                     3
                   </div>
                 </div>

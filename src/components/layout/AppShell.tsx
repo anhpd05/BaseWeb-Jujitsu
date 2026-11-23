@@ -27,7 +27,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       <div className={cn("app", role === "headjudge" && "ops", role === "admin" && "cms")}>
         <Rail role={role} active={active} />
         <div className="main">
-          <Topbar crumbs={["ViMMA", ROLE_INFO[role].label, title]} showEvent={role === "btc" || role === "headjudge" || (role === "admin" && !!ADMIN_EVENT_SCREENS[active])} note={TOP_NOTE[role]} />
+          <Topbar role={role} crumbs={["ViMMA", ROLE_INFO[role].label, title]} showEvent={role === "btc" || role === "headjudge" || (role === "admin" && !!ADMIN_EVENT_SCREENS[active])} note={TOP_NOTE[role]} />
           <div className="scroll">
             <div className="wrap">{children}</div>
           </div>

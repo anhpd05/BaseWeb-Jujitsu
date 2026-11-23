@@ -44,7 +44,7 @@ async function saveClub(id: number | null, input: ClubInput) {
   if (id) return void Object.assign(findUnit(id), data);
   db.units.push({
     id: Math.max(1000, ...db.units.map((u) => u.id)) + 1,
-    color: "#3D3830",
+    color: "#3A3A40",
     logo_url: null,
     ...data,
   });

@@ -12,21 +12,17 @@ import {
   EmptyState,
   Icon,
   IconButton,
-  KpiStrip,
   PageHeader,
   Pager,
   SearchInput,
   SignatureBand,
-  Stamp,
   type BadgeTone,
   type Pagination,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 /** The "CMS" stamp band every CMS page without its own visual carries: the data is sample data, not wired to commerce/identity yet. */
-export const LegacyBand = () => (
-  <SignatureBand kind="stamp" visual={<Stamp value="CMS" label="DỮ LIỆU MẪU" />} stats={[["Nguồn", "Dữ liệu mẫu"]]} caption="Dữ liệu mẫu — chưa nối commerce/identity" />
-);
+export const LegacyBand = () => <SignatureBand kind="stamp" stats={[["Nguồn dữ liệu", "Dữ liệu mẫu", "amber"]]} caption="Dữ liệu mẫu — chưa nối commerce/identity" />;
 
 /** One table cell of the CMS tables: avatar/thumbnail, main text, small text, badge. */
 export type AdminCell = {
@@ -121,17 +117,10 @@ export function AdminList({
           )
         }
       />
-      <LegacyBand />
-      {kpis && (
-        <KpiStrip
-          items={kpis.map((k) => ({
-            label: k.label,
-            value: k.value as string | number,
-          }))}
-        />
-      )}
-      {tabs}
-      <div className="filters">
+      {kpis ? <SignatureBand kind="stats" stats={kpis.map((k) => [k.label, k.value])} caption="Dữ liệu mẫu — chưa nối commerce/identity" /> : <LegacyBand />}
+      <div className="toolbar">
+        {tabs ?? <span />}
+        <div className="filters">
         {search && (
           <div style={{ width: "min(300px,100%)" }}>
             <SearchInput value={search.value} onChange={(e) => search.onChange(e.target.value)} placeholder={search.placeholder} />
@@ -142,6 +131,7 @@ export function AdminList({
             {f}
           </div>
         ))}
+        </div>
       </div>
       <Card>
         {empty ? (

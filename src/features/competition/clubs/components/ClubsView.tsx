@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Belt, Button, Card, CardFooter, ConfirmDialog, EmptyState, FilterBar, FilterItem, IconButton, KpiStrip, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
+import { Belt, Button, Card, CardFooter, ConfirmDialog, EmptyState, FilterBar, FilterItem, IconButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
 import type { Club } from "@/api/competition/clubs";
 import { useClubs, useDeleteClub } from "../hooks";
 import { ClubFormModal } from "./ClubModals";
@@ -41,16 +41,10 @@ export function ClubsView() {
         kind="belt"
         visual={<Belt segments={clubs.map((u) => ({ weight: Math.max(1, u.activeAthletes), color: u.color, title: `${u.name} · ${u.activeAthletes} VĐV`, label: u.shortName }))} />}
         stats={[
-          ["CLB", clubs.length],
-          ["VĐV hoạt động", activeTotal],
+          ["Câu lạc bộ", clubs.length, "ink"],
+          ["VĐV hoạt động", activeTotal, "green"],
         ]}
         caption="Đai CLB: độ dài theo số VĐV hoạt động"
-      />
-      <KpiStrip
-        items={[
-          { label: "Tổng CLB", value: clubs.length },
-          { label: "VĐV hoạt động", value: activeTotal },
-        ]}
       />
       <FilterBar>
         <FilterItem label="Tìm kiếm" width="lg">

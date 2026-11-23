@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Belt, Button, Card, CardFooter, Chips, ConfirmDialog, EmptyState, IconButton, KpiStrip, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
+import { Badge, Belt, Button, Card, CardFooter, Chips, ConfirmDialog, EmptyState, IconButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
 import { useClubs } from "@/features/competition/clubs";
 import { formatDate, genderLabel, initials, maskId } from "@/lib/format";
 import type { Gender } from "@/types/domain";
@@ -57,24 +57,18 @@ export function AthletesView() {
         visual={
           <Belt
             segments={[
-              { weight: male, color: "#FBF8F1", title: "Nam", label: "Nam" },
-              { weight: female, color: "#D3381C", title: "Nữ", label: "Nữ" },
+              { weight: male, color: "#F4F4F5", title: "Nam", label: "Nam" },
+              { weight: female, color: "#D4111B", title: "Nữ", label: "Nữ" },
               { weight: inactive, color: "rgba(255,255,255,.2)", title: "Ngừng", label: "Ngừng" },
             ]}
           />
         }
         stats={[
-          ["VĐV", scoped.length],
-          ["Hoạt động", scoped.filter((a) => a.isActive).length],
+          ["Tổng VĐV", scoped.length, "ink"],
+          ["Hoạt động", rows.filter((a) => a.isActive).length, "green"],
+          ["Ngừng hoạt động", rows.filter((a) => !a.isActive).length, "ink"],
         ]}
         caption="Đai VĐV: Nam · Nữ · ngừng hoạt động"
-      />
-      <KpiStrip
-        items={[
-          { label: "Tổng VĐV", value: scoped.length, sub: club ? "Của CLB đang chọn" : "Toàn hệ thống" },
-          { label: "Hoạt động", value: rows.filter((a) => a.isActive).length, tone: "green", sub: "Theo bộ lọc hiện tại" },
-          { label: "Ngừng hoạt động", value: rows.filter((a) => !a.isActive).length, tone: "muted", sub: "Theo bộ lọc hiện tại" },
-        ]}
       />
       <div className="row sb">
         <div className="row">
@@ -130,7 +124,7 @@ export function AthletesView() {
                 {page.rows.map((a) => (
                   <tr key={a.id} className="hov">
                     <td>
-                      <div className="av ph34" style={{ background: "var(--ink)" }} title="Ảnh biểu diễn — không phải ảnh thật">
+                      <div className="av ph34" style={{ background: "var(--raise2)" }} title="Ảnh biểu diễn — không phải ảnh thật">
                         {initials(a.fullName)}
                       </div>
                     </td>

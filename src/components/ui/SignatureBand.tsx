@@ -1,27 +1,46 @@
 import type { ReactNode } from "react";
 
-// The dark "signature band" each screen carries under its title: a small visual, a few stats and a caption.
+// The hero stats band each screen carries under its title (VIMMA · Jujitsu MMA look): big italic numbers on a dark
+// red-glow panel with the fighter photo on the right. Only compact visuals (gauge, ring, tiles) are kept beside the
+// numbers; the caption becomes the band's tooltip.
+
+export type StatTone = "red" | "green" | "amber" | "gold" | "blue" | "ink";
+export type Stat = [label: string, value: ReactNode, tone?: StatTone];
+
+const VISUAL_KINDS = new Set(["gauge", "ring", "tiles"]);
+
+/** Colour a stat like the design does, from what its label says (an explicit tone wins). */
+export function statTone(label: string): StatTone {
+  const l = label.toLowerCase();
+  if (/^đã\/|đã\/đang/.test(l)) return "green";
+  if (/rớt|trống|đang mở|đang đấu|chờ duyệt|chưa xếp|lỗi|khóa tài khoản|^đã khóa$/.test(l)) return l === "đã khóa" ? "green" : "red";
+  if (/đã duyệt|đã khóa|duyệt chính thức|hoạt động|đã xong|đã đấu|đạt|đã cân|hoàn thành|đã thanh toán/.test(l)) return "green";
+  if (/chờ|cảnh báo|nháp|đang ẩn|khiếu nại|tbd/.test(l)) return "amber";
+  if (/vô địch|huy chương|xong|kết thúc/.test(l)) return "gold";
+  if (/sắp tới|kế tiếp/.test(l)) return "blue";
+  return "ink";
+}
 
 export function SignatureBand({ kind, visual, stats, caption }: {
-  /** Visual variant (belt, stamp, tiles…), drives sizing in CSS. */
+  /** Visual variant (gauge, ring, tiles keep their visual; belt, stamp… are numbers only). */
   kind: string;
-  visual: ReactNode;
-  stats: [label: string, value: ReactNode][];
+  visual?: ReactNode;
+  stats: Stat[];
   caption?: ReactNode;
 }) {
+  const showVisual = VISUAL_KINDS.has(kind) && visual;
   return (
-    <div className={`sigband sig-${kind}`}>
-      <div className="sigvis">{visual}</div>
+    <section className={`sigband sig-${kind}`} title={typeof caption === "string" ? caption : undefined}>
+      {showVisual && <div className="sigvis">{visual}</div>}
       <div className="sigstats">
-        {stats.map(([label, value]) => (
-          <div key={label} className="st">
+        {stats.map(([label, value, tone]) => (
+          <div key={label} className={`st t-${tone ?? statTone(label)}`}>
             <b>{value}</b>
             <span>{label}</span>
           </div>
         ))}
       </div>
-      {caption && <div className="sigcap">{caption}</div>}
-    </div>
+    </section>
   );
 }
 

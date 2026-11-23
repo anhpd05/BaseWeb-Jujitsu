@@ -27,11 +27,11 @@ export function ManualKnockoutModal({ categoryId, name, bracket, onClose }: { ca
     const sameClub = !!a && !!b && a.unitId === b.unitId;
     if (!a && !b) errs.push(`Cặp ${i + 1} có hai Bye.`);
     if (sameClub) warns.push(`Cặp ${i + 1}: cùng đơn vị ${a!.unitShort}.`);
-    pairs.push({ n: i + 1, a, b, border: !a && !b ? "var(--red)" : sameClub ? "#E0A43A" : "var(--line)", flag: !a && !b ? "HAI BYE · LỖI" : sameClub ? "CÙNG ĐƠN VỊ" : "" });
+    pairs.push({ n: i + 1, a, b, border: !a && !b ? "var(--red)" : sameClub ? "#E0A030" : "var(--line)", flag: !a && !b ? "HAI BYE · LỖI" : sameClub ? "CÙNG ĐƠN VỊ" : "" });
   }
 
   const slotRow = (p: Participant | undefined, k: number, color: string) => (
-    <div className="row" style={{ padding: "8px 10px", borderTop: "1px solid var(--line2)", flexWrap: "nowrap", gap: 8 }}>
+    <div className="row" style={{ padding: "8px 10px", borderTop: "1px solid var(--line)", flexWrap: "nowrap", gap: 8 }}>
       <span style={{ width: 4, height: 30, background: color, flexShrink: 0 }} />
       <div className="grow">
         <div style={{ fontWeight: 600, fontSize: 13 }}>{p?.name ?? "BYE"}</div>
@@ -101,7 +101,7 @@ export function ManualKnockoutModal({ categoryId, name, bracket, onClose }: { ca
       <div className="grid-cards" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 10 }}>
         {pairs.map((p) => (
           <div key={p.n} className="card" style={{ borderColor: p.border }}>
-            <div className="mh2" style={{ display: "flex", justifyContent: "space-between", padding: "5px 10px", background: "#F4EFE4", fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", color: "var(--muted)" }}>
+            <div className="mh2" style={{ display: "flex", justifyContent: "space-between", padding: "5px 10px", background: "var(--raise)", fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", color: "var(--muted)" }}>
               <span>CẶP {p.n}</span>
               <span>{p.flag}</span>
             </div>
