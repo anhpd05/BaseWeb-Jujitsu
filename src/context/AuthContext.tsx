@@ -7,7 +7,7 @@ import { logout, restoreSession } from "@/api/identity/auth";
 import { Button, Card, EmptyState } from "@/components/ui";
 import type { ApiError } from "@/lib/http";
 import { AREA_ROLES, type Role } from "@/lib/navigation";
-import { useSession } from "@/store/session";
+import { useSession, useSessionEndedByUser } from "@/store/session";
 import type { IAuthContextValue } from "@/types/identity.auth";
 
 const AuthContext = createContext<IAuthContextValue<Role> | null>(null);
@@ -17,6 +17,7 @@ const AuthContext = createContext<IAuthContextValue<Role> | null>(null);
 // mà mọi request sẽ bị từ chối.
 export function AuthProvider({ area, children }: { area: Role; children: ReactNode }) {
   const session = useSession();
+  const endedByUser = useSessionEndedByUser();
   const router = useRouter();
   const queryClient = useQueryClient();
   const pathname = usePathname();
@@ -30,13 +31,14 @@ export function AuthProvider({ area, children }: { area: Role; children: ReactNo
     if (allowed) void restoreSession().then(setRestoreError);
   }, [allowed]);
 
-  // Mất phiên (đăng xuất, refresh token hết hiệu lực): xóa dữ liệu đã tải của tài khoản cũ rồi về /login.
+  // Mất phiên: xóa dữ liệu đã tải của tài khoản cũ rồi về /login. Bấm Thoát thì về /login trơn; hết hạn hoặc bị thu hồi
+  // thì giữ trang đang mở (cả query ?eventId=...) trong next để đăng nhập xong quay lại đúng màn.
   useEffect(() => {
     if (!allowed || session !== null) return;
     queryClient.clear();
-    // Giữ cả query (?eventId=...) để đăng nhập xong quay lại đúng màn; effect chỉ chạy ở trình duyệt nên có window.
-    router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
-  }, [allowed, session, pathname, router, queryClient]);
+    // Effect chỉ chạy ở trình duyệt nên có window.
+    router.replace(endedByUser ? "/login" : `/login?next=${encodeURIComponent(pathname + window.location.search)}`);
+  }, [allowed, session, endedByUser, pathname, router, queryClient]);
 
   // Khu không cần tài khoản (giám định vào bằng PIN): không chặn, user là null.
   if (!allowed) return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
