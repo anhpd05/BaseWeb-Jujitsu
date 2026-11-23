@@ -41,7 +41,7 @@ Teammates need collaborator access to the private repo (GitHub > Settings > Coll
 | Build script | `build:webpack` (`next build --webpack`) | Turbopack crashes on Hostinger build servers (PostCSS worker exits before connecting; Hostinger documents an old glibc for Next.js 16.3.3+). |
 | Output directory | `.next` | Left empty, the build succeeds but publish fails with `Deployment failed unexpectedly`. |
 | `experimental.cpus` | `1` (in `next.config.ts`) | Without it Next.js opens 61 build workers (it counts host CPUs) and the build dies with `OS can't spawn worker thread (os error 11)`. The 120-process cap is the likely limit. |
-| Environment variables | none | Old NestJS variables were removed on 2026-11-02. `NEXT_PUBLIC_API_URL` is needed only once a real API exists; set it, then rebuild (it is baked in at build time). |
+| Environment variables | none (toàn bộ dùng mock) | Gọi BE thật thì đặt `NEXT_PUBLIC_API_URL=https://api.anhpddev.com` và `NEXT_PUBLIC_REAL_SERVICES=identity`, rồi build lại (giá trị được nhúng lúc build). FE ở `anhpddev.com` và API ở `api.anhpddev.com` cùng site nên cookie refresh `SameSite=Strict` của admin vẫn được gửi. Origin HTTPS chính xác của FE phải có trong `CORS_ORIGINS` của gateway (request gửi kèm cookie); domain khác site như `cms.aixstar.bond` không gửi được cookie refresh nên refresh luôn 401. Server FE phải gọi được `${NEXT_PUBLIC_API_URL}/api/identity/.well-known/jwks.json` (proxy kiểm JWT). Deploy ở domain khác `anhpddev.com` thì đặt thêm `SITE_URL` cho sitemap/robots. |
 
 ## Troubleshooting
 

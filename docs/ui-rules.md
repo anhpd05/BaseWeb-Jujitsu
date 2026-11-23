@@ -30,6 +30,16 @@ Ngoại lệ thật sự cần (ví dụ `<meta theme-color>` bắt buộc giá 
 - `src/components/patterns/` là mẫu trang dùng chung (danh sách CMS `AdminList`, form theo schema).
 - `src/features/<miền>/` chứa nghiệp vụ: `components/`, `hooks.ts`, `model.ts` (hàm thuần), `index.ts` (API công khai). Feature khác chỉ import qua `index.ts`.
 - Style dùng chung nằm trong `src/styles/design.css` (trong `@layer components`). Style một lần dùng có thể để `style={{…}}` nhưng vẫn phải dùng token.
+- File đặc biệt của Next áp cho mọi trang trong folder chứa nó, nên đặt theo khu, không đặt từng trang. Nội dung dùng
+  chung ở `src/components/layout/PageStates.tsx` (`PageLoading`, `PageError`, `PageNotFound`); file đặc biệt chỉ gọi lại:
+  - `loading.tsx`: màn chờ lúc chuyển trang (`<PageLoading />`, có `role="status"`).
+  - `error.tsx`: lỗi lúc chạy; bắt buộc `"use client"`, props Next 16 là `{ error: unknown; retry }` (không còn `reset`),
+    trả `<PageError error={error} retry={retry} />`. Đặt trong khu để menu và thanh trên vẫn còn.
+  - `not-found.tsx`: một file ở gốc `app/` cho mọi đường dẫn sai; khu nào cần 404 riêng mới thêm.
+  - Ở gốc `app/` (trang không có khung khu) truyền `standalone`.
+  - Làm khu hoặc route mới (folder có `layout.tsx` riêng) chưa có các file này thì thêm cùng lúc.
+- Khu nội bộ mới (cần đăng nhập): thêm vai trò vào `AREA_ROLES` (`src/lib/navigation.ts`) và đường dẫn vào `matcher` của
+  `src/proxy.ts`; màn chiếu/tablet ở sân không cần đăng nhập thì thêm vào `OPEN_HEADJUDGE_SCREENS`.
 - Trước khi tạo class/component mới, tìm trong `design.css` và `components/ui/index.ts`. Thứ gì dùng ở ≥ 2 màn thì đưa vào design system.
 
 ## 3. Bố cục một trang
@@ -59,7 +69,7 @@ Mọi trang trong khu nội bộ (BTC, Admin, Trọng tài chính) theo đúng t
 - **Chỉ một dải số liệu.** Không đặt `SignatureBand` và `KpiStrip` cạnh nhau. `KpiStrip` chỉ dùng khi trang không có hero (ví dụ Tổng quan).
 - `SignatureBand` chỉ vẽ hình minh họa với `kind` là `gauge`, `ring`, `tiles`; các `kind` khác chỉ hiện số. Không thêm hình trang trí mới (đai obi, con dấu…).
 - `PageHeader` không còn vẽ con dấu `tag` — đừng truyền `tag` cho trang mới.
-- Thanh trên và sidebar do `AppShell` dựng; trang không tự vẽ lại.
+- Thanh trên và sidebar do `AppLayout` dựng (`Sidebar`, `Topbar`, bọc trong `AuthProvider`); trang không tự vẽ lại.
 
 ## 4. Mẫu bố cục
 
@@ -101,7 +111,7 @@ Bảng: `<Table minWidth={…}>`, hàng `className="hov"` (hover), `"clk"` (bấ
 | Bộ lọc nhiều trường | `FilterBar` + `FilterItem`, để sau nút "Bộ lọc" nếu template không có | — |
 | Rỗng | `EmptyState title` | đoạn chữ trống |
 | Thông báo trong trang | `Alert tone` (`info`, `warn`, `err`, `ok`) | — |
-| Phản hồi sau thao tác | `useToast()` | `alert()` |
+| Phản hồi sau thao tác, lỗi từ máy chủ, lỗi đăng nhập | `useToast()` từ `@/store/toast`: thả xuống ở giữa đầu trang, `"ok"` tự tắt sau 3,6 s, `"err"` sau 6 s, có nút đóng. Gọi được ngay trước `router.push` (toast hiện ở trang đích, F5 vẫn hiện nốt) | `alert()`, dòng chữ đỏ tự chế dưới form |
 | Xác nhận xóa / không hoàn tác | `ConfirmDialog danger` | `confirm()` |
 | Form | `Field`, `FormGrid`, `Input`, `Select`, `Textarea`, `Switch` | — |
 | Icon | `Icon name` từ `components/ui/icons.ts` (nét đơn, 14–20px) | emoji, ảnh icon |
@@ -131,5 +141,6 @@ Thêm icon: thêm vào `icons.ts` theo cùng định dạng (dữ liệu path lu
 - [ ] Chỉ một nút `primary` trong header; chỉ một dải số liệu.
 - [ ] Không có màu, font, bo góc viết trực tiếp; không có class/component trùng cái đã có.
 - [ ] Có trạng thái rỗng (`EmptyState`) và trạng thái đang tải (component trả `null` khi chưa có dữ liệu như các màn hiện có).
+- [ ] Khu/route mới có `loading.tsx` và `error.tsx`; đường dẫn sai rơi vào `not-found.tsx`.
 - [ ] Đã mở thử ở 1440px và 390px.
 - [ ] So với màn tương ứng trong `VIMMA-Jujitsu-MMA-Full.html` nếu thiết kế có màn đó.

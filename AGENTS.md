@@ -24,3 +24,18 @@ Bắt buộc:
 - Chạy `npm run lint` (tsc + `scripts/check-ui.mjs`) và sửa hết lỗi trước khi coi việc là xong.
 - Không thêm nghiệp vụ mà README đã loại khỏi phạm vi. Màn mới đi qua API (`src/api/…`) + mock backend (`src/mocks/…`), mọi nút phải làm việc thật — xem nhánh PRO làm mẫu.
 - Modifier class đặt dạng `is-…` để không trùng class component (luật X1).
+- Khu hoặc route mới (folder có `layout.tsx` riêng, vd. `app/btc/(native)/`): thêm `loading.tsx` và `error.tsx` cùng lúc;
+  đường dẫn sai rơi vào `app/not-found.tsx`. Chi tiết: `docs/ui-rules.md` mục 2.
+
+## Code TypeScript: đặt tên và comment
+
+Áp dụng cho code mới và code đang sửa; không sửa hàng loạt file cũ chỉ để đổi tên hay dịch comment.
+
+- **Interface có tiền tố `I`** + PascalCase: `IEventSummary`, `ISessionUser`, `IMatCard`. `type`, `class`, enum, component
+  React không thêm `I` (`EventStatus`, `ApiError`, `EventsView`). Đổi tên interface đang dùng thì sửa hết chỗ import
+  trong cùng commit.
+- **Comment tiếng Việt tóm tắt ngay trên** mỗi hàm, hook, component, interface, `type`, store và hằng export: 1–2 dòng
+  nói nó làm gì, nhận gì, trả gì, khi nào báo lỗi. Không chép lại tên. Ví dụ:
+  `// Lấy danh sách giải của BTC; lỗi mạng thì TanStack Query tự thử lại tối đa 2 lần`.
+- Comment trong thân hàm tối đa 2–3 dòng, chỉ nói **vì sao** (không kể lại code làm gì).
+- Thuật ngữ kỹ thuật, tên file, tên hàm, mã lỗi giữ tiếng Anh (`refresh token`, `queryKey`, `NEXT_PUBLIC_REAL_SERVICES`).
