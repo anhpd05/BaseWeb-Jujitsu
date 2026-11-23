@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { SchemaFormModal } from "@/components/patterns";
 import { Badge, Button, ConfirmDialog, EmptyState, IconButton, PageHeader, SearchInput, SignatureBand, Table, Tabs, type BadgeTone } from "@/components/ui";
-import { useSession } from "@/api/gateway";
+import { useAuth } from "@/context/AuthContext";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { Account } from "@/api/identity/accounts";
 import { useAdmins, useInviteAccount, useRoles, useSetAccountActive } from "../hooks";
@@ -21,7 +21,7 @@ const STATUS: Record<Status, { label: string; tone: BadgeTone }> = {
 
 /** Hệ thống · Tài khoản & vai trò: invite, lock / unlock, activate, assign role. */
 export function AccountsList() {
-  const session = useSession();
+  const { user } = useAuth();
   const { data: all = [] } = useAdmins();
   const { data: roles = [] } = useRoles();
   const invite = useInviteAccount();
@@ -38,7 +38,7 @@ export function AccountsList() {
   const count = (t: Tab) => matched.filter((a) => t === "all" || statusOf(a) === t).length;
   const rootRoles = new Set(roles.filter((r) => r.root).map((r) => r.name));
   const target = all.find((a) => a.username === assign);
-  const me = session?.user.username;
+  const me = user?.email ?? null;
 
   return (
     <>
@@ -98,14 +98,14 @@ export function AccountsList() {
             <tbody>
               {rows.map((a) => {
                 const st = statusOf(a);
-                const protectedAcc = rootRoles.has(a.role) || a.username === me;
+                const protectedAcc = rootRoles.has(a.role) || a.email === me;
                 return (
                   <tr key={a.username} className="hov">
                     <td>
                       <div className="who">
                         <div className="n">
                           {a.full_name}
-                          {a.username === me && <span style={{ color: "var(--red)", fontSize: 11.5, fontWeight: 400 }}> · bạn</span>}
+                          {a.email === me && <span style={{ color: "var(--red)", fontSize: 11.5, fontWeight: 400 }}> · bạn</span>}
                         </div>
                       </div>
                       <div className="m" style={{ fontSize: 12, color: "var(--muted)" }}>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, FormGrid, Input, Modal, Select, useToast } from "@/components/ui";
+import { Button, Field, FormGrid, Input, Modal, Select } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import type { BracketType, CategoryType, Gender } from "@/types/domain";
 import type { CategorySummary, DisciplineSummary } from "@/api/competition/categories";
 import { useUpdateCategory } from "../hooks";

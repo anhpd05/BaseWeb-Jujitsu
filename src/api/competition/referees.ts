@@ -1,5 +1,5 @@
 // competition · trọng tài: hồ sơ hệ thống (catalog) và trọng tài của giải (bản chụp lúc thêm vào giải).
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 
 export type EventRefereeDTO = {
   id: string;

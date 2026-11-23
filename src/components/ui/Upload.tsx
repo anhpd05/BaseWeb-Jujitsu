@@ -1,6 +1,6 @@
 "use client";
 
-import { useToast } from "./Toast";
+import { useToast } from "@/store/toast";
 import { Icon } from "./Icon";
 import { LinkButton } from "./Button";
 import { cn } from "@/lib/cn";

@@ -1,5 +1,5 @@
 // competition · lịch thi đấu: bảng xếp sàn (nháp, có version) và lịch chính thức đã công bố.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 
 /** One mat on one competition day, with its ordered match queue (match ids). */
 export type BoardSlot = {

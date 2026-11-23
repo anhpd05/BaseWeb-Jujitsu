@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.4",
+    "axios": "^1.21.1",
+    "jose": "^6.2.18",
     "next": "^16.4.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

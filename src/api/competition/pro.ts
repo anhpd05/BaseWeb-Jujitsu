@@ -1,6 +1,6 @@
 // competition · nhánh PRO: hệ thống giải (league), event PRO đơn ngày và thẻ đấu, võ sĩ PRO, bảng xếp hạng.
 // Event PRO không dùng lịch nhiều ngày/sàn của giải phong trào: thẻ đấu là danh sách trận xếp theo thứ tự.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 
 export type LeagueKind = "PRO_EVENT" | "PRO_ROAD" | "AMATEUR_MULTI" | "AMATEUR_REGION";
 

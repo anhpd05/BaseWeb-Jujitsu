@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Badge, Button, Card, EmptyState, Gauge, Icon, PageHeader, SignatureBand, useToast } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Gauge, Icon, PageHeader, SignatureBand } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
 import { formatDate } from "@/lib/format";
 import { weekday } from "@/features/competition/schedule";

@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, EmptyState, FilterBar, FilterItem, Icon, PageHeader, SearchInput, Select, SignatureBand, Tabs, useToast, WarnChip } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, FilterBar, FilterItem, Icon, PageHeader, SearchInput, Select, SignatureBand, Tabs, WarnChip } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { bracketBadge, categoryLabels, lockBadge, LockRequiredModal, progressBadge, stageOf, STAGES, useCategories, useDisciplines, type CategoryStage, type CategorySummary } from "@/features/competition/categories";
 import { useCurrentEvent } from "@/features/competition/events";
 import { MatchDialogs, useMatchDialogs, useMatches } from "@/features/competition/matches";

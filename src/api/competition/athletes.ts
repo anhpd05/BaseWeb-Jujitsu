@@ -1,5 +1,5 @@
 // competition · VĐV: hồ sơ gốc do BTC nhập dưới một CLB (VĐV không có tài khoản).
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { Gender } from "@/types/domain";
 
 /** An athlete's master record ("hồ sơ gốc") kept by BTC under a club, not an event registration. */

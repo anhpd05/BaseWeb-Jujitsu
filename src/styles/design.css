@@ -17,6 +17,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 ::placeholder{color:var(--ghost);}
 @keyframes vmPulse{0%,100%{opacity:1}50%{opacity:.3}}
 @keyframes vmIn{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes vmDrop{from{opacity:0;transform:translate(-50%,-16px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 
 /* ---------- shell ---------- */
@@ -496,8 +497,14 @@ input.inp[type="date"],input.inp[type="time"],input.inp[type="datetime-local"]{c
 .diff > div.h{background:var(--raise);color:var(--muted);font-family:var(--f-display);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border-top:0;}
 .diff > div.k{font-family:var(--f-display);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
 .diff > div.chg{background:var(--amberBg);color:var(--ink);font-weight:700;}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:var(--raise);color:var(--ink);padding:12px 18px;font-size:13.5px;font-weight:600;box-shadow:inset 3px 0 0 var(--green),inset 0 0 0 1px var(--line3),0 18px 40px rgba(0,0,0,.55);max-width:min(560px,calc(100vw - 32px));animation:vmIn .2s ease-out;}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;background:var(--raise);color:var(--ink);padding:12px 10px 12px 16px;font-size:13.5px;font-weight:600;line-height:1.4;box-shadow:inset 3px 0 0 var(--green),inset 0 0 0 1px var(--line3),0 18px 40px rgba(0,0,0,.55);width:max-content;max-width:min(560px,calc(100vw - 32px));animation:vmDrop .22s cubic-bezier(.2,.8,.2,1);}
+.toast .ic{flex-shrink:0;color:var(--green);}
+.toast .msg{flex:1;min-width:0;}
+.toast .cl{flex-shrink:0;display:grid;place-items:center;width:44px;height:44px;margin:-12px -10px -12px 0;border:0;background:transparent;color:inherit;opacity:.7;cursor:pointer;}
+.toast .cl:hover{opacity:1;}
+.toast .cl:focus-visible{outline:2px solid currentColor;outline-offset:-2px;opacity:1;}
 .toast.err{background:var(--red);color:var(--white);box-shadow:0 18px 40px rgba(0,0,0,.55);}
+.toast.err .ic{color:var(--white);}
 
 /* ---------- domain pieces ---------- */
 .poster{position:relative;overflow:hidden;background:radial-gradient(ellipse at 80% 120%,var(--redDeep) 0%,var(--panel) 70%);color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;padding:14px;min-height:150px;}

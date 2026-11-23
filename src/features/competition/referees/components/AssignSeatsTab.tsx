@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, Card, Icon, LinkButton, useToast } from "@/components/ui";
+import { Alert, Badge, Button, Card, Icon, LinkButton } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import { NOW } from "@/lib/clock";

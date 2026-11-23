@@ -1,22 +1,22 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { listOrders } from "@/api/commerce/shop";
 import { getDashboardSummary } from "@/api/competition/dashboard";
 import { logout } from "@/api/identity/auth";
 import { Icon } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
 import { useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
-import { NAV, ROLE_INFO, type Role } from "@/lib/navigation";
+import { NAV, ROLE_INFO } from "@/lib/navigation";
 
 const LIVE_LABEL = { LIVE: "Trực tiếp", UPCOMING: "Sắp diễn ra", ENDED: "Đã kết thúc" } as const;
 
-/** VIMMA sidebar: logo, grouped nav, live event card and public/exit buttons (icon rail on tablets, bottom bar on phones). */
-export function Rail({ role, active }: { role: Role; active: string }) {
-  const router = useRouter();
-  const qc = useQueryClient();
+// Thanh menu bên trái của khu đang dùng (lấy từ useAuth): logo, menu theo nhóm, thẻ giải đang diễn ra, nút Công khai và
+// Thoát. Máy tính bảng chỉ còn icon, điện thoại thành thanh dưới.
+export function Sidebar({ active }: { active: string }) {
+  const { area: role } = useAuth();
   const { event, eventId } = useCurrentEvent();
   const { data: summary } = useQuery({
     queryKey: ["dashboard", eventId],
@@ -71,7 +71,8 @@ export function Rail({ role, active }: { role: Role; active: string }) {
             <Icon name="globe" size={14} />
             <span className="l">Công khai</span>
           </Link>
-          <button type="button" className="me-btn" title="Đăng xuất" onClick={() => void logout().finally(() => (qc.clear(), router.push("/login")))}>
+          {/* Chỉ đăng xuất; AuthProvider thấy mất phiên sẽ xóa cache và chuyển về /login (một lần điều hướng). */}
+          <button type="button" className="me-btn" title="Đăng xuất" onClick={() => void logout()}>
             <Icon name="logout" size={14} />
             <span className="l">Thoát</span>
           </button>

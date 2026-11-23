@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, FormGrid, Input, Modal, Switch, Textarea, useToast } from "@/components/ui";
+import { Button, Field, FormGrid, Input, Modal, Switch, Textarea } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import type { DisciplineSummary } from "@/api/competition/categories";
 import { useSaveDiscipline } from "../hooks";
 

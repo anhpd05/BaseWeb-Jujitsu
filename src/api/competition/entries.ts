@@ -1,5 +1,5 @@
 // competition · BTC nhập đăng ký thi đấu thay CLB (cá nhân / đội); hồ sơ vào trạng thái PENDING.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { RegistrationStatus } from "@/types/domain";
 import type { RegistrationDTO } from "./registrations";
 

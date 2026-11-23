@@ -1,23 +1,22 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { useSession } from "@/api/gateway";
+import { useAuth } from "@/context/AuthContext";
 import { logout } from "@/api/identity/auth";
 import { Badge, Icon, IconButton, type BadgeTone } from "@/components/ui";
 import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { ChangePasswordModal } from "@/features/identity/auth";
 import { initials } from "@/lib/format";
-import { homeOf, INTERNAL_AREAS, NAV, ROLE_INFO, type Role } from "@/lib/navigation";
+import { homeOf, INTERNAL_AREAS, NAV, ROLE_INFO } from "@/lib/navigation";
 
-/** Breadcrumbs + current event chip + quick screen search + notifications + account menu (VIMMA design). */
-export function Topbar({ role, crumbs, showEvent, note }: { role: Role; crumbs: string[]; showEvent: boolean; note?: { label: string; tone: BadgeTone } }) {
+// Thanh trên của khu đang dùng: đường dẫn trang, giải đang làm việc, tìm nhanh màn hình, thông báo và menu tài khoản
+// (đổi khu, đổi mật khẩu, đăng xuất). Khu và tài khoản lấy từ useAuth().
+export function Topbar({ crumbs, showEvent, note }: { crumbs: string[]; showEvent: boolean; note?: { label: string; tone: BadgeTone } }) {
+  const { area: role, user } = useAuth();
   const { event } = useCurrentEvent();
   const router = useRouter();
-  const session = useSession();
-  const qc = useQueryClient();
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
@@ -25,8 +24,8 @@ export function Topbar({ role, crumbs, showEvent, note }: { role: Role; crumbs: 
   const menuRef = useRef<HTMLDivElement>(null);
 
   const fallback = ROLE_INFO[role].user;
-  const me = session
-    ? { name: session.user.fullName, meta: session.user.roles.join(", "), initials: initials(session.user.fullName) || fallback.initials }
+  const me = user
+    ? { name: user.fullName, meta: user.roles.join(", "), initials: initials(user.fullName) || fallback.initials }
     : { name: fallback.name, meta: ROLE_INFO[role].label, initials: fallback.initials };
 
   const screens = NAV[role].flatMap((g) => g.items);
@@ -105,7 +104,7 @@ export function Topbar({ role, crumbs, showEvent, note }: { role: Role; crumbs: 
                   Đổi mật khẩu
                 </button>
               )}
-              <button type="button" className="tb-mi" onClick={() => void logout().finally(() => (qc.clear(), router.push("/login")))}>
+              <button type="button" className="tb-mi" onClick={() => void logout()}>
                 <Icon name="logout" />
                 Đăng xuất
               </button>

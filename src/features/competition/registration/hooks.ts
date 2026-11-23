@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import type { AthleteSnapshot } from "@/types/domain";
 import * as api from "@/api/competition/registrations";
 

@@ -1,5 +1,5 @@
 // competition · giải đấu.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { EventStatus } from "@/types/domain";
 
 export type EventSummary = {

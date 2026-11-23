@@ -1,0 +1,59 @@
+// Kiểu của đăng nhập tài khoản nội bộ: hợp đồng API admin của identity và phiên mà web dựng từ đó.
+
+/** Vai trò tài khoản nội bộ. */
+export type InternalRole = "SUPER_ADMIN" | "ADMIN" | "STAFF" | "HEAD_REFEREE";
+
+/** Body identity trả khi đăng nhập hoặc làm mới token admin (POST /admin/auth/login, /admin/auth/refresh). */
+export interface IAccessTokenResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+}
+
+/** Một quyền của admin trong hồ sơ /admin/me (SUPER_ADMIN nhận danh sách rỗng). */
+export interface IAdminPermissionView {
+  id: number;
+  module: string;
+  method: string;
+  path: string;
+  name: string;
+}
+
+/** Hồ sơ admin do GET /api/identity/admin/me trả về. */
+export interface IAdminProfileResponse {
+  id: string;
+  email: string;
+  full_name: string;
+  status: string;
+  role: InternalRole;
+  permissions: IAdminPermissionView[];
+}
+
+/** Tài khoản đang đăng nhập, web dựng từ hồ sơ admin của identity. */
+export interface ISessionUser {
+  id: string;
+  email: string;
+  fullName: string;
+  roles: InternalRole[];
+}
+
+/** Phiên đăng nhập hiện tại của tab. */
+export interface ISession {
+  user: ISessionUser;
+}
+
+/** State của store phiên (src/store/session.ts): undefined = chưa biết (đang khôi phục sau F5), null = chưa đăng nhập. */
+export interface ISessionState {
+  session: ISession | null | undefined;
+}
+
+/** Giá trị AuthContext cấp cho mọi màn trong một khu; TArea là kiểu tên khu (Role của src/lib/navigation). */
+export interface IAuthContextValue<TArea extends string = string> {
+  /** Khu đang dùng, vd. "btc" hoặc "admin". */
+  area: TArea;
+  /** Tài khoản đang đăng nhập; null ở khu không cần tài khoản (giám định vào bằng PIN). */
+  user: ISessionUser | null;
+}
+
+/** Kết quả src/proxy.ts kiểm access token: hợp lệ (kèm roles), sai/hết hạn, hoặc chưa kiểm được vì không tải được JWKS. */
+export type AccessTokenCheck = { status: "valid"; roles: string[] } | { status: "invalid" } | { status: "unavailable" };

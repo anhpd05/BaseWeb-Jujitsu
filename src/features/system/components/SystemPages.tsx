@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, KpiStrip, PageHeader, Tabs, useToast } from "@/components/ui";
+import { Button, Card, KpiStrip, PageHeader, Tabs } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { LegacyBand } from "@/components/patterns";
 
 /** Dashboard cũ: hard-coded numbers in the source, stamped MOCK. */

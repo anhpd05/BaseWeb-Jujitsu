@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/store/toast";
 
 /**
  * Standard mutation: shows `success(vars, result)` as a toast (skip by returning ""), the server message on error,

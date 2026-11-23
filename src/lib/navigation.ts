@@ -1,4 +1,4 @@
-import type { InternalRole } from "@/api/gateway";
+import type { InternalRole } from "@/types/identity.auth";
 import type { IconName } from "@/components/ui";
 
 export type Role = "btc" | "headjudge" | "judge" | "admin";
@@ -24,8 +24,18 @@ export const AREA_ROLES: Record<Role, InternalRole[] | null> = {
   judge: null,
 };
 
-/** Demo account of each area in the mock identity service (password for all: vijj2026). */
-export const DEMO_ACCOUNT: Partial<Record<Role, string>> = { btc: "btc.admin", admin: "root", headjudge: "trongtai.chinh" };
+// Màn toàn màn hình của trọng tài chính (app/headjudge/(full)): chạy trên TV, máy chiếu, tablet ở sân nên không yêu
+// cầu đăng nhập; proxy.ts bỏ qua các đường dẫn này.
+export const OPEN_HEADJUDGE_SCREENS = ["display1", "display2", "display3", "observer", "tablet"];
+
+// Trang công khai được đưa vào sitemap.xml và cho Google index (robots.txt).
+export const PUBLIC_PAGES = ["/lich-thi-dau", "/bang-dau", "/ket-qua"];
+
+// Domain công khai của web cho sitemap/robots (chỉ đọc ở server lúc build); deploy domain khác thì đặt SITE_URL.
+export const SITE_URL = (process.env.SITE_URL ?? "https://anhpddev.com").replace(/\/+$/, "");
+
+// Email tài khoản demo của từng khu trong mock identity (mật khẩu chung: vijj2026); identity thật không dùng.
+export const DEMO_ACCOUNT: Partial<Record<Role, string>> = { btc: "btc.admin@vimma.vn", admin: "root@vimma.vn", headjudge: "trongtai.chinh@vimma.vn" };
 
 /** First screen after signing in as a role. */
 export const homeOf = (role: Role) => ({ btc: "/btc/dash", headjudge: "/headjudge/tournaments", judge: "/judge/pairing", admin: "/admin/adDash" })[role];

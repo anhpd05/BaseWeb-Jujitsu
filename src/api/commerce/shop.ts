@@ -1,7 +1,7 @@
 // commerce · cửa hàng: sản phẩm, biến thể và đơn hàng (commerce_db). Trạng thái đơn chỉ commerce đổi theo saga 2:
 // PENDING_PAYMENT → PAID khi SePay gửi IPN thành công (W1), → CANCELLED khi IPN báo lỗi hoặc hết 10 phút giữ hàng.
 // Web quản trị chỉ xem đơn, không chuyển trạng thái.
-import { commerce } from "@/api/gateway";
+import { commerce } from "@/lib/http";
 
 export type ProductVariant = {
   name: string;

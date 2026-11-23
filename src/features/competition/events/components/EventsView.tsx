@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, ConfirmDialog, EmptyState, IconButton, PageHeader, SearchInput, SignatureBand, Switch, Table, Tabs, useToast, type Stat } from "@/components/ui";
+import { Badge, Button, ConfirmDialog, EmptyState, IconButton, PageHeader, SearchInput, SignatureBand, Switch, Table, Tabs, type Stat } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { daysUntil } from "@/lib/clock";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";

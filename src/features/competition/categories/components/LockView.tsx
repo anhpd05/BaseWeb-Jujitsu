@@ -20,9 +20,9 @@ import {
   Scope,
   SearchInput,
   Table,
-  useToast,
   usePagination,
 } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
 import type { CategorySummary } from "@/api/competition/categories";

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, FormGrid, ImageUpload, Input, Modal, Segmented, useToast } from "@/components/ui";
+import { Alert, Button, Field, FormGrid, ImageUpload, Input, Modal, Segmented } from "@/components/ui";
+import { useToast } from "@/store/toast";
 import type { Gender } from "@/types/domain";
 import type { RegistrationDTO } from "@/api/competition/registrations";
 import type { RegistrationActions } from "../hooks";

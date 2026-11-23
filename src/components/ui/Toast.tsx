@@ -1,34 +1,24 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { useEffect } from "react";
 import { cn } from "@/lib/cn";
+import { dismissToast, restoreToast, useCurrentToast } from "@/store/toast";
+import { Icon } from "./Icon";
 
-type ToastKind = "ok" | "err";
-type Toast = { msg: string; kind: ToastKind };
-
-const ToastContext = createContext<(msg: string, kind?: ToastKind) => void>(() => {});
-
-/** One toast at a time, bottom centre, 3.6 s — same as the design. */
-export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<Toast | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const show = useCallback((msg: string, kind: ToastKind = "ok") => {
-    clearTimeout(timer.current);
-    setToast({ msg, kind });
-    timer.current = setTimeout(() => setToast(null), 3600);
-  }, []);
-
+// Vùng hiện toast, đặt một lần ở providers; thả xuống ở giữa đầu trang. Dữ liệu toast nằm ở src/store/toast.ts.
+export function Toaster() {
+  const toast = useCurrentToast();
+  // Khôi phục sau khi hydrate để HTML server (không có toast) khớp lần render đầu ở trình duyệt.
+  useEffect(restoreToast, []);
+  if (!toast) return null;
   return (
-    <ToastContext.Provider value={show}>
-      {children}
-      {toast && (
-        <div className={cn("toast", toast.kind === "err" && "err")} role="status">
-          {toast.msg}
-        </div>
-      )}
-    </ToastContext.Provider>
+    // Lỗi dùng role="alert" để trình đọc màn hình báo ngay; xác nhận dùng role="status" (không ngắt lời).
+    <div key={toast.id} className={cn("toast", toast.kind === "err" && "err")} role={toast.kind === "err" ? "alert" : "status"}>
+      <Icon name={toast.kind === "err" ? "alert" : "ok"} size={18} className="ic" />
+      <span className="msg">{toast.msg}</span>
+      <button type="button" className="cl" aria-label="Đóng thông báo" onClick={dismissToast}>
+        <Icon name="x" size={14} />
+      </button>
+    </div>
   );
 }
-
-export const useToast = () => useContext(ToastContext);

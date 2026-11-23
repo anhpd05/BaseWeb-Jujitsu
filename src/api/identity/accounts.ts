@@ -1,5 +1,5 @@
 // identity · tài khoản nội bộ, vai trò và quyền (identity_db). Quyền nhóm theo service sở hữu; mỗi quyền là một endpoint.
-import { identity } from "@/api/gateway";
+import { identity } from "@/lib/http";
 
 /** An internal account (BTC, staff, head referee, super admin). */
 export type Account = {

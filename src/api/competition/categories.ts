@@ -1,5 +1,5 @@
 // competition · nội dung thi đấu (hạng cân) và loại hình.
-import { competition } from "@/api/gateway";
+import { competition } from "@/lib/http";
 import type { BracketState, BracketType, CategoryProgress, CategoryType, Gender } from "@/types/domain";
 
 export type CategorySummary = {
