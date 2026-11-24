@@ -11,5 +11,6 @@ export {
   hasAccessTokenCookie,
   refreshAccessToken,
   endLocalSession,
+  setPermissionDeniedHandler,
 } from "./custom.axios";
 export { ApiError, shouldRetry, retryDelay } from "./errors";

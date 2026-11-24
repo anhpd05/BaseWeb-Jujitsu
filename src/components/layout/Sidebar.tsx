@@ -10,13 +10,14 @@ import { useAuth } from "@/context/AuthContext";
 import { useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
 import { NAV, ROLE_INFO } from "@/lib/navigation";
+import { hasPermission } from "@/lib/permissions";
 
 const LIVE_LABEL = { LIVE: "Trực tiếp", UPCOMING: "Sắp diễn ra", ENDED: "Đã kết thúc" } as const;
 
 // Thanh menu bên trái của khu đang dùng (lấy từ useAuth): logo, menu theo nhóm, thẻ giải đang diễn ra, nút Công khai và
 // Thoát. Máy tính bảng chỉ còn icon, điện thoại thành thanh dưới.
 export function Sidebar({ active }: { active: string }) {
-  const { area: role } = useAuth();
+  const { area: role, user } = useAuth();
   const { event, eventId } = useCurrentEvent();
   const { data: summary } = useQuery({
     queryKey: ["dashboard", eventId],
@@ -29,6 +30,10 @@ export function Sidebar({ active }: { active: string }) {
     approval: summary?.pendingEntries,
     cmsOrders: orders?.filter((o) => o.status === "PENDING_PAYMENT").length,
   };
+  // Chỉ giữ mục menu mà tài khoản có quyền; nhóm hết mục thì bỏ.
+  const groups = NAV[role]
+    .map((g) => ({ ...g, items: g.items.filter((it) => hasPermission(user, it.perm)) }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <aside className="rail">
@@ -41,7 +46,7 @@ export function Sidebar({ active }: { active: string }) {
         </div>
       </div>
       <nav>
-        {NAV[role].map((g) => (
+        {groups.map((g) => (
           <div key={g.group} className="navg">
             <span className="gl">{g.group}</span>
             {g.items.map((it) => (

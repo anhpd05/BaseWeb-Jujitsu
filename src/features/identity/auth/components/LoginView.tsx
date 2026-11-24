@@ -10,7 +10,7 @@ import { useToast } from "@/store/toast";
 import { login, restoreSession } from "@/api/identity/auth";
 import { usePublicEvents } from "@/features/competition/public-site";
 import { formatDate } from "@/lib/format";
-import { AREA_ROLES, DEMO_ACCOUNT, homeOf, type Role } from "@/lib/navigation";
+import { areaAllows, AREA_ROLES, DEMO_ACCOUNT, firstAllowedScreen, homeOf, type Role } from "@/lib/navigation";
 
 const ROLES: { value: Role; label: string; icon: IconName }[] = [
   { value: "btc", label: "Ban tổ chức", icon: "users" },
@@ -82,14 +82,14 @@ export function LoginView() {
       return;
     }
     const allowed = nextArea ? AREA_ROLES[nextArea] : null;
-    if (!next || !allowed) return;
+    if (!next || !nextArea || !allowed) return;
     let cancelled = false;
     void (async () => {
       const restoreError = await restoreSession();
       if (cancelled) return;
       if (restoreError) return toast(restoreError.message, "err");
       const session = getSession();
-      if (!session || !session.user.roles.some((r) => allowed.includes(r))) return;
+      if (!session || !areaAllows(nextArea, session.user.roles)) return;
       // Bị đẩy về khi đang chuyển trang trong app (không tải lại): phiên còn trong bộ nhớ nên restoreSession không gọi
       // mạng, cookie thì đã hết hạn. Làm mới token để có cookie mới cho proxy; 401 thì phiên đã bị xóa, ở lại đăng nhập.
       if (!hasAccessTokenCookie()) {
@@ -125,11 +125,11 @@ export function LoginView() {
       // Đang có phiên của tài khoản khác: bỏ dữ liệu đã tải trước khi nhận token mới, kể cả khi tải hồ sơ mới lỗi.
       if (getSession()) queryClient.clear();
       const s = await login(loginEmail, password);
-      if (!s.user.roles.some((r) => allowed.includes(r))) return fail(`Tài khoản ${s.user.email} (${s.user.roles.join(", ")}) không vào được khu này.`);
+      if (!areaAllows(role, s.user.roles)) return fail(`Tài khoản ${s.user.email} (${s.user.roles.join(", ")}) không vào được khu này.`);
       if (!hasAccessTokenCookie()) return fail(COOKIE_BLOCKED);
       // Toast nằm ở store của Toaster (gốc layout), không thuộc trang /login, nên vẫn hiện ở trang đích sau router.push.
       toast(`Đăng nhập thành công. Chào ${s.user.fullName}!`);
-      router.push(next && isInArea(next, role) ? next : homeOf(role));
+      router.push(next && isInArea(next, role) ? next : firstAllowedScreen(role, s.user));
     } catch (e) {
       // 400 là lỗi validate của identity (message dạng mảng), không phải sai mật khẩu.
       if (e instanceof ApiError && e.status === 400) fail("Email hoặc mật khẩu không hợp lệ.");

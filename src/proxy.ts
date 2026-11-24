@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, errors as joseErrors, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { NextResponse, type NextRequest } from "next/server";
-import { AREA_ROLES, OPEN_HEADJUDGE_SCREENS, type Role } from "@/lib/navigation";
+import { areaAllows, AREA_ROLES, OPEN_HEADJUDGE_SCREENS, type Role } from "@/lib/navigation";
 import { verifyAccessToken as verifyMockAccessToken } from "@/mocks/identity/tokens";
 import type { AccessTokenCheck } from "@/types/identity.auth";
 
@@ -96,7 +96,7 @@ export async function proxy(request: NextRequest) {
     response.cookies.delete(ACCESS_TOKEN_COOKIE);
     return response;
   }
-  if (!allowed.some((role) => check.roles.includes(role))) return redirectToLogin(request, "forbidden");
+  if (!areaAllows(area, check.roles)) return redirectToLogin(request, "forbidden");
   return NextResponse.next();
 }
 

@@ -1,17 +1,42 @@
 // identity · đăng nhập tài khoản nội bộ (admin). Access token 15 phút (bộ nhớ + cookie vijj_admin_at); refresh token
 // 7 ngày do identity đặt cookie HttpOnly, xoay vòng mỗi lần làm mới. Giám định không có tài khoản: vào bằng PIN tại sân.
-import { ApiError, endLocalSession, identity, saveAccessToken } from "@/lib/http";
+import { ApiError, endLocalSession, identity, saveAccessToken, setPermissionDeniedHandler } from "@/lib/http";
 import { endSessionByUser, getSession, setSession } from "@/store/session";
 import type { IAccessTokenResponse, IAdminProfileResponse, ISession } from "@/types/identity.auth";
 
-// Lấy hồ sơ admin đang đăng nhập rồi ghi vào phiên (role đơn của identity thành mảng roles của giao diện);
+// Đọc hồ sơ admin đang đăng nhập thành phiên (role đơn thành mảng roles, quyền thành mảng code), không ghi vào store;
 // token hết hạn thì client tự làm mới một lần.
-async function loadSession(): Promise<ISession> {
+async function fetchSession(): Promise<ISession> {
   const profile = await identity.get<IAdminProfileResponse>("/admin/me");
-  const session: ISession = { user: { id: profile.id, email: profile.email, fullName: profile.full_name, roles: [profile.role] } };
+  return {
+    user: {
+      id: profile.id,
+      email: profile.email,
+      fullName: profile.full_name,
+      roles: [profile.role],
+      permissions: profile.permissions.map((permission) => permission.code),
+    },
+  };
+}
+
+// Đọc hồ sơ admin đang đăng nhập rồi ghi vào phiên.
+async function loadSession(): Promise<ISession> {
+  const session = await fetchSession();
   setSession(session);
   return session;
 }
+
+// Bị từ chối vì thiếu quyền: tải lại hồ sơ để menu, nút theo quyền mới. Chỉ ghi khi phiên lúc bắt đầu và lúc xong
+// vẫn là cùng tài khoản (tránh ghi hồ sơ cũ sau khi đã đăng xuất, đổi tài khoản); lỗi thì bỏ qua.
+setPermissionDeniedHandler(() => {
+  const startedFor = getSession()?.user.id;
+  if (!startedFor) return;
+  void fetchSession()
+    .then((session) => {
+      if (getSession()?.user.id === startedFor && session.user.id === startedFor) setSession(session);
+    })
+    .catch(() => undefined);
+});
 
 // Đăng nhập admin bằng email và mật khẩu: lưu access token rồi tải hồ sơ; sai thông tin thì ném ApiError.
 export async function login(email: string, password: string): Promise<ISession> {
