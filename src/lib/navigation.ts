@@ -1,5 +1,6 @@
-import type { InternalRole } from "@/types/identity.auth";
+import type { InternalRole, ISessionUser } from "@/types/identity.auth";
 import type { IconName } from "@/components/ui";
+import { hasPermission, PERMS, type PermCode } from "@/lib/permissions";
 
 export type Role = "btc" | "headjudge" | "judge" | "admin";
 
@@ -14,15 +15,23 @@ export const ROLE_INFO: Record<Role, { label: string; user: { name: string; init
 };
 
 /**
- * Internal roles (identity) allowed into each area of the web app. `null` = no account: giám định sign in with a PIN
- * at the venue laptop, not through identity.
+ * Internal roles (identity) allowed into each area of the web app. `"ANY_ADMIN"` = every internal account (custom roles
+ * too; screens inside the area filter by permission). `null` = no account: giám định sign in with a PIN at the venue
+ * laptop, not through identity.
  */
-export const AREA_ROLES: Record<Role, InternalRole[] | null> = {
-  btc: ["SUPER_ADMIN", "ADMIN", "STAFF"],
-  admin: ["SUPER_ADMIN", "ADMIN"],
+export const AREA_ROLES: Record<Role, InternalRole[] | "ANY_ADMIN" | null> = {
+  btc: "ANY_ADMIN",
+  admin: "ANY_ADMIN",
   headjudge: ["SUPER_ADMIN", "HEAD_REFEREE"],
   judge: null,
 };
+
+// Tài khoản có các role này có được vào khu không ("ANY_ADMIN": mọi tài khoản nội bộ; null: khu không cần tài khoản).
+export function areaAllows(area: Role, roles: readonly string[]): boolean {
+  const allowed = AREA_ROLES[area];
+  if (allowed === null || allowed === "ANY_ADMIN") return true;
+  return roles.some((role) => allowed.some((r) => r === role));
+}
 
 // Màn toàn màn hình của trọng tài chính (app/headjudge/(full)): chạy trên TV, máy chiếu, tablet ở sân nên không yêu
 // cầu đăng nhập; proxy.ts bỏ qua các đường dẫn này.
@@ -40,10 +49,17 @@ export const DEMO_ACCOUNT: Partial<Record<Role, string>> = { btc: "btc.admin@vim
 /** First screen after signing in as a role. */
 export const homeOf = (role: Role) => ({ btc: "/btc/dash", headjudge: "/headjudge/tournaments", judge: "/judge/pairing", admin: "/admin/adDash" })[role];
 
-export type NavItem = { key: string; label: string; icon: IconName; title: string };
+export type NavItem = {
+  key: string;
+  label: string;
+  icon: IconName;
+  title: string;
+  // Quyền cần để thấy mục và mở màn; không khai thì admin nào cũng thấy.
+  perm?: PermCode;
+};
 export type NavGroup = { group: string; items: NavItem[] };
 
-const item = (key: string, label: string, icon: IconName, title = label): NavItem => ({ key, label, icon, title });
+const item = (key: string, label: string, icon: IconName, title = label, perm?: PermCode): NavItem => ({ key, label, icon, title, ...(perm ? { perm } : {}) });
 
 /** Sidebar of each role. `title` is the breadcrumb/page name. */
 export const NAV: Record<Role, NavGroup[]> = {
@@ -103,7 +119,12 @@ export const NAV: Record<Role, NavGroup[]> = {
     { group: "Cửa hàng", items: [item("cmsProducts", "Sản phẩm", "sheet"), item("cmsOrders", "Đơn hàng", "file")] },
     {
       group: "Hệ thống",
-      items: [item("cmsAdmins", "Tài khoản & vai trò", "key", "Tài khoản nội bộ"), item("cmsRoles", "Vai trò", "lock", "Vai trò & quyền"), item("cmsError", "Trang lỗi", "alert"), item("sitemap", "Sitemap", "sheet", "Sitemap & quyết định")],
+      items: [
+        item("cmsAdmins", "Tài khoản & vai trò", "key", "Tài khoản nội bộ", PERMS.ADMINS_LIST),
+        item("cmsRoles", "Vai trò", "lock", "Vai trò & quyền", PERMS.ROLES_LIST),
+        item("cmsError", "Trang lỗi", "alert"),
+        item("sitemap", "Sitemap", "sheet", "Sitemap & quyết định"),
+      ],
     },
   ],
 };
@@ -144,6 +165,17 @@ export function findNavItem(role: Role, key: string) {
     if (it) return { group: g.group, item: it };
   }
   return null;
+}
+
+// Đường dẫn màn đầu tiên trong menu của khu mà tài khoản có quyền: ưu tiên homeOf(area) nếu được phép; không có
+// màn nào thì vẫn trả homeOf(area) (màn đó sẽ hiện 403).
+export function firstAllowedScreen(area: Role, user: ISessionUser | null | undefined): string {
+  const items = NAV[area].flatMap((group) => group.items);
+  const home = homeOf(area);
+  const homeItem = items.find((navItem) => `/${area}/${navItem.key}` === home);
+  if (!homeItem || hasPermission(user, homeItem.perm)) return home;
+  const hit = items.find((navItem) => hasPermission(user, navItem.perm));
+  return hit ? `/${area}/${hit.key}` : home;
 }
 
 /** URL of a design screen key for a role (sitemap links, cross-role shortcuts). */

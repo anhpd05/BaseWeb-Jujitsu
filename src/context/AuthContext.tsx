@@ -6,7 +6,8 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { logout, restoreSession } from "@/api/identity/auth";
 import { Button, Card, EmptyState } from "@/components/ui";
 import type { ApiError } from "@/lib/http";
-import { AREA_ROLES, type Role } from "@/lib/navigation";
+import { areaAllows, AREA_ROLES, type Role } from "@/lib/navigation";
+import { hasPermission, isSuperAdmin, type PermCode } from "@/lib/permissions";
 import { useSession, useSessionEndedByUser } from "@/store/session";
 import type { IAuthContextValue } from "@/types/identity.auth";
 
@@ -79,7 +80,7 @@ export function AuthProvider({ area, children }: { area: Role; children: ReactNo
       </div>
     );
   if (!session) return null;
-  if (!session.user.roles.some((r) => allowed.includes(r)))
+  if (!areaAllows(area, session.user.roles))
     return (
       <div className="wrap" style={{ paddingTop: 80 }}>
         <Card>
@@ -100,4 +101,14 @@ export function useAuth(): IAuthContextValue<Role> {
   const value = useContext(AuthContext);
   if (!value) throw new Error("useAuth phải được gọi bên trong AuthProvider.");
   return value;
+}
+
+// Tài khoản đang đăng nhập có quyền `code` không (SUPER_ADMIN luôn có); chỉ gọi trong AuthProvider.
+export function useCan(code: PermCode | undefined): boolean {
+  return hasPermission(useAuth().user, code);
+}
+
+// Tài khoản đang đăng nhập có phải SUPER_ADMIN không; dùng cho nút ghi role và tài khoản admin.
+export function useIsSuperAdmin(): boolean {
+  return isSuperAdmin(useAuth().user);
 }

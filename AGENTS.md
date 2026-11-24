@@ -26,6 +26,9 @@ Bắt buộc:
 - Modifier class đặt dạng `is-…` để không trùng class component (luật X1).
 - Khu hoặc route mới (folder có `layout.tsx` riêng, vd. `app/btc/(native)/`): thêm `loading.tsx` và `error.tsx` cùng lúc;
   đường dẫn sai rơi vào `app/not-found.tsx`. Chi tiết: `docs/ui-rules.md` mục 2.
+- Khu nội bộ mới thì khai `AREA_ROLES` (`"ANY_ADMIN"` nếu mọi tài khoản nội bộ được vào, màn bên trong lọc theo quyền) và
+  thêm đường dẫn vào `matcher` của `src/proxy.ts`. Màn cần quyền thì khai `perm` ở mục NAV (`src/lib/navigation.ts`);
+  nút cần quyền bọc `<Access perm=... hide>` (`src/components/layout/Access.tsx`).
 
 ## Code TypeScript: đặt tên và comment
 

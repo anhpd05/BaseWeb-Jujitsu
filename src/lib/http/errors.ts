@@ -54,6 +54,18 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   UNAUTHORIZED: "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
   FORBIDDEN: "Tài khoản không có quyền thực hiện thao tác này.",
   PERMISSION_DENIED: "Tài khoản không có quyền thực hiện thao tác này.",
+  ROLE_CODE_EXISTS: "Mã vai trò đã tồn tại (kể cả vai trò đã xóa).",
+  ROLE_NOT_FOUND: "Không tìm thấy vai trò.",
+  ROLE_SYSTEM_LOCKED: "Vai trò hệ thống không đổi tên, không xóa được; vai trò quản trị cao nhất không sửa quyền.",
+  ROLE_IN_USE: "Còn tài khoản giữ vai trò này. Chuyển họ sang vai trò khác trước khi xóa.",
+  PERMISSION_NOT_FOUND: "Có quyền không còn trong danh mục. Tải lại trang rồi thử lại.",
+  PERMISSION_DEPENDENCY_MISSING: "Thiếu quyền phụ thuộc (ví dụ quyền sửa cần quyền xem). Bật đủ rồi lưu lại.",
+  EMAIL_EXISTS: "Email đã được dùng.",
+  ADMIN_NOT_FOUND: "Không tìm thấy tài khoản.",
+  CANNOT_MODIFY_SELF: "Không tự đổi vai trò hay khóa tài khoản đang đăng nhập.",
+  SUPER_ADMIN_LOCKED: "Không sửa tài khoản quản trị cao nhất.",
+  SUPER_ADMIN_NOT_ASSIGNABLE: "Không gán vai trò quản trị cao nhất cho tài khoản khác.",
+  EMPTY_UPDATE: "Chưa có gì thay đổi.",
 };
 
 // Chuỗi viết hoa có gạch dưới như "INVALID_CREDENTIALS" là mã lỗi, không phải câu cho người đọc.

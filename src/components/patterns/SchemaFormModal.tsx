@@ -6,12 +6,14 @@ import { Alert, Button, Field, ImageUpload, Input, Modal, Select, Switch, Textar
 export type SchemaField = {
   key: string;
   label: string;
-  type?: "text" | "number" | "email" | "datetime-local" | "select" | "textarea" | "upload" | "switch";
+  type?: "text" | "number" | "email" | "password" | "datetime-local" | "select" | "textarea" | "upload" | "switch";
   /** Plain strings are both value and label. */
   options?: (string | { value: string; label: string })[];
   /** Help text under the field. */
   hint?: string;
   required?: boolean;
+  /** Số ký tự tối thiểu của trường text/email/password (kiểm khi đã có giá trị hoặc bắt buộc). */
+  minLength?: number;
   value?: string | number | boolean | null;
 };
 type Values = Record<string, string | boolean | null>;
@@ -41,7 +43,12 @@ export function SchemaFormModal({
     Object.fromEntries(fields.map((f) => [f.key, f.type === "switch" ? !!f.value : f.type === "upload" ? ((f.value as string) ?? null) : f.value == null ? "" : String(f.value)])),
   );
   const [tried, setTried] = useState(false);
-  const errs = fields.filter((f) => f.required && !String(v[f.key] ?? "").trim()).map((f) => `Nhập ${f.label.toLowerCase()}.`);
+  const errs = fields.flatMap((f) => {
+    const value = String(v[f.key] ?? "");
+    if (f.required && !value.trim()) return [`Nhập ${f.label.toLowerCase()}.`];
+    if (f.minLength && value && value.length < f.minLength) return [`${f.label} tối thiểu ${f.minLength} ký tự.`];
+    return [];
+  });
   const set = (k: string, x: string | boolean | null) => setV((p) => ({ ...p, [k]: x }));
 
   return (
@@ -78,10 +85,10 @@ export function SchemaFormModal({
               label={f.label}
               required={f.required}
               full={full}
-              as={f.type === "text" || f.type === "number" || f.type === "email" || f.type === "datetime-local" || f.type === "textarea" || !f.type ? "label" : "div"}
+              as={f.type === "text" || f.type === "number" || f.type === "email" || f.type === "password" || f.type === "datetime-local" || f.type === "textarea" || !f.type ? "label" : "div"}
               hint={f.hint}
             >
-              {(!f.type || f.type === "text" || f.type === "number" || f.type === "email" || f.type === "datetime-local") && (
+              {(!f.type || f.type === "text" || f.type === "number" || f.type === "email" || f.type === "password" || f.type === "datetime-local") && (
                 <Input type={f.type ?? "text"} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />
               )}
               {f.type === "textarea" && <Textarea style={{ height: 80, padding: 8 }} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />}

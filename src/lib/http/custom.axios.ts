@@ -222,6 +222,23 @@ gatewayHttp.interceptors.request.use((config) => {
   return config;
 });
 
+let permissionDeniedHandler: (() => void) | null = null;
+let lastPermissionReloadAt = 0;
+const PERMISSION_RELOAD_GAP_MS = 5_000;
+
+// api/identity/auth.ts đăng ký hàm tải lại hồ sơ; lib http không import ngược api (tránh vòng import).
+export function setPermissionDeniedHandler(handler: () => void) {
+  permissionDeniedHandler = handler;
+}
+
+// API trả 403 PERMISSION_DENIED: quyền có thể vừa đổi; tải lại /admin/me tối đa 1 lần mỗi 5 giây.
+function notifyPermissionDenied() {
+  const now = Date.now();
+  if (!permissionDeniedHandler || now - lastPermissionReloadAt < PERMISSION_RELOAD_GAP_MS) return;
+  lastPermissionReloadAt = now;
+  permissionDeniedHandler();
+}
+
 // Gặp 401 ở route cần đăng nhập: token đã được request khác làm mới thì gửi lại luôn; chưa thì làm mới một lần rồi gửi
 // lại. Lỗi còn lại đổi sang ApiError.
 gatewayHttp.interceptors.response.use(undefined, async (error: unknown) => {
@@ -242,7 +259,9 @@ gatewayHttp.interceptors.response.use(undefined, async (error: unknown) => {
       return gatewayHttp.request({ ...config, retriedAfterRefresh: true });
     }
   }
-  throw toApiError(error);
+  const apiError = toApiError(error);
+  if (apiError.status === 403 && apiError.code === "PERMISSION_DENIED" && !config?.skipAuth) notifyPermissionDenied();
+  throw apiError;
 });
 
 // Laptop sân không có token: chỉ đổi lỗi sang ApiError.
