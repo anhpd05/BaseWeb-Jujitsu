@@ -1,9 +1,9 @@
 // competition · dữ liệu công khai cho khán giả (lịch, sơ đồ, kết quả). Không cần đăng nhập; nginx cache 5 s
 // các GET này (báo cáo kiến trúc, mục 3.1, 4.8), nên kết quả công khai có thể trễ tối đa ≈ 6 s.
-import { competition } from "@/lib/http";
+import { ApiError, competition } from "@/lib/http";
 import type { BracketDTO } from "./brackets";
-import type { CategorySummary } from "./categories";
-import type { EventSummary } from "./events";
+import { toCategorySummary, type CategorySummary, type ICategoryResponse } from "./categories";
+import { toEventSummary, type EventSummary, type IEventResponse } from "./events";
 import type { MatchDTO } from "./matches";
 import type { ScheduleState } from "./schedule";
 
@@ -51,10 +51,25 @@ export type PublicResults = {
 const pub = { anonymous: true } as const;
 
 /** Events shown to the public (not hidden by BTC). */
-export const listPublicEvents = () => competition.get<EventSummary[]>("/public/events", undefined, pub);
+export const listPublicEvents = (): Promise<EventSummary[]> =>
+  competition.get<IEventResponse[]>("/public/events", undefined, pub).then((events) => events.map(toEventSummary));
 
-/** null when the id is unknown or hidden. */
-export const getPublicEvent = (eventId: string) => competition.get<PublicEvent | null>(`/public/events/${eventId}`, undefined, pub);
+/** null when the id is unknown or hidden (BE trả 404 cho cả hai, không lộ giải ẩn có tồn tại). */
+export async function getPublicEvent(eventId: string): Promise<PublicEvent | null> {
+  try {
+    const event = toEventSummary(await competition.get<IEventResponse>(`/public/events/${eventId}`, undefined, pub));
+    return {
+      id: event.id,
+      name: event.name,
+      locationName: event.locationName,
+      startTime: event.startTime,
+      schedulePublishedAt: event.schedulePublishedAt,
+    };
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === "notFound") return null;
+    throw error;
+  }
+}
 
 /** The published schedule (empty board until BTC publishes). */
 export const getPublicSchedule = (eventId: string) => competition.get<ScheduleState>(`/public/events/${eventId}/schedule`, undefined, pub);
@@ -62,7 +77,11 @@ export const getPublicSchedule = (eventId: string) => competition.get<ScheduleSt
 /** Matches of published brackets only. */
 export const listPublicMatches = (eventId: string) => competition.get<MatchDTO[]>(`/public/events/${eventId}/matches`, undefined, pub);
 
-export const listPublicCategories = (eventId: string) => competition.get<CategorySummary[]>(`/public/events/${eventId}/categories`, undefined, pub);
+/** Hạng mục của giải đang hiện, đã sắp; giải ẩn hoặc không có thì 404. */
+export const listPublicCategories = (eventId: string): Promise<CategorySummary[]> =>
+  competition
+    .get<ICategoryResponse[]>(`/public/events/${eventId}/categories`, undefined, pub)
+    .then((categories) => categories.map(toCategorySummary));
 
 /** null unless the bracket is published. */
 export const getPublicBracket = (categoryId: string) => competition.get<BracketDTO | null>(`/public/categories/${categoryId}/bracket`, undefined, pub);
