@@ -118,7 +118,11 @@ features/registration/
 
 Mọi request đi qua axios trong `src/lib/http/custom.axios.ts` (instance, access token, refresh, interceptor, client từng
 service); `src/api/<service>/*.ts` import client từ `@/lib/http`. Đích nào có BE thật thì ghi vào
-`NEXT_PUBLIC_REAL_SERVICES` (vd. `identity`); đích còn lại vẫn trả lời bằng `src/mocks`. Chạy `npm run dev` với BE thật:
+`NEXT_PUBLIC_REAL_SERVICES` (vd. `identity`); đích còn lại vẫn trả lời bằng `src/mocks`. Ghi `<đích>/<tiền tố>` để chỉ
+các path bắt đầu bằng tiền tố đó gọi BE thật. CLB, VĐV, giải, loại hình, hạng mục của competition (`/admin/...`,
+`/public/events`, `/public/events/:id`, `/public/events/:id/categories`) đã bỏ mock: luôn gọi BE (hợp đồng:
+`BE-Jujitsu/Docs/api-competition.md`), danh sách cố định ở `ALWAYS_REAL_PATHS` trong `custom.axios.ts`. Đăng ký, sơ đồ,
+lịch, kết quả… của competition vẫn mock và không thấy giải, hạng mục tạo trên BE thật. Chạy `npm run dev` với BE thật:
 tạo `.env.development.local` có `NEXT_PUBLIC_API_URL=` (để trống), `NEXT_PUBLIC_REAL_SERVICES=identity`,
 `DEV_API_PROXY_TARGET=https://api.anhpddev.com`; Next chuyển `/api/*` tới gateway nên cookie refresh của admin
 (`SameSite=Strict`) vẫn chạy trên `localhost`. Đổi hợp đồng một service thì sửa `src/api/<service>/*.ts` và route mock
