@@ -1,6 +1,6 @@
 // Kiểu của đăng nhập tài khoản nội bộ: hợp đồng API admin của identity và phiên mà web dựng từ đó.
 
-/** Vai trò tài khoản nội bộ. */
+/** Role hệ thống của tài khoản nội bộ; role tùy biến do SUPER_ADMIN tạo là chuỗi khác. */
 export type InternalRole = "SUPER_ADMIN" | "ADMIN" | "STAFF" | "HEAD_REFEREE";
 
 /** Body identity trả khi đăng nhập hoặc làm mới token admin (POST /admin/auth/login, /admin/auth/refresh). */
@@ -13,6 +13,8 @@ export interface IAccessTokenResponse {
 /** Một quyền của admin trong hồ sơ /admin/me (SUPER_ADMIN nhận danh sách rỗng). */
 export interface IAdminPermissionView {
   id: number;
+  code: string;
+  app_service: string;
   module: string;
   method: string;
   path: string;
@@ -25,7 +27,7 @@ export interface IAdminProfileResponse {
   email: string;
   full_name: string;
   status: string;
-  role: InternalRole;
+  role: string;
   permissions: IAdminPermissionView[];
 }
 
@@ -34,7 +36,9 @@ export interface ISessionUser {
   id: string;
   email: string;
   fullName: string;
-  roles: InternalRole[];
+  roles: string[];
+  /** Code quyền (vd. "USERS_LIST") từ /admin/me; SUPER_ADMIN có [] nhưng qua mọi kiểm quyền. */
+  permissions: string[];
 }
 
 /** Phiên đăng nhập hiện tại của tab. */

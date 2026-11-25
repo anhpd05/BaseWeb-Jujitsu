@@ -1,6 +1,6 @@
 import type { IWireRequest, IWireResponse } from "@/types/gateway.http";
 import { isRealTarget } from "@/lib/http";
-import { HttpError, type Route } from "./http";
+import { HttpError, MockResponse, type Route } from "./http";
 import { commerceRoutes } from "./commerce/routes";
 import { competitionRoutes } from "./competition/routes";
 import { identityRoutes } from "./identity/routes";
@@ -83,10 +83,11 @@ export async function handle(target: "gateway" | "venue", req: IWireRequest, sig
       body: req.body ? JSON.parse(req.body) : undefined,
       caller,
     });
+    if (out instanceof MockResponse) return json(out.status, out.body);
     // null là dữ liệu hợp lệ ("không tìm thấy") nên gửi thành JSON null; chỉ undefined mới là 204 không body.
     return json(out === undefined ? 204 : 200, out);
   } catch (e) {
-    if (e instanceof HttpError) return json(e.status, { message: e.message, code: e.code });
+    if (e instanceof HttpError) return json(e.status, { message: e.message, code: e.code, ...e.details });
     console.error("[mock]", req.method, req.path, e);
     return json(500, { message: "Lỗi máy chủ." });
   }

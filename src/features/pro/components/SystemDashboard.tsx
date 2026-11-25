@@ -6,6 +6,7 @@ import { useAthletes } from "@/features/competition/athletes";
 import { useEvents } from "@/features/competition/events";
 import { useOrders } from "@/features/commerce/shop";
 import { useAdmins } from "@/features/identity/accounts";
+import { useCan } from "@/context/AuthContext";
 import { NOW } from "@/lib/clock";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useProEvents } from "../hooks";
@@ -26,7 +27,10 @@ const ORDER_LABEL: Record<string, string> = { PENDING_PAYMENT: "chờ thanh toá
 /** ADM-00 · Tổng quan hệ thống: system-wide numbers, recent activity across services, shortcuts. */
 export function SystemDashboard() {
   const { data: events = [] } = useEvents();
-  const { data: accounts = [] } = useAdmins();
+  // Tắt query không xóa dữ liệu đã cache, nên chặn cả lúc vẽ: quyền bị thu hồi thì số liệu tài khoản không còn hiện.
+  const canListAdmins = useCan("ADMINS_LIST");
+  const { data: adminData } = useAdmins({ enabled: canListAdmins });
+  const accounts = canListAdmins ? (adminData ?? []) : [];
   const { data: athletes = [] } = useAthletes();
   const { data: orders = [] } = useOrders();
   const { data: proEvents = [] } = useProEvents();
@@ -37,7 +41,7 @@ export function SystemDashboard() {
   const activity: Activity[] = [
     ...orders.map((o) => ({ at: o.created, title: `Đơn hàng ${o.code} ${ORDER_LABEL[o.status] ?? o.status}`, sub: `${o.customer} · ${o.items.length} sản phẩm`, href: `/admin/cmsOrders/${o.code}` })),
     ...events.map((e) => ({ at: e.startTime, title: `${e.name} khai mạc`, sub: `${e.locationName} · ${e.categoryCount} nội dung`, href: "/btc/events" })),
-    ...accounts.map((a) => ({ at: a.created, title: `Tài khoản ${a.username} được tạo`, sub: `Vai trò ${a.role}`, href: "/admin/cmsAdmins" })),
+    ...accounts.map((a) => ({ at: a.created_at, title: `Tài khoản ${a.full_name} được tạo`, sub: `Vai trò ${a.role.name}`, href: "/admin/cmsAdmins" })),
     ...proEvents.map((e) => ({ at: e.start, title: `${e.name} · ${e.bouts.length} trận`, sub: `${e.leagueName} · ${e.venue}`, href: "/admin/adEvents" })),
   ]
     .filter((a) => new Date(a.at).getTime() <= new Date(NOW).getTime())

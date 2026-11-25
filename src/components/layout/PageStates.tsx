@@ -4,7 +4,7 @@ import { useEffect, type HTMLAttributes, type ReactNode } from "react";
 import { Button, Card, EmptyState } from "@/components/ui";
 import { ApiError } from "@/lib/http";
 
-// Ba màn dùng cho file đặc biệt của Next: loading.tsx, error.tsx, not-found.tsx (quy tắc: docs/ui-rules.md mục 2).
+// Màn trạng thái: loading.tsx, error.tsx, not-found.tsx (docs/ui-rules.md mục 2) và màn 403 của AppLayout.
 
 // Khung chung: trong khu (đã có Sidebar/Topbar và .wrap của AppLayout) chỉ cần thẻ; standalone = trang không có khung
 // khu (gốc app/, trang công khai, /login) nên tự căn lề như thẻ trạng thái của AuthProvider.
@@ -44,6 +44,22 @@ export function PageError({ error, retry, standalone }: { error: unknown; retry:
         <Button variant="primary" icon="refresh" onClick={retry}>
           Thử lại
         </Button>
+      </EmptyState>
+    </StateFrame>
+  );
+}
+
+// Màn 403 trong khu: tài khoản đã đăng nhập nhưng role chưa được cấp quyền xem màn này; homeHref = màn đầu tiên được phép.
+export function PageForbidden({ homeHref }: { homeHref?: string }) {
+  return (
+    <StateFrame role="alert">
+      <EmptyState title="Không có quyền xem màn này">
+        <span>Vai trò của tài khoản chưa được cấp quyền này. Nhờ quản trị cao nhất cấp quyền rồi tải lại trang.</span>
+        {homeHref && (
+          <Button variant="primary" href={homeHref}>
+            Về màn được phép
+          </Button>
+        )}
       </EmptyState>
     </StateFrame>
   );

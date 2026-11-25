@@ -9,7 +9,8 @@ import { Badge, Icon, IconButton, type BadgeTone } from "@/components/ui";
 import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { ChangePasswordModal } from "@/features/identity/auth";
 import { initials } from "@/lib/format";
-import { homeOf, INTERNAL_AREAS, NAV, ROLE_INFO } from "@/lib/navigation";
+import { firstAllowedScreen, INTERNAL_AREAS, NAV, ROLE_INFO } from "@/lib/navigation";
+import { hasPermission } from "@/lib/permissions";
 
 // Thanh trên của khu đang dùng: đường dẫn trang, giải đang làm việc, tìm nhanh màn hình, thông báo và menu tài khoản
 // (đổi khu, đổi mật khẩu, đăng xuất). Khu và tài khoản lấy từ useAuth().
@@ -28,7 +29,7 @@ export function Topbar({ crumbs, showEvent, note }: { crumbs: string[]; showEven
     ? { name: user.fullName, meta: user.roles.join(", "), initials: initials(user.fullName) || fallback.initials }
     : { name: fallback.name, meta: ROLE_INFO[role].label, initials: fallback.initials };
 
-  const screens = NAV[role].flatMap((g) => g.items);
+  const screens = NAV[role].flatMap((g) => g.items).filter((s) => hasPermission(user, s.perm));
   const jump = () => {
     const k = q.trim().toLowerCase();
     if (!k) return;
@@ -93,7 +94,7 @@ export function Topbar({ crumbs, showEvent, note }: { crumbs: string[]; showEven
               </div>
               {INTERNAL_AREAS.includes(role) &&
                 INTERNAL_AREAS.filter((r) => r !== role).map((r) => (
-                  <Link key={r} href={homeOf(r)} className="tb-mi" onClick={() => setMenu(false)}>
+                  <Link key={r} href={firstAllowedScreen(r, user)} className="tb-mi" onClick={() => setMenu(false)}>
                     <Icon name="chevron" />
                     Chuyển sang khu {ROLE_INFO[r].label}
                   </Link>
