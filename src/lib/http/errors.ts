@@ -45,7 +45,8 @@ const FALLBACK: Record<ApiErrorKind, string> = {
   network: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
 };
 
-// Mã lỗi mà identity và gateway trả về → câu hiện cho người dùng.
+// Mã lỗi mà identity, competition và gateway trả về → câu hiện cho người dùng.
+// Danh sách mã của competition: BE-Jujitsu/Docs/api-competition.md mục 6.
 const MESSAGE_BY_CODE: Record<string, string> = {
   INVALID_CREDENTIALS: "Sai email hoặc mật khẩu.",
   LOGIN_LOCKED: "Sai quá nhiều lần. Vui lòng thử lại sau ít phút.",
@@ -54,6 +55,25 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   UNAUTHORIZED: "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
   FORBIDDEN: "Tài khoản không có quyền thực hiện thao tác này.",
   PERMISSION_DENIED: "Tài khoản không có quyền thực hiện thao tác này.",
+  INVALID_ID: "Mã không hợp lệ.",
+  EMPTY_UPDATE: "Chưa có thay đổi nào để lưu.",
+  REGISTRATION_WINDOW_INVALID: "Thời điểm đóng đăng ký phải sau thời điểm mở.",
+  AGE_RANGE_INVALID: "Tuổi tối thiểu không được lớn hơn tuổi tối đa.",
+  DISCIPLINE_INACTIVE: "Loại hình này đang tắt, chọn loại hình khác.",
+  CLUB_NOT_FOUND: "Không tìm thấy CLB.",
+  ATHLETE_NOT_FOUND: "Không tìm thấy VĐV.",
+  DISCIPLINE_NOT_FOUND: "Không tìm thấy loại hình.",
+  EVENT_NOT_FOUND: "Không tìm thấy giải.",
+  CATEGORY_NOT_FOUND: "Không tìm thấy nội dung.",
+  CLUB_SHORT_NAME_EXISTS: "Tên viết tắt đã có CLB khác dùng.",
+  CLUB_IN_USE: "CLB còn hồ sơ VĐV nên không xóa được.",
+  ATHLETE_IN_USE: "VĐV đã có hồ sơ đăng ký giải nên không xóa được. Chuyển VĐV sang Ngừng hoạt động.",
+  DISCIPLINE_CODE_EXISTS: "Mã loại hình đã tồn tại.",
+  DISCIPLINE_IN_USE: "Loại hình còn nội dung đang dùng, hãy tắt thay vì xóa.",
+  EVENT_NAME_EXISTS: "Đã có giải trùng tên.",
+  EVENT_HAS_CATEGORIES: "Giải còn nội dung thi đấu, xóa các nội dung trước.",
+  CATEGORY_NAME_EXISTS: "Trùng tên nội dung đã có trong giải.",
+  CATEGORY_LOCKED: "Nội dung đã khóa danh sách, mở khóa trước khi đổi loại hình.",
   ROLE_CODE_EXISTS: "Mã vai trò đã tồn tại (kể cả vai trò đã xóa).",
   ROLE_NOT_FOUND: "Không tìm thấy vai trò.",
   ROLE_SYSTEM_LOCKED: "Vai trò hệ thống không đổi tên, không xóa được; vai trò quản trị cao nhất không sửa quyền.",
@@ -65,7 +85,6 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   CANNOT_MODIFY_SELF: "Không tự đổi vai trò hay khóa tài khoản đang đăng nhập.",
   SUPER_ADMIN_LOCKED: "Không sửa tài khoản quản trị cao nhất.",
   SUPER_ADMIN_NOT_ASSIGNABLE: "Không gán vai trò quản trị cao nhất cho tài khoản khác.",
-  EMPTY_UPDATE: "Chưa có gì thay đổi.",
 };
 
 // Chuỗi viết hoa có gạch dưới như "INVALID_CREDENTIALS" là mã lỗi, không phải câu cho người đọc.

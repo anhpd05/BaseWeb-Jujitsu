@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Alert, Button, Card, CardHeader, ConfirmDialog, Field, Icon, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { formatDate } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { EventStatus } from "@/types/domain";
 import type { EventSummary } from "@/api/competition/events";
 import { useDeleteEvent, useEvents, useSaveEvent } from "../hooks";
@@ -38,7 +40,11 @@ export function EventFormView({ eventId }: { eventId?: string }) {
   if (!events) return null;
   const event = eventId ? events.find((e) => e.id === eventId) : undefined;
   if (eventId && !event) return <Alert tone="err">Không tìm thấy giải.</Alert>;
-  return <EventForm key={eventId ?? "new"} event={event} />;
+  return (
+    <Access perm={eventId ? PERMS.EVENTS_UPDATE : PERMS.EVENTS_CREATE}>
+      <EventForm key={eventId ?? "new"} event={event} />
+    </Access>
+  );
 }
 
 function EventForm({ event }: { event?: EventSummary }) {

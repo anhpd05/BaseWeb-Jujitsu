@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Badge, Button, ConfirmDialog, EmptyState, IconButton, PageHeader, SearchInput, SignatureBand, Switch, Table, Tabs, type Stat } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { daysUntil } from "@/lib/clock";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { EventStatus } from "@/types/domain";
 import type { EventSummary } from "@/api/competition/events";
 import { useDeleteEvent, useEvents, useSetHidden } from "../hooks";
@@ -57,15 +59,17 @@ export function EventsView() {
   if (next) stats.push(["Ngày tới giải kế tiếp", daysUntil(next.startTime), "gold"]);
 
   return (
-    <>
+    <Access perm={PERMS.EVENTS_LIST}>
       <PageHeader
         eyebrow="Quản trị giải"
         title="Giải đấu"
         subtitle="Mỗi giải có lịch, sàn, nội dung và hạn đăng ký riêng. Giải đang chọn hiển thị trên thanh trên cùng."
         actions={
-          <Button variant="primary" icon="plus" onClick={() => router.push("/btc/events/new")}>
-            Tạo giải
-          </Button>
+          <Access perm={PERMS.EVENTS_CREATE} hide>
+            <Button variant="primary" icon="plus" onClick={() => router.push("/btc/events/new")}>
+              Tạo giải
+            </Button>
+          </Access>
         }
       />
       <SignatureBand kind="stats" stats={stats} />
@@ -160,7 +164,7 @@ export function EventsView() {
           onClose={() => setDialog(null)}
         />
       )}
-    </>
+    </Access>
   );
 }
 
@@ -185,20 +189,30 @@ function EventSettings({ e, current, onSwitch, onEdit, onToggleHidden, onDialog 
       <ValueBox label="Địa điểm" value={`${e.locationName} · ${e.locationAddress}`} />
       <ValueBox label="Quy mô" value={`${e.categoryCount} nội dung · ${e.bracketCount} có sơ đồ${e.schedulePublishedAt ? ` · lịch chốt ${formatDateTime(e.schedulePublishedAt)}` : ""}`} />
       <div className="row sb">
-        <Switch on={!e.hiddenFromPublic} label={e.hiddenFromPublic ? "Đang ẩn khỏi trang công khai" : "Hiện trên trang công khai"} onToggle={onToggleHidden} />
+        <Access perm={PERMS.EVENTS_UPDATE} hide>
+          <Switch on={!e.hiddenFromPublic} label={e.hiddenFromPublic ? "Đang ẩn khỏi trang công khai" : "Hiện trên trang công khai"} onToggle={onToggleHidden} />
+        </Access>
         <Badge tone={rw.tone}>ĐK: {rw.label}</Badge>
       </div>
       <div className="row sb" style={{ paddingTop: 4 }}>
         <div className="row" style={{ gap: 6 }}>
           <IconButton icon="sheet" label="Xuất Excel bảng đấu" onClick={() => onDialog("export")} />
-          {e.status !== "ENDED" && <IconButton icon="flagSm" label="Kết thúc giải" tone="red" onClick={() => onDialog("end")} />}
-          <IconButton icon="trash" label="Xóa giải" tone="red" onClick={() => onDialog("delete")} />
+          {e.status !== "ENDED" && (
+            <Access perm={PERMS.EVENTS_UPDATE} hide>
+              <IconButton icon="flagSm" label="Kết thúc giải" tone="red" onClick={() => onDialog("end")} />
+            </Access>
+          )}
+          <Access perm={PERMS.EVENTS_DELETE} hide>
+            <IconButton icon="trash" label="Xóa giải" tone="red" onClick={() => onDialog("delete")} />
+          </Access>
         </div>
         <div className="row" style={{ gap: 6 }}>
           {!current && <Button onClick={onSwitch}>Chuyển sang giải này</Button>}
-          <Button variant="primary" icon="edit" onClick={onEdit}>
-            Sửa giải
-          </Button>
+          <Access perm={PERMS.EVENTS_UPDATE} hide>
+            <Button variant="primary" icon="edit" onClick={onEdit}>
+              Sửa giải
+            </Button>
+          </Access>
         </div>
       </div>
     </div>

@@ -1,10 +1,8 @@
 import type { Route } from "../http";
 import { announcementRoutes } from "./announcements";
 import { assignmentRoutes } from "./assignments";
-import { athleteRoutes } from "./athletes";
 import { bracketRoutes } from "./brackets";
 import { categoryRoutes } from "./categories";
-import { clubRoutes } from "./clubs";
 import { contentRoutes } from "./content";
 import { dashboardRoutes } from "./dashboard";
 import { entryRoutes } from "./entries";
@@ -24,8 +22,6 @@ export const competitionRoutes: Route[] = [
   ...eventRoutes,
   ...dashboardRoutes,
   ...categoryRoutes,
-  ...clubRoutes,
-  ...athleteRoutes,
   ...registrationRoutes,
   ...entryRoutes,
   ...weighRoutes,

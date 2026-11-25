@@ -1,29 +1,14 @@
 import { route } from "../http";
-import type { PublicEvent, PublicMedalist, PublicCategoryResult, PublicResults } from "@/api/competition/public";
+import type { PublicMedalist, PublicCategoryResult, PublicResults } from "@/api/competition/public";
 import { getCompetitionDb } from "./store";
 import { getBracket } from "./brackets";
-import { listCategories } from "./categories";
 import { ageGroupOf, medalsOf, personOf } from "./engine";
-import { listEvents } from "./events";
 import { listMatches } from "./matches";
 import { getSchedule } from "./schedule";
 import type { Gender, MockData, Registration } from "@/types/domain";
 
 // Spectator-facing data: no login, scoped by the ?eventId the link carries.
-
-// GET /public/events/:id — null when the id is unknown.
-async function getPublicEvent(eventId: string): Promise<PublicEvent | null> {
-  const e = getCompetitionDb().events.find((x) => x.id === eventId && !x.hiddenFromPublic);
-  return e
-    ? {
-        id: e.id,
-        name: e.name,
-        locationName: e.location_name,
-        startTime: e.start_time,
-        schedulePublishedAt: e.schedulePublishedAt,
-      }
-    : null;
-}
+// Danh sách giải, chi tiết giải và hạng mục công khai đã chạy trên BE thật; ở đây chỉ còn lịch, trận, sơ đồ, kết quả.
 
 const genderWord = (g: Gender | null) => (g === "M" ? "Nam" : g === "F" ? "Nữ" : "Hỗn hợp");
 
@@ -102,8 +87,6 @@ const pub = { public: true };
 const visible = (id: string) => getCompetitionDb().events.some((e) => e.id === id && !e.hiddenFromPublic);
 
 export const publicRoutes = [
-  route("GET /public/events", async () => (await listEvents()).filter((e) => !e.hiddenFromPublic), pub),
-  route("GET /public/events/:id", ({ params }) => getPublicEvent(params.id), pub),
   route(
     "GET /public/events/:id/schedule",
     async ({ params }) => {
@@ -113,7 +96,6 @@ export const publicRoutes = [
     pub,
   ),
   route("GET /public/events/:id/matches", async ({ params }) => (visible(params.id) ? listMatches(params.id, { publishedOnly: true }) : []), pub),
-  route("GET /public/events/:id/categories", async ({ params }) => (visible(params.id) ? listCategories(params.id) : []), pub),
   route(
     "GET /public/categories/:id/bracket",
     async ({ params }) => {
