@@ -2,9 +2,11 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Badge, Belt, Button, Card, CardFooter, Chips, ConfirmDialog, EmptyState, IconButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
 import { useClubs } from "@/features/competition/clubs";
 import { formatDate, genderLabel, initials, maskId } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { Gender } from "@/types/domain";
 import type { AthleteDTO } from "@/api/competition/athletes";
 import { useAthletes, useDeleteAthlete } from "../hooks";
@@ -35,7 +37,7 @@ export function AthletesView() {
   const inactive = scoped.filter((a) => !a.isActive).length;
 
   return (
-    <>
+    <Access perm={PERMS.ATHLETES_LIST}>
       <PageHeader
         tag="VĐV"
         eyebrow="Đăng ký"
@@ -46,9 +48,11 @@ export function AthletesView() {
             <Button variant="ghost" size="lg" icon="users" href={club ? `/btc/register?unitId=${club.id}` : "/btc/register"}>
               {" Nhập đăng ký"}
             </Button>
-            <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "form", athlete: null })}>
-              {" Thêm VĐV"}
-            </Button>
+            <Access perm={PERMS.ATHLETES_CREATE} hide>
+              <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "form", athlete: null })}>
+                {" Thêm VĐV"}
+              </Button>
+            </Access>
           </>
         }
       />
@@ -142,8 +146,12 @@ export function AthletesView() {
                     </td>
                     <td>
                       <div className="acts">
-                        <IconButton icon="edit" label="Sửa" onClick={() => setDialog({ kind: "form", athlete: a })} />
-                        <IconButton icon="trash" label="Xóa" tone="red" onClick={() => setDialog({ kind: "delete", athlete: a })} />
+                        <Access perm={PERMS.ATHLETES_UPDATE} hide>
+                          <IconButton icon="edit" label="Sửa" onClick={() => setDialog({ kind: "form", athlete: a })} />
+                        </Access>
+                        <Access perm={PERMS.ATHLETES_DELETE} hide>
+                          <IconButton icon="trash" label="Xóa" tone="red" onClick={() => setDialog({ kind: "delete", athlete: a })} />
+                        </Access>
                       </div>
                     </td>
                   </tr>
@@ -174,6 +182,6 @@ export function AthletesView() {
           onConfirm={() => del.mutate({ id: dialog.athlete.id, name: dialog.athlete.fullName }, { onSuccess: close })}
         />
       )}
-    </>
+    </Access>
   );
 }
