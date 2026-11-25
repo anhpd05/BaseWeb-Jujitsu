@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Switch, Table, Tabs } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
+import { PERMS } from "@/lib/permissions";
 import type { CategorySummary, DisciplineSummary } from "@/api/competition/categories";
 import { useCategories, useDeleteCategory, useDeleteDiscipline, useDisciplines, useSetDisciplineActive, useToggleRegistration } from "../hooks";
 import { ageRange, categoryLabels, lockBadge } from "../model";
@@ -35,7 +37,7 @@ export function WeightsView() {
   const close = () => setDialog(null);
 
   return (
-    <>
+    <Access perm={PERMS.CATEGORIES_LIST}>
       <PageHeader
         tag="HẠNG CÂN"
         eyebrow="Quản trị"
@@ -43,17 +45,21 @@ export function WeightsView() {
         subtitle="Nội dung = loại hình × giới tính × hạng cân × lứa tuổi, kèm cá nhân/đội và thể thức. Danh sách thuộc giải đang chọn."
         actions={
           tab === "cats" ? (
-            <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "wizard" })}>
-              {" Tạo nội dung hàng loạt"}
-            </Button>
+            <Access perm={PERMS.CATEGORIES_CREATE} hide>
+              <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "wizard" })}>
+                {" Tạo nội dung hàng loạt"}
+              </Button>
+            </Access>
           ) : (
             <>
               <Button variant="ghost" icon="refresh" onClick={() => refetch().then(() => toast("Đã tải lại danh mục loại hình."))}>
                 Tải lại
               </Button>
-              <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "newDisc" })}>
-                {" Thêm loại hình"}
-              </Button>
+              <Access perm={PERMS.DISCIPLINES_CREATE} hide>
+                <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "newDisc" })}>
+                  {" Thêm loại hình"}
+                </Button>
+              </Access>
             </>
           )
         }
@@ -130,16 +136,22 @@ export function WeightsView() {
                           <td className="num">{c.total}</td>
                           <td>
                             <div className="acts" style={{ flexWrap: "nowrap" }}>
-                              <IconButton icon="edit" label="Sửa nội dung" onClick={() => setDialog({ kind: "editCat", cat: c })} />
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                icon={c.isLocked ? "unlock" : "lockSm"}
-                                onClick={() => toggleReg.mutate({ id: c.id, name: c.name, locked: !c.isLocked })}
-                              >
-                                {c.isLocked ? "Mở đăng ký" : "Khóa đăng ký"}
-                              </Button>
-                              <IconButton icon="trash" label="Xóa nội dung" tone="red" onClick={() => setDialog({ kind: "deleteCat", cat: c })} />
+                              <Access perm={PERMS.CATEGORIES_UPDATE} hide>
+                                <IconButton icon="edit" label="Sửa nội dung" onClick={() => setDialog({ kind: "editCat", cat: c })} />
+                              </Access>
+                              <Access perm={c.isLocked ? PERMS.CATEGORIES_UNLOCK : PERMS.CATEGORIES_LOCK} hide>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  icon={c.isLocked ? "unlock" : "lockSm"}
+                                  onClick={() => toggleReg.mutate({ id: c.id, name: c.name, locked: !c.isLocked })}
+                                >
+                                  {c.isLocked ? "Mở đăng ký" : "Khóa đăng ký"}
+                                </Button>
+                              </Access>
+                              <Access perm={PERMS.CATEGORIES_DELETE} hide>
+                                <IconButton icon="trash" label="Xóa nội dung" tone="red" onClick={() => setDialog({ kind: "deleteCat", cat: c })} />
+                              </Access>
                             </div>
                           </td>
                         </tr>
@@ -179,12 +191,18 @@ export function WeightsView() {
                   <td style={{ fontSize: 12.5, color: "var(--ink2)", maxWidth: 360 }}>{d.description}</td>
                   <td>{d.usedBy} nội dung</td>
                   <td>
-                    <Switch on={d.isActive} label={d.isActive ? "Đang bật" : "Đang tắt"} onToggle={() => setActive.mutate({ id: d.id, active: !d.isActive })} />
+                    <Access perm={PERMS.DISCIPLINES_UPDATE} hide>
+                      <Switch on={d.isActive} label={d.isActive ? "Đang bật" : "Đang tắt"} onToggle={() => setActive.mutate({ id: d.id, active: !d.isActive })} />
+                    </Access>
                   </td>
                   <td>
                     <div className="acts">
-                      <IconButton icon="edit" label="Sửa" onClick={() => setDialog({ kind: "editDisc", disc: d })} />
-                      <IconButton icon="trash" label="Xóa" tone="red" onClick={() => setDialog({ kind: "deleteDisc", disc: d })} />
+                      <Access perm={PERMS.DISCIPLINES_UPDATE} hide>
+                        <IconButton icon="edit" label="Sửa" onClick={() => setDialog({ kind: "editDisc", disc: d })} />
+                      </Access>
+                      <Access perm={PERMS.DISCIPLINES_DELETE} hide>
+                        <IconButton icon="trash" label="Xóa" tone="red" onClick={() => setDialog({ kind: "deleteDisc", disc: d })} />
+                      </Access>
                     </div>
                   </td>
                 </tr>
@@ -233,6 +251,6 @@ export function WeightsView() {
           onClose={close}
         />
       )}
-    </>
+    </Access>
   );
 }

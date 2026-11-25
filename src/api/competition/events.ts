@@ -1,6 +1,7 @@
-// competition · giải đấu.
+// competition · giải đấu. BE: /admin/events (CMS), /public/events (trang công khai, xem public.ts).
 import { competition } from "@/lib/http";
 import type { EventStatus } from "@/types/domain";
+import { fetchAllPages, storedImageUrl, toLocalDateTime, toLocalDateTimeOrNull, toUtcIso, toUtcIsoOrNull } from "./wire";
 
 export type EventSummary = {
   id: string;
@@ -32,23 +33,87 @@ export type EventInput = {
   posterUrl: string | null;
 };
 
-export const listEvents = () => competition.get<EventSummary[]>("/events");
+/** Một giải như BE trả về (snake_case, giờ ISO UTC). Trường đánh dấu "chưa có ở BE" thì BE chưa trả, màn lấy mặc định. */
+export interface IEventResponse {
+  id: number;
+  name: string;
+  start_time: string;
+  location_name: string;
+  location_address: string;
+  poster_url: string | null;
+  status: EventStatus;
+  registration_open_at: string | null;
+  registration_close_at: string | null;
+  category_count: number;
+  /** Chỉ có ở route admin; route công khai chỉ trả giải đang hiện. */
+  is_public?: boolean;
+  /** Chưa có ở BE (chờ lịch thi đấu). */
+  schedule_published_at?: string | null;
+  /** Chưa có ở BE (chờ sơ đồ). */
+  bracket_count?: number;
+  /** BE không lưu: chữ dọc trên poster. */
+  poster_word?: string;
+}
 
-/** Returns the event id. */
-export const saveEvent = (id: string | null, input: EventInput) => (id ? competition.put<string>(`/events/${id}`, input) : competition.post<string>("/events", input));
+// Chữ dọc mặc định trên poster khi BE không có.
+const DEFAULT_POSTER_WORD = "JUJITSU";
+
+/** Đổi giải của BE (admin hoặc công khai) sang kiểu EventSummary của màn; trường BE chưa có thì lấy mặc định. */
+export const toEventSummary = (event: IEventResponse): EventSummary => ({
+  id: String(event.id),
+  name: event.name,
+  startTime: toLocalDateTime(event.start_time),
+  locationName: event.location_name,
+  locationAddress: event.location_address,
+  status: event.status,
+  posterUrl: event.poster_url,
+  posterWord: event.poster_word ?? DEFAULT_POSTER_WORD,
+  hiddenFromPublic: event.is_public === false,
+  registrationOpenAt: toLocalDateTimeOrNull(event.registration_open_at),
+  registrationCloseAt: toLocalDateTimeOrNull(event.registration_close_at),
+  schedulePublishedAt: toLocalDateTimeOrNull(event.schedule_published_at),
+  categoryCount: event.category_count,
+  bracketCount: event.bracket_count ?? 0,
+});
+
+// Đổi dữ liệu form giải sang body của BE (giờ địa phương → ISO UTC).
+const toEventBody = (input: EventInput) => ({
+  name: input.name,
+  status: input.status,
+  start_time: toUtcIso(input.startTime),
+  registration_open_at: toUtcIsoOrNull(input.registrationOpenAt),
+  registration_close_at: toUtcIsoOrNull(input.registrationCloseAt),
+  location_name: input.locationName,
+  location_address: input.locationAddress,
+  poster_url: storedImageUrl(input.posterUrl),
+});
+
+/** Mọi giải (cả giải đang ẩn), bắt đầu muộn nhất trước; đọc hết các trang của BE. */
+export const listEvents = () => fetchAllPages<IEventResponse>("/admin/events").then((events) => events.map(toEventSummary));
+
+/** Tạo giải (id null) hoặc sửa giải. Returns the event id. */
+export async function saveEvent(id: string | null, input: EventInput): Promise<string> {
+  if (id) {
+    await competition.patch(`/admin/events/${id}`, toEventBody(input));
+    return id;
+  }
+  const created = await competition.post<IEventResponse>("/admin/events", toEventBody(input));
+  return String(created.id);
+}
 
 /** Hidden events stay intact; the public pages just don't show them. */
-export const setHiddenFromPublic = (id: string, hidden: boolean) => competition.patch(`/events/${id}`, { hiddenFromPublic: hidden });
+export const setHiddenFromPublic = (id: string, hidden: boolean) => competition.patch(`/admin/events/${id}`, { is_public: !hidden });
 
 /** Results and snapshots are kept, event operations close. */
-export const endEvent = (id: string) => competition.post(`/events/${id}/end`);
+export const endEvent = (id: string) => competition.patch(`/admin/events/${id}`, { status: "ENDED" });
 
-export const deleteEvent = (id: string) => competition.del(`/events/${id}`);
+/** Refused (409 EVENT_HAS_CATEGORIES) while the event still has categories. */
+export const deleteEvent = (id: string) => competition.del(`/admin/events/${id}`);
 
-/** Categories that have a bracket, for the export picker. */
+/** Categories that have a bracket, for the export picker. (Chưa có ở BE: còn chạy mock.) */
 export const listBracketCategories = (eventId: string) => competition.get<{ id: string; name: string; draft: boolean }[]>(`/events/${eventId}/brackets`);
 
-/** One Excel file, one sheet per category; returns the number of sheets. (Mock: nothing is downloaded.) */
+/** One Excel file, one sheet per category; returns the number of sheets. (Chưa có ở BE: còn chạy mock, không tải gì.) */
 export const exportBrackets = (eventId: string, categoryIds: string[]) =>
   competition.post<number>(`/events/${eventId}/brackets/export`, {
     categoryIds,
