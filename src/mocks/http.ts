@@ -1,15 +1,25 @@
 // Building blocks of the mock backend: route tables and the error a handler throws.
 
-/** Thrown by a mock handler; the mock gateway turns it into an HTTP response `{ message, code }`. */
+/** Thrown by a mock handler; the mock gateway turns it into an HTTP response `{ message, code, ...details }`. */
 export class HttpError extends Error {
   constructor(
     message: string,
     readonly status = 400,
     readonly code?: string,
+    /** Extra fields merged into the error body (e.g. `missing` of PERMISSION_DEPENDENCY_MISSING). */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "HttpError";
   }
+}
+
+/** Returned by a mock handler that needs a status other than 200/204 (e.g. 201 on create). */
+export class MockResponse {
+  constructor(
+    readonly status: number,
+    readonly body?: unknown,
+  ) {}
 }
 
 export type Caller = { username: string; roles: string[] } | null;

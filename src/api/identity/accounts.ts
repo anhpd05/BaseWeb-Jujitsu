@@ -1,56 +1,63 @@
-// identity · tài khoản nội bộ, vai trò và quyền (identity_db). Quyền nhóm theo service sở hữu; mỗi quyền là một endpoint.
+// identity · tài khoản nội bộ, vai trò và quyền (identity_db). Ghi chỉ SUPER_ADMIN gọi được; đọc cần quyền ADMINS_LIST, ROLES_LIST, PERMISSIONS_LIST.
 import { identity } from "@/lib/http";
 
-/** An internal account (BTC, staff, head referee, super admin). */
-export type Account = {
-  username: string;
-  full_name: string;
-  role: string;
-  desc: string;
-  active: boolean;
-  created: string;
-  email: string | null;
-  /** Invited, not activated yet (cannot sign in until activated). */
-  invited: boolean;
-  /** "YYYY-MM-DDTHH:mm" of the last sign-in, null if never. */
-  lastLogin: string | null;
-};
-export type Permission = {
+/** Một quyền của danh mục (GET /admin/permissions); `requires` là id các quyền phải bật kèm. */
+export interface IPermission {
   id: number;
-  name: string;
+  code: string;
+  app_service: string;
+  module: string;
   method: string;
-  on: boolean;
-};
-/** A role with its permission matrix, grouped by owning service (`mod` = identity / competition / scoring / commerce). */
-export type RoleDTO = {
-  id: number;
+  path: string;
   name: string;
-  perms: { mod: string; items: Permission[] }[];
-  root?: boolean;
-  /** Built-in role the app refers to by name (SUPER_ADMIN, ADMIN…): cannot be renamed or deleted. */
-  system?: boolean;
-};
+  requires: number[];
+}
 
-export const listAdmins = () => identity.get<Account[]>("/accounts");
+/** Một vai trò kèm id quyền đang gán; `is_system` = role hệ thống (không đổi tên, không xóa). */
+export interface IRole {
+  id: number;
+  code: string;
+  name: string;
+  is_system: boolean;
+  admin_count: number;
+  permission_ids: number[];
+}
 
-export const assignRole = (username: string, role: string) => identity.put(`/accounts/${encodeURIComponent(username)}/role`, { role });
+/** Một tài khoản nội bộ kèm vai trò đang giữ. */
+export interface IAdminAccount {
+  id: string;
+  email: string;
+  full_name: string;
+  status: "ACTIVE" | "LOCKED";
+  role: { id: number; code: string; name: string };
+  created_at: string;
+  updated_at: string;
+}
 
-export const listRoles = () => identity.get<RoleDTO[]>("/roles");
+// Danh mục quyền admin của mọi service (cần quyền PERMISSIONS_LIST).
+export const listPermissions = () => identity.get<IPermission[]>("/admin/permissions");
 
-/** Ids of the permissions that are on. Refused (403) for the root role. Takes effect within 15 minutes (JWT lifetime). */
-export const saveRolePermissions = (id: number, onIds: number[]) => identity.put(`/roles/${id}/permissions`, { onIds });
+// Danh sách vai trò (cần quyền ROLES_LIST).
+export const listRoles = () => identity.get<IRole[]>("/admin/roles");
 
-/** A new role starts with no permission. */
-export const createRole = (name: string) => identity.post("/roles", { name });
+// Tạo vai trò tùy biến, ban đầu chưa có quyền; mã trùng (kể cả vai trò đã xóa) thì 409 ROLE_CODE_EXISTS.
+export const createRole = (input: { code: string; name: string }) => identity.post<IRole>("/admin/roles", input);
 
-/** Custom roles only. Accounts holding the role follow the new name. */
-export const renameRole = (id: number, name: string) => identity.patch(`/roles/${id}`, { name });
+// Đổi tên hiển thị của vai trò tùy biến; vai trò hệ thống thì 403 ROLE_SYSTEM_LOCKED.
+export const renameRole = (id: number, name: string) => identity.patch<IRole>(`/admin/roles/${id}`, { name });
 
-/** Custom roles with no account only. */
-export const deleteRole = (id: number) => identity.del(`/roles/${id}`);
+// Xóa vai trò tùy biến không còn tài khoản giữ (còn thì 409 ROLE_IN_USE).
+export const deleteRole = (id: number) => identity.del(`/admin/roles/${id}`);
 
-/** Invites an internal account: it cannot sign in until activated (mock: initial password vijj2026). */
-export const inviteAccount = (input: { username: string; full_name: string; email: string; role: string }) => identity.post("/accounts", input);
+// Ghi lại toàn bộ quyền của vai trò; thiếu quyền phụ thuộc thì 400 PERMISSION_DEPENDENCY_MISSING. Có hiệu lực tối đa sau 15 phút (tuổi JWT).
+export const saveRolePermissions = (id: number, ids: number[]) => identity.put<IRole>(`/admin/roles/${id}/permissions`, { permission_ids: ids });
 
-/** Locks / unlocks an account; activating an invited account completes the invitation. Locked accounts cannot sign in. */
-export const setAccountActive = (username: string, active: boolean) => identity.patch(`/accounts/${encodeURIComponent(username)}`, { active });
+// Danh sách tài khoản nội bộ (cần quyền ADMINS_LIST).
+export const listAdmins = () => identity.get<IAdminAccount[]>("/admin/admins");
+
+// Tạo tài khoản nội bộ với mật khẩu tạm; không có luồng mời qua email.
+export const createAdmin = (input: { email: string; full_name: string; password: string; role_id: number }) => identity.post<IAdminAccount>("/admin/admins", input);
+
+// Đổi vai trò hoặc khóa/mở khóa tài khoản (không xóa tài khoản).
+export const updateAdmin = (id: string, changes: { role_id?: number; status?: "ACTIVE" | "LOCKED" }) =>
+  identity.patch<IAdminAccount>(`/admin/admins/${encodeURIComponent(id)}`, changes);

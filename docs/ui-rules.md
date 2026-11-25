@@ -38,8 +38,10 @@ Ngoại lệ thật sự cần (ví dụ `<meta theme-color>` bắt buộc giá 
   - `not-found.tsx`: một file ở gốc `app/` cho mọi đường dẫn sai; khu nào cần 404 riêng mới thêm.
   - Ở gốc `app/` (trang không có khung khu) truyền `standalone`.
   - Làm khu hoặc route mới (folder có `layout.tsx` riêng) chưa có các file này thì thêm cùng lúc.
-- Khu nội bộ mới (cần đăng nhập): thêm vai trò vào `AREA_ROLES` (`src/lib/navigation.ts`) và đường dẫn vào `matcher` của
-  `src/proxy.ts`; màn chiếu/tablet ở sân không cần đăng nhập thì thêm vào `OPEN_HEADJUDGE_SCREENS`.
+- Khu nội bộ mới (cần đăng nhập): khai `AREA_ROLES` (`"ANY_ADMIN"` nếu mọi tài khoản nội bộ được vào, màn bên trong lọc theo
+  quyền) và thêm đường dẫn vào `matcher` của `src/proxy.ts`. Màn cần quyền thì khai `perm` ở mục NAV
+  (`src/lib/navigation.ts`); nút cần quyền bọc `<Access perm=... hide>` (`src/components/layout/Access.tsx`).
+  Màn chiếu/tablet ở sân không cần đăng nhập thì thêm vào `OPEN_HEADJUDGE_SCREENS`.
 - Trước khi tạo class/component mới, tìm trong `design.css` và `components/ui/index.ts`. Thứ gì dùng ở ≥ 2 màn thì đưa vào design system.
 
 ## 3. Bố cục một trang

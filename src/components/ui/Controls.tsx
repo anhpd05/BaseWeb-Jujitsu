@@ -20,10 +20,19 @@ export function Chips<T extends string>({ value, options, onChange, tone }: {
   );
 }
 
-/** On/off toggle with its label. */
-export function Switch({ on, label, onToggle, disabled, style }: { on: boolean; label: ReactNode; onToggle: () => void; disabled?: boolean; style?: CSSProperties }) {
+/** On/off toggle with its label. `mixed`: part of a group is on (knob centred, amber track); the click still goes to `onToggle`. */
+export function Switch({ on, mixed, label, onToggle, disabled, style, "aria-label": ariaLabel }: {
+  on: boolean;
+  mixed?: boolean;
+  label: ReactNode;
+  onToggle: () => void;
+  disabled?: boolean;
+  style?: CSSProperties;
+  /** Accessible name when `label` is empty or not descriptive on its own. */
+  "aria-label"?: string;
+}) {
   return (
-    <button type="button" role="switch" aria-checked={on} className={cn("switch", on && "on")} onClick={onToggle} disabled={disabled} style={style}>
+    <button type="button" role="switch" aria-checked={on} aria-label={ariaLabel} className={cn("switch", on && "on", !on && mixed && "is-mixed")} onClick={onToggle} disabled={disabled} style={style}>
       <span className="tr">
         <span className="kn" />
       </span>
