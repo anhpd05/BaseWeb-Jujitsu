@@ -29,16 +29,56 @@ const VENUE_URL = process.env.NEXT_PUBLIC_VENUE_URL ?? "";
 // Thời gian chờ tối đa của một request, bằng mức cắt 10 giây của gateway.
 const REQUEST_TIMEOUT_MS = 10_000;
 
-// Các đích gọi BE thật, vd. "identity" hoặc "identity,competition"; đích không có trong danh sách trả lời bằng mock.
+// Các mục của NEXT_PUBLIC_REAL_SERVICES, cách nhau dấu phẩy. "identity" = cả service đi BE thật; "competition/admin" =
+// chỉ đường dẫn /admin… của competition đi BE thật, phần còn lại vẫn mock (khi BE mới làm xong một phần service).
+const REAL_SERVICE_ENTRIES = (process.env.NEXT_PUBLIC_REAL_SERVICES ?? "")
+  .split(",")
+  .map((entry) => entry.trim())
+  .filter(Boolean);
+
+// Đích có cả service đi BE thật (mục không có dấu "/").
 const REAL_TARGETS = new Set(
-  (process.env.NEXT_PUBLIC_REAL_SERVICES ?? "")
-    .split(",")
-    .map((name) => name.trim())
-    .filter(Boolean),
+  REAL_SERVICE_ENTRIES.filter((entry) => !entry.includes("/")),
 );
 
-// Cho biết request tới đích này đi mạng thật (true) hay vào backend giả trong trình duyệt (false).
+// Đích → các tiền tố đường dẫn đi BE thật, vd. competition → ["/admin"] (mục dạng "service/đường-dẫn").
+const REAL_PATH_PREFIXES = new Map<string, string[]>();
+for (const entry of REAL_SERVICE_ENTRIES.filter((item) => item.includes("/"))) {
+  const slashIndex = entry.indexOf("/");
+  const target = entry.slice(0, slashIndex);
+  REAL_PATH_PREFIXES.set(target, [
+    ...(REAL_PATH_PREFIXES.get(target) ?? []),
+    entry.slice(slashIndex),
+  ]);
+}
+
+// Cho biết CẢ đích này đi mạng thật (true) hay không; đích chỉ có vài đường dẫn thật vẫn trả false.
 export const isRealTarget = (target: Target) => REAL_TARGETS.has(target);
+
+// Đường dẫn đã bỏ mock, luôn đi BE thật bất kể NEXT_PUBLIC_REAL_SERVICES: CLB, VĐV, giải, loại hình, hạng mục của
+// competition (/admin/...) và các route công khai giải, hạng mục (BE-Jujitsu/Docs/api-competition.md).
+const ALWAYS_REAL_PATHS: Record<string, RegExp> = {
+  competition: /^\/(admin(\/|$)|public\/events(\/\d+(\/categories)?)?$)/,
+};
+
+// Cho biết một request đi mạng thật không: đường dẫn đã bỏ mock, cả đích là thật, hoặc đường dẫn (tính từ
+// /api/<service>) khớp một tiền tố đã khai. So cả đoạn: "/admin" khớp "/admin" và "/admin/clubs/5", không khớp
+// "/administrator".
+function isRealRequest(target: Target, servicePath: string): boolean {
+  if (ALWAYS_REAL_PATHS[target]?.test(servicePath)) return true;
+  if (REAL_TARGETS.has(target)) return true;
+  return (REAL_PATH_PREFIXES.get(target) ?? []).some(
+    (prefix) => servicePath === prefix || servicePath.startsWith(`${prefix}/`),
+  );
+}
+
+// Đường dẫn của request tính từ /api/<service> (vd. "/api/competition/admin/clubs" → "/admin/clubs"); query nằm ở
+// params nên không có trong url.
+function toServicePath(config: InternalAxiosRequestConfig): string {
+  const url = config.url ?? "";
+  const servicePrefix = `/api/${config.target}`;
+  return url.startsWith(servicePrefix) ? url.slice(servicePrefix.length) : url;
+}
 
 // ── Access token admin: bản trong bộ nhớ (luôn có, kể cả khi cookie quá dài bị từ chối) + cookie vijj_admin_at để F5
 // không phải làm mới. JS tự ghi cookie nên không đặt được HttpOnly; refresh token là cookie HttpOnly do identity đặt. ──
@@ -147,9 +187,10 @@ async function mockAdapter(
   return response;
 }
 
-// Lấy adapter XHR ngay lúc cần: trên server (prerender) không có XMLHttpRequest, gọi sớm ở đầu module sẽ lỗi.
+// Chọn mạng thật hay backend giả cho từng request. Lấy adapter XHR ngay lúc cần: trên server (prerender) không có
+// XMLHttpRequest, gọi sớm ở đầu module sẽ lỗi.
 const selectAdapter: AxiosAdapter = (config) =>
-  config.target && isRealTarget(config.target)
+  config.target && isRealRequest(config.target, toServicePath(config))
     ? axios.getAdapter("xhr")(config)
     : mockAdapter(config);
 
