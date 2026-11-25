@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import {
   Alert,
   Badge,
@@ -12,7 +13,7 @@ import {
   CardHeader,
   Chips,
   EmptyState,
- 
+
   LinkButton,
   PageHeader,
   Pager,
@@ -25,6 +26,7 @@ import {
 import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
+import { PERMS } from "@/lib/permissions";
 import type { CategorySummary } from "@/api/competition/categories";
 import { useCategories } from "../hooks";
 import { categoryLabels, lockBadge } from "../model";
@@ -57,13 +59,15 @@ export function LockView() {
   const dialogCat = dialog && cats.find((c) => c.id === dialog.id);
 
   const toggleButton = (c: CategorySummary, small?: boolean) => (
-    <Button variant={c.isLocked ? "ghost" : "dark"} size={small ? "sm" : "md"} icon={c.isLocked ? "unlock" : "lockSm"} onClick={() => setDialog({ kind: "lock", id: c.id })}>
-      {c.isLocked ? "Mở khóa" : "Khóa"}
-    </Button>
+    <Access perm={c.isLocked ? PERMS.CATEGORIES_UNLOCK : PERMS.CATEGORIES_LOCK} hide>
+      <Button variant={c.isLocked ? "ghost" : "dark"} size={small ? "sm" : "md"} icon={c.isLocked ? "unlock" : "lockSm"} onClick={() => setDialog({ kind: "lock", id: c.id })}>
+        {c.isLocked ? "Mở khóa" : "Khóa"}
+      </Button>
+    </Access>
   );
 
   return (
-    <>
+    <Access perm={PERMS.CATEGORIES_LIST}>
       <PageHeader
         tag="KHÓA SỔ"
         eyebrow={
@@ -219,6 +223,6 @@ export function LockView() {
       {dialogCat && dialog.kind === "lock" && (
         <LockConfirmModal category={dialogCat} onClose={() => setDialog(null)} onLocked={() => dialogCat.id === targetId && clearTarget()} />
       )}
-    </>
+    </Access>
   );
 }

@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Belt, Button, Card, CardFooter, ConfirmDialog, EmptyState, FilterBar, FilterItem, IconButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
+import { PERMS } from "@/lib/permissions";
 import type { Club } from "@/api/competition/clubs";
 import { useClubs, useDeleteClub } from "../hooks";
 import { ClubFormModal } from "./ClubModals";
@@ -25,16 +27,18 @@ export function ClubsView() {
   const activeTotal = clubs.reduce((n, u) => n + u.activeAthletes, 0);
 
   return (
-    <>
+    <Access perm={PERMS.CLUBS_LIST}>
       <PageHeader
         tag="ĐƠN VỊ"
         eyebrow="Quản trị"
         title="CLB"
         subtitle="Danh sách CLB tham gia. BTC quản lý VĐV và nhập đăng ký thay CLB — CLB không có tài khoản đăng nhập. Bấm vào dòng để xem VĐV của CLB."
         actions={
-          <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "new" })}>
-            {" Tạo CLB"}
-          </Button>
+          <Access perm={PERMS.CLUBS_CREATE} hide>
+            <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "new" })}>
+              {" Tạo CLB"}
+            </Button>
+          </Access>
         }
       />
       <SignatureBand
@@ -99,8 +103,12 @@ export function ClubsView() {
                       <div className="acts" style={{ flexWrap: "nowrap" }}>
                         <IconButton icon="users" label="Xem VĐV của CLB" onClick={() => router.push(`/btc/athletes?unitId=${u.id}`)} />
                         <IconButton icon="check2" label="Nhập đăng ký cho CLB" onClick={() => router.push(`/btc/register?unitId=${u.id}`)} />
-                        <IconButton icon="edit" label="Sửa CLB" onClick={() => setDialog({ kind: "edit", club: u })} />
-                        <IconButton icon="trash" label="Xóa CLB" tone="red" onClick={() => setDialog({ kind: "delete", club: u })} />
+                        <Access perm={PERMS.CLUBS_UPDATE} hide>
+                          <IconButton icon="edit" label="Sửa CLB" onClick={() => setDialog({ kind: "edit", club: u })} />
+                        </Access>
+                        <Access perm={PERMS.CLUBS_DELETE} hide>
+                          <IconButton icon="trash" label="Xóa CLB" tone="red" onClick={() => setDialog({ kind: "delete", club: u })} />
+                        </Access>
                       </div>
                     </td>
                   </tr>
@@ -129,6 +137,6 @@ export function ClubsView() {
           onClose={close}
         />
       )}
-    </>
+    </Access>
   );
 }

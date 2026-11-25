@@ -68,13 +68,13 @@ export const NAV: Record<Role, NavGroup[]> = {
     {
       group: "Tổ chức giải",
       items: [
-        item("events", "Giải đấu", "trophyNav"),
-        item("weights", "Hạng cân & ND", "scale", "Hạng cân & Nội dung"),
-        item("clubs", "CLB", "users", "Câu lạc bộ"),
-        item("athletes", "Vận động viên", "user", "Vận động viên"),
+        item("events", "Giải đấu", "trophyNav", "Giải đấu", PERMS.EVENTS_LIST),
+        item("weights", "Hạng cân & ND", "scale", "Hạng cân & Nội dung", PERMS.CATEGORIES_LIST),
+        item("clubs", "CLB", "users", "Câu lạc bộ", PERMS.CLUBS_LIST),
+        item("athletes", "Vận động viên", "user", "Vận động viên", PERMS.ATHLETES_LIST),
         item("register", "Nhập đăng ký", "file", "Nhập đăng ký thi đấu"),
         item("approval", "Xác nhận ĐK", "check2", "Xác nhận đăng ký"),
-        item("lock", "Khóa danh sách", "lock"),
+        item("lock", "Khóa danh sách", "lock", "Khóa danh sách", PERMS.CATEGORIES_LIST),
         item("draw", "Sơ đồ thi đấu", "bracket"),
       ],
     },
