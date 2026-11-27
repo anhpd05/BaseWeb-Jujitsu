@@ -107,6 +107,42 @@ Thang chữ đang dùng:
 - Khoảng cách: lề trang 28px (16px dưới 900px), khoảng giữa các khối 18–22px, padding panel 16–18px.
 - Ảnh hero: `/assets/nen-hero-vo-si-toi.png`, xám hóa và hòa màu (`mix-blend-mode: luminosity`) khi làm nền.
 
+## Theme Đại hội X - 2026
+
+Nguồn: [`src/styles/tokens-dai-hoi.css`](../src/styles/tokens-dai-hoi.css), giá trị gốc lấy từ file JSON bộ nhận diện Đại hội
+Thể thao toàn quốc lần thứ X - 2026 (chuẩn theo màn Lịch thi đấu). Asset: `public/assets/dai-hoi-x-2026/` (`logo.png`,
+`emblem.png`, `icon-jujitsu.png` — icon môn Jujitsu cắt từ PDF bộ nhận diện trang 26, 293px).
+
+**Bật theo từng màn.** Gắn class vào thẻ gốc của màn; mọi token VIMMA ở trên (`--ground`, `--paper`, `--ink`, `--red`…)
+được gán lại cho cây con, nên `.btn`, `.inp`, `.panel`… tự đổi màu. Màn chưa gắn class vẫn là VIMMA.
+
+| Class | Nền | Dùng cho |
+|---|---|---|
+| `.theme-dai-hoi` | navy `#172a63`, thẻ `#1f3573`, chữ `#f5f8ff` | Màn vận hành, màn công khai tối |
+| `.theme-dai-hoi-light` | `#eef3fc`, thẻ `#ffffff`, chữ `#0b1a45` | Form, trang đọc nhiều chữ |
+
+Bảng màu gốc (định nghĩa ở `:root`, dùng được ở mọi màn):
+
+| Token | Giá trị | Dùng cho |
+|---|---|---|
+| `--brand-red` `--brand-orange` `--brand-yellow` `--brand-green` `--brand-cyan` `--brand-blue` | `#ff2b2b` `#ff7a00` `#ffd200` `#22c03c` `#2fd0ff` `#2f5bd8` | 6 dải màu của logo; thứ tự đỏ → xanh khi vẽ dải |
+| `--brand-navy-1` … `--brand-navy-3` | `#0b40dc` `#0830a8` `#06217a` | Nền hero, gradient key visual |
+| `--mat-1` … `--mat-6` | đỏ, xanh, `#18a832`, cam, `#00a6d6`, `#e0a800` | Màu nhận diện sàn 1–6 |
+| `--state-live` `--state-done` `--state-upcoming` | `#ff3b1f`, xanh lá, cyan | Trận đang đấu / đã xong / sắp tới |
+| `--state-focus` (trong theme: `--focus`) | `#5fe0ff` | Vòng focus bàn phím trên nền tối |
+| `--notice-bg` `--notice-text` (chỉ trong theme) | vàng nhạt | Khối ghi chú, lưu ý |
+
+Trong theme, màu ngữ nghĩa: `--red` = đỏ Đại hội (nút chính, đang đấu), `--blue` = `--brand-blue`, `--green` =
+`--brand-green`, `--amber` = `--brand-orange`, `--teal` = `--brand-cyan`, `--gold` = vàng (tối) / `--mat-6` (sáng).
+`--silver`, `--bronze`, `--tv`, `--black` giữ giá trị VIMMA.
+
+**Token suy ra.** JSON chỉ có 9 màu mỗi chế độ; các vai trò còn thiếu (`--panel`, `--field`, `--raise`, `--raise2`,
+`--ink2`, `--faint`, `--ghost`, `--line2`, `--line3`, `--track`, các biến thể `--red*`/`*Bg`) được pha bằng `color-mix`
+từ màu gốc và đánh dấu `(suy ra)` trong file. Không có trong bộ nhận diện: chỉnh ở file token nếu màn thật lệch mắt.
+
+Lưu ý tương phản: chữ trắng trên `--brand-red` khoảng 3,6:1, chỉ đạt cho chữ đậm cỡ lớn (nút display in hoa); chữ
+thường nhỏ trên nền đỏ thì dùng chữ đậm hoặc đổi nền.
+
 ## Thêm token mới
 
 1. Thêm vào `src/styles/tokens.css` với chú thích một dòng nói dùng cho gì.
