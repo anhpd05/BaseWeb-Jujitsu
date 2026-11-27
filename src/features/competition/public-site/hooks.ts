@@ -3,6 +3,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import * as api from "@/api/competition/public";
+import type { PublicEvent } from "@/api/competition/public";
+import type { EventSummary } from "@/api/competition/events";
 
 export const usePublicEvent = (eventId: string | null) =>
   useQuery({
@@ -11,19 +13,34 @@ export const usePublicEvent = (eventId: string | null) =>
     enabled: !!eventId,
   });
 export const usePublicEvents = () => useQuery({ queryKey: ["public", "events"], queryFn: api.listPublicEvents });
+/** What a public page shows for its link, plus the states that replace the page body. */
+export interface ResolvedPublicEvent {
+  events: EventSummary[];
+  isDefault: boolean;
+  event: PublicEvent | EventSummary | undefined;
+  /** ?eventId names an unknown or hidden event. */
+  notFound: boolean;
+  /** No eventId in the link and no public event at all. */
+  noEvent: boolean;
+  /** The event (or the event list) could not be loaded. */
+  loadFailed: boolean;
+  retry: () => void;
+}
 /** The event a public page shows: the one named by ?eventId, or the first public event when the link has none. */
-export function useResolvedPublicEvent(eventId: string | null) {
-  const { data: events } = usePublicEvents();
-  const { data: found } = usePublicEvent(eventId);
+export function useResolvedPublicEvent(eventId: string | null): ResolvedPublicEvent {
+  const eventsQuery = usePublicEvents();
+  const foundQuery = usePublicEvent(eventId);
+  const events = eventsQuery.data;
+  const found = foundQuery.data;
   const isDefault = !eventId;
   return {
     events: events ?? [],
     isDefault,
     event: isDefault ? events?.[0] : (found ?? undefined),
-    /** ?eventId names an unknown or hidden event. */
     notFound: !isDefault && found === null,
-    /** No eventId in the link and no public event at all. */
     noEvent: isDefault && events !== undefined && events.length === 0,
+    loadFailed: isDefault ? eventsQuery.isError : foundQuery.isError,
+    retry: () => void (isDefault ? eventsQuery.refetch() : foundQuery.refetch()),
   };
 }
 export const usePublicSchedule = (eventId: string) =>

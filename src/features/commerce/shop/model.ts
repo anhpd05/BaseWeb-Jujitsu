@@ -22,4 +22,16 @@ const PAYMENT_LABEL: Record<string, string> = {
 /** Payment status shown next to the order — read-only. An unknown status never reads as paid. */
 export const paymentStatus = (s: string) => PAYMENT_LABEL[s] ?? "—";
 
-export const PAYMENT_NOTE = "Trạng thái thanh toán do commerce xác nhận qua IPN SePay; FE chỉ hiển thị.";
+/** Payment gateway as the page names it (the order carries the code `SEPAY`). */
+export const gatewayName = (code: string) => (code === "SEPAY" ? "SePay" : code);
+
+/** Product labels set by the shop (`tag`); "" means none. */
+export const PRODUCT_TAG: Record<string, { label: string; tone: BadgeTone }> = {
+  hot: { label: "Bán chạy", tone: "red" },
+  popular: { label: "Được ưa chuộng", tone: "blue" },
+  new: { label: "Mới", tone: "teal" },
+};
+export const productTag = (t: string) => PRODUCT_TAG[t];
+
+/** Variant stock reads "low" under this many units. */
+export const LOW_STOCK = 5;

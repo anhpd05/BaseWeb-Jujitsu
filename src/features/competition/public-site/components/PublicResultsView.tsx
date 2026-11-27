@@ -2,160 +2,175 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Card, EmptyState, Tabs } from "@/components/ui";
+import type { PublicMedalist } from "@/api/competition/public";
+import { Badge, Button, Card, EmptyState, Table, Tabs } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { usePublicResults, usePublicTick, useResolvedPublicEvent } from "../hooks";
-import { PublicBar, PublicNotice, PublicPage, SyncBox } from "./PublicFrame";
+import { PUBLIC_PAGES, PublicBar, PublicEventNotice, PublicHero, PublicLoadError, PublicMedal, PublicPage, withEvent } from "./PublicFrame";
+
+type Tab = "cat" | "unit";
+const PODIUM = [
+  { rank: 1, cls: "is-gold", name: "vàng" },
+  { rank: 2, cls: "is-silver", name: "bạc" },
+  { rank: 3, cls: "is-bronze", name: "đồng" },
+] as const;
+const MEDAL_COLS = [
+  { rank: 1, label: "Vàng", key: "gold" },
+  { rank: 2, label: "Bạc", key: "silver" },
+  { rank: 3, label: "Đồng", key: "bronze" },
+] as const;
 
 /** /ket-qua?eventId=… · public medal results by category and by club. Without an eventId it shows the first public event. */
 export function PublicResultsView() {
   const eventId = useSearchParams().get("eventId");
   const tick = usePublicTick();
-  const { event, notFound, noEvent } = useResolvedPublicEvent(eventId);
-  const { data: r } = usePublicResults(event ? event.id : null);
-  const [tab, setTab] = useState<"cat" | "unit">("cat");
+  const resolved = useResolvedPublicEvent(eventId);
+  const { event } = resolved;
+  const resultsQuery = usePublicResults(event ? event.id : null);
+  const r = resultsQuery.data;
+  const [tab, setTab] = useState<Tab>("cat");
 
   const headline = r?.headlines.length ? r.headlines[Math.floor(tick / 4) % r.headlines.length] : "";
+  const status = !r ? undefined : r.categoryCount > 0 && r.finished === r.categoryCount ? (
+    <Badge tone="ok">Đã có đủ kết quả</Badge>
+  ) : r.finished > 0 ? (
+    <Badge tone="live">Đang cập nhật kết quả</Badge>
+  ) : (
+    <Badge tone="outline">Chưa có kết quả</Badge>
+  );
 
   return (
     <PublicPage>
       <PublicBar page="kq" />
-      {noEvent && (
-        <PublicNotice heading="Kết quả" title="Chưa có giải công khai">
-          Kết quả sẽ hiện ở đây khi Ban tổ chức mở một giải cho khán giả.
-        </PublicNotice>
-      )}
-      {notFound && (
-        <PublicNotice heading="Kết quả" title="Không tìm thấy giải">
-          Đường dẫn này trỏ tới một giải không tồn tại hoặc không công khai.
-        </PublicNotice>
-      )}
-      {event && r && (
+      {event ? (
         <>
-          <div className="pub-hero">
-            <div className="pub-wrap">
-              <div className="row sb">
-                <div>
-                  {r.finished ? <Badge tone="live">Đang cập nhật kết quả</Badge> : <Badge tone="outline">Chưa có kết quả</Badge>}
-                  <h1 className="h1" style={{ color: "var(--ink)", fontSize: 58 }}>
-                    {event.name}
-                  </h1>
-                </div>
-                <SyncBox tick={tick} />
-              </div>
-              <div className="kq-sum">
-                {(
-                  [
-                    ["Huy chương đã trao", r.medalCount],
-                    ["Nội dung hoàn thành", `${r.finished} / ${r.categoryCount}`],
-                    ["Đơn vị dẫn đầu", r.tally[0]?.shortName ?? "—"],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label}>
-                    <b>{value}</b>
-                    <span>{label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <PublicHero
+            page="kq"
+            event={event}
+            tick={tick}
+            status={status}
+            stats={r ? [["Huy chương đã trao", r.medalCount], ["Nội dung hoàn thành", `${r.finished} / ${r.categoryCount}`], ["Đơn vị dẫn đầu", r.tally[0]?.shortName ?? "—"]] : undefined}
+          />
           {headline && (
-            <div className="ticker">
-              <Badge tone="live">Mới</Badge>
-              <b>{headline}</b>
+            <div className="pb-news">
+              <div className="pub-wrap">
+                <span className="pb-news-k">Vừa có kết quả</span>
+                <b>{headline}</b>
+              </div>
             </div>
           )}
-          <div className="pub-wrap stack">
-            <Tabs<"cat" | "unit">
-              value={tab}
-              onChange={setTab}
-              items={[
-                { value: "cat", label: "Theo nội dung" },
-                { value: "unit", label: "Tổng sắp CLB" },
-              ]}
-            />
-            {r.medalCount === 0 && (
+          <div className="pub-wrap stack pb-body">
+            {resultsQuery.isError && !r && <PublicLoadError onRetry={() => void resultsQuery.refetch()} />}
+            {r && r.medalCount === 0 && (
               <Card>
-                <EmptyState title="Chưa có huy chương">Bảng trống không có nghĩa giải đã kết thúc.</EmptyState>
+                <EmptyState title="Chưa có huy chương nào được trao">
+                  Kết quả hiện ở đây ngay khi nội dung đầu tiên kết thúc.
+                  <div className="pb-acts">
+                    <Button variant="primary" href={withEvent(PUBLIC_PAGES.lich.path, event.id)}>
+                      Xem lịch thi đấu
+                    </Button>
+                  </div>
+                </EmptyState>
               </Card>
             )}
-            {tab === "cat" &&
-              r.groups.map((g) => (
-                <div key={g.title} className="stack" style={{ gap: 8 }}>
-                  <div className="h3" style={{ borderBottom: "2px solid var(--ink)", paddingBottom: 4 }}>
-                    {g.title}
-                  </div>
-                  <div className="grid-cards" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 10 }}>
-                    {g.categories.map((c) => (
-                      <div key={c.categoryId} className={`card kqcard ${c.categoryId === "c6" && tick % 60 < 30 ? "hot" : ""}`}>
-                        <div className="card-b stack" style={{ gap: 6 }}>
-                          <div className="row sb">
-                            <b>{c.name}</b>
-                            <span className="tagk">{c.kg ? `${c.kg}kg` : "DUO"}</span>
-                          </div>
-                          {c.unsupported && <span className="badge b-line">Chưa hỗ trợ tính HC cho nội dung đội</span>}
-                          {!c.hasResult && !c.unsupported && <span className="fhelp">Chưa có kết quả</span>}
-                          {(
-                            [
-                              ["g", "1", c.gold],
-                              ["s", "2", c.silver],
-                              ["bz", "3", c.bronze],
-                            ] as const
-                          ).map(([cls, place, list]) =>
-                            list.map((a) => (
-                              <div key={`${place}-${a.name}`} className={`mrow ${cls}`}>
-                                <i>{place}</i>
-                                <b>{a.name}</b>
-                                <span>{a.unit}</span>
+            {r && r.medalCount > 0 && (
+              <>
+                <Tabs<Tab>
+                  value={tab}
+                  onChange={setTab}
+                  items={[
+                    { value: "cat", label: "Theo nội dung" },
+                    { value: "unit", label: "Tổng sắp huy chương" },
+                  ]}
+                />
+                {tab === "cat" &&
+                  r.groups.map((g) => (
+                    <section key={g.title} className="pb-group">
+                      <h2>{g.title}</h2>
+                      <div className="pb-kq-grid">
+                        {g.categories.map((c) => {
+                          const lists: Record<(typeof PODIUM)[number]["rank"], PublicMedalist[]> = { 1: c.gold, 2: c.silver, 3: c.bronze };
+                          return (
+                            <article key={c.categoryId} className="card pb-kq">
+                              <div className="pb-kq-h">
+                                <h3>{c.name}</h3>
+                                {c.kg ? <span className="tagk">{`${c.kg}kg`}</span> : null}
                               </div>
-                            )),
-                          )}
-                        </div>
+                              {c.unsupported && <p className="fhelp">Nội dung đồng đội chưa có bảng huy chương.</p>}
+                              {!c.hasResult && !c.unsupported && <p className="fhelp">Chưa có kết quả</p>}
+                              {c.hasResult && (
+                                <ol className="pb-podium">
+                                  {PODIUM.flatMap((p) =>
+                                    lists[p.rank].map((a) => (
+                                      <li key={`${p.rank}-${a.name}`} className={cn("pb-medalist", p.cls)}>
+                                        <PublicMedal rank={p.rank} width={34} />
+                                        <div>
+                                          <b>
+                                            <span className="sr-only">{`Huy chương ${p.name}: `}</span>
+                                            {a.name}
+                                          </b>
+                                          <span>{a.unit}</span>
+                                        </div>
+                                      </li>
+                                    )),
+                                  )}
+                                </ol>
+                              )}
+                            </article>
+                          );
+                        })}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            {tab === "unit" && (
-              <Card>
-                <div className="tw">
-                  <table className="tbl inv">
-                    <thead>
-                      <tr>
-                        <th>Hạng</th>
-                        <th>Đơn vị</th>
-                        <th className="c">Vàng</th>
-                        <th className="c">Bạc</th>
-                        <th className="c">Đồng</th>
-                        <th className="c">Tổng</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {r.tally.map((t) => (
-                        <tr key={t.shortName}>
-                          <td className="num" style={{ fontSize: 24 }}>
-                            {t.rank}
-                          </td>
-                          <td>
-                            <div className="row" style={{ gap: 8 }}>
-                              <span style={{ width: 12, height: 12, background: t.color }} />
-                              <b>{t.name}</b>
-                              <span className="tag">{t.shortName}</span>
-                            </div>
-                          </td>
-                          <td className="c num">{t.gold}</td>
-                          <td className="c num">{t.silver}</td>
-                          <td className="c num">{t.bronze}</td>
-                          <td className="c num">{t.total}</td>
+                    </section>
+                  ))}
+                {tab === "unit" && (
+                  <Card>
+                    <Table className="pb-tbl" minWidth={520}>
+                      <thead>
+                        <tr>
+                          <th>Hạng</th>
+                          <th>Đơn vị</th>
+                          {MEDAL_COLS.map((c) => (
+                            <th key={c.key} className="r">
+                              <span className="pb-th-medal">
+                                <PublicMedal rank={c.rank} width={22} />
+                                {c.label}
+                              </span>
+                            </th>
+                          ))}
+                          <th className="r">Tổng</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
+                      </thead>
+                      <tbody>
+                        {r.tally.map((t) => (
+                          <tr key={t.shortName}>
+                            <td className="num">{t.rank}</td>
+                            <td>
+                              <div className="pb-unit">
+                                <span className="pb-sw" style={{ background: t.color }} />
+                                <div>
+                                  <div className="pb-corner-n">{t.name}</div>
+                                  <div className="pb-corner-m">{t.shortName}</div>
+                                </div>
+                              </div>
+                            </td>
+                            {MEDAL_COLS.map((c) => (
+                              <td key={c.key} className="num r">
+                                {t[c.key]}
+                              </td>
+                            ))}
+                            <td className="num r">{t.total}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </Card>
+                )}
+              </>
             )}
-            <div style={{ height: 30 }} />
           </div>
         </>
+      ) : (
+        <PublicEventNotice page="kq" state={resolved} />
       )}
     </PublicPage>
   );

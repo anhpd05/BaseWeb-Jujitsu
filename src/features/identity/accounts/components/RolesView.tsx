@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
 import { SchemaFormModal } from "@/components/patterns";
-import { Alert, Badge, Button, Card, ConfirmDialog, Icon, IconButton, Modal, PageHeader, Progress, SignatureBand, Switch, Table, Tr } from "@/components/ui";
+import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, Icon, IconButton, Modal, PageHeader, Progress, SignatureBand, Switch, Table, Tr, type Stat } from "@/components/ui";
 import { useCan, useIsSuperAdmin } from "@/context/AuthContext";
 import { cn } from "@/lib/cn";
 import { SUPER_ADMIN_ROLE } from "@/lib/permissions";
 import { useToast } from "@/store/toast";
 import type { IAdminAccount } from "@/api/identity/accounts";
 import { useAdmins, useCreateRole, useDeleteRole, usePermissions, useRenameRole, useRoles, useSaveRolePermissions } from "../hooks";
-import { dependentsOf, disablePermission, enablePermission, groupPermissions, groupState, setPermissions } from "../model";
+import { dependentsOf, disablePermission, enablePermission, groupPermissions, groupState, moduleLabel, serviceLabel, setPermissions } from "../model";
 import { AssignRoleModal } from "./AssignRoleModal";
 
 // Hai tập id quyền có giống nhau không (không phân biệt thứ tự).
@@ -21,7 +21,8 @@ const sameSet = (a: ReadonlySet<number>, b: ReadonlySet<number>) => a.size === b
 export function RolesView() {
   const isSuperAdmin = useIsSuperAdmin();
   const canListAdmins = useCan("ADMINS_LIST");
-  const { data: roles = [] } = useRoles();
+  const rolesQuery = useRoles();
+  const roles = rolesQuery.data ?? [];
   const { data: catalog = [] } = usePermissions({ enabled: useCan("PERMISSIONS_LIST") });
   const { data: accounts = [] } = useAdmins({ enabled: canListAdmins });
   const save = useSaveRolePermissions();
@@ -38,8 +39,39 @@ export function RolesView() {
   const [showMembers, setShowMembers] = useState(false);
   const [assign, setAssign] = useState<IAdminAccount | null>(null);
 
+  const header = (
+    <PageHeader
+      eyebrow="Hệ thống"
+      title="Vai trò & quyền"
+      subtitle="Chọn vai trò, rồi bật quyền theo nhóm. Bật một quyền thì quyền nó cần tự bật; tắt thì quyền cần nó tự tắt."
+      actions={
+        <Access superOnly hide>
+          <Button size="lg" icon="plus" onClick={() => setCreating(true)}>
+            {" Tạo vai trò"}
+          </Button>
+        </Access>
+      }
+    />
+  );
   const role = roles.find((r) => r.id === selectedId) ?? roles.find((r) => r.code !== SUPER_ADMIN_ROLE) ?? roles[0];
-  if (!role) return null;
+  if (!role) {
+    if (!rolesQuery.isError) return null;
+    return (
+      <>
+        {header}
+        <Alert
+          tone="err"
+          action={
+            <Button size="sm" onClick={() => rolesQuery.refetch()}>
+              Thử lại
+            </Button>
+          }
+        >
+          Không tải được danh sách vai trò.
+        </Alert>
+      </>
+    );
+  }
   const isRootRole = role.code === SUPER_ADMIN_ROLE;
   const readOnly = !isSuperAdmin || isRootRole;
   const saved = new Set(isRootRole ? catalog.map((p) => p.id) : role.permission_ids);
@@ -79,29 +111,17 @@ export function RolesView() {
   // Switch của module hoặc của cả vai trò: đang bật đủ thì tắt hết; bật một phần hoặc chưa bật thì bật đủ.
   const toggleGroup = (ids: number[]) => apply(setPermissions(on, ids, groupState(on, ids) !== "all", catalog), ids);
 
+  const stats: Stat[] = [
+    ["Vai trò", roles.length, "ink"],
+    ["Quyền", catalog.length, "blue"],
+    ...(canListAdmins ? ([["Tài khoản", accounts.length, "ink"]] as Stat[]) : []),
+    ["Vai trò tự tạo", roles.filter((r) => !r.is_system).length, "gold"],
+  ];
+
   return (
     <>
-      <PageHeader
-        eyebrow="CMS · Hệ thống"
-        title="Vai trò & quyền"
-        subtitle="Chọn vai trò, rồi bật quyền theo module. Bật một quyền thì quyền nó cần tự bật; tắt thì quyền cần nó tự tắt."
-        actions={
-          <Access superOnly hide>
-            <Button variant="ghost" icon="plus" onClick={() => setCreating(true)}>
-              Tạo vai trò
-            </Button>
-          </Access>
-        }
-      />
-      <SignatureBand
-        kind="stats"
-        stats={[
-          ["Vai trò", roles.length, "ink"],
-          ["Quyền (route)", catalog.length, "ink"],
-          ["Tài khoản", canListAdmins ? accounts.length : "—", "ink"],
-          ["Vai trò tự tạo", roles.filter((r) => !r.is_system).length, "gold"],
-        ]}
-      />
+      {header}
+      <SignatureBand kind="stats" stats={stats} />
       <div className="rb-layout">
         <Card>
           <nav className="rb-roles" aria-label="Vai trò">
@@ -114,26 +134,24 @@ export function RolesView() {
                 onClick={() => setSelectedId(r.id)}
               >
                 <b>{r.name}</b>
-                <span className="tag">{r.code === SUPER_ADMIN_ROLE ? "root" : `${r.admin_count} TK`}</span>
+                <small>{r.code === SUPER_ADMIN_ROLE ? "Toàn quyền" : `${r.admin_count} tài khoản`}</small>
               </button>
             ))}
           </nav>
         </Card>
         <div className="stack">
-          <div className="row sb">
-            <div className="h2" style={{ fontSize: 26 }}>
+          <div className="as-role-h">
+            <div className="h2">
               {role.name}
-              <span className="mono" style={{ marginLeft: 10, fontSize: 12, color: "var(--muted)" }}>
-                {role.code}
-              </span>
+              <span className="mono">{role.code}</span>
             </div>
             {isRootRole && (
               <Badge tone="ink">
                 <Icon name="lockSm" />
-                Vai root — khóa sửa
+                Toàn quyền, không sửa được
               </Badge>
             )}
-            <div className="row" style={{ gap: 6, marginLeft: "auto" }}>
+            <div className="as-role-acts">
               {canListAdmins && (
                 <Button size="sm" icon="users" onClick={() => setShowMembers(true)}>
                   {`Thành viên (${members.length})`}
@@ -154,8 +172,8 @@ export function RolesView() {
             </div>
           </div>
           {isRootRole && <Alert tone="info">Quản trị cao nhất có mọi quyền, không cần gán.</Alert>}
-          {!isRootRole && !isSuperAdmin && <Alert tone="info">Bạn chỉ xem được: chỉ quản trị cao nhất (SUPER_ADMIN) sửa vai trò và quyền.</Alert>}
-          {!current && <Alert tone="warn">Chưa tải được danh mục quyền (cần quyền xem danh mục quyền).</Alert>}
+          {!isRootRole && !isSuperAdmin && <Alert tone="info">Bạn chỉ xem được: chỉ Quản trị cao nhất sửa vai trò và quyền.</Alert>}
+          {!current && <Alert tone="warn">Chưa xem được danh mục quyền: tài khoản của bạn thiếu quyền “Xem danh mục quyền”.</Alert>}
           {current && (
             <section className="rb" aria-label={`Bảng phân quyền của ${role.name}`}>
               <div className="rb-top">
@@ -175,7 +193,7 @@ export function RolesView() {
                   onToggle={() => toggleGroup(allIds)}
                 />
                 {!readOnly && (
-                  <div className="row" style={{ gap: 8, marginLeft: "auto" }}>
+                  <div className="as-role-save">
                     {dirty && <Badge tone="pending">{`${changeCount} thay đổi chưa lưu`}</Badge>}
                     <Button size="sm" variant="ghost" disabled={!dirty || save.isPending} onClick={discard}>
                       Hoàn tác
@@ -196,8 +214,8 @@ export function RolesView() {
               <div className="rb-body">
                 <div className="rb-mods">
                   {groups.map((g) => (
-                    <div key={g.service} role="group" aria-label={g.service}>
-                      <div className="rb-svc">{g.service}</div>
+                    <div key={g.service} role="group" aria-label={serviceLabel(g.service)}>
+                      <div className="rb-svc">{serviceLabel(g.service)}</div>
                       {g.modules.map((m) => {
                         const state = groupState(on, m.ids);
                         const active = m.key === current.key;
@@ -212,7 +230,7 @@ export function RolesView() {
                               on={state === "all"}
                               mixed={state === "some"}
                               label=""
-                              aria-label={`Bật cả module ${m.module}`}
+                              aria-label={`Bật cả nhóm ${moduleLabel(m.module)}`}
                               disabled={readOnly}
                               onToggle={() => toggleGroup(m.ids)}
                             />
@@ -225,19 +243,19 @@ export function RolesView() {
                 <div className="rb-perms">
                   <div className="rb-perms-h">
                     <div>
-                      <div className="lbl">{current.service}</div>
-                      <div className="h3">{current.module}</div>
+                      <div className="lbl">{serviceLabel(current.service)}</div>
+                      <div className="h3">{moduleLabel(current.module)}</div>
                     </div>
                     <span className="tag">{`${current.ids.filter((id) => on.has(id)).length}/${current.ids.length} quyền`}</span>
                   </div>
                   <Table minWidth={540}>
                     <thead>
                       <tr>
-                        <th className="c" style={{ width: 64 }}>
+                        <th className="c as-ck">
                           Bật
                         </th>
                         <th>Quyền</th>
-                        <th>Route</th>
+                        <th>Đường dẫn</th>
                         <th>Cần quyền</th>
                       </tr>
                     </thead>
@@ -261,7 +279,6 @@ export function RolesView() {
                             </td>
                             <td>
                               <div className="rb-pn">{i.name}</div>
-                              <div className="rb-cd">{i.code}</div>
                             </td>
                             <td>
                               <span className="rb-route">
@@ -307,15 +324,13 @@ export function RolesView() {
           }
           onClose={() => setShowMembers(false)}
         >
-          {members.length === 0 && <div className="empty">Chưa có tài khoản nào giữ vai trò này.</div>}
+          {members.length === 0 && <EmptyState title="Chưa có thành viên">Chưa có tài khoản nào giữ vai trò này.</EmptyState>}
           {members.map((a) => (
-            <div key={a.id} className="row sb" style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-              <span>
+            <div key={a.id} className="as-member">
+              <div>
                 <b>{a.full_name}</b>
-                <span className="mono" style={{ marginLeft: 8 }}>
-                  {a.email}
-                </span>
-              </span>
+                <small className="mono">{a.email}</small>
+              </div>
               {!isRootRole && (
                 <Access superOnly hide>
                   <Button size="sm" icon="edit" onClick={() => setAssign(a)}>

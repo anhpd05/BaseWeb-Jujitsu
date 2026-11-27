@@ -182,5 +182,5 @@ URL không có trong cây `src/app` trả về 404. Vào thẳng URL là vào lu
 - Quy trình đăng ký khi BTC nhập thay CLB mới giữ `PENDING → CONFIRMED`; ai được chuyển từng trạng thái, có thêm trạng thái hay không còn chưa chốt.
 - **Vé chưa dựng.** Cần thêm ở khu admin: loại vé theo ngày thi đấu (giá, số lượng), đơn vé (hoàn tiền do commerce chạy khi ngày thi đấu bị hủy; admin xử lý tay đơn `REFUND_FAILED`), soát vé QR cho STAFF.
   Làm được trên dữ liệu mẫu theo cùng mẫu với đơn shop; thanh toán, cấp vé, hoàn tiền thật cần service commerce và IPN VNPay.
-- Màn `cmsDemo` (dashboard mẫu) và `cmsError` (trang lỗi mẫu) còn giữ, chưa quyết định bỏ.
+- Màn `cmsError` (trang lỗi mẫu) còn giữ, chưa quyết định bỏ.
 - Ảnh võ sĩ ném ngã (`vo-si-nem-nga-tach-nen.png`) chưa copy vì README thiết kế ghi cần kiểm tra quyền sử dụng.

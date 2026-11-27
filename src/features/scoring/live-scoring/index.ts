@@ -6,4 +6,4 @@ export { Display1, Display2, Display3, Observer } from "./components/Displays";
 export { TabletView } from "./components/TabletView";
 export { useLive, requestPairing } from "./store";
 export { useLiveCore } from "./hooks";
-export { JUDGE_POSITIONS, technical, winningPoints, type Corner, type JudgePos } from "./model";
+export { CRITERIA, JUDGE_POSITIONS, technical, winningPoints, type Corner, type JudgePos } from "./model";

@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { SchemaFormModal } from "@/components/patterns";
-import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, Icon, IconButton, PageHeader, SearchInput, Select, SignatureBand, Table, Tabs } from "@/components/ui";
+import { Badge, Button, Card, CardFooter, CardHeader, ConfirmDialog, EmptyState, FilterBar, FilterItem, Icon, IconButton, PageHeader, SearchInput, Select, SignatureBand, Table, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
+import { medalImage } from "@/lib/dai-hoi-assets";
 import type { League, LeagueKind, ProEvent, ProEventStatus, ProFighter } from "@/api/competition/pro";
 import {
   useAddRankRow,
@@ -26,29 +27,41 @@ import {
 } from "../hooks";
 import { EVENT_STATUS, LEAGUE_KIND } from "../model";
 import { FightCardModal } from "./FightCardModal";
+import { LoadFailed } from "./LoadFailed";
 
 type Del = { id: string; name: string } | null;
-const NOTE = "Lưu vào dịch vụ competition (mock trong trình duyệt).";
 const str = (v: string | boolean | null | undefined) => (typeof v === "string" ? v : "");
 const int = (v: string | boolean | null | undefined) => Math.max(0, Math.floor(Number(v) || 0));
 
+/** "Không có <noun> khớp “từ khóa” · bộ lọc" — repeats what is being filtered so the empty list is explained. */
+const noMatch = (noun: string, parts: (string | false)[]) => `Không có ${noun} khớp ${parts.filter(Boolean).join(" · ")}`;
+
 /** ADM · Hệ thống giải — leagues / series every PRO event and amateur championship belongs to. */
 export function LeaguesView() {
-  const { data: leagues = [] } = useLeagues();
+  const { data: leagues, isError, refetch } = useLeagues();
   const save = useSaveLeague();
   const del = useDeleteLeague();
+  const [q, setQ] = useState("");
+  const [kind, setKind] = useState<LeagueKind | "all">("all");
   const [form, setForm] = useState<League | "new" | null>(null);
   const [deleting, setDeleting] = useState<Del>(null);
   const editing = form && form !== "new" ? form : null;
 
+  if (!leagues) return isError ? <LoadFailed eyebrow="Admin CMS" title="Hệ thống giải" what="danh sách hệ thống giải" onRetry={() => refetch()} /> : null;
+
+  const key = q.trim().toLowerCase();
+  const rows = leagues.filter((l) => (!key || l.name.toLowerCase().includes(key)) && (kind === "all" || l.kind === kind));
+  const filtered = !!key || kind !== "all";
+  const clear = () => (setQ(""), setKind("all"));
+
   return (
     <>
       <PageHeader
-        eyebrow="CMS · Hệ thống giải"
+        eyebrow="Admin CMS"
         title="Hệ thống giải"
-        subtitle="League và chuỗi giải. Mỗi event PRO và giải phong trào thuộc một hệ thống."
+        subtitle="Các hệ thống và chuỗi giải. Mỗi event PRO và giải phong trào thuộc về một hệ thống."
         actions={
-          <Button variant="primary" icon="plus" onClick={() => setForm("new")}>
+          <Button variant="primary" size="lg" icon="plus" onClick={() => setForm("new")}>
             Thêm hệ thống
           </Button>
         }
@@ -57,64 +70,103 @@ export function LeaguesView() {
         kind="stats"
         stats={[
           ["Hệ thống", leagues.length, "ink"],
-          ["PRO", leagues.filter((l) => LEAGUE_KIND[l.kind].pro).length, "red"],
+          ["Hệ thống PRO", leagues.filter((l) => LEAGUE_KIND[l.kind].pro).length, "blue"],
           ["Đang hoạt động", leagues.filter((l) => l.active).length, "green"],
-          ["Giải / event", leagues.reduce((n, l) => n + l.events, 0), "gold"],
+          ["Giải và event", leagues.reduce((n, l) => n + l.events, 0), "gold"],
         ]}
       />
-      <section className="panel">
-        <div className="panel-h">
-          <b className="h2">Hệ thống giải</b>
-          <span className="badge">{leagues.length} hệ thống</span>
-        </div>
-        {leagues.length === 0 ? (
-          <EmptyState title="Chưa có hệ thống giải">Bấm Thêm hệ thống.</EmptyState>
-        ) : (
-          <Table minWidth={760}>
-            <thead>
-              <tr>
-                <th>Tên</th>
-                <th>Loại</th>
-                <th>Số giải/event</th>
-                <th>Mùa hiện tại</th>
-                <th>Trạng thái</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {leagues.map((l) => (
-                <tr key={l.id} className="hov clk" onClick={() => setForm(l)}>
-                  <td>
-                    <div className="who">
-                      <span className={cn("ico-box", LEAGUE_KIND[l.kind].pro && "red")}>
-                        <Icon name="trophySm" />
-                      </span>
-                      <span className="n">{l.name}</span>
-                    </div>
-                  </td>
-                  <td style={{ color: "var(--ink2)" }}>{LEAGUE_KIND[l.kind].label}</td>
-                  <td className="num">{l.events}</td>
-                  <td>{l.season}</td>
-                  <td>
-                    <Badge tone={l.active ? "ok" : "neutral"}>{l.active ? "Hoạt động" : "Tạm dừng"}</Badge>
-                  </td>
-                  <td onClick={(e) => e.stopPropagation()}>
-                    <div className="acts">
-                      <IconButton icon="edit" label="Sửa hệ thống" onClick={() => setForm(l)} />
-                      <IconButton icon="trash" label="Xóa hệ thống" tone="red" onClick={() => setDeleting({ id: l.id, name: l.name })} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+      <FilterBar>
+        <FilterItem label="Tìm kiếm" width="lg">
+          <SearchInput aria-label="Tìm hệ thống giải" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên hệ thống" />
+        </FilterItem>
+        <FilterItem label="Loại">
+          <Select
+            aria-label="Loại hệ thống"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as LeagueKind | "all")}
+            options={[{ value: "all", label: "Mọi loại" }, ...(Object.keys(LEAGUE_KIND) as LeagueKind[]).map((k) => ({ value: k, label: LEAGUE_KIND[k].label }))]}
+          />
+        </FilterItem>
+        {filtered && (
+          <FilterItem width="auto">
+            <Button variant="ghost" onClick={clear}>
+              Xóa bộ lọc
+            </Button>
+          </FilterItem>
         )}
-      </section>
+      </FilterBar>
+      <Card>
+        {leagues.length === 0 ? (
+          <EmptyState title="Chưa có hệ thống giải">
+            Tạo hệ thống đầu tiên để gắn event PRO và giải phong trào vào.
+            <Button variant="primary" icon="plus" onClick={() => setForm("new")}>
+              Thêm hệ thống
+            </Button>
+          </EmptyState>
+        ) : rows.length === 0 ? (
+          <EmptyState title={noMatch("hệ thống", [key && `“${q.trim()}”`, kind !== "all" && LEAGUE_KIND[kind].label])}>
+            <Button onClick={clear}>Xóa bộ lọc</Button>
+          </EmptyState>
+        ) : (
+          <>
+            <Table minWidth={780}>
+              <thead>
+                <tr>
+                  <th>Hệ thống</th>
+                  <th>Loại</th>
+                  <th className="r">Giải và event</th>
+                  <th>Mùa hiện tại</th>
+                  <th>Trạng thái</th>
+                  <th className="r">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((l) => (
+                  <tr key={l.id} className="hov clk" onClick={() => setForm(l)}>
+                    <td>
+                      <div className="pr-cell">
+                        <span className={cn("pr-ico", LEAGUE_KIND[l.kind].pro && "is-pro")} aria-hidden="true">
+                          <Icon name="trophySm" />
+                        </span>
+                        <div className="pr-two">
+                          <b>{l.name}</b>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="pr-two">
+                        <Badge tone={LEAGUE_KIND[l.kind].pro ? "navy" : "neutral"}>{LEAGUE_KIND[l.kind].pro ? "PRO" : "Phong trào"}</Badge>
+                        <small>{LEAGUE_KIND[l.kind].detail}</small>
+                      </div>
+                    </td>
+                    <td className="num">{l.events}</td>
+                    <td>{l.season}</td>
+                    <td>
+                      <Badge tone={l.active ? "ok" : "neutral"}>{l.active ? "Hoạt động" : "Tạm dừng"}</Badge>
+                    </td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <div className="acts pr-acts">
+                        <IconButton icon="edit" label={`Sửa ${l.name}`} onClick={() => setForm(l)} />
+                        <IconButton icon="trash" label={`Xóa ${l.name}`} tone="red" onClick={() => setDeleting({ id: l.id, name: l.name })} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+            <CardFooter className="pr-foot">
+              <span className="pr-count">
+                {rows.length}/{leagues.length} hệ thống
+              </span>
+            </CardFooter>
+          </>
+        )}
+      </Card>
       {form && (
         <SchemaFormModal
-          eyebrow="CMS · Hệ thống giải"
+          eyebrow="Hệ thống giải"
           title={editing ? `Sửa ${editing.name}` : "Thêm hệ thống giải"}
-          note={NOTE}
+          note=""
           loading={save.isPending}
           fields={[
             { key: "name", label: "Tên hệ thống", required: true, value: editing?.name },
@@ -128,9 +180,9 @@ export function LeaguesView() {
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Xóa ${deleting.name}`}
-          eyebrow="Thao tác không hoàn tác"
-          body={["Chỉ xóa được hệ thống không còn event PRO nào."]}
+          title="Xóa hệ thống giải"
+          eyebrow={deleting.name}
+          body={[`Xóa hệ thống ${deleting.name}.`, "Chỉ xóa được hệ thống không còn event PRO nào."]}
           confirmLabel="Xóa hệ thống"
           danger
           loading={del.isPending}
@@ -142,9 +194,9 @@ export function LeaguesView() {
   );
 }
 
-/** ADM · Event PRO — single-day fight nights; the fight card is ordered by hand (no multi-day / mat schedule). */
+/** ADM · Event PRO — single-day fight nights; the fight card is ordered by hand. */
 export function ProEventsView() {
-  const { data: events = [] } = useProEvents();
+  const { data: events, isError, refetch } = useProEvents();
   const { data: leagues = [] } = useLeagues();
   const save = useSaveProEvent();
   const del = useDeleteProEvent();
@@ -155,20 +207,25 @@ export function ProEventsView() {
   const [cardId, setCardId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Del>(null);
   const editing = form && form !== "new" ? form : null;
+
+  if (!events) return isError ? <LoadFailed eyebrow="Event PRO" title="Event PRO" what="danh sách event" onRetry={() => refetch()} /> : null;
+
   const proLeagues = leagues.filter((l) => LEAGUE_KIND[l.kind].pro);
   const key = q.trim().toLowerCase();
   const rows = events.filter((e) => (!key || e.name.toLowerCase().includes(key)) && (league === "all" || e.leagueId === league) && (status === "all" || e.status === status));
+  const filtered = !!key || league !== "all" || status !== "all";
+  const clear = () => (setQ(""), setLeague("all"), setStatus("all"));
   const count = (s: ProEventStatus) => events.filter((e) => e.status === s).length;
   const card = events.find((e) => e.id === cardId);
 
   return (
     <>
       <PageHeader
-        eyebrow="CMS · Event PRO"
+        eyebrow="Event PRO"
         title="Event PRO"
-        subtitle="Sự kiện đơn ngày, trận xếp thứ tự trên thẻ đấu. Không dùng lịch nhiều ngày/sàn như giải phong trào. Bấm một event để mở thẻ đấu."
+        subtitle="Các đêm thi đấu chuyên nghiệp trong ngày. Bấm một event để mở thẻ đấu: xếp thứ tự trận và ghi kết quả."
         actions={
-          <Button variant="primary" icon="plus" disabled={!proLeagues.length} onClick={() => setForm("new")}>
+          <Button variant="primary" size="lg" icon="plus" disabled={!proLeagues.length} onClick={() => setForm("new")}>
             Tạo event
           </Button>
         }
@@ -180,81 +237,114 @@ export function ProEventsView() {
           ["Sắp tới", count("UPCOMING"), "blue"],
           ["Đang diễn ra", count("LIVE"), "red"],
           ["Đã kết thúc", count("ENDED"), "ink"],
-          ["Trận trên thẻ đấu", events.reduce((n, e) => n + e.bouts.length, 0), "gold"],
         ]}
       />
-      <div className="row" style={{ gap: 10 }}>
-        <div style={{ width: 300 }}>
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên event" />
-        </div>
-        <div style={{ width: 220 }}>
-          <Select value={league} onChange={(e) => setLeague(e.target.value)} options={[{ value: "all", label: "Mọi league" }, ...proLeagues.map((l) => ({ value: l.id, label: l.name }))]} />
-        </div>
-        <div style={{ width: 200 }}>
-          <Select value={status} onChange={(e) => setStatus(e.target.value as ProEventStatus | "all")} options={[{ value: "all", label: "Mọi trạng thái" }, ...(Object.keys(EVENT_STATUS) as ProEventStatus[]).map((s) => ({ value: s, label: EVENT_STATUS[s].label }))]} />
-        </div>
-      </div>
-      <section className="panel">
-        <div className="panel-h">
-          <b className="h2">Event</b>
-          <span className="badge">{rows.length} event</span>
-        </div>
-        {rows.length === 0 ? (
-          <EmptyState title="Không có event">Đổi từ khóa hoặc bộ lọc, hoặc bấm Tạo event.</EmptyState>
-        ) : (
-          <Table minWidth={900}>
-            <thead>
-              <tr>
-                <th>Event</th>
-                <th>League</th>
-                <th>Bắt đầu</th>
-                <th>Địa điểm</th>
-                <th>Thẻ đấu</th>
-                <th>Trạng thái</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((e) => (
-                <tr key={e.id} className="hov clk" onClick={() => setCardId(e.id)}>
-                  <td>
-                    <div className="who">
-                      <span className="ico-box inv">EV</span>
-                      <span className="n">{e.name}</span>
-                    </div>
-                  </td>
-                  <td>{e.leagueName}</td>
-                  <td className="nw">{formatDateTime(e.start)}</td>
-                  <td>{e.venue}</td>
-                  <td className="nw" style={{ color: "var(--muted)" }}>
-                    {e.bouts.length} trận{e.bouts.some((b) => b.result) ? ` · ${e.bouts.filter((b) => b.result).length} KQ` : ""}
-                  </td>
-                  <td>
-                    <Badge tone={EVENT_STATUS[e.status].tone}>{EVENT_STATUS[e.status].label}</Badge>
-                  </td>
-                  <td onClick={(x) => x.stopPropagation()}>
-                    <div className="acts">
-                      <IconButton icon="swords" label="Thẻ đấu" onClick={() => setCardId(e.id)} />
-                      <IconButton icon="edit" label="Sửa event" onClick={() => setForm(e)} />
-                      <IconButton icon="trash" label="Xóa event" tone="red" onClick={() => setDeleting({ id: e.id, name: e.name })} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+      <FilterBar>
+        <FilterItem label="Tìm kiếm" width="lg">
+          <SearchInput aria-label="Tìm event" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên event" />
+        </FilterItem>
+        <FilterItem label="Hệ thống giải">
+          <Select aria-label="Hệ thống giải" value={league} onChange={(e) => setLeague(e.target.value)} options={[{ value: "all", label: "Mọi hệ thống" }, ...proLeagues.map((l) => ({ value: l.id, label: l.name }))]} />
+        </FilterItem>
+        <FilterItem label="Trạng thái">
+          <Select
+            aria-label="Trạng thái event"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ProEventStatus | "all")}
+            options={[{ value: "all", label: "Mọi trạng thái" }, ...(Object.keys(EVENT_STATUS) as ProEventStatus[]).map((s) => ({ value: s, label: EVENT_STATUS[s].label }))]}
+          />
+        </FilterItem>
+        {filtered && (
+          <FilterItem width="auto">
+            <Button variant="ghost" onClick={clear}>
+              Xóa bộ lọc
+            </Button>
+          </FilterItem>
         )}
-      </section>
+      </FilterBar>
+      <Card>
+        {events.length === 0 ? (
+          <EmptyState title="Chưa có event PRO">
+            {proLeagues.length ? "Tạo event đầu tiên rồi xếp các trận lên thẻ đấu." : "Cần có một hệ thống giải PRO trước khi tạo event."}
+            {proLeagues.length ? (
+              <Button variant="primary" icon="plus" onClick={() => setForm("new")}>
+                Tạo event
+              </Button>
+            ) : (
+              <Button variant="primary" href="/admin/adLeague">
+                Mở Hệ thống giải
+              </Button>
+            )}
+          </EmptyState>
+        ) : rows.length === 0 ? (
+          <EmptyState title={noMatch("event", [key && `“${q.trim()}”`, league !== "all" && (proLeagues.find((l) => l.id === league)?.name ?? false), status !== "all" && EVENT_STATUS[status].label])}>
+            <Button onClick={clear}>Xóa bộ lọc</Button>
+          </EmptyState>
+        ) : (
+          <>
+            <Table minWidth={900}>
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th className="r">Bắt đầu</th>
+                  <th>Địa điểm</th>
+                  <th className="r">Thẻ đấu</th>
+                  <th>Trạng thái</th>
+                  <th className="r">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((e) => {
+                  const withResult = e.bouts.filter((b) => b.result).length;
+                  return (
+                    <tr key={e.id} className="hov clk" onClick={() => setCardId(e.id)}>
+                      <td>
+                        <div className="pr-two">
+                          <b>{e.name}</b>
+                          <small>{e.leagueName}</small>
+                        </div>
+                      </td>
+                      <td className="r nw">{formatDateTime(e.start)}</td>
+                      <td>{e.venue}</td>
+                      <td className="num">
+                        <div className="pr-two">
+                          <b>{e.bouts.length} trận</b>
+                          {withResult > 0 && <small>{withResult} đã có kết quả</small>}
+                        </div>
+                      </td>
+                      <td>
+                        <Badge tone={EVENT_STATUS[e.status].tone}>{EVENT_STATUS[e.status].label}</Badge>
+                      </td>
+                      <td onClick={(x) => x.stopPropagation()}>
+                        <div className="acts pr-acts">
+                          <IconButton icon="swords" label={`Mở thẻ đấu ${e.name}`} onClick={() => setCardId(e.id)} />
+                          <IconButton icon="edit" label={`Sửa ${e.name}`} onClick={() => setForm(e)} />
+                          <IconButton icon="trash" label={`Xóa ${e.name}`} tone="red" onClick={() => setDeleting({ id: e.id, name: e.name })} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+            <CardFooter className="pr-foot">
+              <span className="pr-count">
+                {rows.length}/{events.length} event
+              </span>
+            </CardFooter>
+          </>
+        )}
+      </Card>
       {card && <FightCardModal event={card} onClose={() => setCardId(null)} />}
       {form && (
         <SchemaFormModal
-          eyebrow="CMS · Event PRO"
+          eyebrow="Event PRO"
           title={editing ? `Sửa ${editing.name}` : "Tạo event PRO"}
-          note={NOTE}
+          note=""
           loading={save.isPending}
           fields={[
             { key: "name", label: "Tên event", required: true, value: editing?.name },
-            { key: "leagueId", label: "League", type: "select", required: true, value: editing?.leagueId ?? proLeagues[0]?.id, options: proLeagues.map((l) => ({ value: l.id, label: l.name })) },
+            { key: "leagueId", label: "Hệ thống giải", type: "select", required: true, value: editing?.leagueId ?? proLeagues[0]?.id, options: proLeagues.map((l) => ({ value: l.id, label: l.name })) },
             { key: "start", label: "Bắt đầu", type: "datetime-local", required: true, value: editing?.start },
             { key: "venue", label: "Địa điểm", required: true, value: editing?.venue },
             { key: "status", label: "Trạng thái", type: "select", required: true, value: editing?.status ?? "UPCOMING", options: (Object.keys(EVENT_STATUS) as ProEventStatus[]).map((s) => ({ value: s, label: EVENT_STATUS[s].label })) },
@@ -270,9 +360,9 @@ export function ProEventsView() {
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Xóa ${deleting.name}`}
-          eyebrow="Thao tác không hoàn tác"
-          body={["Event và thẻ đấu bị xóa. Event đã có kết quả trận không xóa được — đặt trạng thái Đã kết thúc."]}
+          title="Xóa event PRO"
+          eyebrow={deleting.name}
+          body={[`Xóa event ${deleting.name} cùng thẻ đấu của event.`, "Event đã có kết quả trận không xóa được — hãy đặt trạng thái Đã kết thúc."]}
           confirmLabel="Xóa event"
           danger
           loading={del.isPending}
@@ -286,7 +376,7 @@ export function ProEventsView() {
 
 /** ADM · Võ sĩ PRO — professional profiles (record, division) used on event pages and fight cards. */
 export function ProFightersView() {
-  const { data: fighters = [] } = useFighters();
+  const { data: fighters, isError, refetch } = useFighters();
   const save = useSaveFighter();
   const del = useDeleteFighter();
   const [q, setQ] = useState("");
@@ -294,76 +384,114 @@ export function ProFightersView() {
   const [form, setForm] = useState<ProFighter | "new" | null>(null);
   const [deleting, setDeleting] = useState<Del>(null);
   const editing = form && form !== "new" ? form : null;
+
+  if (!fighters) return isError ? <LoadFailed eyebrow="Võ sĩ PRO" title="Võ sĩ PRO" what="danh sách võ sĩ" onRetry={() => refetch()} /> : null;
+
   const divisions = [...new Set(fighters.map((f) => f.division))];
   const key = q.trim().toLowerCase();
   const matched = fighters.filter((f) => !key || `${f.name} ${f.nickname ?? ""} ${f.unit}`.toLowerCase().includes(key));
   const rows = matched.filter((f) => division === "all" || f.division === division);
+  const filtered = !!key || division !== "all";
+  const clear = () => (setQ(""), setDivision("all"));
 
   return (
     <>
       <PageHeader
-        eyebrow="CMS · VĐV PRO"
+        eyebrow="Võ sĩ PRO"
         title="Võ sĩ PRO"
-        subtitle="Hồ sơ võ sĩ chuyên nghiệp: thành tích, hạng cân, đơn vị. Thành tích tự cập nhật khi ghi kết quả trên thẻ đấu."
+        subtitle="Hồ sơ võ sĩ chuyên nghiệp: hạng cân, đơn vị và thành tích. Thành tích tự cập nhật khi ghi kết quả trên thẻ đấu."
         actions={
-          <Button variant="primary" icon="plus" onClick={() => setForm("new")}>
+          <Button variant="primary" size="lg" icon="plus" onClick={() => setForm("new")}>
             Thêm võ sĩ
           </Button>
         }
       />
-      <div className="toolbar">
-        <Tabs value={division} onChange={setDivision} items={[{ value: "all", label: "Tất cả", count: matched.length }, ...divisions.map((d) => ({ value: d, label: d, count: matched.filter((f) => f.division === d).length }))]} />
-        <div style={{ width: 280 }}>
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, biệt danh, đơn vị" />
-        </div>
-      </div>
-      {rows.length === 0 ? (
+      <SignatureBand
+        kind="stats"
+        stats={[
+          ["Võ sĩ", fighters.length, "ink"],
+          ["Đang thi đấu", fighters.filter((f) => f.active).length, "green"],
+          ["Hạng cân", divisions.length, "blue"],
+          ["Ngừng thi đấu", fighters.filter((f) => !f.active).length, "amber"],
+        ]}
+      />
+      <Tabs value={division} onChange={setDivision} items={[{ value: "all", label: "Tất cả", count: matched.length }, ...divisions.map((d) => ({ value: d, label: d, count: matched.filter((f) => f.division === d).length }))]} />
+      <FilterBar>
+        <FilterItem label="Tìm kiếm" width="lg">
+          <SearchInput aria-label="Tìm võ sĩ" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, biệt danh, đơn vị" />
+        </FilterItem>
+        {filtered && (
+          <FilterItem width="auto">
+            <Button variant="ghost" onClick={clear}>
+              Xóa bộ lọc
+            </Button>
+          </FilterItem>
+        )}
+      </FilterBar>
+      {fighters.length === 0 ? (
         <Card>
-          <EmptyState title="Không có võ sĩ phù hợp">Đổi từ khóa hoặc tab, hoặc bấm Thêm võ sĩ.</EmptyState>
+          <EmptyState title="Chưa có võ sĩ PRO">
+            Thêm hồ sơ đầu tiên để xếp võ sĩ lên thẻ đấu và vào bảng xếp hạng.
+            <Button variant="primary" icon="plus" onClick={() => setForm("new")}>
+              Thêm võ sĩ
+            </Button>
+          </EmptyState>
+        </Card>
+      ) : rows.length === 0 ? (
+        <Card>
+          <EmptyState title={noMatch("võ sĩ", [key && `“${q.trim()}”`, division !== "all" && `hạng cân ${division}`])}>
+            <Button onClick={clear}>Xóa bộ lọc</Button>
+          </EmptyState>
         </Card>
       ) : (
-        <div className="fgridc">
+        <div className="pf-grid">
           {rows.map((f) => (
-            <div key={f.id} className={cn("fcard", !f.active && "off")}>
-              <button type="button" className={cn("fcard-img", f.corner)} onClick={() => setForm(f)} title="Sửa hồ sơ">
-                <span className="tagk">{f.division}</span>
-                {f.rank != null && <b>#{f.rank}</b>}
-              </button>
-              <div className="fcard-b">
-                <div className="row sb" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
-                  <div style={{ minWidth: 0 }}>
-                    <b className="fcard-n">{f.name}</b>
-                    <small>
-                      {f.nickname ? `"${f.nickname}"` : "—"} · {f.unit}
-                      {!f.active && " · ngừng thi đấu"}
-                    </small>
-                  </div>
-                  <div className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
-                    <IconButton icon="edit" label="Sửa hồ sơ" size={30} onClick={() => setForm(f)} />
-                    <IconButton icon="trash" label="Xóa võ sĩ" tone="red" size={30} onClick={() => setDeleting({ id: f.id, name: f.name })} />
-                  </div>
+            <article key={f.id} className="pf-card">
+              <div className={cn("pf-img", f.corner === "blue" ? "is-blue" : "is-red")}>
+                <span className="pf-div">{f.division}</span>
+                {f.rank != null && (
+                  <b className="pf-rank">
+                    <span className="sr-only">Hạng </span>#{f.rank}
+                  </b>
+                )}
+              </div>
+              <div className="pf-body">
+                <div className="pf-id">
+                  <b className="pf-name">{f.name}</b>
+                  <small>{f.nickname ? `“${f.nickname}”` : "Chưa có biệt danh"}</small>
+                  <small>{f.unit}</small>
                 </div>
-                <div className="wld">
-                  <span className="c-green">
+                <div className="pf-tags">
+                  <span className={cn("pf-corner", f.corner === "blue" ? "is-blue" : "is-red")}>{f.corner === "blue" ? "Thẻ xanh" : "Thẻ đỏ"}</span>
+                  {!f.active && <Badge tone="neutral">Ngừng thi đấu</Badge>}
+                </div>
+                <div className="pf-rec">
+                  <span className="is-win">
                     <b>{f.win}</b>Thắng
                   </span>
-                  <span className="c-red">
+                  <span className="is-loss">
                     <b>{f.loss}</b>Thua
                   </span>
                   <span>
                     <b>{f.draw}</b>Hòa
                   </span>
                 </div>
+                <div className="pf-acts">
+                  <Button size="sm" icon="edit" onClick={() => setForm(f)} aria-label={`Sửa hồ sơ ${f.name}`}>
+                    Sửa hồ sơ
+                  </Button>
+                  <IconButton icon="trash" label={`Xóa ${f.name}`} tone="red" onClick={() => setDeleting({ id: f.id, name: f.name })} />
+                </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
       {form && (
         <SchemaFormModal
-          eyebrow="CMS · Võ sĩ PRO"
+          eyebrow="Võ sĩ PRO"
           title={editing ? `Sửa ${editing.name}` : "Thêm võ sĩ PRO"}
-          note={editing ? "Thành tích là tổng — gồm cả kết quả đã ghi trên thẻ đấu." : NOTE}
+          note={editing ? "Thành tích là tổng — gồm cả kết quả đã ghi trên thẻ đấu." : ""}
           loading={save.isPending}
           fields={[
             { key: "name", label: "Họ tên", required: true, value: editing?.name },
@@ -402,9 +530,9 @@ export function ProFightersView() {
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Xóa ${deleting.name}`}
-          eyebrow="Thao tác không hoàn tác"
-          body={["Hồ sơ võ sĩ bị xóa. Võ sĩ đang có trên thẻ đấu không xóa được — gỡ khỏi các trận trước."]}
+          title="Xóa võ sĩ PRO"
+          eyebrow={deleting.name}
+          body={[`Xóa hồ sơ võ sĩ ${deleting.name}.`, "Võ sĩ đang có trên thẻ đấu không xóa được — hãy gỡ khỏi các trận trước."]}
           confirmLabel="Xóa võ sĩ"
           danger
           loading={del.isPending}
@@ -418,7 +546,7 @@ export function ProFightersView() {
 
 /** ADM · Xếp hạng — ranking per division: recalculate from fight-card results, publish, adjust points, add/remove fighters. */
 export function RankingView() {
-  const { data: tables = [] } = useRankings();
+  const { data: tables, isError, refetch } = useRankings();
   const { data: rules } = usePointRules();
   const { data: fighters = [] } = useFighters();
   const recalc = useRecalculateRanking();
@@ -426,78 +554,153 @@ export function RankingView() {
   const setPoints = useSetRankPoints();
   const addRow = useAddRankRow();
   const removeRow = useRemoveRankRow();
-  const [id, setId] = useState("NWM66");
+  const [id, setId] = useState<string | null>(null);
   const [editRow, setEditRow] = useState<{ rowId: string; name: string; points: number } | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<{ rowId: string; name: string } | null>(null);
+
+  if (!tables) return isError ? <LoadFailed eyebrow="Xếp hạng" title="Xếp hạng" what="bảng xếp hạng" onRetry={() => refetch()} /> : null;
+
+  if (tables.length === 0) {
+    return (
+      <>
+        <PageHeader eyebrow="Xếp hạng" title="Xếp hạng" subtitle="Bảng xếp hạng võ sĩ PRO theo hạng cân, cập nhật sau mỗi event." />
+        <Card>
+          <EmptyState title="Chưa có bảng xếp hạng">
+            Bảng xếp hạng được lập theo hạng cân từ hồ sơ võ sĩ PRO.
+            <Button variant="primary" href="/admin/adFighters">
+              Mở Võ sĩ PRO
+            </Button>
+          </EmptyState>
+        </Card>
+      </>
+    );
+  }
+
   const t = tables.find((x) => x.id === id) ?? tables[0];
-  if (!t) return null;
   const free = fighters.filter((f) => !t.rows.some((r) => r.fighterId === f.id));
+  const top = t.rows.reduce((m, r) => Math.max(m, r.points), 0);
 
   return (
     <>
       <PageHeader
-        eyebrow="CMS · Xếp hạng"
+        eyebrow="Xếp hạng"
         title="Xếp hạng"
-        subtitle="Bảng xếp hạng theo hạng cân, cập nhật sau mỗi event. Dùng làm hạt giống cho giải."
+        subtitle="Bảng xếp hạng võ sĩ PRO theo hạng cân, cập nhật sau mỗi event. Có thể dùng làm hạt giống cho giải."
         actions={
           <>
-            <Button icon="refresh" loading={recalc.isPending} onClick={() => recalc.mutate({ id: t.id, label: t.label })}>
+            <Button icon="refresh" size="lg" loading={recalc.isPending} onClick={() => recalc.mutate({ id: t.id, label: t.label })}>
               Tính lại điểm
             </Button>
-            <Button variant={t.publishedAt ? "default" : "primary"} icon="globe" loading={publish.isPending} onClick={() => publish.mutate({ id: t.id, label: t.label, published: !t.publishedAt })}>
+            <Button variant={t.publishedAt ? "default" : "primary"} size="lg" icon="globe" loading={publish.isPending} onClick={() => publish.mutate({ id: t.id, label: t.label, published: !t.publishedAt })}>
               {t.publishedAt ? "Gỡ công khai" : "Công khai bảng"}
             </Button>
           </>
         }
       />
-      <Tabs value={t.id} onChange={setId} items={tables.map((r) => ({ value: r.id, label: r.label }))} />
-      <div className="mdv">
-        <section className="panel">
-          <div className="panel-h">
-            <b className="h2">{t.label}</b>
-            <div className="row" style={{ gap: 6 }}>
-              <Badge tone={t.publishedAt ? "ok" : "pending"}>{t.publishedAt ? `Công khai ${formatDateTime(t.publishedAt)}` : "Chưa công khai"}</Badge>
-              <span className="badge">Cập nhật {t.updated}</span>
-              <Button size="sm" icon="plus" disabled={!free.length} onClick={() => setAdding(true)}>
-                Thêm võ sĩ
-              </Button>
-            </div>
-          </div>
-          {t.rows.length === 0 && <div className="empty">Bảng chưa có võ sĩ.</div>}
-          {t.rows.map((r, i) => (
-            <div key={r.id} className={cn("rk", i === 0 && "top")}>
-              <b className="rk-pos">{i + 1}</b>
-              <span className="grow">
-                <b>{r.name}</b>
-                <small>
-                  {r.unit}
-                  {!r.fighterId && " · chưa có hồ sơ PRO"}
-                </small>
-              </span>
-              <b className="rk-pt">{r.points}</b>
-              <span className={cn("rk-mv", r.move > 0 && "up", r.move < 0 && "down")}>{r.move > 0 ? `▲ ${r.move}` : r.move < 0 ? `▼ ${-r.move}` : "–"}</span>
-              <div className="acts">
-                <IconButton icon="edit" label="Điều chỉnh điểm" size={30} onClick={() => setEditRow({ rowId: r.id, name: r.name, points: r.points })} />
-                <IconButton icon="x" label="Gỡ khỏi bảng" tone="red" size={30} onClick={() => setRemoving({ rowId: r.id, name: r.name })} />
+      <SignatureBand
+        kind="stats"
+        stats={[
+          ["Võ sĩ trong bảng", t.rows.length, "ink"],
+          ["Điểm cao nhất", top, "gold"],
+          ["Tăng hạng", t.rows.filter((r) => r.move > 0).length, "green"],
+          ["Giảm hạng", t.rows.filter((r) => r.move < 0).length, "amber"],
+        ]}
+      />
+      <Tabs value={t.id} onChange={setId} items={tables.map((r) => ({ value: r.id, label: r.label, count: r.rows.length }))} />
+      <div className="pr-split">
+        <Card>
+          <CardHeader
+            title={t.label}
+            actions={
+              <div className="pr-head">
+                <Badge tone={t.publishedAt ? "ok" : "pending"}>{t.publishedAt ? `Công khai ${formatDateTime(t.publishedAt)}` : "Chưa công khai"}</Badge>
+                <span className="pr-count">Cập nhật {t.updated}</span>
+                <Button size="sm" icon="plus" disabled={!free.length} onClick={() => setAdding(true)}>
+                  Thêm võ sĩ
+                </Button>
               </div>
-            </div>
-          ))}
-        </section>
-        <section className="panel">
-          <div className="panel-h">
-            <b className="h2">Cách tính điểm</b>
-          </div>
-          {rules?.rules.map(([label, pts]) => (
-            <div key={label} className="rk-rule">
-              <span>{label}</span>
-              <b>{pts}</b>
-            </div>
-          ))}
-          <div style={{ padding: 18 }}>
-            <Alert tone="warn">{rules?.factorNote}</Alert>
-          </div>
-        </section>
+            }
+          />
+          {t.rows.length === 0 ? (
+            <EmptyState title="Bảng chưa có võ sĩ">
+              {free.length ? "Thêm võ sĩ vào bảng, mỗi võ sĩ bắt đầu từ 0 điểm." : "Cần có hồ sơ võ sĩ PRO trước khi thêm vào bảng."}
+              {free.length ? (
+                <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
+                  Thêm võ sĩ
+                </Button>
+              ) : (
+                <Button variant="primary" href="/admin/adFighters">
+                  Mở Võ sĩ PRO
+                </Button>
+              )}
+            </EmptyState>
+          ) : (
+            <Table minWidth={620}>
+              <thead>
+                <tr>
+                  <th>Hạng</th>
+                  <th>Võ sĩ</th>
+                  <th className="r">Điểm</th>
+                  <th className="r">Thay đổi</th>
+                  <th className="r">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {t.rows.map((r, i) => (
+                  <tr key={r.id} className="hov">
+                    <td>
+                      <div className="pr-rank">
+                        {i < 3 ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- decorative medal, the rank number beside it already says it
+                          <img className="pr-medal" {...medalImage((i + 1) as 1 | 2 | 3)} alt="" />
+                        ) : (
+                          <span className="pr-medal" aria-hidden="true" />
+                        )}
+                        <b>{i + 1}</b>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="pr-two">
+                        <b>{r.name}</b>
+                        <small>{r.unit}</small>
+                        {!r.fighterId && <small className="is-warn">Chưa có hồ sơ PRO</small>}
+                      </div>
+                    </td>
+                    <td className="num">
+                      <b className="pr-pt">{r.points}</b>
+                    </td>
+                    <td className="r">
+                      <span className={cn("pr-mv", r.move > 0 && "is-up", r.move < 0 && "is-down")}>
+                        {r.move > 0 ? `▲ Tăng ${r.move}` : r.move < 0 ? `▼ Giảm ${-r.move}` : "Giữ nguyên"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="acts pr-acts">
+                        <IconButton icon="edit" label={`Điều chỉnh điểm của ${r.name}`} onClick={() => setEditRow({ rowId: r.id, name: r.name, points: r.points })} />
+                        <IconButton icon="x" label={`Gỡ ${r.name} khỏi bảng`} tone="red" onClick={() => setRemoving({ rowId: r.id, name: r.name })} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+        {rules && (
+          <Card>
+            <CardHeader title="Cách tính điểm" />
+            <dl className="pr-rules">
+              {rules.rules.map(([label, pts]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{pts}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="pr-note">{rules.factorNote}</p>
+          </Card>
+        )}
       </div>
       {editRow && (
         <SchemaFormModal
@@ -524,9 +727,9 @@ export function RankingView() {
       )}
       {removing && (
         <ConfirmDialog
-          title={`Gỡ ${removing.name}`}
+          title="Gỡ võ sĩ khỏi bảng"
           eyebrow={`Xếp hạng · ${t.label}`}
-          body={["Võ sĩ bị gỡ khỏi bảng này cùng điểm hiện có. Hồ sơ võ sĩ không bị xóa."]}
+          body={[`Gỡ ${removing.name} khỏi bảng này cùng điểm hiện có.`, "Hồ sơ võ sĩ không bị xóa."]}
           confirmLabel="Gỡ khỏi bảng"
           danger
           loading={removeRow.isPending}

@@ -111,7 +111,7 @@ Thang chữ đang dùng:
 - **Góc vuông.** `border-radius` chỉ được là `0` hoặc `50%` (chấm tròn, nút gạt).
 - Không bóng đổ trang trí. Bóng chỉ dùng cho modal / menu nổi: `0 30px 80px rgba(0,0,0,.6)`.
 - Khoảng cách: lề trang 28px (16px dưới 900px), khoảng giữa các khối 18–22px, padding panel 16–18px.
-- Ảnh võ sĩ: `/assets/nen-hero-vo-si-toi.png`, chỉ làm nền thẻ Võ sĩ PRO (`.fcard-img`), xám hóa và hòa màu (`mix-blend-mode: luminosity`). Đầu màn và dải số liệu dùng nền navy của theme Đại hội.
+- Ảnh võ sĩ: `/assets/nen-hero-vo-si-toi.png`, chỉ làm nền thẻ Võ sĩ PRO (`.pf-img` trong `admin-pro.css`), xám hóa và hòa màu (`mix-blend-mode: luminosity`). Đầu màn và dải số liệu dùng nền navy của theme Đại hội.
 
 ## Theme Đại hội X - 2026
 

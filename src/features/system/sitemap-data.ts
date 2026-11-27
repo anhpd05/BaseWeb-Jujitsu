@@ -43,7 +43,7 @@ export const SITEMAP: SitemapRow[] = [
   ["/clb/draw/[id]/seeding", "CLB", "", "Bỏ — không còn portal CLB (D2)"],
   ["/ (vimma-shell)", "SYS", "", "Redirect theo session"],
   ["/admins", "ADMIN", "cmsAdmins", "Có · tài khoản nội bộ"],
-  ["/dashboard", "ADMIN", "cmsDemo", "Demo (mock)"],
+  ["/dashboard", "ADMIN", "", "Bỏ — dashboard mẫu số liệu cứng"],
   ["/athletes/[id]", "ADMIN", "", "Bỏ — VĐV PRO (D3)"],
   ["/athletes", "ADMIN", "", "Bỏ — VĐV PRO (D3)"],
   ["/events/[id]", "ADMIN", "", "Bỏ — event PRO (D3)"],

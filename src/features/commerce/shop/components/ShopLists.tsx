@@ -5,92 +5,110 @@ import { useState } from "react";
 import { Button, Tabs } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { downloadCsv } from "@/lib/csv";
-import { AdminList, ConfirmActionDialog, filterSelect as sel, type ConfirmAction as Confirm } from "@/components/patterns";
+import { AdminList } from "@/components/patterns";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useOrders, useProducts } from "../hooks";
-import { money, ORDER_STATUS, orderStatus, PAYMENT_NOTE, paymentStatus } from "../model";
+import { gatewayName, money, ORDER_STATUS, orderStatus, PRODUCT_TAG, productTag } from "../model";
 
-/** Thương mại · Sản phẩm */
+/** Cửa hàng · Sản phẩm */
 export function ProductsList() {
   const router = useRouter();
-  const { data: all = [] } = useProducts();
+  const { data: all = [], isLoading, isError, refetch } = useProducts();
   const [q, setQ] = useState("");
   const [act, setAct] = useState("all");
   const [tag, setTag] = useState("all");
-  const rows = all.filter((p) => (!q || p.name.toLowerCase().includes(q.toLowerCase())) && (act === "all" || String(p.active) === act) && (tag === "all" || p.tag === tag));
-  const revenue = all.reduce((n, p) => n + p.sold * p.price, 0);
+  const key = q.trim().toLowerCase();
+  const rows = all.filter((p) => (!key || p.name.toLowerCase().includes(key)) && (act === "all" || String(p.active) === act) && (tag === "all" || p.tag === tag));
+  const filtered = !!key || act !== "all" || tag !== "all";
   return (
     <AdminList
-      eyebrow="Thương mại · Sản phẩm"
+      eyebrow="Cửa hàng · Sản phẩm"
       title="Sản phẩm"
-      subtitle="Thống kê tính trên dữ liệu đang nạp — không phải báo cáo doanh thu toàn hệ thống, không phải lệ phí giải."
+      subtitle="Danh mục sản phẩm của cửa hàng: giá, tồn kho và trạng thái bán. Bấm vào dòng để xem biến thể và chỉnh sửa."
       addLabel="Tạo sản phẩm"
       onAdd={() => router.push("/admin/cmsProductNew")}
-      search={{ value: q, onChange: setQ, placeholder: "Tìm tên sản phẩm" }}
+      search={{ value: q, onChange: setQ, label: "Tìm sản phẩm", placeholder: "Tên sản phẩm" }}
       filters={[
-        sel(act, setAct, [
-          ["all", "Mọi trạng thái"],
-          ["true", "Đang bán"],
-          ["false", "Ngừng bán"],
-        ]),
-        sel(tag, setTag, [
-          ["all", "Mọi nhãn"],
-          ["hot", "Hot"],
-          ["popular", "Popular"],
-          ["new", "New"],
-        ]),
-      ]}
-      kpis={[
-        { label: "Sản phẩm", value: all.length },
-        { label: "Đã bán", value: all.reduce((n, p) => n + p.sold, 0) },
         {
-          label: "Lượt xem",
-          value: all.reduce((n, p) => n + p.views, 0).toLocaleString("vi-VN"),
+          label: "Trạng thái",
+          value: act,
+          set: setAct,
+          options: [
+            ["all", "Mọi trạng thái"],
+            ["true", "Đang bán"],
+            ["false", "Ngừng bán"],
+          ],
         },
-        { label: "Doanh thu (dữ liệu đã nạp)", value: money(revenue) },
+        { label: "Nhãn", value: tag, set: setTag, options: [["all", "Mọi nhãn"], ...Object.entries(PRODUCT_TAG).map(([v, t]) => [v, t.label] as [string, string])] },
       ]}
-      cols={["Sản phẩm", "Giá / giá hiển thị", "Rating", "Đã bán", "Lượt xem", "Trạng thái", "Cập nhật"]}
-      rows={rows.map((p) => ({
-        key: p.id,
-        cells: [
-          {
-            t: p.name,
-            s: `${p.variants.length} biến thể${p.tag ? ` · ${p.tag.toUpperCase()}` : ""}`,
-            img: true,
-          },
-          { t: money(p.price), s: `Hiển thị ${money(p.display)}` },
-          `★ ${p.rating}`,
-          { t: String(p.sold), num: true },
-          { t: p.views.toLocaleString("vi-VN"), num: true },
-          {
-            badge: p.active ? { label: "Đang bán", tone: "ok" } : { label: "Ngừng", tone: "neutral" },
-          },
-          formatDate(p.updated),
-        ],
-        onClick: () => router.push(`/admin/cmsProducts/${p.id}`),
-        expand: p.variants.map((v) => `${v.name}: ${v.qty} tồn · ${v.sold} đã bán`).join(" · "),
-      }))}
-      empty={!rows.length}
-      note="ProductTable còn TODO form sửa nhanh — sửa qua trang chi tiết."
+      filtered={filtered}
+      onReset={() => {
+        setQ("");
+        setAct("all");
+        setTag("all");
+      }}
+      resetKey={`${key}|${act}|${tag}`}
+      loading={isLoading}
+      error={isError}
+      onRetry={() => refetch()}
+      stats={[
+        ["Sản phẩm", all.length, "ink"],
+        ["Đang bán", all.filter((p) => p.active).length, "green"],
+        ["Đã bán", all.reduce((n, p) => n + p.sold, 0), "blue"],
+        ["Lượt xem", all.reduce((n, p) => n + p.views, 0).toLocaleString("vi-VN"), "gold"],
+      ]}
+      cols={["Sản phẩm", { label: "Giá", r: true }, { label: "Đánh giá", r: true }, { label: "Đã bán", r: true }, { label: "Lượt xem", r: true }, { label: "Tồn kho", r: true }, "Trạng thái", { label: "Cập nhật", r: true }]}
+      minWidth={1020}
+      rows={rows.map((p) => {
+        const stock = p.variants.reduce((n, v) => n + v.qty, 0);
+        const out = p.variants.filter((v) => v.qty === 0).length;
+        const label = productTag(p.tag);
+        return {
+          key: p.id,
+          cells: [
+            { t: p.name, s: `${p.variants.length} biến thể` },
+            { t: money(p.price), s: `Hiển thị ${money(p.display)}` },
+            p.rating.toLocaleString("vi-VN", { minimumFractionDigits: 1 }),
+            { t: String(p.sold), num: true },
+            { t: p.views.toLocaleString("vi-VN"), num: true },
+            { t: stock.toLocaleString("vi-VN"), s: out ? `${out} biến thể hết hàng` : undefined },
+            { badge: [p.active ? { label: "Đang bán", tone: "ok" as const } : { label: "Ngừng bán", tone: "neutral" as const }, ...(label ? [label] : [])] },
+            formatDate(p.updated),
+          ],
+          onClick: () => router.push(`/admin/cmsProducts/${p.id}`),
+        };
+      })}
+      emptyTitle="Chưa có sản phẩm"
+      emptyHint="Tạo sản phẩm đầu tiên để cửa hàng bắt đầu bán."
     />
   );
 }
 
-/** Thương mại · Đơn hàng */
+/** Cửa hàng · Đơn hàng */
 export function OrdersList() {
   const router = useRouter();
-  const { data: all = [] } = useOrders();
+  const { data: all = [], isLoading, isError, refetch } = useOrders();
   const [q, setQ] = useState("");
   const [st, setSt] = useState("all");
   const toast = useToast();
   const key = q.trim().toLowerCase();
   const rows = all.filter((o) => (!key || `${o.code} ${o.customer}`.toLowerCase().includes(key)) && (st === "all" || o.status === st));
+  const count = (s: string) => all.filter((o) => o.status === s).length;
   return (
     <AdminList
-      eyebrow="Thương mại · Đơn hàng"
+      eyebrow="Cửa hàng · Đơn hàng"
       title="Đơn hàng"
-      subtitle="Thanh toán qua SePay — commerce chuyển trạng thái đơn (IPN thành công → đã thanh toán; IPN lỗi hoặc hết hạn giữ hàng → hủy). CMS chỉ xem."
-      search={{ value: q, onChange: setQ, placeholder: "Tìm mã đơn, khách hàng" }}
+      subtitle="Đơn mua hàng của khách. Trạng thái thanh toán do cổng SePay cập nhật nên trang này chỉ để xem."
+      search={{ value: q, onChange: setQ, label: "Tìm đơn hàng", placeholder: "Mã đơn, khách hàng" }}
+      filtered={!!key || st !== "all"}
+      onReset={() => {
+        setQ("");
+        setSt("all");
+      }}
+      resetKey={`${key}|${st}`}
+      loading={isLoading}
+      error={isError}
+      onRetry={() => refetch()}
       actions={
         <Button
           variant="ghost"
@@ -99,7 +117,7 @@ export function OrdersList() {
           onClick={() => {
             downloadCsv(`don-hang-${st === "all" ? "tat-ca" : st.toLowerCase()}`, [
               ["Mã đơn", "Khách hàng", "Điện thoại", "Địa chỉ", "Sản phẩm", "Tiền hàng", "Ship", "Tổng", "Cổng thanh toán", "Mã giao dịch", "Trạng thái", "Tạo lúc", "Ghi chú"],
-              ...rows.map((o) => [o.code, o.customer, o.phone, o.address, o.items.map((i) => `${i.name} x${i.qty}`).join("; "), o.total - o.ship, o.ship, o.total, o.payment, o.txnRef, orderStatus(o.status).label, formatDateTime(o.created), o.reason]),
+              ...rows.map((o) => [o.code, o.customer, o.phone, o.address, o.items.map((i) => `${i.name} x${i.qty}`).join("; "), o.total - o.ship, o.ship, o.total, gatewayName(o.payment), o.txnRef, orderStatus(o.status).label, formatDateTime(o.created), o.reason]),
             ]);
             toast(`Đã xuất ${rows.length} đơn hàng ra file CSV.`);
           }}
@@ -111,47 +129,33 @@ export function OrdersList() {
         <Tabs
           value={st}
           onChange={setSt}
-          items={[
-            { value: "all", label: "Tất cả", count: all.length },
-            ...Object.entries(ORDER_STATUS).map(([s, v]) => ({
-              value: s,
-              label: v.label,
-              count: all.filter((o) => o.status === s).length,
-            })),
-          ]}
+          items={[{ value: "all", label: "Tất cả", count: all.length }, ...Object.entries(ORDER_STATUS).map(([s, v]) => ({ value: s, label: v.label, count: count(s) }))]}
         />
       }
-      kpis={[
-        { label: "Đơn đã tải", value: all.length },
-        {
-          label: "Tổng giá trị",
-          value: money(all.reduce((n, o) => n + o.total, 0)),
-        },
-        {
-          label: "Chờ thanh toán",
-          value: all.filter((o) => o.status === "PENDING_PAYMENT").length,
-        },
-        {
-          label: "Đã hủy",
-          value: all.filter((o) => o.status === "CANCELLED").length,
-        },
+      bandKind="money"
+      stats={[
+        ["Đơn hàng", all.length, "ink"],
+        ["Doanh thu đã thanh toán", money(all.filter((o) => o.status === "PAID").reduce((n, o) => n + o.total, 0)), "green"],
+        ["Chờ thanh toán", count("PENDING_PAYMENT"), "amber"],
+        ["Đã hủy", count("CANCELLED"), "red"],
       ]}
-      cols={["Mã đơn", "Khách hàng", "Sản phẩm", "Tổng / ship", "Thanh toán", "Trạng thái", "Tạo lúc"]}
+      cols={["Mã đơn", "Khách hàng", "Sản phẩm", { label: "Tổng tiền", r: true }, "Thanh toán", "Trạng thái", { label: "Tạo lúc", r: true }]}
+      minWidth={980}
       rows={rows.map((o) => ({
         key: o.code,
         cells: [
           { t: o.code, mono: true },
           { t: o.customer, s: o.address },
-          o.items.map((i) => `${i.name} ×${i.qty}`).join(", "),
+          { t: `${o.items[0]?.name ?? "—"}${o.items[0] ? ` ×${o.items[0].qty}` : ""}`, s: o.items.slice(1).map((i) => `${i.name} ×${i.qty}`) },
           { t: money(o.total), s: `Ship ${money(o.ship)}` },
-          { t: o.payment, s: paymentStatus(o.status) },
+          { t: gatewayName(o.payment), s: o.txnRef || undefined },
           { badge: orderStatus(o.status) },
           formatDateTime(o.created),
         ],
         onClick: () => router.push(`/admin/cmsOrders/${o.code}`),
       }))}
-      empty={!rows.length}
-      note={PAYMENT_NOTE}
+      emptyTitle="Chưa có đơn hàng"
+      emptyHint="Đơn mới sẽ hiện ở đây khi khách đặt hàng."
     />
   );
 }

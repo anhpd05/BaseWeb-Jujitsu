@@ -1,0 +1,123 @@
+/* /admin/adDash, adLeague, adEvents, adFighters, adRanking · Tổng quan hệ thống và nhánh PRO.
+   Tổng quan dùng lại .dash-* và .todo của dashboard.css (.ad-*). Bảng dùng ô tên hai dòng (.pr-two); bảng xếp hạng .pr-*;
+   thẻ võ sĩ .pf-* giữ ảnh nền võ sĩ; thẻ đấu trong modal .pr-bout*. */
+@layer components {
+/* ---------- Tổng quan ---------- */
+.ad-alert{padding:16px 24px 0;}
+.ad-act{
+  display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px;min-height:44px;padding:12px 24px;border-top:1px solid var(--line);color:var(--ink);
+  &:hover{background:var(--hover);color:var(--ink);}
+  & b{display:block;font-weight:600;font-size:14px;}
+  & small{display:block;margin-top:3px;font-size:12px;color:var(--muted);}
+}
+.ad-act-t{
+  & b{font:800 17px/1 var(--f-display);font-variant-numeric:tabular-nums;}
+  & small{margin-top:4px;font-variant-numeric:tabular-nums;}
+}
+.ad-clear{margin:0;padding:16px 14px;font-size:13.5px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);}
+
+/* ---------- Bảng ---------- */
+.pr-cell{display:flex;align-items:center;gap:12px;min-width:0;}
+.pr-ico{
+  display:grid;place-items:center;flex:none;width:34px;height:34px;background:var(--raise);color:var(--ink);
+  &.is-pro{background:var(--brand-navy-1);color:var(--white);}
+}
+.pr-two{
+  min-width:0;
+  & b{display:block;font-weight:600;}
+  & small{display:block;margin-top:3px;font-size:11px;color:var(--muted);}
+  & small.is-warn{color:var(--amberTx);}
+  & .badge + small{margin-top:4px;}
+}
+.pr-acts{flex-wrap:nowrap;}
+.pr-foot{justify-content:flex-end;}
+.pr-count{font-size:12px;color:var(--muted);}
+.pr-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;}
+
+/* ---------- Xếp hạng ---------- */
+.pr-split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start;}
+.pr-rank{
+  display:grid;grid-template-columns:36px 28px;align-items:center;gap:8px;
+  & b{font:800 24px/1 var(--f-display);font-variant-numeric:tabular-nums;}
+}
+.pr-medal{display:block;width:36px;height:auto;}
+.pr-pt{font:800 22px/1 var(--f-display);font-variant-numeric:tabular-nums;}
+.pr-mv{
+  font:700 13px var(--f-display);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--muted);
+  &.is-up{color:var(--greenTx);}
+  &.is-down{color:var(--redTx);}
+}
+.pr-rules{
+  margin:0;
+  & div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line);font-size:14px;}
+  & div:first-child{border-top:0;}
+  & dd{margin:0;font:800 19px var(--f-display);font-variant-numeric:tabular-nums;}
+}
+.pr-note{margin:0;padding:12px 18px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);}
+
+/* ---------- Võ sĩ PRO ---------- */
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px;}
+.pf-card{display:flex;flex-direction:column;min-width:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);overflow:hidden;}
+.pf-img{
+  position:relative;display:flex;align-items:flex-start;justify-content:space-between;height:140px;padding:12px;overflow:hidden;isolation:isolate;
+  &::before{
+    content:"";position:absolute;inset:0;z-index:-1;background:url("/assets/nen-hero-vo-si-toi.png") no-repeat 70% 30%/auto 190%;
+    filter:grayscale(1) contrast(1.2);opacity:.5;mix-blend-mode:luminosity;
+  }
+  &.is-red{background:radial-gradient(ellipse at 30% 110%,var(--redGlow) 0%,var(--paper) 70%);}
+  &.is-blue{background:radial-gradient(ellipse at 30% 110%,var(--bluePanel) 0%,var(--paper) 70%);}
+}
+.pf-div{padding:3px 8px;background:var(--brand-navy-1);color:var(--white);font:800 12px var(--f-display);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;}
+.pf-rank{position:absolute;right:12px;bottom:8px;font:800 48px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--gold);}
+.pf-body{display:flex;flex-direction:column;gap:10px;padding:14px;}
+.pf-id{
+  min-width:0;
+  & small{display:block;margin-top:3px;font-size:12px;color:var(--muted);}
+}
+.pf-name{display:block;font:800 22px/1.05 var(--f-display);text-transform:uppercase;overflow-wrap:anywhere;}
+.pf-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.pf-corner{
+  padding:2px 8px;border-left:3px solid var(--line3);font:700 11.5px var(--f-display);letter-spacing:.08em;text-transform:uppercase;background:var(--raise);
+  &.is-red{border-left-color:var(--red);}
+  &.is-blue{border-left-color:var(--blueLine);}
+}
+.pf-rec{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+  & span{display:flex;flex-direction:column;align-items:center;padding:6px 4px;background:var(--raise);font:700 11px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+  & b{font-size:22px;line-height:1.1;letter-spacing:0;color:var(--ink);font-variant-numeric:tabular-nums;}
+  & .is-win b{color:var(--greenTx);}
+  & .is-loss b{color:var(--redTx);}
+}
+.pf-acts{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+
+/* ---------- Thẻ đấu (modal) ---------- */
+.pr-addbout{
+  display:flex;flex-direction:column;gap:12px;margin-bottom:12px;padding:16px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);
+}
+.pr-addbout-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;}
+.pr-bouts{display:flex;flex-direction:column;}
+.pr-bout{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 0 12px 12px;border-top:1px solid var(--line);
+  &:first-child{border-top:0;}
+  &.is-main{box-shadow:inset 3px 0 0 var(--gold);}
+  &.is-main .pr-bout-n{color:var(--gold);}
+}
+.pr-bout-n{width:28px;font:800 24px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--muted);text-align:center;}
+.pr-bout-vs{
+  flex:1 1 260px;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;
+  & span{padding-left:8px;font:800 18px var(--f-display);text-transform:uppercase;}
+  & span.is-red{border-left:3px solid var(--red);}
+  & span.is-blue{border-left:3px solid var(--blueLine);}
+  & span.is-lose{color:var(--muted);}
+  & i{font:700 13px var(--f-display);font-style:normal;color:var(--muted);}
+  & small{flex-basis:100%;font-size:12px;color:var(--muted);}
+}
+
+@media (max-width:1100px){
+  .pr-split{grid-template-columns:minmax(0,1fr);}
+}
+@media (max-width:900px){
+  .ad-alert{padding-inline:16px;}
+  .ad-act{padding-inline:16px;}
+}
+}

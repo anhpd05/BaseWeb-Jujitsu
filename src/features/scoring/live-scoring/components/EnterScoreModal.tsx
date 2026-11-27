@@ -18,7 +18,7 @@ export function EnterScoreModal({ matchId, onClose, onEntered }: { matchId: stri
       onClose={onClose}
       eyebrow={`Trận #${m.bout}`}
       title="Vào chấm trận"
-      note="Engine chấm MMA hiện tại — luật Jujitsu chưa chốt."
+      note="Đồng hồ và điểm của trận bắt đầu lại từ đầu."
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -45,16 +45,20 @@ export function EnterScoreModal({ matchId, onClose, onEntered }: { matchId: stri
         </>
       }
     >
-      <div style={{ fontSize: 13, color: "var(--muted)" }}>{m.categoryName}</div>
-      <div className="cnr red">
-        <span className="bar" />
-        <span className="n">{m.red.name}</span>
+      <div className="hj-enter-cat">{m.categoryName}</div>
+      <div className="hj-corners">
+        <div className="hj-corner is-red">
+          <small>Góc đỏ</small>
+          <b>{m.red.name}</b>
+          <span>{m.red.unit}</span>
+        </div>
+        <div className="hj-corner is-blue">
+          <small>Góc xanh</small>
+          <b>{m.blue.name}</b>
+          <span>{m.blue.unit}</span>
+        </div>
       </div>
-      <div className="cnr blue">
-        <span className="bar" />
-        <span className="n">{m.blue.name}</span>
-      </div>
-      {m.resultType === "WALKOVER" && <Alert tone="warn" icon={null}>Trận đã có kết quả WALKOVER từ chốt cân.</Alert>}
+      {m.resultType === "WALKOVER" && <Alert tone="warn" icon={null}>Trận đã có kết quả thắng do đối thủ vắng (WO) từ chốt cân.</Alert>}
     </Modal>
   );
 }
