@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, CardHeader, EmptyState, Icon, IconButton, PageHeader, Select, Table } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, FilterBar, FilterItem, Icon, IconButton, PageHeader, Select, Table } from "@/components/ui";
 import { bracketBadge, categoryLabels, progressBadge, useCategories, useCategory } from "@/features/competition/categories";
 import { Corner, MATCH_STATUS, MatchDialogs, scoreLabel, useMatchDialogs, useMatches, dayLabel } from "@/features/competition/matches";
+import { medalImage } from "@/lib/dai-hoi-assets";
 import { initials } from "@/lib/format";
 import { useBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
@@ -12,20 +13,26 @@ import { KnockoutTree, RoundRobinRounds } from "./BracketTree";
 import { MedalAdjustModal } from "./MedalAdjustModal";
 import { DrawLoadError } from "./DrawLoadError";
 
-const MEDAL_CLS = { 1: "c-gold", 2: "c-muted", 3: "c-red" } as const;
-
 const BASE = "/btc/draw";
 
 /** OPS-04 · Chi tiết sơ đồ. BTC sees drafts and can correct results / adjust medals. */
 export function BracketDetailView({ categoryId }: { categoryId: string }) {
   const router = useRouter();
-  const { data: c, isError: cErr } = useCategory(categoryId);
+  const { data: c, isError: cErr, refetch: refetchCategory } = useCategory(categoryId);
   const { data: siblings = [] } = useCategories(c?.eventId ?? "");
-  const { data: b, isError: bErr } = useBracket(categoryId);
+  const { data: b, isError: bErr, refetch: refetchBracket } = useBracket(categoryId);
   const { data: allMatches = [] } = useMatches(c?.eventId ?? "");
   const dialogs = useMatchDialogs();
   const [medals, setMedals] = useState(false);
-  if (cErr || bErr) return <DrawLoadError />;
+  if (cErr || bErr)
+    return (
+      <DrawLoadError
+        onRetry={() => {
+          refetchCategory();
+          refetchBracket();
+        }}
+      />
+    );
   if (!c || b === undefined) return null;
 
   // Nội dung chưa có sơ đồ vẫn phải có trong danh sách, không thì ô chọn hiện nhầm nội dung đầu tiên.
@@ -35,18 +42,18 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
   matches.forEach((m) => byRound.set(m.roundLabel, [...(byRound.get(m.roundLabel) ?? []), m]));
   const prog = progressBadge(c);
 
-  const back = { label: "Tổng quan sơ đồ", onClick: () => router.push(BASE) };
+  const back = { label: "Tổng quan sơ đồ", onClick: () => router.push(`${BASE}?cat=${encodeURIComponent(c.id)}`) };
   const picker = (
-    <div className="row" style={{ gap: 10 }}>
-      <span className="lbl">Nội dung</span>
-      <div style={{ minWidth: "min(380px,100%)" }}>
+    <FilterBar>
+      <FilterItem label="Nội dung" width="lg">
         <Select
+          aria-label="Chọn nội dung xem sơ đồ"
           value={c.id}
           onChange={(e) => router.push(`${BASE}/${e.target.value}`)}
-          options={options.map((x) => ({ value: x.id, label: x.name + (x.bracket === "published" ? "" : x.bracket === "draft" ? " · nháp" : " · chưa công khai") }))}
+          options={options.map((x) => ({ value: x.id, label: `${x.name} · ${bracketBadge(x).label}` }))}
         />
-      </div>
-    </div>
+      </FilterItem>
+    </FilterBar>
   );
 
   if (!b)
@@ -57,7 +64,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
         <Card>
           <EmptyState title="Chưa có sơ đồ">
             {c.name} chưa được tạo sơ đồ.
-            <Button variant="primary" onClick={() => router.push(`/btc/draw/${c.id}/config`)}>
+            <Button variant="primary" href={`${BASE}/${c.id}/config`}>
               Cấu hình & tạo sơ đồ
             </Button>
           </EmptyState>
@@ -65,8 +72,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
       </>
     );
 
-  const done = matches.filter((m) => m.status === "FINISHED").length;
-  const champion = b.champion?.name ?? b.standings?.[0]?.name ?? "Chờ kết quả";
+  const champion = b.champion?.name ?? b.standings?.[0]?.name;
   const openMatch = (m: (typeof matches)[number]) => dialogs.open("detail", m);
 
   return (
@@ -78,8 +84,13 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
         title={c.name}
         subtitle={
           <>
-            {b.type === "KO" ? "Loại trực tiếp" : "Vòng tròn"} · {b.participants.length} VĐV · {matches.length} trận · đã đấu {done}/{matches.length} · Vô địch:{" "}
-            <b>{champion}</b>
+            {b.type === "KO" ? "Loại trực tiếp" : "Vòng tròn"}
+            {champion && (
+              <>
+                {" · Vô địch: "}
+                <b>{champion}</b>
+              </>
+            )}
           </>
         }
         actions={
@@ -94,7 +105,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
           </>
         }
       />
-      <BracketBand category={c} athletes={b.participants.length} matches={matches} />
+      <BracketBand athletes={b.participants.length} matches={matches} />
       {picker}
       {c.bracket === "draft" && (
         <div className="draft-band">
@@ -115,9 +126,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
               Góc xanh
             </span>
             <span>
-              <span className="w" style={{ fontFamily: "var(--f-display)", fontSize: 12, color: "var(--black)", background: "var(--green)", padding: "0 4px", fontWeight: 700 }}>
-                W
-              </span>
+              <span className="dr-w">W</span>
               {" Người thắng"}
             </span>
             <span>
@@ -136,33 +145,31 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
             <Table>
               <thead>
                 <tr>
-                  <th>Hạng</th>
+                  <th className="r">Hạng</th>
                   <th>Họ tên</th>
                   <th>Năm sinh</th>
                   <th>Đơn vị</th>
                   <th>Huy chương</th>
-                  {b.type === "RR" && <th>Điểm thi đấu</th>}
+                  {b.type === "RR" && <th className="r">Điểm thi đấu</th>}
                 </tr>
               </thead>
               <tbody>
                 {b.standings.map((s) => (
                   <tr key={s.entryId}>
-                    <td className={`num ${MEDAL_CLS[s.rank]}`} style={{ fontSize: 24 }}>
-                      {s.rank}
-                    </td>
-                    <td style={{ fontWeight: 600 }}>
-                      {s.name}
-                      <div style={{ fontSize: 11, color: "var(--muted)", fontWeight: 500 }}>{s.tie}</div>
+                    <td className="num r">{s.rank}</td>
+                    <td className="dr-name">
+                      <b>{s.name}</b>
+                      <small>{s.tie}</small>
                     </td>
                     <td>{s.year}</td>
                     <td>{s.unit}</td>
-                    <td>
-                      <span className={`badge b-line ${MEDAL_CLS[s.rank]}`}>
-                        <Icon name="medal" />
+                    <td className="nw">
+                      <span className="dr-medalcell">
+                        <img className="dr-medal" {...medalImage(s.rank, "front")} alt="" />
                         {s.medal}
                       </span>
                     </td>
-                    {b.type === "RR" && <td style={{ fontSize: 12 }}>{s.points}</td>}
+                    {b.type === "RR" && <td className="r nw">{s.points}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -170,18 +177,18 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
           )}
         </Card>
         <Card>
-          <CardHeader title="VĐV tham gia" count={<span style={{ color: "var(--muted)" }}>{b.participants.length}</span>} />
-          <div style={{ maxHeight: 360, overflowY: "auto" }}>
+          <CardHeader title="VĐV tham gia" count={b.participants.length} />
+          <div className="dr-plist">
             {b.participants.map((p) => (
               <div key={p.entryId} className="lrow">
-                <div className="av" style={{ background: p.color, width: 28, height: 28 }}>
+                <div className="av dr-av" style={{ background: p.color }} aria-hidden="true">
                   {initials(p.name)}
                 </div>
-                <div className="grow">
-                  <div style={{ fontWeight: 600, fontSize: 13 }}>{p.name}</div>
-                  <div style={{ fontSize: 11, color: "var(--muted)" }}>
+                <div className="grow dr-name">
+                  <b>{p.name}</b>
+                  <small>
                     {p.year} · {p.unit}
-                  </div>
+                  </small>
                 </div>
               </div>
             ))}
@@ -189,75 +196,62 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
         </Card>
       </div>
       <Card>
-        <div className="card-h">
-          <div className="h2">Danh sách trận theo vòng</div>
-          <div className="legend">
-            <span>
-              <Icon name="eye" /> Chi tiết
-            </span>
-            <span>
-              <Icon name="edit" /> Sửa kết quả
-            </span>
-            <span>
-              <Icon name="file" /> Truy xuất điểm
-            </span>
-          </div>
-        </div>
-        {[...byRound].map(([label, rows]) => (
-          <div key={label}>
-            <div style={{ padding: "10px 18px 0" }} className="h3">
-              {label}{" "}
-              <small style={{ fontFamily: "var(--f-body)", fontSize: 11, color: "var(--muted)", letterSpacing: ".06em" }}>{rows.length} trận</small>
-            </div>
-            <Table minWidth={980}>
-              <tbody>
-                {rows.map((m) => (
-                  <tr key={m.id} className="hov">
-                    <td className="nw" style={{ width: 110 }}>
-                      {m.bout ? (
-                        <span className="num" style={{ fontSize: 22 }}>
-                          #{m.bout}
-                        </span>
-                      ) : (
-                        <span className="tbd">Chưa có số</span>
-                      )}
-                    </td>
-                    <td className="nw" style={{ width: 150 }}>
-                      <b>{m.time ?? "Chưa chốt giờ"}</b>
-                      <div style={{ fontSize: 11, color: "var(--muted)" }}>
-                        {dayLabel(m)} · {m.slotName ?? "—"}
-                      </div>
-                    </td>
-                    <td>
-                      <Corner corner="red" side={m.red} meta={`${m.red.year} · ${m.red.unit}`} />
-                    </td>
-                    <td>
-                      <Corner corner="blue" side={m.blue} meta={`${m.blue.year} · ${m.blue.unit}`} />
-                    </td>
-                    <td style={{ minWidth: 150 }}>
-                      <b className="num" style={{ fontSize: 16 }}>
-                        {scoreLabel(m)}
-                      </b>
-                      <div style={{ fontSize: 11, color: "var(--muted)" }}>
-                        {m.winText} · {m.resultText}
-                      </div>
-                    </td>
-                    <td>
-                      <Badge tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>
-                    </td>
-                    <td>
-                      <div className="acts" style={{ flexWrap: "nowrap" }}>
-                        <IconButton icon="eye" label="Chi tiết" onClick={() => dialogs.open("detail", m)} />
-                        <IconButton icon="edit" label="Sửa kết quả" onClick={() => dialogs.open("edit", m)} />
-                        <IconButton icon="file" label="Truy xuất điểm" onClick={() => dialogs.open("score", m)} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </div>
-        ))}
+        <CardHeader title="Danh sách trận theo vòng" />
+        <Table minWidth={980}>
+          <thead>
+            <tr>
+              <th>Trận</th>
+              <th>Giờ thi đấu</th>
+              <th>Góc đỏ</th>
+              <th>Góc xanh</th>
+              <th>Kết quả</th>
+              <th>Trạng thái</th>
+              <th className="r">Thao tác</th>
+            </tr>
+          </thead>
+          {[...byRound].map(([label, rows]) => (
+            <tbody key={label}>
+              <tr className="dr-round">
+                <th colSpan={7}>
+                  {label} <small>{rows.length} trận</small>
+                </th>
+              </tr>
+              {rows.map((m) => (
+                <tr key={m.id} className="hov">
+                  <td className="nw dr-bout">{m.bout ? <span className="num">#{m.bout}</span> : <span className="tbd">Chưa có số</span>}</td>
+                  <td className="nw">
+                    <b>{m.time ?? "Chưa chốt giờ"}</b>
+                    <small className="dr-sub">
+                      {dayLabel(m)} · {m.slotName ?? "—"}
+                    </small>
+                  </td>
+                  <td>
+                    <Corner corner="red" side={m.red} meta={`${m.red.year} · ${m.red.unit}`} />
+                  </td>
+                  <td>
+                    <Corner corner="blue" side={m.blue} meta={`${m.blue.year} · ${m.blue.unit}`} />
+                  </td>
+                  <td className="dr-result">
+                    <b className="num">{scoreLabel(m)}</b>
+                    <small className="dr-sub">
+                      {m.winText} · {m.resultText}
+                    </small>
+                  </td>
+                  <td>
+                    <Badge tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>
+                  </td>
+                  <td>
+                    <div className="acts dr-row-acts">
+                      <IconButton icon="eye" label="Chi tiết" onClick={() => dialogs.open("detail", m)} />
+                      <IconButton icon="edit" label="Sửa kết quả" onClick={() => dialogs.open("edit", m)} />
+                      <IconButton icon="file" label="Truy xuất điểm" onClick={() => dialogs.open("score", m)} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </Table>
       </Card>
       <MatchDialogs eventId={c.eventId} state={dialogs} />
       {medals && <MedalAdjustModal categoryId={c.id} name={c.name} roundRobin={c.bracketType === "ROUND_ROBIN"} bracket={b} matches={matches} onClose={() => setMedals(false)} />}

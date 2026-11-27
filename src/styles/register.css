@@ -1,0 +1,30 @@
+/* /btc/register · Nhập đăng ký. Dòng BTC đã gỡ chỉ mờ các ô đầu; ô trạng thái giữ nguyên để đọc được lý do. */
+@layer components {
+.rg-club{max-width:420px;}
+.rg-table{
+  & tr.is-removed td:not(.rg-state){opacity:.55;}
+  & .nw{font-variant-numeric:tabular-nums;}
+  & .rg-member .who{padding-left:44px;}
+}
+.rg-team-toggle{font-size:11.5px;margin-top:3px;}
+.rg-reason{
+  margin-top:4px;max-width:240px;font-size:11.5px;color:var(--redTx);
+  & .link{font-size:11.5px;}
+}
+.rg-mx{
+  align-items:flex-start;
+  & .tag{padding:4px 8px;font-weight:600;}
+}
+.rg-mx-who{
+  width:220px;flex-shrink:0;
+  & .wchip{margin-top:4px;}
+}
+.rg-mx-name{font-weight:600;}
+.rg-mx-meta{font-size:11px;color:var(--muted);}
+.rg-mx-tags{gap:6px;}
+@media (max-width:640px){
+  .rg-mx{flex-wrap:wrap;}
+  .rg-mx-who{width:auto;flex:1;min-width:0;}
+  .rg-mx-tags{flex-basis:100%;}
+}
+}

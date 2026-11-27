@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Badge, Button, Card, Chips, EmptyState, Gauge, Icon, IconButton, PageHeader, SearchInput, Segmented, SignatureBand } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, FilterBar, FilterItem, Gauge, Icon, IconButton, LinkButton, PageHeader, SearchInput, Segmented, Select, SignatureBand } from "@/components/ui";
 import { weekday } from "@/features/competition/schedule";
 import { cn } from "@/lib/cn";
 import { formatDate, genderLabel, initials, pad2 } from "@/lib/format";
@@ -12,6 +12,11 @@ import { WeighCommitModal } from "./WeighCommitModal";
 
 type Known = Extract<WeighCorner, { tbd: false }>;
 type Row = WeighCorner & { e?: WeighEntry; locked?: boolean };
+type StatusFilter = "all" | "pending" | "done" | "fail";
+type GenderFilter = "all" | "M" | "F";
+
+/** "62,5" and "62.5" both count: the operator types the decimal comma. */
+const kgNum = (s: string) => parseFloat(s.replace(",", "."));
 
 /** Weigh-in of one day. Layout A = table by category, B = weighing-station cards. Edits autosave. */
 export function WeighDayView({ day }: { day: number }) {
@@ -20,8 +25,8 @@ export function WeighDayView({ day }: { day: number }) {
   const auto = useWeighAutosave(day);
   const [layout, setLayout] = useState<"A" | "B">("A");
   const [q, setQ] = useState("");
-  const [st, setSt] = useState<"all" | "pending" | "done" | "fail">("all");
-  const [g, setG] = useState<"all" | "M" | "F">("all");
+  const [st, setSt] = useState<StatusFilter>("all");
+  const [g, setG] = useState<GenderFilter>("all");
   const [age, setAge] = useState("all");
   const [committing, setCommitting] = useState(false);
   if (!data) return null;
@@ -33,9 +38,10 @@ export function WeighDayView({ day }: { day: number }) {
     const e = auto.entry(c.entryId, c.entry);
     return { ...c, e, locked: e.committed || c.matchFinished || d.committed };
   });
-  const query = q.toLowerCase();
+  const query = q.trim().toLowerCase();
+  const filtered = !!query || st !== "all" || g !== "all" || age !== "all";
   const shown = rows.filter((r) => {
-    if (r.tbd) return (!query || r.placeholder.toLowerCase().includes(query)) && st === "all";
+    if (r.tbd) return (!query || r.placeholder.toLowerCase().includes(query)) && st === "all" && g === "all" && (age === "all" || r.ageGroup === age);
     const k = r as Known & Row;
     return (
       (!query || `${k.name} ${k.unit}`.toLowerCase().includes(query)) &&
@@ -47,16 +53,21 @@ export function WeighDayView({ day }: { day: number }) {
   const groups = new Map<string, Row[]>();
   shown.forEach((r) => groups.set(r.categoryName, [...(groups.get(r.categoryName) ?? []), r]));
   const ages = [...new Set(corners.map((c) => c.ageGroup))];
-  const pct = s.total ? Math.round((s.weighed / s.total) * 100) : 0;
+  const reset = () => {
+    setQ("");
+    setSt("all");
+    setG("all");
+    setAge("all");
+  };
 
   const now = (id: number) => {
     const t = new Date();
     auto.set(id, { time: `${pad2(t.getHours())}:${pad2(t.getMinutes())}` });
   };
-  const over = (r: Known & Row) => !!r.e!.kg && !!r.limitKg && parseFloat(r.e!.kg) > r.limitKg;
+  const over = (r: Known & Row) => !!r.e!.kg && !!r.limitKg && kgNum(r.e!.kg) > r.limitKg;
   const badge = (e: WeighEntry) => (e.status === "PASS" ? <Badge tone="ok">Đạt</Badge> : e.status === "FAIL" ? <Badge tone="red">Rớt cân</Badge> : <Badge>Chưa cân</Badge>);
   const lockText = (r: Known & Row) => (r.matchFinished ? "Trận đã đấu" : "Đã chốt");
-  const overText = (r: Known & Row) => `Vượt ${(parseFloat(r.e!.kg) - r.limitKg!).toFixed(1)} kg — chưa tự đánh Rớt`;
+  const overText = (r: Known & Row) => `Vượt ${(kgNum(r.e!.kg) - r.limitKg!).toFixed(1)} kg — chưa tự đánh Rớt`;
   const cornerName = (r: Row) => (r.corner === "red" ? "Đỏ" : "Xanh");
 
   return (
@@ -72,21 +83,16 @@ export function WeighDayView({ day }: { day: number }) {
           </>
         }
         actions={
-          <>
-            <Button variant="ghost" icon="file" disabled title="Nút có trong source nhưng chưa có handler — phạm vi mới">
-              In phiếu cân · phạm vi mới
+          d.committed ? (
+            <span className="badge b-ink wg-done">
+              <Icon name="lockSm" />
+              Đã chốt cân
+            </span>
+          ) : (
+            <Button variant="primary" size="lg" icon="lockSm" onClick={() => setCommitting(true)}>
+              Chốt cân
             </Button>
-            {d.committed ? (
-              <span className="badge b-ink" style={{ fontSize: 12, padding: "8px 12px" }}>
-                <Icon name="lockSm" />
-                Đã chốt cân
-              </span>
-            ) : (
-              <Button variant="primary" size="lg" icon="lockSm" onClick={() => setCommitting(true)}>
-                Chốt cân
-              </Button>
-            )}
-          </>
+          )
         }
       />
       <SignatureBand
@@ -97,91 +103,107 @@ export function WeighDayView({ day }: { day: number }) {
           ["Đạt", s.passed, "green"],
           ["Chưa cân", s.pending, "amber"],
           ["Rớt cân", s.failed, "red"],
-          ["Chờ người (TBD)", s.tbd, "ink"],
         ]}
         caption={`Kim cân ngày ${day} — góc chờ thắng trận nguồn không tính vào tổng`}
       />
-      <div className="row sb">
-        <div style={{ minWidth: 360 }}>
+      <FilterBar>
+        <FilterItem label="Cách xem" width="auto">
           <Segmented
             value={layout}
             onChange={setLayout}
             options={[
-              { value: "A", label: "A · Bảng theo hạng cân" },
-              { value: "B", label: "B · Trạm cân" },
+              { value: "A", label: "Bảng theo hạng cân" },
+              { value: "B", label: "Trạm cân" },
             ]}
           />
-        </div>
-        <div style={{ width: "min(300px,100%)" }}>
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên VĐV hoặc đơn vị" />
-        </div>
-      </div>
-      <div className="row" style={{ gap: 14 }}>
-        <Chips
-          value={st}
-          onChange={setSt}
-          options={[
-            { value: "all", label: "Tất cả" },
-            { value: "pending", label: "Chưa cân" },
-            { value: "done", label: "Đã cân" },
-            { value: "fail", label: "Rớt" },
-          ]}
-        />
-        <Chips
-          tone="red"
-          value={g}
-          onChange={setG}
-          options={[
-            { value: "all", label: "Cả hai phòng" },
-            { value: "M", label: "Phòng cân Nam" },
-            { value: "F", label: "Phòng cân Nữ" },
-          ]}
-        />
-      </div>
-      <div className="tabs">
-        {["all", ...ages].map((a) => (
-          <button key={a} type="button" className={cn("tab", a === age && "on")} onClick={() => setAge(a)}>
-            {a === "all" ? "Mọi lứa" : a}
-          </button>
-        ))}
-      </div>
+        </FilterItem>
+        <FilterItem label="Tìm kiếm" width="lg">
+          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên VĐV hoặc đơn vị" aria-label="Tìm theo tên VĐV hoặc đơn vị" />
+        </FilterItem>
+        <FilterItem label="Trạng thái cân">
+          <Select
+            aria-label="Lọc theo trạng thái cân"
+            value={st}
+            onChange={(e) => setSt(e.target.value as StatusFilter)}
+            options={[
+              { value: "all", label: "Tất cả" },
+              { value: "pending", label: "Chưa cân" },
+              { value: "done", label: "Đã cân" },
+              { value: "fail", label: "Rớt cân" },
+            ]}
+          />
+        </FilterItem>
+        <FilterItem label="Giới tính">
+          <Select
+            aria-label="Lọc theo giới tính"
+            value={g}
+            onChange={(e) => setG(e.target.value as GenderFilter)}
+            options={[
+              { value: "all", label: "Nam và nữ" },
+              { value: "M", label: "Nam" },
+              { value: "F", label: "Nữ" },
+            ]}
+          />
+        </FilterItem>
+        <FilterItem label="Lứa tuổi">
+          <Select aria-label="Lọc theo lứa tuổi" value={age} onChange={(e) => setAge(e.target.value)} options={[{ value: "all", label: "Mọi lứa" }, ...ages.map((a) => ({ value: a, label: a }))]} />
+        </FilterItem>
+        {filtered && (
+          <FilterItem width="auto">
+            <LinkButton onClick={reset}>Xóa bộ lọc</LinkButton>
+          </FilterItem>
+        )}
+      </FilterBar>
       <Alert tone="info">
         Kg vượt hạng chỉ được <b>tô cảnh báo</b>, không tự đánh Rớt. Góc cùng hồ sơ đăng ký trong ngày dùng chung số liệu cân. Trận đã đấu hoặc góc đã chốt chỉ xem.
+        {s.tbd > 0 && ` Có ${s.tbd} góc chờ người thắng trận nguồn nên chưa nhập cân được.`}
       </Alert>
       {shown.length === 0 && (
         <Card>
-          <EmptyState title="Không có góc phù hợp">Đổi bộ lọc.</EmptyState>
+          <EmptyState title="Không có góc phù hợp">
+            {query ? `Không thấy “${q.trim()}” với bộ lọc hiện tại. ` : "Không có góc nào khớp bộ lọc hiện tại. "}
+            {filtered && <LinkButton onClick={reset}>Xóa bộ lọc</LinkButton>}
+          </EmptyState>
         </Card>
       )}
 
       {layout === "A" &&
         [...groups].map(([name, list]) => {
           const first = list[0];
-          const free = list.filter((r): r is Known & Row => !r.tbd && !r.locked);
+          const free = list.filter((r): r is Known & Row => !r.tbd && !r.locked && !r.e!.status && !over(r as Known & Row));
           return (
             <Card key={name}>
               <div className="card-h">
-                <div className="row">
+                <div className="wg-group">
                   <span className="h3">{name}</span>
                   <span className="tag">{first.limitKg ? `≤ ${first.limitKg} kg` : "Không chia kg"}</span>
-                  <span style={{ fontSize: 12, color: "var(--muted)" }}>
+                  <span className="wg-sum">
                     {list.length} dòng · {list.filter((r) => !r.tbd && r.e?.status).length} đã cân · <b className="c-red">{list.filter((r) => !r.tbd && r.e?.status === "FAIL").length} rớt</b>
                     {list.some((r) => r.locked) && ` · ${list.filter((r) => r.locked).length} khóa`}
                   </span>
                 </div>
-                <Button variant="ok" size="sm" icon="checkcheck" onClick={() => free.forEach((r) => auto.set(r.entryId, { status: "PASS" }))}>
-                  Đạt cho {free.length} dòng chưa khóa
+                <Button variant="ok" size="sm" icon="checkcheck" disabled={free.length === 0} onClick={() => free.forEach((r) => auto.set(r.entryId, { status: "PASS" }))}>
+                  Đạt cho {free.length} dòng chưa cân
                 </Button>
               </div>
               <div className="tw">
-                <div style={{ minWidth: 900 }}>
+                <div className="wg-scroll">
+                  <div className="wrow wg-head" aria-hidden="true">
+                    <span />
+                    <span>Trận</span>
+                    <span>VĐV</span>
+                    <span>Giờ cân</span>
+                    <span>Cân nặng</span>
+                    <span>Kết quả</span>
+                    <span className="wg-state">Trạng thái</span>
+                  </div>
                   {list.map((r, i) =>
                     r.tbd ? (
                       <div key={i} className="wrow tbdrow">
                         <span className={`cn ${r.corner}`} />
                         <div>
                           <b>#{r.bout ?? "?"}</b>
-                          <div style={{ fontSize: 11, color: "var(--muted)" }}>
+                          <div className="wg-sub">
                             {r.roundLabel} · {cornerName(r)}
                           </div>
                         </div>
@@ -201,7 +223,7 @@ export function WeighDayView({ day }: { day: number }) {
         })}
 
       {layout === "B" && (
-        <div className="grid-cards" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 10 }}>
+        <div className="wg-stations">
           {shown.map((r, i) => (
             <div key={i} className={`card station ${r.corner}`}>
               {r.tbd ? (
@@ -210,18 +232,16 @@ export function WeighDayView({ day }: { day: number }) {
                     <b>
                       #{r.bout ?? "?"} · {cornerName(r)}
                     </b>
-                    <Badge tone="outline">TBD</Badge>
+                    <Badge tone="outline">Chờ người</Badge>
                   </div>
-                  <div className="tbd" style={{ marginTop: 6 }}>
-                    {r.placeholder}
-                  </div>
-                  <div style={{ fontSize: 11, color: "var(--muted)" }}>{r.categoryName}</div>
+                  <div className="tbd wg-st-tbd">{r.placeholder}</div>
+                  <div className="wg-sub">{r.categoryName}</div>
                 </div>
               ) : (
                 (() => {
                   const k = r as Known & Row;
                   return (
-                    <div className="card-b stack" style={{ gap: 8 }}>
+                    <div className="card-b stack">
                       <div className="row sb">
                         <div className="who">
                           <div className="av">{initials(k.name)}</div>
@@ -234,22 +254,23 @@ export function WeighDayView({ day }: { day: number }) {
                         </div>
                         {badge(k.e!)}
                       </div>
-                      <div style={{ fontSize: 11.5, color: "var(--muted)" }}>
+                      <div className="wg-st-meta">
                         #{k.bout} · {k.roundLabel} · {k.categoryName} · {k.limitKg ? `≤ ${k.limitKg} kg` : "Không chia kg"}
                       </div>
-                      <div className="row" style={{ flexWrap: "nowrap", gap: 6 }}>
+                      <div className="row wg-st-act">
                         <input
-                          className={cn("inp", over(k) && "err")}
-                          style={{ fontFamily: "var(--f-display)", fontSize: 16, height: 44, fontWeight: 700 }}
+                          aria-label={`Cân nặng (kg): ${k.name}`}
+                          className={cn("inp wg-kg is-station", over(k) && "err")}
                           value={k.e!.kg}
                           onChange={(e) => auto.set(k.entryId, { kg: e.target.value })}
                           placeholder="kg"
+                          inputMode="decimal"
                           disabled={k.locked}
                         />
-                        <Button variant="ok" fill={k.e!.status === "PASS"} style={{ height: 44 }} disabled={k.locked} onClick={() => auto.set(k.entryId, { status: "PASS" })}>
+                        <Button variant="ok" fill={k.e!.status === "PASS"} aria-label={`Đạt: ${k.name}`} aria-pressed={k.e!.status === "PASS"} disabled={k.locked} onClick={() => auto.set(k.entryId, { status: "PASS" })}>
                           Đạt
                         </Button>
-                        <Button variant="danger" fill={k.e!.status === "FAIL"} style={{ height: 44 }} disabled={k.locked} onClick={() => auto.set(k.entryId, { status: "FAIL" })}>
+                        <Button variant="danger" fill={k.e!.status === "FAIL"} aria-label={`Rớt: ${k.name}`} aria-pressed={k.e!.status === "FAIL"} disabled={k.locked} onClick={() => auto.set(k.entryId, { status: "FAIL" })}>
                           Rớt
                         </Button>
                       </div>
@@ -289,56 +310,48 @@ function WeighRow({ r, cornerName, over, overText, lockText, set, now, badge }: 
       <span className={`cn ${r.corner}`} />
       <div>
         <b>#{r.bout}</b>
-        <div style={{ fontSize: 11, color: "var(--muted)" }}>
+        <div className="wg-sub">
           {r.roundLabel} · {cornerName}
         </div>
       </div>
       <div className="who">
         <div className="av">{initials(r.name)}</div>
-        <div style={{ minWidth: 0 }}>
+        <div className="wg-who">
           <div className="n">{r.name}</div>
           <div className="m">{r.unit}</div>
         </div>
       </div>
-      <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}>
-        <input className="inp" style={{ width: 102, height: 36, padding: "0 6px" }} type="time" aria-label={`Giờ cân: ${r.name}`} value={e.time} onChange={(ev) => set(r.entryId, { time: ev.target.value })} disabled={r.locked} />
-        <Button variant="ghost" size="sm" disabled={r.locked} onClick={() => now(r.entryId)} title="Điền giờ hiện tại">
+      <div className="row wg-cell">
+        <input className="inp wg-time" type="time" aria-label={`Giờ cân: ${r.name}`} value={e.time} onChange={(ev) => set(r.entryId, { time: ev.target.value })} disabled={r.locked} />
+        <Button variant="ghost" size="sm" disabled={r.locked} aria-label={`Điền giờ hiện tại: ${r.name}`} onClick={() => now(r.entryId)} title="Điền giờ hiện tại">
           Giờ hiện tại
         </Button>
       </div>
-      <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}>
+      <div className="row wg-cell">
         <input
           aria-label={`Cân nặng (kg): ${r.name}`}
-          className={cn("inp", over && "err")}
-          style={{ width: 80, height: 36, fontFamily: "var(--f-display)", fontSize: 18, fontWeight: 700 }}
+          className={cn("inp wg-kg", over && "err")}
           value={e.kg}
           onChange={(ev) => set(r.entryId, { kg: ev.target.value })}
           placeholder="—"
+          inputMode="decimal"
           disabled={r.locked}
         />
-        <span style={{ fontSize: 11, color: "var(--muted)", fontWeight: 700 }}>kg</span>
+        <span className="wg-unit">kg</span>
       </div>
-      <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}>
-        <Button variant={e.status === "PASS" ? "ok" : "ghost"} fill={e.status === "PASS"} size="sm" disabled={r.locked} onClick={() => set(r.entryId, { status: "PASS" })}>
+      <div className="row wg-cell">
+        <Button variant={e.status === "PASS" ? "ok" : "ghost"} fill={e.status === "PASS"} size="sm" aria-label={`Đạt: ${r.name}`} aria-pressed={e.status === "PASS"} disabled={r.locked} onClick={() => set(r.entryId, { status: "PASS" })}>
           Đạt
         </Button>
-        <Button variant={e.status === "FAIL" ? "danger" : "ghost"} fill={e.status === "FAIL"} size="sm" disabled={r.locked} onClick={() => set(r.entryId, { status: "FAIL" })}>
+        <Button variant={e.status === "FAIL" ? "danger" : "ghost"} fill={e.status === "FAIL"} size="sm" aria-label={`Rớt: ${r.name}`} aria-pressed={e.status === "FAIL"} disabled={r.locked} onClick={() => set(r.entryId, { status: "FAIL" })}>
           Rớt
         </Button>
-        <IconButton icon="x" label="Xóa kết quả cân" size={30} disabled={r.locked} onClick={() => set(r.entryId, { status: null })} />
+        <IconButton icon="x" label={`Xóa kết quả cân: ${r.name}`} size={30} disabled={r.locked} onClick={() => set(r.entryId, { status: null })} />
       </div>
-      <div style={{ textAlign: "right" }}>
+      <div className="wg-state">
         {badge}
-        {over && (
-          <div className="wchip" style={{ marginTop: 3 }}>
-            {overText}
-          </div>
-        )}
-        {r.locked && (
-          <div className="wchip grey" style={{ marginTop: 3 }}>
-            {lockText}
-          </div>
-        )}
+        {over && <div className="wchip">{overText}</div>}
+        {r.locked && <div className="wchip grey">{lockText}</div>}
       </div>
     </div>
   );

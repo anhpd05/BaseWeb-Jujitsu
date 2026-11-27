@@ -2,65 +2,90 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, Icon, PageHeader, SearchInput, type BadgeTone } from "@/components/ui";
-import { CategoryTiles } from "@/features/competition/categories";
-import { cn } from "@/lib/cn";
+import { Badge, Button, Card, CardHeader, EmptyState, FilterBar, FilterItem, Icon, PageHeader, SearchInput, SignatureBand, Table, Tabs, type BadgeTone, type TabItem } from "@/components/ui";
 import { pad2 } from "@/lib/format";
 import { screenUrl, type Role } from "@/lib/navigation";
 import { OPEN_DECISIONS, SITEMAP, type SitemapRole } from "../sitemap-data";
 
-const tone = (st: string): BadgeTone => (st.startsWith("Có") ? (st.includes("MMA") ? "pending" : "ok") : st.startsWith("Legacy") || st.startsWith("Bỏ") ? "outline" : "red");
+type Kind = "ok" | "pending" | "off" | "todo";
 
-/** Hand-off sitemap: source routes ↔ screens, with open business decisions. Rows open the matching screen. */
+/** One classification drives both the status badge and the "chưa dựng" count. */
+const kindOf = (st: string): Kind => (st.startsWith("Có") ? (st.includes("MMA") ? "pending" : "ok") : /^(Legacy|Bỏ)/.test(st) ? "off" : "todo");
+const BADGE: Record<Kind, BadgeTone> = { ok: "ok", pending: "pending", off: "outline", todo: "red" };
+
+const PROD_ROUTES = SITEMAP.filter((r) => !r[0].startsWith("(")).length;
+const BUILT = SITEMAP.filter((r) => r[2]).length;
+const TODO = SITEMAP.filter((r) => kindOf(r[3]) === "todo").length;
+const ROLE_COUNTS = SITEMAP.reduce((m, r) => m.set(r[1], (m.get(r[1]) ?? 0) + 1), new Map<SitemapRole, number>());
+const TABS: TabItem<SitemapRole | "all">[] = [
+  { value: "all", label: "Tất cả", count: SITEMAP.length },
+  ...[...ROLE_COUNTS].map(([value, count]) => ({ value, label: value, count })),
+];
+
+/** Hand-off sitemap: source routes ↔ screens, with open business decisions. The button at the end of a row opens the matching screen. */
 export function SitemapView({ role }: { role: Role }) {
   const router = useRouter();
   const [tab, setTab] = useState<SitemapRole | "all">("all");
   const [q, setQ] = useState("");
-  const counts = new Map<SitemapRole, number>();
-  SITEMAP.forEach((r) => counts.set(r[1], (counts.get(r[1]) ?? 0) + 1));
-  const rows = SITEMAP.filter((r) => (tab === "all" || r[1] === tab) && (!q || r[0].includes(q.toLowerCase())));
+  const kw = q.trim().toLowerCase();
+  const rows = SITEMAP.filter((r) => (tab === "all" || r[1] === tab) && (!kw || r[0].toLowerCase().includes(kw)));
+  const reset = () => {
+    setQ("");
+    setTab("all");
+  };
 
   return (
     <>
       <PageHeader
         tag="SƠ ĐỒ"
-        eyebrow="Tài liệu bàn giao · file 09 & 10"
+        eyebrow="Tài liệu bàn giao"
         title="Sitemap & quyết định"
-        subtitle={`${SITEMAP.filter((r) => !r[0].startsWith("(")).length} route trong source cũ, kèm màn mới “(mới)” và màn chưa dựng “(chưa có)”. Bấm một dòng để mở đúng màn.`}
+        subtitle={`${PROD_ROUTES} route trong source cũ, kèm màn mới “(mới)” và màn chưa dựng “(chưa có)”. Bấm “Mở màn” ở cuối dòng để mở đúng màn.`}
       />
-      <CategoryTiles
-        tiles={SITEMAP.map((r) => ({ color: r[3].startsWith("Có") ? "var(--ink)" : r[3].startsWith("Legacy") || r[3].startsWith("Bỏ") ? "var(--ghost)" : "var(--red)", title: r[0], label: "" }))}
+      <SignatureBand
+        kind="stamp"
         stats={[
-          ["Route trong source", SITEMAP.filter((r) => !r[0].startsWith("(")).length],
-          ["Có màn tương ứng", SITEMAP.filter((r) => r[2]).length],
-          ["Quyết định chưa chốt", OPEN_DECISIONS.length],
+          ["Route trong source", PROD_ROUTES, "ink"],
+          ["Có màn tương ứng", BUILT, "green"],
+          ["Mock / chưa dựng", TODO, "red"],
+          ["Quyết định chưa chốt", OPEN_DECISIONS.length, "amber"],
         ]}
-        caption="Mỗi ô là một route — đen: có, xám: đã bỏ theo phạm vi mới, đỏ: mock/redirect/chưa dựng"
       />
-      <div className="split" style={{ gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)" }}>
+      <div className="split sm-split">
         <div className="stack">
-          <div className="row sb">
-            <div className="tabs" style={{ border: 0 }}>
-              {(["all", ...counts.keys()] as (SitemapRole | "all")[]).map((k) => (
-                <button key={k} type="button" className={cn("tab", tab === k && "on")} onClick={() => setTab(k)}>
-                  {k === "all" ? "Tất cả" : k}
-                  <span className="n">{k === "all" ? SITEMAP.length : counts.get(k)}</span>
-                </button>
-              ))}
-            </div>
-            <div style={{ width: 220 }}>
-              <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="/btc/…" />
-            </div>
-          </div>
+          <Tabs items={TABS} value={tab} onChange={setTab} />
+          <FilterBar>
+            <FilterItem label="Tìm route" width="lg">
+              <SearchInput aria-label="Tìm route" value={q} onChange={(e) => setQ(e.target.value)} placeholder="/btc/…" />
+            </FilterItem>
+            {q && (
+              <FilterItem width="auto">
+                <Button variant="ghost" size="sm" onClick={() => setQ("")}>
+                  Xóa tìm
+                </Button>
+              </FilterItem>
+            )}
+          </FilterBar>
           <Card>
-            <div className="tw">
-              <table className="tbl">
+            {rows.length === 0 ? (
+              <EmptyState title={kw ? `Không có route khớp “${q.trim()}”${tab !== "all" ? ` trong nhóm ${tab}` : ""}` : `Không có route nào trong nhóm ${tab}`}>
+                Đổi từ khóa hoặc nhóm vai trò.
+                <div className="sm-empty-act">
+                  <Button variant="ghost" onClick={reset}>
+                    Xóa tìm kiếm
+                  </Button>
+                </div>
+              </EmptyState>
+            ) : (
+              <Table minWidth={560}>
                 <thead>
                   <tr>
                     <th>Route</th>
                     <th>Vai</th>
                     <th>Trạng thái</th>
-                    <th />
+                    <th>
+                      <span className="sr-only">Thao tác</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -71,11 +96,16 @@ export function SitemapView({ role }: { role: Role }) {
                         <span className="tag">{r}</span>
                       </td>
                       <td>
-                        <Badge tone={tone(st)}>{st}</Badge>
+                        <Badge tone={BADGE[kindOf(st)]}>{st}</Badge>
                       </td>
                       <td className="r">
                         {screen && screen !== "login" && (
-                          <Button variant="ghost" size="sm" onClick={() => router.push(screenUrl(r === "PUBLIC" || r === "SYS" ? role : (r.toLowerCase() as Role), screen))}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Mở màn ${route}`}
+                            onClick={() => router.push(screenUrl(r === "PUBLIC" || r === "SYS" ? role : (r.toLowerCase() as Role), screen))}
+                          >
                             {"Mở màn "}
                             <Icon name="chevron" />
                           </Button>
@@ -84,25 +114,21 @@ export function SitemapView({ role }: { role: Role }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+              </Table>
+            )}
           </Card>
         </div>
-        <Card style={{ alignSelf: "start" }}>
-          <div className="card-h">
-            <div className="h2">Chưa chốt nghiệp vụ</div>
-            <Badge tone="red">Không bịa luật</Badge>
-          </div>
+        <Card className="sm-aside">
+          <CardHeader title="Chưa chốt nghiệp vụ" actions={<Badge tone="red">{OPEN_DECISIONS.length} mục</Badge>} />
           {OPEN_DECISIONS.map(([k, v], i) => (
-            <div key={k} className="lrow" style={{ alignItems: "flex-start" }}>
-              <span style={{ fontFamily: "var(--f-display)", fontSize: 16, color: "var(--redTx)", width: 30, fontWeight: 700 }}>{pad2(i + 1)}</span>
+            <div key={k} className="lrow sm-dec">
+              <b>{pad2(i + 1)}</b>
               <div className="grow">
-                <b>{k}</b>
-                <div style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.45 }}>{v}</div>
+                <strong>{k}</strong>
+                <p>{v}</p>
               </div>
             </div>
           ))}
-          <div className="card-f">Phần engine Jujitsu trong prototype đều gắn nhãn “chưa chốt luật”.</div>
         </Card>
       </div>
     </>

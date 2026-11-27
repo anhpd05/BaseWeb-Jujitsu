@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { MatchDTO } from "@/api/competition/matches";
+import { dayLabel } from "../model";
 
 /** "66kg" from "Ne-Waza Nam 66kg O18" (or the category name when there is no weight). */
 export const kgOf = (name: string) => name.match(/(\d+)\s*kg/i)?.[0].replace(/\s/g, "") ?? name;
@@ -12,14 +13,32 @@ export function fightScore(m: MatchDTO) {
   return `${m.scoreRed}–${m.scoreBlue}`;
 }
 
-/** One fight as a scoreboard row (VIMMA "Thẻ đấu"): mat · red corner | score | blue corner · state. */
-export function FightRow({ m, onClick, extra }: { m: MatchDTO; onClick?: () => void; extra?: ReactNode }) {
+/**
+ * One fight as a scoreboard row (VIMMA "Thẻ đấu"): mat · red corner | score | blue corner · state.
+ * With `onClick` the score block is the keyboard-reachable button; a mouse click anywhere on the row also opens it.
+ * `showDay` adds the match day under the state (for lists that mix several days).
+ */
+export function FightRow({ m, onClick, extra, showDay }: { m: MatchDTO; onClick?: () => void; extra?: ReactNode; showDay?: boolean }) {
   const live = m.status === "FIGHTING";
   const done = m.status === "FINISHED";
   const redWin = done && m.winCorner === "RED";
   const blueWin = done && m.winCorner === "BLUE";
+  const score = (
+    <>
+      <b>{fightScore(m)}</b>
+      <small>
+        {m.roundLabel} · {kgOf(m.categoryName)}
+      </small>
+    </>
+  );
+  const state = (
+    <>
+      {live && <i />}
+      {live ? (showDay ? "Đang đấu" : <><span className="sr-only">Đang đấu, </span>{m.time ?? "—"}</>) : done ? m.winMethod || m.winText || "Xong" : m.time ?? "—"}
+    </>
+  );
   return (
-    <div className={cn("fight", live && "live", onClick && "is-link", extra != null && "x")} onClick={onClick} role={onClick ? "button" : undefined}>
+    <div className={cn("fight", live && "live", onClick && "is-link", extra != null && "x")} onClick={onClick}>
       <span className="fmat">
         {m.slotName ?? "—"}
         {m.bout && <small>#{m.bout}</small>}
@@ -31,12 +50,17 @@ export function FightRow({ m, onClick, extra }: { m: MatchDTO; onClick?: () => v
         </div>
         <small>{m.red.unitShort}</small>
       </div>
-      <div className="fsc">
-        <b>{fightScore(m)}</b>
-        <small>
-          {m.roundLabel} · {kgOf(m.categoryName)}
-        </small>
-      </div>
+      {onClick ? (
+        <button
+          type="button"
+          className="fsc"
+          aria-label={`Chi tiết trận ${m.bout ? `#${m.bout}` : m.roundLabel}: ${m.red.name || "Chờ xác định"} và ${m.blue.name || "Chờ xác định"}`}
+        >
+          {score}
+        </button>
+      ) : (
+        <div className="fsc">{score}</div>
+      )}
       <div className={cn("fside b", redWin && "lose")}>
         <div className="fnm">
           <b title={m.blue.name}>{m.blue.known ? m.blue.name : <i>{m.blue.name || "Chờ xác định"}</i>}</b>
@@ -44,9 +68,15 @@ export function FightRow({ m, onClick, extra }: { m: MatchDTO; onClick?: () => v
         </div>
         <small>{m.blue.unitShort}</small>
       </div>
-      <span className={cn("fst", live && "on", done && "done")}>
-        {live && <i />}
-        {done ? m.winMethod || m.winText || "Xong" : m.time ?? "—"}
+      <span className={cn("fst", live && "on", done && "done", showDay && "is-day")}>
+        {showDay ? (
+          <>
+            <span className="fst-m">{state}</span>
+            <small>{live && m.time ? `${m.time} · ${dayLabel(m)}` : dayLabel(m)}</small>
+          </>
+        ) : (
+          state
+        )}
       </span>
       {extra != null && (
         <div className="fx" onClick={(e) => e.stopPropagation()}>

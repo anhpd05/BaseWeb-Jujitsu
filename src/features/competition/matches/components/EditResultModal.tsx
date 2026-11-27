@@ -5,7 +5,7 @@ import { Alert, Button, Field, FormGrid, Icon, Input, Label, Modal, Segmented, S
 import { cn } from "@/lib/cn";
 import type { MatchDTO, Notice } from "@/api/competition/matches";
 import { useMatch, useRecordResult } from "../hooks";
-import { boutLabel, MATCH_STATUS, RESULT_TYPES } from "../model";
+import { boutLabel, MATCH_STATUS, RESULT_TYPES, resultTypeOptions } from "../model";
 
 type Win = "RED" | "BLUE" | "DRAW";
 
@@ -117,8 +117,8 @@ function EditResult({ m, onClose }: { m: MatchDTO; onClose: () => void }) {
             </div>
           </div>
           <FormGrid>
-            <Field label="Phương thức (result_type)" full as="div" help="Danh sách đang dùng từ vựng MMA của hệ thống hiện tại — chờ chốt luật Jujitsu.">
-              <Select value={f.type} onChange={(e) => set("type", e.target.value)} options={RESULT_TYPES} />
+            <Field label="Phương thức" full as="div">
+              <Select value={f.type} onChange={(e) => set("type", e.target.value)} options={resultTypeOptions(m.resultType ?? "")} />
             </Field>
             <Field label="Hiệp cuối">
               <Input type="number" min={1} value={f.round} onChange={(e) => set("round", e.target.value)} />

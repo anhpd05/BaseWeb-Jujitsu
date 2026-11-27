@@ -8,7 +8,7 @@ import type { PersonDTO, RegistrationDTO } from "@/api/competition/registrations
 export const STATUS_BADGE: Record<RegistrationStatus, { label: string; tone: BadgeTone }> = {
   PENDING: { label: "Chờ duyệt", tone: "pending" },
   CONFIRMED: { label: "Đã duyệt", tone: "ok" },
-  DISQUALIFIED: { label: "Loại", tone: "red" },
+  DISQUALIFIED: { label: "Đã loại", tone: "red" },
 };
 
 export type Warning = { text: string; severe: boolean };

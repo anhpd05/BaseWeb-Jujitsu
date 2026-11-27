@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, EmptyState, FormGrid, Field, IconButton, Input, Modal, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, Tabs, usePagination, type BadgeTone, type Stat } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardFooter, EmptyState, FilterBar, FilterItem, FormGrid, Field, IconButton, Input, KeyValue, Modal, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination, type BadgeTone } from "@/components/ui";
 import { NOW } from "@/lib/clock";
 import { initials } from "@/lib/format";
 import type { RefereeProfileDTO } from "@/api/competition/referees";
@@ -22,10 +22,11 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
   const [level, setLevel] = useState("all");
   const [creating, setCreating] = useState(false);
   const key = q.trim().toLowerCase();
-  const matched = all.filter((r) => !key || `${r.name} ${r.unitName ?? ""}`.toLowerCase().includes(key));
-  const rows = matched.filter((r) => level === "all" || r.level === level);
+  const rows = all.filter((r) => (!key || `${r.name} ${r.unitName ?? ""}`.toLowerCase().includes(key)) && (level === "all" || r.level === level));
   const page = usePagination(rows, 10, JSON.stringify([q, level]));
   const levels = [...new Set([...LEVELS, ...all.map((r) => r.level)])].filter((l) => all.some((r) => r.level === l));
+  const countLevel = (l: string) => all.filter((r) => r.level === l).length;
+  const noUnit = all.filter((r) => !r.unitName).length;
 
   return (
     <>
@@ -40,68 +41,91 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
         }
       />
       <SignatureBand
-        kind="stats"
+        kind="belt"
         stats={[
-          ["Trọng tài", all.length, "ink"],
-          ...levels.map((l) => [l, all.filter((r) => r.level === l).length, l === "Quốc gia" || l === "Quốc tế" ? "gold" : "ink"] as Stat),
-          ["Chưa có đơn vị", all.filter((r) => !r.unitName).length, "red"],
+          ["Hồ sơ", all.length, "ink"],
+          ["Quốc tế", countLevel("Quốc tế"), "gold"],
+          ["Quốc gia", countLevel("Quốc gia"), "gold"],
+          ["Chưa có đơn vị", noUnit, "amber"],
         ]}
       />
-      <div className="toolbar">
-        <Tabs value={level} onChange={setLevel} items={[{ value: "all", label: "Tất cả", count: matched.length }, ...levels.map((l) => ({ value: l, label: l, count: matched.filter((r) => r.level === l).length }))]} />
-        <div style={{ width: 280 }}>
+      <FilterBar>
+        <FilterItem label="Tìm kiếm" width="lg">
           <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, đơn vị" />
-        </div>
-      </div>
-      <section className="panel">
-        <div className="panel-h">
-          <b className="h2">Trọng tài</b>
-          <span className="badge">{rows.length} hồ sơ</span>
-        </div>
-        {rows.length === 0 ? (
-          <EmptyState title="Không có hồ sơ phù hợp">Đổi từ khóa hoặc tab.</EmptyState>
+        </FilterItem>
+        <FilterItem label="Cấp">
+          <Select value={level} onChange={(e) => setLevel(e.target.value)} options={[{ value: "all", label: "Mọi cấp" }, ...levels.map((l) => ({ value: l, label: `${l} · ${countLevel(l)}` }))]} />
+        </FilterItem>
+      </FilterBar>
+      <Card>
+        {all.length === 0 ? (
+          <EmptyState title="Chưa có hồ sơ trọng tài">
+            Tạo hồ sơ đầu tiên để đưa trọng tài vào giải.
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              Thêm trọng tài
+            </Button>
+          </EmptyState>
+        ) : rows.length === 0 ? (
+          <EmptyState title={`Không có hồ sơ khớp "${q.trim() || level}"`}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setQ("");
+                setLevel("all");
+              }}
+            >
+              Xóa lọc
+            </Button>
+          </EmptyState>
         ) : (
-          <Table minWidth={820}>
-            <thead>
-              <tr>
-                <th>Trọng tài</th>
-                <th>Cấp</th>
-                <th>Đơn vị gốc</th>
-                <th>Quốc tịch</th>
-                <th>Năm sinh</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {page.rows.map((r) => (
-                <tr key={r.id} className="hov click" onClick={() => router.push(`${base}/${r.id}`)}>
-                  <td>
-                    <div className="who">
-                      <div className="av">{initials(r.name)}</div>
-                      <div className="n">{r.name}</div>
-                    </div>
-                  </td>
-                  <td>
-                    <Badge tone={LEVEL_TONE[r.level] ?? "neutral"}>{r.level}</Badge>
-                  </td>
-                  <td>{r.unitName ?? <Badge tone="live">Chưa có đơn vị</Badge>}</td>
-                  <td>{r.nationality}</td>
-                  <td>
-                    {r.birthYear ?? "—"} <span className="m">{age(r.birthYear)}</span>
-                  </td>
-                  <td className="r">
-                    <IconButton icon="edit" label="Mở hồ sơ" onClick={() => router.push(`${base}/${r.id}`)} />
-                  </td>
+          <>
+            <Table minWidth={760}>
+              <thead>
+                <tr>
+                  <th>Trọng tài</th>
+                  <th>Cấp</th>
+                  <th>Đơn vị gốc</th>
+                  <th>Quốc tịch</th>
+                  <th className="r">Năm sinh</th>
+                  <th className="r">Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody>
+                {page.rows.map((r) => {
+                  const open = () => router.push(`${base}/${r.id}`);
+                  return (
+                    <tr key={r.id} className="hov clk" onClick={open}>
+                      <td>
+                        <div className="who">
+                          <div className="av" aria-hidden="true">
+                            {initials(r.name)}
+                          </div>
+                          <div className="n">{r.name}</div>
+                        </div>
+                      </td>
+                      <td>
+                        <Badge tone={LEVEL_TONE[r.level] ?? "neutral"}>{r.level}</Badge>
+                      </td>
+                      <td>{r.unitName ?? <Badge tone="pending">Chưa có đơn vị</Badge>}</td>
+                      <td>{r.nationality}</td>
+                      <td className="r rf-year">
+                        {r.birthYear ?? "—"}
+                        <small>{age(r.birthYear)}</small>
+                      </td>
+                      <td className="r" onClick={(e) => e.stopPropagation()}>
+                        <IconButton icon="chevron" label={`Mở hồ sơ ${r.name}`} onClick={open} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+            <CardFooter className="rf-foot">
+              <Pager p={page} always />
+            </CardFooter>
+          </>
         )}
-        <div className="card-f">
-          <span>{all.length} hồ sơ trong hệ thống.</span>
-          <Pager p={page} always />
-        </div>
-      </section>
+      </Card>
       {creating && <CreateCatalogRefereeModal onClose={() => setCreating(false)} />}
     </>
   );
@@ -110,16 +134,32 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
 /** REF-03 · Chi tiết hồ sơ trọng tài. */
 export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: number; base?: string }) {
   const router = useRouter();
-  const { data: r } = useRefereeProfile(id);
+  const { data: r, isPending } = useRefereeProfile(id);
   const [editing, setEditing] = useState(false);
-  if (!r) return null;
+  if (isPending) return null;
+  if (!r) {
+    return (
+      <>
+        <PageHeader back={{ label: "Hồ sơ trọng tài", onClick: () => router.push(base) }} eyebrow="Trọng tài · Hồ sơ hệ thống" title="Không tìm thấy hồ sơ" />
+        <Card>
+          <EmptyState title="Không tìm thấy hồ sơ trọng tài">
+            Hồ sơ này không còn trong hệ thống hoặc đường dẫn không đúng.
+            <Button variant="primary" onClick={() => router.push(base)}>
+              Về danh sách hồ sơ
+            </Button>
+          </EmptyState>
+        </Card>
+      </>
+    );
+  }
   return (
     <>
       <PageHeader
         back={{ label: "Hồ sơ trọng tài", onClick: () => router.push(base) }}
         tag="TRỌNG TÀI"
-        eyebrow={`Hồ sơ hệ thống #${r.id}`}
+        eyebrow="Trọng tài · Hồ sơ hệ thống"
         title={r.name}
+        subtitle={<span className="mono">ID {r.id}</span>}
         actions={
           <Button variant="ghost" icon="edit" onClick={() => setEditing(true)}>
             Sửa hồ sơ
@@ -127,26 +167,16 @@ export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: num
         }
       />
       <Card>
-        <div className="card-h">
-          <span className="h3">Hồ sơ</span>
-        </div>
-        <div className="card-b">
-          <dl className="kv">
-            {(
-              [
-                ["Năm sinh", r.birthYear ? `${r.birthYear} (${age(r.birthYear)})` : "—"],
-                ["Cấp", r.level],
-                ["Quốc tịch", r.nationality],
-                ["Đơn vị gốc", r.unitName ?? "Chưa có đơn vị"],
-              ] as const
-            ).map(([k, v]) => (
-              <div key={k} style={{ display: "contents" }}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        <CardBody>
+          <KeyValue
+            items={[
+              ["Năm sinh", r.birthYear ? `${r.birthYear} (${age(r.birthYear)})` : "—"],
+              ["Cấp", <Badge key="level" tone={LEVEL_TONE[r.level] ?? "neutral"}>{r.level}</Badge>],
+              ["Quốc tịch", r.nationality],
+              ["Đơn vị gốc", r.unitName ? `${r.unitName}${r.unitShort ? ` (${r.unitShort})` : ""}` : <Badge key="unit" tone="pending">Chưa có đơn vị</Badge>],
+            ]}
+          />
+        </CardBody>
       </Card>
       {editing && <EditProfileModal referee={r} onClose={() => setEditing(false)} />}
     </>

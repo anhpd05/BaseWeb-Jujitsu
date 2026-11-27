@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Badge, Belt, Button, Card, CardFooter, Chips, ConfirmDialog, EmptyState, IconButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
+import { Badge, Button, Card, CardFooter, ConfirmDialog, EmptyState, FilterBar, FilterItem, IconButton, LinkButton, PageHeader, Pager, PersonCell, SearchInput, Select, SignatureBand, Table, usePagination, WarnChip } from "@/components/ui";
 import { useClubs } from "@/features/competition/clubs";
 import { formatDate, genderLabel, initials, maskId } from "@/lib/format";
 import { PERMS } from "@/lib/permissions";
@@ -32,15 +32,19 @@ export function AthletesView() {
   const query = q.trim().toLowerCase();
   const rows = scoped.filter((a) => (!query || a.fullName.toLowerCase().includes(query)) && (gender === "all" || a.gender === gender) && (active === "all" || String(a.isActive) === active));
   const page = usePagination(rows, 10, `${unit}|${query}|${gender}|${active}`);
-  const male = scoped.filter((a) => a.gender === "M" && a.isActive).length;
-  const female = scoped.filter((a) => a.gender === "F" && a.isActive).length;
   const inactive = scoped.filter((a) => !a.isActive).length;
+  const noDob = scoped.filter((a) => !a.dob).length;
+  const reset = () => {
+    setQ("");
+    setGender("all");
+    setActive("all");
+  };
 
   return (
     <Access perm={PERMS.ATHLETES_LIST}>
       <PageHeader
         tag="VĐV"
-        eyebrow="Đăng ký"
+        eyebrow="Tổ chức giải"
         title="Vận động viên"
         subtitle={`${club ? club.name : "Tất cả CLB"} · ${scoped.length} vận động viên. Đây là hồ sơ gốc của VĐV theo CLB, không phải hồ sơ đăng ký một giải.`}
         actions={
@@ -58,69 +62,73 @@ export function AthletesView() {
       />
       <SignatureBand
         kind="belt"
-        visual={
-          <Belt
-            segments={[
-              { weight: male, color: "var(--ink)", title: "Nam", label: "Nam" },
-              { weight: female, color: "var(--red)", title: "Nữ", label: "Nữ" },
-              { weight: inactive, color: "var(--track)", title: "Ngừng", label: "Ngừng" },
-            ]}
-          />
-        }
         stats={[
           ["Tổng VĐV", scoped.length, "ink"],
-          ["Hoạt động", rows.filter((a) => a.isActive).length, "green"],
-          ["Ngừng hoạt động", rows.filter((a) => !a.isActive).length, "ink"],
+          ["Hoạt động", scoped.length - inactive, "green"],
+          ["Ngừng hoạt động", inactive, "ink"],
+          ["Thiếu ngày sinh", noDob, "amber"],
         ]}
-        caption="Đai VĐV: Nam · Nữ · ngừng hoạt động"
       />
-      <div className="row sb">
-        <div className="row">
-          <div style={{ width: "min(320px,100%)" }}>
-            <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên VĐV" />
-          </div>
-          <div style={{ width: 260 }}>
-            <Select value={unit} onChange={(e) => setUnit(e.target.value)} options={[{ value: "all", label: "Mọi CLB" }, ...clubs.map((c) => ({ value: String(c.id), label: c.name }))]} />
-          </div>
-        </div>
-        <div className="row">
-          <Chips
+      <FilterBar>
+        <FilterItem label="Tìm kiếm" width="lg">
+          <SearchInput aria-label="Tìm tên VĐV" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên VĐV" />
+        </FilterItem>
+        <FilterItem label="CLB">
+          <Select aria-label="CLB" value={unit} onChange={(e) => setUnit(e.target.value)} options={[{ value: "all", label: "Mọi CLB" }, ...clubs.map((c) => ({ value: String(c.id), label: c.name }))]} />
+        </FilterItem>
+        <FilterItem label="Giới">
+          <Select
+            aria-label="Giới"
             value={gender}
-            onChange={setGender}
+            onChange={(e) => setGender(e.target.value as Gender | "all")}
             options={[
               { value: "all", label: "Tất cả" },
               { value: "M", label: "Nam" },
               { value: "F", label: "Nữ" },
             ]}
           />
-          <Chips
+        </FilterItem>
+        <FilterItem label="Trạng thái">
+          <Select
+            aria-label="Trạng thái"
             value={active}
-            onChange={setActive}
+            onChange={(e) => setActive(e.target.value as "all" | "true" | "false")}
             options={[
               { value: "all", label: "Mọi trạng thái" },
               { value: "true", label: "Hoạt động" },
               { value: "false", label: "Ngừng" },
             ]}
           />
-        </div>
-      </div>
+        </FilterItem>
+      </FilterBar>
       <Card>
         {rows.length === 0 ? (
-          <EmptyState title="Không có VĐV phù hợp">Đổi từ khóa hoặc bộ lọc.</EmptyState>
+          <EmptyState title={scoped.length ? "Không có VĐV phù hợp" : club ? `${club.name} chưa có VĐV` : "Chưa có VĐV nào"}>
+            {scoped.length ? (
+              <>
+                {query && <>Không tìm thấy “{q.trim()}”. </>}
+                <LinkButton onClick={reset}>Xóa bộ lọc</LinkButton>
+              </>
+            ) : (
+              <Access perm={PERMS.ATHLETES_CREATE} hide>
+                <Button variant="ghost" icon="plus" onClick={() => setDialog({ kind: "form", athlete: null })}>
+                  Thêm VĐV
+                </Button>
+              </Access>
+            )}
+          </EmptyState>
         ) : (
           <>
-            <Table minWidth={1100}>
+            <Table minWidth={900}>
               <thead>
                 <tr>
-                  <th>Ảnh</th>
-                  <th>ID</th>
-                  <th>Họ tên</th>
+                  <th>VĐV</th>
                   <th>CLB</th>
                   <th>Giới</th>
-                  <th>Ngày sinh</th>
+                  <th className="r">Ngày sinh</th>
                   <th>CCCD</th>
-                  <th>Ngày nộp</th>
-                  <th>Hoạt động</th>
+                  <th className="r">Tạo hồ sơ</th>
+                  <th>Trạng thái</th>
                   <th className="r">Thao tác</th>
                 </tr>
               </thead>
@@ -128,21 +136,15 @@ export function AthletesView() {
                 {page.rows.map((a) => (
                   <tr key={a.id} className="hov">
                     <td>
-                      <div className="av ph34" title="Ảnh biểu diễn — không phải ảnh thật">
-                        {initials(a.fullName)}
-                      </div>
+                      <PersonCell initials={initials(a.fullName)} color={clubs.find((c) => c.id === a.unitId)?.color} name={a.fullName} meta={<span className="mono">ID {a.id}</span>} />
                     </td>
-                    <td className="mono">{a.id}</td>
-                    <td style={{ fontWeight: 600 }}>{a.fullName}</td>
                     <td>{a.unitName}</td>
                     <td>{genderLabel(a.gender)}</td>
-                    <td className="nw">{a.dob ? formatDate(a.dob) : "Chưa có"}</td>
+                    <td className="r nw at-num">{a.dob ? formatDate(a.dob) : <WarnChip icon={false}>Thiếu ngày sinh</WarnChip>}</td>
                     <td className="mono nw">{maskId(a.cccd)}</td>
-                    <td className="nw" title="Ngày tạo hồ sơ — không phải ngày đăng ký giải">
-                      {formatDate(a.createdAt)}
-                    </td>
+                    <td className="r nw at-num">{formatDate(a.createdAt)}</td>
                     <td>
-                      <Badge tone={a.isActive ? "ok" : "neutral"}>{a.isActive ? "Có" : "Không"}</Badge>
+                      <Badge tone={a.isActive ? "ok" : "neutral"}>{a.isActive ? "Hoạt động" : "Ngừng"}</Badge>
                     </td>
                     <td>
                       <div className="acts">
@@ -158,8 +160,7 @@ export function AthletesView() {
                 ))}
               </tbody>
             </Table>
-            <CardFooter>
-              <span>“Ngày nộp” là ngày tạo hồ sơ VĐV. Ảnh trong bảng là ảnh đại diện biểu diễn.</span>
+            <CardFooter className="at-foot">
               <Pager p={page} always />
             </CardFooter>
           </>

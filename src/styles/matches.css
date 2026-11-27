@@ -1,0 +1,32 @@
+/* /btc/matches · Trận đấu. Thanh công cụ, chip bộ lọc đang bật, và lưới thẻ đấu (.fight.x) trên điện thoại. */
+@layer components {
+.mt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;}
+.mt-search{width:280px;max-width:100%;}
+
+.mt-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;}
+.mt-chips-t{font-size:12.5px;color:var(--muted);}
+.mt-chip{
+  display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 10px;
+  border:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line3);
+  font:inherit;font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;
+  &:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink2);}
+}
+
+/* Điểm trận là nút để bàn phím mở được chi tiết; trông như khối điểm cũ. */
+button.fsc{width:100%;padding:0;border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;}
+
+/* Cột trạng thái: dòng trạng thái/giờ + dòng ngày bên dưới (FightRow showDay). */
+.fst.is-day{flex-direction:column;align-items:flex-end;gap:2px;}
+.fst-m{display:flex;align-items:center;gap:6px;}
+.fst small{font-family:var(--f-body);font-size:11px;font-weight:500;text-transform:none;color:var(--muted);}
+
+/* Điện thoại: hàng trên = góc đỏ | điểm | góc xanh; hàng dưới = sàn · số trận (trái), trạng thái (phải); nút thao tác ở cuối.
+   `.fight.x` (design.css) có độ ưu tiên 2 class nên phải viết lại ở đây, nếu không lưới 6 cột thắng lưới 3 cột. */
+@media (max-width:900px){
+  .fight.x{grid-template-columns:minmax(0,1fr) 90px minmax(0,1fr);row-gap:8px;}
+  .fight.x .fmat{display:flex;align-items:baseline;gap:6px;grid-column:1;order:1;}
+  .fight.x .fmat small{display:inline;}
+  .fight.x .fst{display:flex;grid-column:2/-1;justify-self:end;order:1;}
+  .fight.x .fx{grid-column:1/-1;justify-content:flex-end;order:2;}
+}
+}

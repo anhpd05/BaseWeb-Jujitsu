@@ -1,0 +1,54 @@
+/* /btc/refCatalog, /btc/referees (prefix rf-), /btc/assign (prefix as-) · Trọng tài. */
+@layer components {
+
+/* Hồ sơ TT */
+.rf-year{
+  font-variant-numeric:tabular-nums;
+  & small{display:block;margin-top:3px;font-size:11px;color:var(--muted);}
+}
+.rf-foot{justify-content:flex-end;}
+
+/* Trọng tài của giải */
+.rf-sub{display:block;margin-top:3px;font-size:12px;color:var(--muted);}
+.rf-drift{display:flex;margin-top:4px;font-size:11.5px;color:var(--amberTx);}
+.rf-note{max-width:220px;font-size:12.5px;}
+.rf-none{color:var(--faint);}
+.rf-new{margin-left:6px;}
+.rf-acts{flex-wrap:nowrap;}
+
+/* Phân công: 2 cột (danh sách | nội dung), gom 1 cột ở màn hình nhỏ. */
+.as-split{
+  display:grid;gap:18px;align-items:start;grid-template-columns:320px minmax(0,1fr);
+  &.is-seats{grid-template-columns:minmax(0,1fr) 340px;}
+  @media (max-width:900px){&,&.is-seats{grid-template-columns:minmax(0,1fr);}}
+}
+.as-tight{gap:8px;}
+.as-form{gap:10px;}
+.as-chip{align-self:flex-start;}
+.as-roster-list{max-height:360px;overflow-y:auto;border:1px solid var(--line);}
+.as-pick{
+  cursor:pointer;padding:8px 10px;
+  & b{font-size:13px;}
+  & small{display:block;font-size:11px;color:var(--muted);}
+}
+.as-fixed{padding:16px 18px;}
+.as-result{border-top:1px solid var(--line);}
+.as-kv{margin-top:8px;}
+.as-warn{margin-top:4px;}
+.tbl .as-bout{font-size:18px;}
+.as-meta{font-size:11px;color:var(--muted);}
+.as-dim{color:var(--muted);}
+.as-cell{font-size:12.5px;}
+.as-info{font-size:12px;}
+.as-fighters{font-size:12px;min-width:200px;}
+.as-boutno{width:56px;}
+.as-guard{margin-top:3px;}
+.as-mini{font-size:11px;}
+.as-draft{color:var(--redTx);border-color:var(--red);}
+.as-modes{display:flex;flex-direction:column;gap:6px;}
+.as-mode{
+  display:flex;flex-direction:column;gap:2px;padding:9px 11px;text-align:left;
+  & b{font-size:12.5px;}
+  & small{font-size:11px;font-weight:500;opacity:.8;}
+}
+}

@@ -15,14 +15,14 @@ export function ExportScoreModal({ eventId, onClose }: { eventId: string; onClos
       onClose={onClose}
       eyebrow="Xuất file"
       title="Lịch sử điểm theo ngày"
-      note="Tải file qua route xuất dữ liệu."
+      note="Chọn ngày thi đấu để xuất toàn bộ điểm theo trận của ngày đó."
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="dark" icon="download" loading={exp.isPending} loadingText="Đang tạo file…" onClick={() => exp.mutate({ eventId, day: +day }, { onSuccess: onClose })}>
-            Tải lịch sử điểm
+          <Button variant="dark" icon="download" loading={exp.isPending} loadingText="Đang gửi yêu cầu…" onClick={() => exp.mutate({ eventId, day: +day }, { onSuccess: onClose })}>
+            Xuất lịch sử điểm
           </Button>
         </>
       }

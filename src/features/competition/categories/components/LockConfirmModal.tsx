@@ -3,6 +3,7 @@
 import { Alert, Button, Modal } from "@/components/ui";
 import type { CategorySummary } from "@/api/competition/categories";
 import { useSetLocked } from "../hooks";
+import { bracketBadge } from "../model";
 
 /** Lock or unlock a category's entry list. `onLocked` lets a caller continue (e.g. to bracket setup). */
 export function LockConfirmModal({ category: c, onClose, onLocked }: { category: CategorySummary; onClose: () => void; onLocked?: () => void }) {
@@ -41,7 +42,7 @@ export function LockConfirmModal({ category: c, onClose, onLocked }: { category:
         </>
       }
     >
-      <p style={{ margin: 0, fontSize: 14 }}>
+      <p className="lk-confirm">
         <b>{c.name}</b> · {c.approved} đã duyệt{c.pending ? ` · ${c.pending} chờ duyệt` : ""}
       </p>
       {locking ? (
@@ -51,7 +52,9 @@ export function LockConfirmModal({ category: c, onClose, onLocked }: { category:
         </Alert>
       ) : (
         <Alert tone="warn" icon="unlock">
-          Có thể thêm/sửa đăng ký lại. Nếu đã tạo sơ đồ, kiểm tra lại danh sách trước khi công khai.
+          {c.bracket === "none"
+            ? "Có thể thêm/sửa đăng ký lại. Nội dung chưa có sơ đồ nên chưa ảnh hưởng đến thi đấu."
+            : `Nội dung đã có sơ đồ (${bracketBadge(c).label}${c.progress === "live" ? ", đang thi đấu" : c.progress === "finished" ? ", đã kết thúc" : ""}). Sửa đăng ký sau khi mở khóa có thể làm sơ đồ lệch danh sách — kiểm tra lại trước khi công khai.`}
         </Alert>
       )}
     </Modal>

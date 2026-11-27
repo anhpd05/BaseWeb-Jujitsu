@@ -57,11 +57,20 @@
   .theme-dai-hoi,.theme-dai-hoi-light{
     & .wrap>.ph:first-child{min-height:0;margin:-22px -16px 0;padding:24px 16px 28px;}
     & .wrap>.ph:first-child+.sigband{margin-inline:-16px;}
+    /* gauge/ring rớt dòng riêng: chiếm trọn hàng thay vì để nửa phải trống */
+    & .sigband .sigvis{flex-basis:100%;justify-content:center;}
     & .sigband .st{padding:14px 16px;}
     & .sigband .st b{font-size:34px;}
   }
 }
-@media (max-width:640px){.theme-dai-hoi .rail{background:var(--panel);padding-top:0;} .theme-dai-hoi .navi.on{box-shadow:inset 0 3px 0 var(--brand-yellow);}}
+@media (max-width:640px){
+  .theme-dai-hoi .rail{background:var(--panel);padding-top:0;} .theme-dai-hoi .navi.on{box-shadow:inset 0 3px 0 var(--brand-yellow);}
+  /* điện thoại: dải số luôn 2 cột; số ô lẻ thì ô cuối trải cả hàng, không để nửa hàng trống */
+  .theme-dai-hoi,.theme-dai-hoi-light{
+    & .sigband .sigstats{grid-template-columns:repeat(2,minmax(0,1fr));}
+    & .sigband .st:last-child:nth-child(odd){grid-column:1/-1;}
+  }
+}
 /* trang công khai: thanh trên navy, hero navy thay ảnh võ sĩ + ánh đỏ VIMMA */
 .theme-dai-hoi{
   & .pub-bar{background:var(--ribbon) bottom/100% 3px no-repeat,color-mix(in srgb,var(--panel) 94%,transparent);}

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, EmptyState, FilterBar, FilterItem, IconButton, Input, PageHeader, Pager, SearchInput, Select, SignatureBand, Tabs, usePagination } from "@/components/ui";
+import { Button, EmptyState, FilterBar, FilterItem, IconButton, Input, LinkButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Tabs, usePagination } from "@/components/ui";
 import { useCurrentEvent } from "@/features/competition/events";
 import { formatDate } from "@/lib/format";
 import type { MatchDTO } from "@/api/competition/matches";
@@ -13,6 +13,7 @@ import { MatchDialogs, useMatchDialogs } from "./MatchDialogs";
 
 type Sort = "bout" | "time" | "cat" | "status";
 type Tab = "FIGHTING" | "SCHEDULED" | "FINISHED" | "all";
+const SORT_LABEL: Record<Sort, string> = { status: "Theo trạng thái", bout: "Theo số trận", time: "Theo giờ", cat: "Theo nội dung" };
 const EMPTY = { q: "", cat: "all", day: "all", t1: "", t2: "", sort: "status" as Sort };
 
 const toMin = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
@@ -51,8 +52,20 @@ export function MatchesView() {
   const rows = tab === "all" ? filtered : filtered.filter((m) => m.status === tab);
   const page = usePagination(rows, 12, JSON.stringify([f, tab]));
   const count = (t: Tab) => (t === "all" ? filtered.length : filtered.filter((m) => m.status === t).length);
-  const live = real.filter((m) => m.status === "FIGHTING");
+  const live = filtered.filter((m) => m.status === "FIGHTING");
   const categories = [...new Map(all.map((m) => [m.categoryId, [m.categoryName, m.categoryOrder] as const])).entries()].sort((a, b) => a[1][1] - b[1][1]);
+
+  // Active filters shown as removable chips; the search box and the status tabs have their own controls.
+  const chips: { key: "cat" | "day" | "t1" | "t2" | "sort"; label: string }[] = [];
+  if (f.cat !== "all") chips.push({ key: "cat", label: `Nội dung: ${categories.find(([id]) => id === f.cat)?.[1][0] ?? f.cat}` });
+  if (f.day !== "all") {
+    const d = days.find((x) => String(x.day) === f.day);
+    chips.push({ key: "day", label: f.day === "none" ? "Chưa xếp ngày" : d ? `Ngày ${d.day} · ${formatDate(d.date)}` : `Ngày ${f.day}` });
+  }
+  if (f.t1) chips.push({ key: "t1", label: `Từ ${f.t1}` });
+  if (f.t2) chips.push({ key: "t2", label: `Đến ${f.t2}` });
+  if (f.sort !== "status") chips.push({ key: "sort", label: SORT_LABEL[f.sort] });
+  const filtering = chips.length > 0 || !!q;
 
   return (
     <>
@@ -74,7 +87,7 @@ export function MatchesView() {
       <SignatureBand
         kind="stats"
         stats={[
-          ["Đang đấu", live.length, "red"],
+          ["Đang đấu", real.filter((m) => m.status === "FIGHTING").length, "red"],
           ["Đã xong", real.filter((m) => m.status === "FINISHED").length, "green"],
           ["Sắp tới", real.filter((m) => m.status === "SCHEDULED").length, "ink"],
           ["Chưa có số trận", real.filter((m) => !m.bout).length, "gold"],
@@ -91,15 +104,31 @@ export function MatchesView() {
             { value: "all", label: "Tất cả", count: count("all") },
           ]}
         />
-        <div className="row" style={{ gap: 8 }}>
-          <div style={{ width: 280 }}>
-            <SearchInput value={f.q} onChange={(e) => set("q")(e.target.value)} placeholder="Tên võ sĩ, số trận" />
+        <div className="mt-bar">
+          <div className="mt-search">
+            <SearchInput value={f.q} onChange={(e) => set("q")(e.target.value)} placeholder="Tên võ sĩ, số trận" aria-label="Tìm trận theo tên võ sĩ hoặc số trận" />
           </div>
-          <Button variant="ghost" icon={showFilters ? "chevU" : "chevD"} onClick={() => setShowFilters((v) => !v)}>
-            Bộ lọc
+          <Button variant="ghost" icon={showFilters ? "chevU" : "chevD"} aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
+            {chips.length > 0 ? `Bộ lọc · ${chips.length}` : "Bộ lọc"}
           </Button>
         </div>
       </div>
+      {filtering && (
+        <div className="mt-chips">
+          <span className="mt-chips-t">Đang lọc:</span>
+          {q && (
+            <button type="button" className="mt-chip" aria-label={`Bỏ từ khóa ${f.q.trim()}`} onClick={() => set("q")("")}>
+              Từ khóa “{f.q.trim()}” <span aria-hidden>×</span>
+            </button>
+          )}
+          {chips.map((c) => (
+            <button key={c.key} type="button" className="mt-chip" aria-label={`Bỏ lọc ${c.label}`} onClick={() => setF((x) => ({ ...x, [c.key]: EMPTY[c.key] }))}>
+              {c.label} <span aria-hidden>×</span>
+            </button>
+          ))}
+          <LinkButton onClick={() => setF(EMPTY)}>Xóa bộ lọc</LinkButton>
+        </div>
+      )}
       {showFilters && (
         <FilterBar>
           <FilterItem label="Nội dung" width="lg">
@@ -122,12 +151,7 @@ export function MatchesView() {
             <Select
               value={f.sort}
               onChange={(e) => set("sort")(e.target.value as Sort)}
-              options={[
-                { value: "status", label: "Theo trạng thái" },
-                { value: "bout", label: "Theo số trận" },
-                { value: "time", label: "Theo giờ" },
-                { value: "cat", label: "Theo nội dung" },
-              ]}
+              options={(Object.keys(SORT_LABEL) as Sort[]).map((value) => ({ value, label: SORT_LABEL[value] }))}
             />
           </FilterItem>
           <FilterItem width="auto">
@@ -163,8 +187,8 @@ export function MatchesView() {
                   {m.bout ? `#${m.bout}` : "—"}
                 </span>
                 <span>
-                  <small>Điểm</small>
-                  {m.scoreRed}·{m.scoreBlue}
+                  <small>Ngày</small>
+                  {m.day && m.date ? `${m.day} · ${formatDate(m.date).slice(0, 5)}` : "—"}
                 </span>
                 <span>
                   <small>Nội dung</small>
@@ -189,12 +213,22 @@ export function MatchesView() {
             </Button>
           </EmptyState>
         )}
-        {all.length > 0 && rows.length === 0 && <EmptyState title="Không có trận">Không có trận trong mục này hoặc không khớp bộ lọc.</EmptyState>}
+        {all.length > 0 && rows.length === 0 && (
+          <EmptyState title="Không có trận">
+            {filtering && filtered.length === 0
+              ? q
+                ? `Không có trận nào khớp “${f.q.trim()}”${chips.length > 0 ? " với các bộ lọc đang bật" : ""}.`
+                : "Không có trận nào khớp các bộ lọc đang bật."
+              : "Không có trận nào ở mục này."}
+            {filtering && filtered.length === 0 ? <Button onClick={() => setF(EMPTY)}>Xóa bộ lọc</Button> : tab !== "all" && <Button onClick={() => setTab("all")}>Xem tất cả trận</Button>}
+          </EmptyState>
+        )}
         {page.rows.map((m) => (
           <FightRow
             key={m.id}
             m={m}
             onClick={() => dialogs.open("detail", m)}
+            showDay
             extra={
               <>
                 <IconButton icon="edit" label="Sửa kết quả" onClick={() => dialogs.open("edit", m)} />

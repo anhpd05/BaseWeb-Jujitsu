@@ -16,7 +16,7 @@ export function WeighListView() {
   const { data: days, refetch, isLoading } = useWeighDays(eventId);
   if (isLoading) return null;
 
-  const total = (days ?? []).reduce((a, d) => ({ w: a.w + d.stats.weighed, t: a.t + d.stats.total, f: a.f + d.stats.failed }), { w: 0, t: 0, f: 0 });
+  const total = (days ?? []).reduce((a, d) => ({ w: a.w + d.stats.weighed, t: a.t + d.stats.total, p: a.p + d.stats.passed, f: a.f + d.stats.failed }), { w: 0, t: 0, p: 0, f: 0 });
 
   return (
     <>
@@ -36,9 +36,10 @@ export function WeighListView() {
           kind="gauge"
           visual={<Gauge percent={total.t ? (total.w / total.t) * 100 : 0} size={168} />}
           stats={[
-            ["Góc đã cân", `${total.w}/${total.t}`],
-            ["Rớt cân", total.f],
-            ["Ngày thi đấu", days.length],
+            ["Góc đã cân", `${total.w}/${total.t}`, "ink"],
+            ["Đạt", total.p, "green"],
+            ["Rớt cân", total.f, "red"],
+            ["Ngày thi đấu", days.length, "ink"],
           ]}
           caption="Kim cân: tỷ lệ góc đã có kết quả cân trên toàn giải"
         />
@@ -53,7 +54,7 @@ export function WeighListView() {
           </EmptyState>
         </Card>
       )}
-      <div className="grid-cards" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(360px,1fr))" }}>
+      <div className="wg-grid">
         {(days ?? []).map((d) => {
           const s = d.stats;
           const pct = s.total ? Math.round((s.weighed / s.total) * 100) : 0;
@@ -61,11 +62,9 @@ export function WeighListView() {
             <div key={d.day} className="card daycard">
               <div className="dc-top">
                 <div>
-                  <div className="eyebrow" style={{ color: "var(--faint)" }}>
-                    Ngày thi đấu
-                  </div>
-                  <div style={{ fontFamily: "var(--f-display)", fontSize: 38.4, lineHeight: 1, fontWeight: 700 }}>NGÀY {d.day}</div>
-                  <div style={{ fontSize: 12.5, color: "var(--faint)" }}>
+                  <div className="eyebrow wg-eyebrow">Ngày thi đấu</div>
+                  <div className="wg-daynum">NGÀY {d.day}</div>
+                  <div className="wg-date">
                     {weekday(d.date)} {formatDate(d.date)}
                   </div>
                 </div>
@@ -73,16 +72,8 @@ export function WeighListView() {
                   <Gauge percent={pct} size={64} />
                 </div>
               </div>
-              <div className="card-b stack" style={{ gap: 10 }}>
-                <div className="row sb">
-                  {d.committed ? <Badge tone="ink">Đã chốt</Badge> : s.weighed ? <Badge tone="live">Đang cân</Badge> : <Badge tone="blue">Sắp tới</Badge>}
-                  <span style={{ fontSize: 12, color: "var(--muted)" }}>
-                    <Icon name="clock" />
-                    {" Giờ cân "}
-                    06:30 – 08:00
-                  </span>
-                </div>
-                <div style={{ fontSize: 12.5, color: "var(--ink2)" }}>Phòng cân 1 · Nhà thi đấu Hà Nội</div>
+              <div className="card-b stack wg-body">
+                <div>{d.committed ? <Badge tone="ink">Đã chốt</Badge> : s.weighed ? <Badge tone="live">Đang cân</Badge> : <Badge tone="blue">Sắp tới</Badge>}</div>
                 <div className="dc-stats">
                   {(
                     [
@@ -101,9 +92,6 @@ export function WeighListView() {
                     <b className="c-red">{s.failed}</b>
                     <span>Rớt</span>
                   </div>
-                </div>
-                <div className="prog" style={{ height: 6 }}>
-                  <i style={{ width: `${pct}%`, background: "var(--red)" }} />
                 </div>
                 {s.tbd > 0 && <span className="fhelp">{s.tbd} góc chờ thắng trận nguồn — chưa tính như góc đã xác định.</span>}
                 <Button variant="dark" onClick={() => router.push(`/btc/weighList/${d.day}`)}>

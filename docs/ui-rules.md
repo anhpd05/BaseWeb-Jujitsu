@@ -57,26 +57,29 @@ Mọi trang trong khu nội bộ (BTC, Admin, Trọng tài chính) theo đúng t
 
 ```
 <PageHeader eyebrow title subtitle actions />     tiêu đề trang
-<SignatureBand kind="stats" stats=[…] />          dải số liệu hero (không bắt buộc)
-<div className="toolbar"> <Tabs/> <SearchInput/> </div>
-<section className="panel"> … </section>          nội dung chính
+<SignatureBand kind="stats" stats=[…] />          dải số liệu hero (không bắt buộc, tối đa 4 ô)
+<FilterBar> <FilterItem/>… </FilterBar>           tìm + lọc (Tabs đếm số đặt hàng riêng)
+<Card> <Table/> <CardFooter><Pager/></CardFooter> </Card>   nội dung chính
 ```
 
 ```tsx
 <PageHeader
-  eyebrow="Vận động viên · Giải Vô địch 2026"     // ngữ cảnh, đỏ, in hoa
-  title="Duyệt đăng ký"                            // ngắn, 1–3 từ
+  eyebrow="Tổ chức giải · Giải Vô địch 2026"     // nhóm sidebar · ngữ cảnh
+  title="Xác nhận đăng ký"                         // trùng tên sidebar / breadcrumb
   subtitle="Một câu nói màn này làm gì."
   actions={<>
-    <Button variant="ghost" icon="download">Xuất Excel</Button>
-    <Button variant="primary" icon="check">Duyệt tất cả (5)</Button>   // tối đa 1 nút primary
+    <Button variant="ghost" icon="download">Xuất file</Button>
+    <Button variant="primary" size="lg" icon="check">Duyệt tất cả (5)</Button>   // tối đa 1 nút primary trên màn
   </>}
 />
-<SignatureBand kind="stats" stats={[["Chờ duyệt", 9], ["Đã duyệt", 69], ["Có cảnh báo", 4, "amber"]]} />
+<SignatureBand kind="stats" stats={[["Chờ duyệt", 9, "amber"], ["Đã duyệt", 69, "green"], ["Có cảnh báo", 4, "amber"]]} />
 ```
 
-- **Chỉ một dải số liệu.** Không đặt `SignatureBand` và `KpiStrip` cạnh nhau. `KpiStrip` chỉ dùng khi trang không có hero (ví dụ Tổng quan).
-- `SignatureBand` chỉ vẽ hình minh họa với `kind` là `gauge`, `ring`, `tiles`; các `kind` khác chỉ hiện số. Không thêm hình trang trí mới (đai obi, con dấu…).
+- **Chỉ một dải số liệu, tối đa 4 ô**, cùng một phạm vi đếm (đừng trộn số theo bộ lọc với số toàn bộ). Không đặt
+  `SignatureBand` và `KpiStrip` cạnh nhau. `KpiStrip` chỉ dùng khi trang không có hero (ví dụ Tổng quan).
+- `SignatureBand` chỉ vẽ hình minh họa với `kind` là `gauge`, `ring`, `tiles`; các `kind` khác chỉ hiện số — đừng truyền
+  `visual`/`caption` cho chúng (code chết). Không thêm hình trang trí mới (đai obi, con dấu…).
+- `h1` trùng tên mục sidebar và breadcrumb; tên giải, ngày… đưa xuống `eyebrow`/`subtitle`.
 - `PageHeader` không còn vẽ con dấu `tag` — đừng truyền `tag` cho trang mới.
 - Màn chi tiết có nút quay lại: truyền `back={{ label, onClick }}` cho `PageHeader`, không đặt `<button className="back">`
   trước nó. `PageHeader` phải là phần tử đầu trang thì theme Đại hội mới vẽ thành băng hero tràn lề; `SignatureBand` đặt
@@ -87,7 +90,7 @@ Mọi trang trong khu nội bộ (BTC, Admin, Trọng tài chính) theo đúng t
 
 | Mẫu | Khi nào | Class / component | Ví dụ |
 |---|---|---|---|
-| Bảng trong panel | Danh sách thường | `.panel` > `.panel-h` + `<Table>` | CLB, Khóa danh sách |
+| Bảng trong thẻ | Danh sách thường | `Card` > `Table` + `CardFooter` (chỉ `Pager`, canh phải) | CLB, VĐV, Khóa danh sách |
 | Danh sách + popup xử lý | Xử lý lần lượt từng mục (duyệt, chấm, kiểm tra) | Hàng bấm được mở `Modal`; popup có nút Trước / Sau và tự sang mục kế tiếp sau khi quyết định | Duyệt đăng ký (`ReviewModal`) |
 | Danh sách + chi tiết cạnh nhau | Xem một mục trong khi vẫn thấy cả danh sách (không phải thao tác lặp) | `.mdv` (rộng 1.5 : 1), `.mdv.side` (240px bên trái), `.mdv.side-r` (450px bên phải) | Sơ đồ, Giải đấu |
 | Thẻ đấu | Mọi danh sách trận | `FightRow` từ `@/features/competition/matches` | Tổng quan, Trận đấu |
@@ -110,6 +113,12 @@ Nút Lưu / Hủy của form: đặt `<div className="mf">` **bên trong** panel
 
 Bảng: `<Table minWidth={…}>`, hàng `className="hov"` (hover), `"clk"` (bấm được), `"hl"` (đang chọn — vạch đỏ bên trái). Cột thao tác dùng `IconButton` căn phải.
 
+- Số, ngày, kg canh phải + `tabular-nums` (`th.r`, `td.r`, `td.num`). Trạng thái là `Badge`/chấm **kèm chữ**, không chỉ màu.
+- Ô hai dòng (tên + mã, tên + đơn vị): dòng phụ là phần tử khối (`<small>` `display:block`), không nối chuỗi `" · "` thành một dòng dài.
+- Một thực thể một ô: avatar màu (`.av` + `style={{ background: màu dữ liệu }}`) + tên + mã, thay vì tách cột Ảnh/ID/Tên.
+- Hàng bấm được mà bên trong có nút: nút gọi `e.stopPropagation()` để không chạy hai hành động. Phần tử bấm được phải là
+  `<button>`/`<a>`, hoặc có `role` + `tabIndex` + Enter/Space; không gắn con trỏ tay khi không có handler.
+
 ## 5. Thành phần — chọn đúng cái
 
 | Cần | Dùng | Không dùng |
@@ -119,9 +128,12 @@ Bảng: `<Table minWidth={…}>`, hàng `className="hov"` (hover), `"clk"` (bấ
 | Trạng thái | `Badge tone`: `pending` (chờ), `ok`, `red`, `live` (nhấp nháy), `blue`, `navy`, `teal`, `ink`, `outline`, `neutral` | chữ màu tự tô |
 | Lọc theo nhóm | `Tabs` (có `count`) | `Chips` cho lọc cấp trang |
 | Chọn trong modal | `Chips` | — |
-| Tìm kiếm | `SearchInput` bọc trong `div` có `width` | `<input>` trần |
-| Bộ lọc nhiều trường | `FilterBar` + `FilterItem`, để sau nút "Bộ lọc" nếu template không có | — |
-| Rỗng | `EmptyState title` | đoạn chữ trống |
+| Tìm kiếm | `SearchInput` trong `FilterItem` (có nhãn + `aria-label`) | `<input>` trần, `div` bọc `style={{ width }}` |
+| Bộ lọc nhiều trường | `FilterBar` + `FilterItem`, để sau nút "Bộ lọc" nếu template không có; nút ghi số lọc đang bật ("Bộ lọc · 2") | chấm "•" luôn bật |
+| Rỗng | `EmptyState title` + một câu giải thích + **hành động đầu tiên** (nút tạo, link sang màn trước trong luồng) | đoạn chữ trống |
+| Không có kết quả lọc | `EmptyState` nhắc lại từ khóa/bộ lọc ("Không có VĐV khớp “abc”") + nút "Xóa bộ lọc" | "Đổi từ khóa hoặc bộ lọc." |
+| Lỗi tải dữ liệu | `Alert tone="err"` + nút "Thử lại" (`refetch`) | `return null` (trang trắng mãi) |
+| Ảnh huy chương hạng 1–3 | `medalImage(rank, "front")` (`src/lib/dai-hoi-assets.ts`), `alt=""` khi số hạng đã có chữ | icon `medal`, chữ tô vàng/đỏ |
 | Thông báo trong trang | `Alert tone` (`info`, `warn`, `err`, `ok`) | — |
 | Phản hồi sau thao tác, lỗi từ máy chủ, lỗi đăng nhập | `useToast()` từ `@/store/toast`: thả xuống ở giữa đầu trang, `"ok"` tự tắt sau 3,6 s, `"err"` sau 6 s, có nút đóng. Gọi được ngay trước `router.push` (toast hiện ở trang đích, F5 vẫn hiện nốt) | `alert()`, dòng chữ đỏ tự chế dưới form |
 | Xác nhận xóa / không hoàn tác | `ConfirmDialog danger` | `confirm()` |
@@ -136,7 +148,9 @@ Thêm icon: thêm vào `icons.ts` theo cùng định dạng (dữ liệu path lu
 - Tiền: `money()` (`features/commerce/shop/model.ts`) → `1.280.000đ`. Không dùng ký hiệu `₫`: font Barlow không có, trình duyệt lấy font khác nên lệch kiểu chữ.
 - Số và thời gian: dùng hàm trong `@/lib/format` (`formatDate`, `formatDateTime`, `initials`…). Giờ hệ thống mẫu: `NOW` trong `@/lib/clock`.
 - Màn hình mới đi qua API như mọi màn khác: hàm gọi trong `src/api/<service>/`, mock backend trong `src/mocks/<service>/` (dữ liệu khởi tạo + route + kiểm tra nghiệp vụ, trả lỗi `HttpError` có thông điệp tiếng Việt). Ví dụ đầy đủ: nhánh PRO — `src/api/competition/pro.ts` + `src/mocks/competition/pro.ts` + `src/features/pro/`. Không để dữ liệu mẫu trong component.
-- Mọi nút trên màn phải làm việc thật qua API (tạo / sửa / xóa / chuyển trạng thái), kể cả khi backend còn là mock. Thao tác không hoàn tác dùng `ConfirmDialog`; nghiệp vụ bị chặn (xóa thứ đang được dùng…) do backend từ chối kèm lý do, giao diện hiện lý do bằng toast.
+- Mọi nút trên màn phải làm việc thật qua API (tạo / sửa / xóa / chuyển trạng thái), kể cả khi backend còn là mock. Chưa có chức năng thì **không đặt nút** (không nút xám "Sắp có"). Thao tác không hoàn tác dùng `ConfirmDialog`, nêu tên đối tượng và hậu quả; nghiệp vụ bị chặn (xóa thứ đang được dùng…) do backend từ chối kèm lý do, giao diện hiện lý do bằng toast.
+- Không lộ chữ của dev ra giao diện: tên field/enum (`CONFIRMED`, `referee_id`, `result_type`), mã chế độ, "prototype", "contract", ghi chú thiết kế ("A ·", "file 09"). Enum hiển thị qua bảng nhãn tiếng Việt.
+- Không bịa dữ liệu hiển thị (giờ, phòng, số đếm giả). Không có field thì không hiện.
 - Không tự thêm nghiệp vụ mà README/Docs đã loại khỏi phạm vi (xem mục "Phạm vi đã thu gọn" trong README).
 
 ## 7. Responsive và trạng thái
@@ -148,6 +162,10 @@ Thêm icon: thêm vào `icons.ts` theo cùng định dạng (dữ liệu path lu
 - Vùng bấm tối thiểu 24×24px (nút chính, ô vai trò, nút trên màn sân: 44px). Nút dạng chữ (`button.link`, `.back`,
   `.switch`) đã có `min-height:24px`.
 - Mỗi màn đúng một `<h1>` (nội bộ: `PageHeader`; màn chiếu không có tiêu đề: h1 ẩn `.sr-only`).
+- Nút bật/tắt (chip lọc, chọn ngày, chọn sàn) có `aria-pressed`; nút mở/thu có `aria-expanded`; thanh bước có `aria-current="step"`;
+  chọn một trong nhiều phương án dùng `role="radiogroup"` + `<input type="radio">`.
+- Trang không được tràn ngang ở 375px: lưới cố định viết bằng class có media query (không `gridTemplateColumns` inline,
+  vì inline thắng luật gom 1 cột), cột tối thiểu `minmax(min(360px,100%),1fr)`.
 
 ### Tương phản (WCAG AA)
 
@@ -172,10 +190,12 @@ Báo cáo gần nhất: `plans/reports/enhance-ux-ax-261127-1328-toan-du-an.md`.
 
 - [ ] `npm run lint` không lỗi.
 - [ ] Chữ mới dùng token theo bảng "Tương phản"; không có chữ nhỏ màu `--red`/`--ghost`, không chữ trắng trên `--red`.
-- [ ] Trang theo thứ tự: PageHeader → (SignatureBand) → toolbar → panel.
-- [ ] Chỉ một nút `primary` trong header; chỉ một dải số liệu.
+- [ ] Trang theo thứ tự: PageHeader → (SignatureBand) → FilterBar/Tabs → Card/panel.
+- [ ] Chỉ một nút `primary` trên màn; chỉ một dải số liệu, tối đa 4 ô.
 - [ ] Không có màu, font, bo góc viết trực tiếp; không có class/component trùng cái đã có.
-- [ ] Có trạng thái rỗng (`EmptyState`) và trạng thái đang tải (component trả `null` khi chưa có dữ liệu như các màn hiện có).
+- [ ] Có trạng thái rỗng (có hành động đầu tiên), không khớp lọc (nhắc từ khóa + "Xóa bộ lọc"), lỗi tải (có "Thử lại"), và đang tải (component trả `null` khi chưa có dữ liệu như các màn hiện có).
+- [ ] Không có chữ dev/enum/tên field, nút giả hay dữ liệu bịa trên giao diện.
+- [ ] Control có tên; nút bật/tắt có `aria-pressed`; phần tử bấm được dùng được bằng bàn phím.
 - [ ] Khu/route mới có `loading.tsx` và `error.tsx`; đường dẫn sai rơi vào `not-found.tsx`.
 - [ ] Đã mở thử ở 1440px và 390px.
 - [ ] So với màn tương ứng trong `VIMMA-Jujitsu-MMA-Full.html` nếu thiết kế có màn đó.
