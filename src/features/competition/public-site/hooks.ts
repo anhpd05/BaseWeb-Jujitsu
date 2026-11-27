@@ -11,6 +11,21 @@ export const usePublicEvent = (eventId: string | null) =>
     enabled: !!eventId,
   });
 export const usePublicEvents = () => useQuery({ queryKey: ["public", "events"], queryFn: api.listPublicEvents });
+/** The event a public page shows: the one named by ?eventId, or the first public event when the link has none. */
+export function useResolvedPublicEvent(eventId: string | null) {
+  const { data: events } = usePublicEvents();
+  const { data: found } = usePublicEvent(eventId);
+  const isDefault = !eventId;
+  return {
+    events: events ?? [],
+    isDefault,
+    event: isDefault ? events?.[0] : (found ?? undefined),
+    /** ?eventId names an unknown or hidden event. */
+    notFound: !isDefault && found === null,
+    /** No eventId in the link and no public event at all. */
+    noEvent: isDefault && events !== undefined && events.length === 0,
+  };
+}
 export const usePublicSchedule = (eventId: string) =>
   useQuery({
     queryKey: ["public", "schedule", eventId],

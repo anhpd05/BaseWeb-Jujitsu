@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui";
+import { Button, Card, EmptyState } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { usePublicEvents } from "../hooks";
+import { useResolvedPublicEvent } from "../hooks";
 
 type Page = "lich" | "bd" | "kq";
 const PAGES: Record<Page, { path: string; label: string }> = {
@@ -18,7 +18,8 @@ const PAGES: Record<Page, { path: string; label: string }> = {
 export function PublicBar({ page }: { page: Page }) {
   const router = useRouter();
   const eventId = useSearchParams().get("eventId");
-  const { data: events = [] } = usePublicEvents();
+  // Không có ?eventId thì trang đang hiện giải mặc định; ô chọn hiện đúng giải đó thay vì "Chưa chọn giải".
+  const { events, event } = useResolvedPublicEvent(eventId);
   const go = (path: string, id: string | null) => router.push(id ? `${path}?eventId=${id}` : path);
   return (
     <div className="pub-bar">
@@ -35,8 +36,8 @@ export function PublicBar({ page }: { page: Page }) {
         ))}
       </nav>
       <div className="row" style={{ gap: 8 }}>
-        <select className="inp pub-ev" value={eventId ?? ""} onChange={(e) => go(PAGES[page].path, e.target.value || null)} title="Chọn giải">
-          <option value="">Chưa chọn giải</option>
+        <select className="inp pub-ev" value={eventId ?? event?.id ?? ""} onChange={(e) => go(PAGES[page].path, e.target.value || null)} title="Chọn giải">
+          {!events.length && <option value="">Chưa có giải công khai</option>}
           {events.map((e) => (
             <option key={e.id} value={e.id}>
               {e.name}
@@ -66,6 +67,26 @@ export function SyncBox({ tick }: { tick: number }) {
         <span>{`Cập nhật ${5 - (tick % 5)} giây nữa · tạm dừng khi tab ẩn`}</span>
       </div>
     </div>
+  );
+}
+
+/** A page-level notice (no event, unknown event…) with the page heading in the hero, so the page still has its h1. */
+export function PublicNotice({ heading, title, children }: { heading: string; title: string; children: ReactNode }) {
+  return (
+    <>
+      <div className="pub-hero">
+        <div className="pub-wrap">
+          <h1 className="h1" style={{ color: "var(--ink)", fontSize: 58 }}>
+            {heading}
+          </h1>
+        </div>
+      </div>
+      <div className="pub-wrap">
+        <Card>
+          <EmptyState title={title}>{children}</EmptyState>
+        </Card>
+      </div>
+    </>
   );
 }
 

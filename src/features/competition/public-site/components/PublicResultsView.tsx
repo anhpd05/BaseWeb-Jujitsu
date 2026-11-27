@@ -3,14 +3,14 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Badge, Card, EmptyState, Tabs } from "@/components/ui";
-import { usePublicEvent, usePublicResults, usePublicTick } from "../hooks";
-import { PublicBar, PublicPage, SyncBox } from "./PublicFrame";
+import { usePublicResults, usePublicTick, useResolvedPublicEvent } from "../hooks";
+import { PublicBar, PublicNotice, PublicPage, SyncBox } from "./PublicFrame";
 
-/** /ket-qua?eventId=… · public medal results by category and by club. Unlike the schedule, there is no demo fallback. */
+/** /ket-qua?eventId=… · public medal results by category and by club. Without an eventId it shows the first public event. */
 export function PublicResultsView() {
   const eventId = useSearchParams().get("eventId");
   const tick = usePublicTick();
-  const { data: event } = usePublicEvent(eventId);
+  const { event, notFound, noEvent } = useResolvedPublicEvent(eventId);
   const { data: r } = usePublicResults(event ? event.id : null);
   const [tab, setTab] = useState<"cat" | "unit">("cat");
 
@@ -19,19 +19,15 @@ export function PublicResultsView() {
   return (
     <PublicPage>
       <PublicBar page="kq" />
-      {!eventId && (
-        <div className="pub-wrap">
-          <Card>
-            <EmptyState title="Cần chọn giải">Link kết quả phải có eventId. Khác với trang lịch, trang kết quả không dùng dữ liệu demo.</EmptyState>
-          </Card>
-        </div>
+      {noEvent && (
+        <PublicNotice heading="Kết quả" title="Chưa có giải công khai">
+          Kết quả sẽ hiện ở đây khi Ban tổ chức mở một giải cho khán giả.
+        </PublicNotice>
       )}
-      {eventId && event === null && (
-        <div className="pub-wrap">
-          <Card>
-            <EmptyState title="Không tìm thấy giải">Link kết quả có eventId không tồn tại.</EmptyState>
-          </Card>
-        </div>
+      {notFound && (
+        <PublicNotice heading="Kết quả" title="Không tìm thấy giải">
+          Đường dẫn này trỏ tới một giải không tồn tại hoặc không công khai.
+        </PublicNotice>
       )}
       {event && r && (
         <>

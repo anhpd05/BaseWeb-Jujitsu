@@ -7,8 +7,8 @@ import type { MatchDTO } from "@/api/competition/matches";
 import { timeAt } from "@/features/competition/schedule";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime, pad2 } from "@/lib/format";
-import { usePublicCategories, usePublicEvent, usePublicEvents, usePublicMatches, usePublicSchedule, usePublicTick } from "../hooks";
-import { PublicBar, PublicPage, SyncBox } from "./PublicFrame";
+import { usePublicCategories, usePublicMatches, usePublicSchedule, usePublicTick, useResolvedPublicEvent } from "../hooks";
+import { PublicBar, PublicNotice, PublicPage, SyncBox } from "./PublicFrame";
 
 const STATUS = {
   FIGHTING: { label: "Đang thi đấu", tone: "live" },
@@ -23,10 +23,7 @@ const boutNo = (m: MatchDTO) => (m.bout ? pad2(m.bout).padStart(3, "0") : "—")
 export function PublicScheduleView() {
   const eventId = useSearchParams().get("eventId");
   const tick = usePublicTick();
-  const { data: events = [] } = usePublicEvents();
-  const { data: found } = usePublicEvent(eventId);
-  const demo = !eventId;
-  const event = demo ? events[0] : found;
+  const { event, isDefault: demo, notFound, noEvent } = useResolvedPublicEvent(eventId);
   const eventKey = event?.id ?? "";
   const { data: s } = usePublicSchedule(eventKey);
   const { data: matches = [] } = usePublicMatches(eventKey);
@@ -76,25 +73,26 @@ export function PublicScheduleView() {
   return (
     <PublicPage>
       <PublicBar page="lich" />
-      {demo && (
+      {demo && event && (
         <Alert tone="warn">
           <b>Đang hiển thị dữ liệu demo</b>
           {" vì link không có eventId — đây không phải lịch thật."}
         </Alert>
       )}
-      {!demo && found === null && (
-        <div className="pub-wrap">
-          <Card>
-            <EmptyState title="Không tìm thấy giải">Link lịch thi đấu có eventId không tồn tại.</EmptyState>
-          </Card>
-        </div>
+      {noEvent && (
+        <PublicNotice heading="Lịch thi đấu" title="Chưa có giải công khai">
+          Lịch thi đấu sẽ hiện ở đây khi Ban tổ chức mở một giải cho khán giả.
+        </PublicNotice>
+      )}
+      {notFound && (
+        <PublicNotice heading="Lịch thi đấu" title="Không tìm thấy giải">
+          Link lịch thi đấu có eventId không tồn tại.
+        </PublicNotice>
       )}
       {event && !published && (
-        <div className="pub-wrap">
-          <Card>
-            <EmptyState title="Lịch chưa công bố">{event.name} chưa chốt lịch. Khác với “chưa có trận” hay “mất kết nối”.</EmptyState>
-          </Card>
-        </div>
+        <PublicNotice heading={event.name} title="Lịch chưa công bố">
+          {event.name} chưa chốt lịch. Khác với “chưa có trận” hay “mất kết nối”.
+        </PublicNotice>
       )}
       {event && published && s && (
         <>
