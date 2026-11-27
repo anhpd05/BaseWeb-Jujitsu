@@ -3,16 +3,16 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardHeader, EmptyState, Select, Table } from "@/components/ui";
 import { KnockoutTree, RoundRobinRounds } from "@/features/competition/brackets";
-import { usePublicBracket, usePublicCategories, usePublicEvent, usePublicTick } from "../hooks";
-import { PublicBar, PublicPage, SyncBox } from "./PublicFrame";
+import { usePublicBracket, usePublicCategories, usePublicTick, useResolvedPublicEvent } from "../hooks";
+import { PublicBar, PublicNotice, PublicPage, SyncBox } from "./PublicFrame";
 
-/** /bang-dau?eventId=…&cat=… · published brackets of an event, read-only. Drafts never show here. */
+/** /bang-dau?eventId=…&cat=… · published brackets of an event, read-only. Drafts never show here. Without an eventId it shows the first public event. */
 export function PublicBracketView() {
   const router = useRouter();
   const params = useSearchParams();
   const eventId = params.get("eventId");
   const tick = usePublicTick();
-  const { data: event } = usePublicEvent(eventId);
+  const { event, notFound, noEvent } = useResolvedPublicEvent(eventId);
   const { data: cats = [] } = usePublicCategories(event ? event.id : "");
   const published = cats.filter((c) => c.bracket === "published");
   const cat = published.find((c) => c.id === params.get("cat")) ?? published[0];
@@ -21,19 +21,15 @@ export function PublicBracketView() {
   return (
     <PublicPage>
       <PublicBar page="bd" />
-      {!eventId && (
-        <div className="pub-wrap">
-          <Card>
-            <EmptyState title="Cần chọn giải">Link bảng đấu phải có eventId.</EmptyState>
-          </Card>
-        </div>
+      {noEvent && (
+        <PublicNotice heading="Bảng đấu" title="Chưa có giải công khai">
+          Bảng đấu sẽ hiện ở đây khi Ban tổ chức mở một giải cho khán giả.
+        </PublicNotice>
       )}
-      {eventId && event === null && (
-        <div className="pub-wrap">
-          <Card>
-            <EmptyState title="Không tìm thấy giải">Link bảng đấu có eventId không tồn tại hoặc giải không công khai.</EmptyState>
-          </Card>
-        </div>
+      {notFound && (
+        <PublicNotice heading="Bảng đấu" title="Không tìm thấy giải">
+          Đường dẫn này trỏ tới một giải không tồn tại hoặc không công khai.
+        </PublicNotice>
       )}
       {event && (
         <>
