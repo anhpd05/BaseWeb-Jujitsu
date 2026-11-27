@@ -31,6 +31,9 @@
   --state-focus:#5fe0ff;
   /* dải 6 màu logo, đỏ → xanh: vạch đầu thẻ, đầu sidebar */
   --ribbon:linear-gradient(90deg,var(--brand-red) 0 16.6%,var(--brand-orange) 0 33.3%,var(--brand-yellow) 0 50%,var(--brand-green) 0 66.6%,var(--brand-cyan) 0 83.3%,var(--brand-blue) 0);
+  /* nền băng hero (Dashboard, Giải đấu, đầu màn .ph, trang công khai): navy luôn tối ở cả hai theme, ánh cyan bên phải */
+  --hero:radial-gradient(ellipse 50% 70% at 82% 40%,color-mix(in srgb,var(--brand-cyan) 26%,transparent),transparent 70%),radial-gradient(ellipse at 20% 0%,var(--brand-navy-1),var(--brand-navy-2) 50%,var(--brand-navy-3));
+  --hero-lines:repeating-linear-gradient(115deg,color-mix(in srgb,#ffffff 3%,transparent) 0 2px,transparent 2px 22px);
 }
 
 /* Tối: nền navy. Giá trị gốc từ nhóm "dark" của JSON. */
@@ -56,6 +59,8 @@
   --hover:var(--raise);
   --raise2:color-mix(in srgb, var(--paper) 84%, white);
   --avatar:var(--raise2);
+  /* nền màn trình chiếu (.tv): navy đậm thay đen VIMMA, góc đỏ/xanh vẫn tách nền */
+  --tv:color-mix(in srgb, var(--brand-navy-3) 55%, black);
   /* (suy ra) chữ và đường kẻ */
   --ink2:color-mix(in srgb, var(--ink) 50%, var(--muted));
   --faint:color-mix(in srgb, var(--muted) 85%, var(--ground));
@@ -137,4 +142,8 @@
   --goldHi:color-mix(in srgb, var(--brand-yellow) 70%, white);
   /* xanh thương hiệu trên navy chỉ 2:1: vạch/viền góc xanh dùng xanh sáng (suy ra), 4,3:1 trên --paper */
   --blueLine:#6f9bff;
+  /* đỏ pha navy ra tím đục: ô góc đỏ (bảng chấm, màn trọng tài chính) pha đen để vẫn đọc là đỏ trên nền navy */
+  --redDeep:color-mix(in srgb, var(--red) 34%, black);
+  --redGlow:color-mix(in srgb, var(--red) 45%, black);
+  --redPanel:color-mix(in srgb, var(--red) 18%, black);
 }

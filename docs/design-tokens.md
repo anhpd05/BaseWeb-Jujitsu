@@ -121,12 +121,14 @@ Thể thao toàn quốc lần thứ X - 2026 (chuẩn theo màn Lịch thi đấ
 **Bật theo từng màn hoặc cả khu.** Gắn class vào thẻ gốc; mọi token VIMMA ở trên (`--ground`, `--paper`, `--ink`, `--red`…)
 được gán lại cho cây con, nên `.btn`, `.inp`, `.panel`… tự đổi màu. Màn chưa gắn class vẫn là VIMMA.
 
-- Khu nội bộ: thêm khu vào `DAI_HOI_AREAS` (`src/lib/navigation.ts`), `AppLayout` gắn `.theme-dai-hoi` vào `.app`, sidebar
-  đổi sang chip biểu trưng. Hiện bật cho `btc`. Chỉnh riêng của khung (dải màu đầu sidebar, mục đang chọn navy + vạch
-  vàng, avatar navy, badge đếm đỏ đậm) ở [`src/styles/dai-hoi.css`](../src/styles/dai-hoi.css).
-- Màn đã thiết kế lại có file CSS riêng: `/login` → `login.css`, Dashboard BTC → `dashboard.css`. Màn BTC khác đang
-  chỉ đổi màu theo token, thiết kế lại dần theo thứ tự sidebar.
+- Toàn bộ web đã bật theme: `AppLayout` gắn `.theme-dai-hoi` vào `.app` mọi khu (sidebar dùng chip biểu trưng),
+  `PublicPage` gắn vào `.pub`, màn toàn màn hình (`headjudge/(full)`, `judge/(full)`) bọc bằng `layout.tsx` với
+  `.theme-dai-hoi.dh-scope` (`display:contents`). Chỉnh riêng của khung ở [`src/styles/dai-hoi.css`](../src/styles/dai-hoi.css).
+- Đầu màn chung: `PageHeader` đứng đầu trang thành băng hero navy tràn lề (`--hero`, `--hero-lines`, dải màu dưới
+  đáy); `SignatureBand` thành dải ô số có vạch màu theo tone, dính ngay dưới hero. Màn có hero riêng: `/login` →
+  `login.css`, Dashboard → `dashboard.css`, Giải đấu → `events.css` (dùng lại `.dash-*`).
 - Hero kiểu key visual: `DaiHoiRibbons` (`@/components/patterns`) vẽ bó dải màu; class của màn quyết định vị trí, cỡ.
+- Nền hero luôn navy tối ở cả hai theme: chữ trên hero dùng `--white`/`--brand-yellow`, không dùng `--ink`.
 
 | Class | Nền | Dùng cho |
 |---|---|---|

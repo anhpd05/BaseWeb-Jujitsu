@@ -1,7 +1,10 @@
-/* Khung nội bộ (sidebar, topbar, thẻ đấu) khi khu bật theme Đại hội X (.app.theme-dai-hoi, xem DAI_HOI_AREAS).
-   Chỉ ghi phần khác VIMMA; màu nền/chữ đã đổi qua token trong tokens-dai-hoi.css. */
+/* Theme Đại hội X cho khung nội bộ (sidebar, topbar), đầu màn chung (.ph, .sigband), trang công khai (.pub) và màn
+   toàn màn hình (.dh-scope); bật cho toàn web (AppLayout, PublicPage, layout của (full)). Chỉ ghi phần khác VIMMA;
+   màu nền/chữ đổi qua token trong tokens-dai-hoi.css. */
 @layer components {
 .brand-chip{display:grid;place-items:center;flex:none;width:42px;height:42px;background:var(--white);& img{display:block;width:30px;height:auto;}}
+/* màn toàn màn hình (trình chiếu, bảng chấm) không có .app: lớp bọc chỉ mang token, không tạo hộp */
+.dh-scope{display:contents;}
 .theme-dai-hoi,.theme-dai-hoi-light{
   & .rail{background:var(--ribbon) top/100% 4px no-repeat,var(--panel);padding-top:4px;}
   & .navi.on{background:var(--brand-navy-1);color:var(--white);box-shadow:inset 3px 0 0 var(--brand-yellow);}
@@ -11,14 +14,64 @@
   & .tb-av{background:var(--brand-navy-1);&:hover{background:var(--brand-navy-2);}}
   /* link đỏ nhạt lẫn với nền navy và nền hover sáng: link dùng cyan (sáng: navy) như Dashboard */
   & .link{color:var(--tealTx);}
-  /* dải tiêu đề màn: ánh đỏ VIMMA pha navy ra màu tím đục; đổi sang ánh cyan + vạch dải màu */
-  & .sigband{background:var(--ribbon) top/100% 3px no-repeat,radial-gradient(ellipse at 85% 120%,color-mix(in srgb,var(--brand-cyan) 24%,var(--paper)) 0%,var(--paper) 60%);}
+  /* dải số liệu (SignatureBand): bỏ ảnh võ sĩ VIMMA; mỗi số là một ô có vạch màu như KPI Dashboard. Đường chia vẽ bằng
+     bóng trong của từng ô (không dùng gap trên nền --line: số ô lẻ để lộ một ô xám trống) */
+  & .sigband{
+    align-items:stretch;gap:0;min-height:0;padding:0;background:var(--ground);box-shadow:inset 0 0 0 1px var(--line);
+    &::after{display:none;}
+    & .sigvis{padding:16px 24px;box-shadow:inset -1px -1px 0 var(--line);}
+    & .sigstats{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;}
+    & .st{position:relative;justify-content:center;padding:18px 24px 16px;box-shadow:inset -1px -1px 0 var(--line);}
+    & .st::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--k,var(--brand-blue));}
+    & .st b{font-size:42px;font-style:normal;}
+    & .st.t-red{--k:var(--brand-red);} & .st.t-green{--k:var(--brand-green);} & .st.t-amber{--k:var(--brand-orange);}
+    & .st.t-gold{--k:var(--brand-yellow);} & .st.t-blue{--k:var(--brand-cyan);}
+  }
+  /* đầu màn (PageHeader) đứng đầu trang: băng hero navy tràn lề như Dashboard; lề âm = padding của .wrap */
+  & .wrap>.ph:first-child{
+    position:relative;isolation:isolate;overflow:hidden;align-items:center;min-height:168px;margin:-26px -28px 0;padding:30px 28px 32px;color:var(--white);
+    background:var(--ribbon) bottom/100% 4px no-repeat,var(--hero);
+    &::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--hero-lines);}
+    & .eyebrow{color:var(--brand-yellow);}
+    & .h1{color:var(--white);font-style:normal;font-size:clamp(36px,4vw,52px);}
+    & .sub{color:color-mix(in srgb,var(--white) 82%,transparent);}
+    & .back{color:color-mix(in srgb,var(--white) 82%,transparent);&:hover{color:var(--white);}}
+    & .act .btn:not(.pri){background:color-mix(in srgb,var(--white) 8%,transparent);color:var(--white);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--white) 45%,transparent);}
+    & .act .btn:not(.pri):hover{background:color-mix(in srgb,var(--white) 16%,transparent);}
+  }
+  /* dải số liệu ngay dưới hero: tràn lề, sát hero (bù gap 22px của .wrap) */
+  & .wrap>.ph:first-child+.sigband{margin:-22px -28px 0;box-shadow:none;border-bottom:1px solid var(--line);}
+  /* poster giải: ánh đỏ VIMMA pha navy ra tím; dùng ánh cyan như dải tiêu đề. Chữ dọc đỏ thương hiệu chỉ 2,8:1 trên ánh cyan */
+  & .poster{background:radial-gradient(ellipse at 80% 120%,color-mix(in srgb,var(--brand-cyan) 30%,var(--panel)) 0%,var(--panel) 70%);}
+  & .poster .k{color:var(--redTx);}
+  /* badge nền nhạt (16% màu) trên hero xanh sáng chỉ 3,5–4,3:1: lót thêm lớp navy đậm dưới chữ */
+  & :is(.wrap>.ph:first-child,.pub-hero) :is(.badge.b-pend,.badge.b-ok,.badge.b-red,.badge.b-blue,.badge.b-teal){box-shadow:inset 0 0 0 99px color-mix(in srgb,var(--brand-navy-3) 60%,transparent);}
 }
 .theme-dai-hoi-light{
   & .livecard .lv:not(.on){color:var(--brand-navy-1);}
   & .crumbs .sep{background:var(--brand-navy-1);}
   & .link{color:var(--brand-navy-1);}
 }
-@media (max-width:900px){.theme-dai-hoi .navi{min-height:44px;}}
+@media (max-width:900px){
+  .theme-dai-hoi .navi{min-height:44px;}
+  .theme-dai-hoi,.theme-dai-hoi-light{
+    & .wrap>.ph:first-child{min-height:0;margin:-22px -16px 0;padding:24px 16px 28px;}
+    & .wrap>.ph:first-child+.sigband{margin-inline:-16px;}
+    & .sigband .st{padding:14px 16px;}
+    & .sigband .st b{font-size:34px;}
+  }
+}
 @media (max-width:640px){.theme-dai-hoi .rail{background:var(--panel);padding-top:0;} .theme-dai-hoi .navi.on{box-shadow:inset 0 3px 0 var(--brand-yellow);}}
+/* trang công khai: thanh trên navy, hero navy thay ảnh võ sĩ + ánh đỏ VIMMA */
+.theme-dai-hoi{
+  & .pub-bar{background:var(--ribbon) bottom/100% 3px no-repeat,color-mix(in srgb,var(--panel) 94%,transparent);}
+  & .pub-hero{
+    isolation:isolate;color:var(--white);background:var(--hero);
+    &::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--hero-lines);}
+    & .h1{font-style:normal;}
+    /* số vô địch đỏ thương hiệu trên hero xanh sáng 2,6:1 */
+    & .kq-sum>div:first-child b{color:var(--redTx);}
+  }
+  & .syncbox{background:color-mix(in srgb,var(--panel) 85%,transparent);}
+}
 }

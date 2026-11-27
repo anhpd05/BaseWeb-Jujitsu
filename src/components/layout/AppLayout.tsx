@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/cn";
-import { activeNavKey, DAI_HOI_AREAS, findNavItem, firstAllowedScreen, pageTitle, ROLE_INFO, type Role } from "@/lib/navigation";
+import { activeNavKey, findNavItem, firstAllowedScreen, pageTitle, ROLE_INFO, type Role } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { PageForbidden } from "./PageStates";
 import { Sidebar } from "./Sidebar";
@@ -35,7 +35,7 @@ export function AppLayout({ role, children }: { role: Role; children: ReactNode 
 
   return (
     <AuthProvider area={role}>
-      <div className={cn("app", DAI_HOI_AREAS.includes(role) && "theme-dai-hoi", role === "headjudge" && "ops", role === "admin" && "cms")}>
+      <div className={cn("app theme-dai-hoi", role === "headjudge" && "ops", role === "admin" && "cms")}>
         <Sidebar active={active} />
         <div className="main">
           <Topbar crumbs={["ViMMA", ROLE_INFO[role].label, title]} showEvent={role === "btc" || role === "headjudge" || (role === "admin" && !!ADMIN_EVENT_SCREENS[active])} note={TOP_NOTE[role]} />

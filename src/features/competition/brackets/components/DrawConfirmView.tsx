@@ -37,11 +37,8 @@ export function DrawConfirmView({ categoryId }: { categoryId: string }) {
 
   return (
     <>
-      <button type="button" className="back" onClick={() => router.push("/btc/draw")}>
-        <Icon name="back" />
-        {" Tổng quan sơ đồ"}
-      </button>
       <PageHeader
+        back={{ label: "Tổng quan sơ đồ", onClick: () => router.push("/btc/draw") }}
         tag="SƠ ĐỒ"
         eyebrow="Bước 2/2 · Xác nhận bản nháp"
         title={c.name}
