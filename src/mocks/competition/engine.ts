@@ -13,8 +13,6 @@ export function personOf(db: MockData, r: Registration): Athlete {
   return { ...a, ...(r.snapshot ?? {}) } as Athlete;
 }
 
-export const unitOfReg = (db: MockData, r: Registration) => db.units.find((u) => u.id === personOf(db, r).unit_id)!;
-
 export const minutes = (t: string) => {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;

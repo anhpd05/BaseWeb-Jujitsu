@@ -62,9 +62,3 @@ export function registrationView(r: RegistrationDTO) {
     members: r.members.map(personView),
   };
 }
-
-export type RegistrationView = ReturnType<typeof registrationView>;
-
-/** Pending entries, oldest first (the order BTC should work through them). */
-export const pendingOldestFirst = (rows: RegistrationDTO[]) =>
-  rows.filter((r) => r.status === "PENDING").sort((a, b) => (a.registeredAt < b.registeredAt ? -1 : 1));

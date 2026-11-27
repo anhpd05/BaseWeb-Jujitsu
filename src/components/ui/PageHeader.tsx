@@ -2,8 +2,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { Icon } from "./Icon";
 
 type Props = {
-  /** Short screen tag (kept for the sitemap/legacy screens; the VIMMA design does not draw it). */
-  tag?: string;
   eyebrow: ReactNode;
   title: ReactNode;
   subtitle?: ReactNode;

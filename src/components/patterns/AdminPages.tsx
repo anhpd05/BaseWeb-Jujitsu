@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import {
   Badge,
@@ -65,7 +64,6 @@ function Cell({ cell }: { cell: AdminCell | string }) {
 
 /** Generic admin list: header, optional KPIs / tabs / filters, table with row click, delete and pager. */
 export function AdminList({
-  kanji,
   eyebrow,
   title,
   subtitle,
@@ -82,7 +80,6 @@ export function AdminList({
   note,
   pager,
 }: {
-  kanji: string;
   eyebrow: string;
   title: string;
   subtitle: string;
@@ -107,7 +104,6 @@ export function AdminList({
   return (
     <>
       <PageHeader
-        tag={kanji}
         eyebrow={eyebrow}
         title={title}
         subtitle={subtitle}
@@ -211,7 +207,6 @@ export type AdminTable = {
 export function AdminDetail({
   backLabel,
   onBack,
-  kanji,
   eyebrow,
   title,
   actions,
@@ -220,7 +215,6 @@ export function AdminDetail({
 }: {
   backLabel: string;
   onBack: () => void;
-  kanji: string;
   eyebrow: string;
   title: string;
   actions?: { label: string; onClick: () => void }[];
@@ -231,7 +225,6 @@ export function AdminDetail({
     <>
       <PageHeader
         back={{ label: backLabel, onClick: onBack }}
-        tag={kanji}
         eyebrow={eyebrow}
         title={title}
         actions={actions?.map((a) => (
@@ -303,10 +296,6 @@ export function AdminDetail({
       ))}
     </>
   );
-}
-
-export function useCmsRouter() {
-  return useRouter();
 }
 
 /** Compact select used in the filter row of admin lists. */

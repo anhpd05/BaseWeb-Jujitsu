@@ -32,7 +32,6 @@ export function TournamentsView() {
   return (
     <>
       <PageHeader
-        tag="GIẢI ĐẤU"
         eyebrow={
           <>
             {"Vận hành · "}

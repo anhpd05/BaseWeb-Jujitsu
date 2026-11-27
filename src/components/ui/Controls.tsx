@@ -50,6 +50,3 @@ export const Progress = ({ value, width, style }: { value: number; width?: numbe
 
 /** Dashed scope tag, e.g. "Giải: …" next to an eyebrow. */
 export const Scope = ({ children }: { children: ReactNode }) => <span className="scope">{children}</span>;
-
-/** Coloured dot used in legends (red/blue corner). */
-export const Dot = ({ corner }: { corner: "r" | "b" }) => <span className={`dot ${corner}`} />;

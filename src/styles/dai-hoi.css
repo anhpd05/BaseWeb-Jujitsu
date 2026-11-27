@@ -18,7 +18,6 @@
      bóng trong của từng ô (không dùng gap trên nền --line: số ô lẻ để lộ một ô xám trống) */
   & .sigband{
     align-items:stretch;gap:0;min-height:0;padding:0;background:var(--ground);box-shadow:inset 0 0 0 1px var(--line);
-    &::after{display:none;}
     & .sigvis{padding:16px 24px;box-shadow:inset -1px -1px 0 var(--line);}
     & .sigstats{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;}
     & .st{position:relative;justify-content:center;padding:18px 24px 16px;box-shadow:inset -1px -1px 0 var(--line);}

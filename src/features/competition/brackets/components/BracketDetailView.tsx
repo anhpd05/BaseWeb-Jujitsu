@@ -59,7 +59,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
   if (!b)
     return (
       <>
-        <PageHeader tag="SƠ ĐỒ" back={back} eyebrow={categoryLabels(c).meta} title={c.name} />
+        <PageHeader back={back} eyebrow={categoryLabels(c).meta} title={c.name} />
         {picker}
         <Card>
           <EmptyState title="Chưa có sơ đồ">
@@ -79,7 +79,6 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
     <>
       <PageHeader
         back={back}
-        tag="SƠ ĐỒ"
         eyebrow={categoryLabels(c).meta}
         title={c.name}
         subtitle={

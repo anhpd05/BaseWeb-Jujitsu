@@ -78,9 +78,8 @@ Mọi trang trong khu nội bộ (BTC, Admin, Trọng tài chính) theo đúng t
 - **Chỉ một dải số liệu, tối đa 4 ô**, cùng một phạm vi đếm (đừng trộn số theo bộ lọc với số toàn bộ). Không đặt
   `SignatureBand` và `KpiStrip` cạnh nhau. `KpiStrip` chỉ dùng khi trang không có hero (ví dụ Tổng quan).
 - `SignatureBand` chỉ vẽ hình minh họa với `kind` là `gauge`, `ring`, `tiles`; các `kind` khác chỉ hiện số — đừng truyền
-  `visual`/`caption` cho chúng (code chết). Không thêm hình trang trí mới (đai obi, con dấu…).
+  `visual` cho chúng (code chết; `caption` thành tooltip của dải). Không thêm hình trang trí mới (đai obi, con dấu…).
 - `h1` trùng tên mục sidebar và breadcrumb; tên giải, ngày… đưa xuống `eyebrow`/`subtitle`.
-- `PageHeader` không còn vẽ con dấu `tag` — đừng truyền `tag` cho trang mới.
 - Màn chi tiết có nút quay lại: truyền `back={{ label, onClick }}` cho `PageHeader`, không đặt `<button className="back">`
   trước nó. `PageHeader` phải là phần tử đầu trang thì theme Đại hội mới vẽ thành băng hero tràn lề; `SignatureBand` đặt
   ngay sau để dính dưới hero. Thanh chọn, Alert… đặt sau dải số liệu.

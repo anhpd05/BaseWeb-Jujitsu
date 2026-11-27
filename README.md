@@ -83,7 +83,7 @@ src/
 │                             # domain.ts (giải, VĐV, trận…)
 ├── mocks/                    # Backend giả: seed.ts (dữ liệu), engine.ts (luật thi đấu), weigh, referees, cms
 ├── proxy.ts                  # Chặn khu nội bộ trên server trước khi trả trang (Next 16: middleware → proxy)
-└── styles/                   # tokens.css (màu, font), design.css (CSS thiết kế), hover.css
+└── styles/                   # tokens*.css (màu, font), design.css (CSS dùng chung), dai-hoi.css (theme), <màn>.css (CSS riêng từng màn)
 ```
 
 ### Cấu trúc một feature
@@ -102,7 +102,7 @@ features/registration/
 
 - `app/` → `features/*` (qua `index.ts`) → `components/ui`, `lib`, `types`.
 - `components/ui` không import `features`, không gọi API.
-- Feature dùng feature khác chỉ qua `index.ts` của nó (ví dụ dashboard dùng `PendingRegistrationsCard` của registration).
+- Feature dùng feature khác chỉ qua `index.ts` của nó (ví dụ dashboard dùng `FightRow`, `useMatches` của matches).
 - UI không import `mocks/` hay `lib/mock-db` trực tiếp; chỉ `api.ts` được làm việc đó.
 
 ### Dữ liệu và state
@@ -143,8 +143,8 @@ rồi tự quay lại trang cũ.
 | `Button`, `IconButton`, `LinkButton` | Nút (variant: default, primary, dark, ok, danger, ghost; `fill`, `size`, `icon`, `loading`) |
 | `Badge`, `WarnChip`, `Tag` | Trạng thái, cảnh báo, nhãn hạng cân |
 | `Card`, `CardHeader`, `CardBody`, `CardFooter` | Khối nội dung |
-| `PageHeader` | Tiêu đề màn (tem đỏ, eyebrow, H1, phụ đề, nút) |
-| `SignatureBand`, `Belt`, `Stamp` | Dải tối dưới tiêu đề mỗi màn |
+| `PageHeader` | Tiêu đề màn (eyebrow, H1, phụ đề, nút, nút quay lại) |
+| `SignatureBand` | Dải số liệu dưới tiêu đề mỗi màn |
 | `KpiStrip` | Hàng chỉ số |
 | `Table`, `Tr`, `PersonCell`, `CategoryCell` | Bảng |
 | `Pager`, `usePagination` | Phân trang phía client |

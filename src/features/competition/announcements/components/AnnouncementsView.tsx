@@ -25,7 +25,6 @@ export function AnnouncementsView() {
   return (
     <>
       <PageHeader
-        tag="THÔNG BÁO"
         eyebrow={
           <>
             Nội dung · <Scope>Giải: <span>{event?.name}</span></Scope>

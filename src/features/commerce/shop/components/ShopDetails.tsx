@@ -44,7 +44,6 @@ export function ProductDetail({ id }: { id: number }) {
       <AdminDetail
         backLabel="Sản phẩm"
         onBack={() => router.push("/admin/cmsProducts")}
-        kanji="SẢN PHẨM"
         eyebrow={`Sản phẩm #${p.id}`}
         title={p.name}
         sections={[
@@ -221,7 +220,6 @@ export function OrderDetail({ code }: { code: string }) {
     <AdminDetail
       backLabel="Đơn hàng"
       onBack={() => router.push("/admin/cmsOrders")}
-      kanji="ĐƠN HÀNG"
       eyebrow={`Đơn hàng · ${orderStatus(o.status).label}`}
       title={o.code}
       sections={[

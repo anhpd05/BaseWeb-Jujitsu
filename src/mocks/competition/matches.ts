@@ -1,7 +1,7 @@
 import type { MatchDTO, ResultInput, Notice } from "@/api/competition/matches";
 import { HttpError, route } from "../http";
 import { getCompetitionDb } from "./store";
-import { ageGroupOf, dateOfDay, personOf, recordResult as engineRecord, resultText, sideOf, slotOf, timeOf, winText } from "./engine";
+import { ageGroupOf, dateOfDay, recordResult as engineRecord, resultText, sideOf, slotOf, timeOf, winText } from "./engine";
 import type { BracketState, Gender, Match, MatchStatus, MockData } from "@/types/domain";
 
 export function toMatchDTO(db: MockData, m: Match): MatchDTO {
@@ -67,13 +67,6 @@ async function getMatch(id: string): Promise<MatchDTO> {
 async function recordResult(id: string, input: ResultInput): Promise<Notice[]> {
   return engineRecord(getCompetitionDb(), findMatch(id), input);
 }
-
-/** Name of an entry's athlete (used by filters that search by name). */
-export const entryName = (db: MockData, regId: number) =>
-  personOf(
-    db,
-    db.regs.find((r) => r.id === regId)!,
-  ).full_name;
 
 // GET /events/:id/days — competition days (date per day number).
 export async function listDays(): Promise<{ day: number; date: string }[]> {

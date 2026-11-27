@@ -35,7 +35,7 @@ export function DrawConfirmView({ categoryId }: { categoryId: string }) {
   if (!b)
     return (
       <>
-        <PageHeader back={back} tag="SƠ ĐỒ" eyebrow="Bước 2/2 · Xác nhận bản nháp" title={c.name} />
+        <PageHeader back={back} eyebrow="Bước 2/2 · Xác nhận bản nháp" title={c.name} />
         <Card>
           <EmptyState title="Chưa có bản nháp">
             {c.name} chưa được tạo sơ đồ.
@@ -51,7 +51,6 @@ export function DrawConfirmView({ categoryId }: { categoryId: string }) {
     <>
       <PageHeader
         back={back}
-        tag="SƠ ĐỒ"
         eyebrow="Bước 2/2 · Xác nhận bản nháp"
         title={c.name}
         subtitle={`${b.type === "KO" ? "Loại trực tiếp" : "Vòng tròn"} · ${b.rounds.length} vòng`}

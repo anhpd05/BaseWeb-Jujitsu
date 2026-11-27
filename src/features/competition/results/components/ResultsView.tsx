@@ -31,7 +31,7 @@ export function ResultsView() {
   if (!r && isError) {
     return (
       <>
-        <PageHeader tag="KẾT QUẢ" eyebrow="Kết quả chính thức" title="Kết quả giải" subtitle={event?.name} />
+        <PageHeader eyebrow="Kết quả chính thức" title="Kết quả giải" subtitle={event?.name} />
         <Card>
           <Alert tone="err" action={<Button size="sm" onClick={() => refetch()}>Thử lại</Button>}>
             Không tải được kết quả.
@@ -59,7 +59,6 @@ export function ResultsView() {
   return (
     <>
       <PageHeader
-        tag="KẾT QUẢ"
         eyebrow="Kết quả chính thức"
         title="Kết quả giải"
         subtitle={event.name}

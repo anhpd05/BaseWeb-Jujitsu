@@ -33,7 +33,6 @@ export function PublishedScheduleView() {
     <>
       <PageHeader
         back={{ label: "Bảng xếp sàn", onClick: () => router.push("/btc/schedule") }}
-        tag="LỊCH"
         eyebrow="Xem trước màn khán giả"
         title="Lịch thi đấu"
         subtitle={

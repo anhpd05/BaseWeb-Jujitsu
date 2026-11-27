@@ -37,7 +37,6 @@ export function SitemapView({ role }: { role: Role }) {
   return (
     <>
       <PageHeader
-        tag="SƠ ĐỒ"
         eyebrow="Tài liệu bàn giao"
         title="Sitemap & quyết định"
         subtitle={`${PROD_ROUTES} route trong source cũ, kèm màn mới “(mới)” và màn chưa dựng “(chưa có)”. Bấm “Mở màn” ở cuối dòng để mở đúng màn.`}

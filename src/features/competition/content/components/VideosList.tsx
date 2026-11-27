@@ -30,7 +30,6 @@ export function VideosList() {
   return (
     <>
       <AdminList
-        kanji="VIDEO"
         eyebrow="CMS · Video"
         title="Video"
         subtitle="Nội dung của giải (module nội dung thuộc competition): video có thể gắn với giải, VĐV, trận dùng chung."

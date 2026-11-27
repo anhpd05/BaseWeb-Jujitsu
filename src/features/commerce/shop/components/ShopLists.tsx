@@ -21,7 +21,6 @@ export function ProductsList() {
   const revenue = all.reduce((n, p) => n + p.sold * p.price, 0);
   return (
     <AdminList
-      kanji="SẢN PHẨM"
       eyebrow="Thương mại · Sản phẩm"
       title="Sản phẩm"
       subtitle="Thống kê tính trên dữ liệu đang nạp — không phải báo cáo doanh thu toàn hệ thống, không phải lệ phí giải."
@@ -88,7 +87,6 @@ export function OrdersList() {
   const rows = all.filter((o) => (!key || `${o.code} ${o.customer}`.toLowerCase().includes(key)) && (st === "all" || o.status === st));
   return (
     <AdminList
-      kanji="ĐƠN HÀNG"
       eyebrow="Thương mại · Đơn hàng"
       title="Đơn hàng"
       subtitle="Thanh toán qua SePay — commerce chuyển trạng thái đơn (IPN thành công → đã thanh toán; IPN lỗi hoặc hết hạn giữ hàng → hủy). CMS chỉ xem."

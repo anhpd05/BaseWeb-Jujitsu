@@ -21,7 +21,6 @@ export function WeighListView() {
   return (
     <>
       <PageHeader
-        tag="CÂN KÝ"
         eyebrow="Sắp xếp & Thi đấu"
         title="Cân võ sĩ"
         subtitle="Danh sách cân dựng từ lịch đã công bố — theo góc đỏ/xanh của từng trận trong ngày. Số góc cần cân không đồng nghĩa số VĐV duy nhất."

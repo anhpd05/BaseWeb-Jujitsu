@@ -56,7 +56,6 @@ export function DrawConfigView({ categoryId }: { categoryId: string }) {
     <>
       <PageHeader
         back={{ label: "Tổng quan sơ đồ", onClick: back }}
-        tag="SƠ ĐỒ"
         eyebrow="Bước 1/2 · Cấu hình sơ đồ"
         title={c.name}
         subtitle={`${categoryLabels(c).meta} · ${setup.clubCount} đơn vị`}
