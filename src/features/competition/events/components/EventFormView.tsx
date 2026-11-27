@@ -85,10 +85,11 @@ function EventForm({ event }: { event?: EventSummary }) {
       ? `Chỉ nhận đăng ký trong khung ${f.od ? `${formatDate(f.od)} ${f.ot}` : "không giới hạn"} → ${f.cd ? `${formatDate(f.cd)} ${f.ct}` : "không giới hạn"}.`
       : "Không đặt mốc: nhận đăng ký không giới hạn thời gian.";
 
-  const dateTime = (d: keyof Form, t: keyof Form) => (
+  // Field as="div" không gắn nhãn cho ô con: tự đặt aria-label để trình đọc màn hình đọc được.
+  const dateTime = (d: keyof Form, t: keyof Form, label: string) => (
     <div className="row" style={{ flexWrap: "nowrap" }}>
-      <Input type="date" value={f[d] as string} onChange={(e) => set(d)(e.target.value)} />
-      <Input type="time" style={{ maxWidth: 120 }} value={f[t] as string} onChange={(e) => set(t)(e.target.value)} />
+      <Input type="date" aria-label={`${label}: ngày`} value={f[d] as string} onChange={(e) => set(d)(e.target.value)} />
+      <Input type="time" aria-label={`${label}: giờ`} style={{ maxWidth: 120 }} value={f[t] as string} onChange={(e) => set(t)(e.target.value)} />
     </div>
   );
 
@@ -118,13 +119,13 @@ function EventForm({ event }: { event?: EventSummary }) {
               />
             </Field>
             <Field label="Thời gian bắt đầu" required as="div" error={err("start")}>
-              {dateTime("sd", "st")}
+              {dateTime("sd", "st", "Thời gian bắt đầu")}
             </Field>
             <Field label="Mở đăng ký" hint="có thể bỏ trống" as="div">
-              {dateTime("od", "ot")}
+              {dateTime("od", "ot", "Mở đăng ký")}
             </Field>
             <Field label="Đóng đăng ký" hint="có thể bỏ trống" as="div" error={err("close") ?? err("time")}>
-              {dateTime("cd", "ct")}
+              {dateTime("cd", "ct", "Đóng đăng ký")}
             </Field>
             <div className="field full">
               <Alert tone="info">{window} Nếu đặt cả hai mốc, thời điểm đóng phải sau thời điểm mở.</Alert>

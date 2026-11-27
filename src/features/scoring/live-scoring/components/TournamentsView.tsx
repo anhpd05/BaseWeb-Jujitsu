@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, CardBody, ConfirmDialog, EmptyState, Icon, PageHeader, Select } from "@/components/ui";
 import { useToast } from "@/store/toast";
-import { EventStatusBadge, useEvents } from "@/features/competition/events";
+import { EventStatusBadge, useCurrentEvent, useEvents } from "@/features/competition/events";
 import { useDays } from "@/features/competition/matches";
 import { TimelineBand } from "@/features/competition/schedule";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -16,11 +16,13 @@ export function TournamentsView() {
   const router = useRouter();
   const toast = useToast();
   const { data: allEvents = [] } = useEvents();
-  const [eventId, setEventId] = useState("EV01");
+  const { event: current } = useCurrentEvent();
+  const [picked, setPicked] = useState<string | null>(null);
+  const eventId = picked ?? current?.id ?? "EV01";
   const [day, setDay] = useState(1);
   const [ending, setEnding] = useState(false);
   const [entering, setEntering] = useState<string | null>(null);
-  const events = allEvents.filter((e) => e.status !== "UPCOMING" || e.id === "EV02");
+  const events = allEvents.filter((e) => e.status !== "UPCOMING" || e.id === "EV02" || e.id === eventId);
   const ev = allEvents.find((e) => e.id === eventId);
   const { data: mats = [] } = useMatCards(eventId, day);
   const { data: days = [] } = useDays();
@@ -42,7 +44,7 @@ export function TournamentsView() {
         actions={
           <>
             <div style={{ width: 280 }}>
-              <Select value={eventId} onChange={(e) => setEventId(e.target.value)} options={events.map((e) => ({ value: e.id, label: e.name }))} />
+              <Select value={eventId} onChange={(e) => setPicked(e.target.value)} options={events.map((e) => ({ value: e.id, label: e.name }))} />
             </div>
             <Button variant="danger" icon="flagSm" onClick={() => setEnding(true)}>
               Kết thúc giải

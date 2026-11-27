@@ -104,7 +104,7 @@ export function AccountsList() {
                       <div className="who">
                         <div className="n">
                           {a.full_name}
-                          {isMe && <span style={{ color: "var(--red)", fontSize: 11.5, fontWeight: 400 }}> · bạn</span>}
+                          {isMe && <span style={{ color: "var(--redTx)", fontSize: 11.5, fontWeight: 400 }}> · bạn</span>}
                         </div>
                       </div>
                       <div className="m" style={{ fontSize: 12, color: "var(--muted)" }}>

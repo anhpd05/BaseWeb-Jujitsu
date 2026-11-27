@@ -9,17 +9,19 @@ import { initials, pad2 } from "@/lib/format";
 import type { BracketType } from "@/types/domain";
 import { useBracketSetup, useCreateBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
+import { DrawLoadError } from "./DrawLoadError";
 
 /** OPS-02 · Step 1/2: choose the format and draw a draft bracket. */
 export function DrawConfigView({ categoryId }: { categoryId: string }) {
   const router = useRouter();
-  const { data: c } = useCategory(categoryId);
-  const { data: setup } = useBracketSetup(categoryId);
+  const { data: c, isError: cErr } = useCategory(categoryId);
+  const { data: setup, isError: sErr } = useBracketSetup(categoryId);
   const { data: matches = [] } = useMatches(c?.eventId ?? "");
   const create = useCreateBracket();
   const [type, setType] = useState<BracketType | null>(null);
   const [avoid, setAvoid] = useState(true);
   const [violations, setViolations] = useState<string[] | null>(null);
+  if (cErr || sErr) return <DrawLoadError />;
   if (!c || !setup) return null;
 
   const format = type ?? c.bracketType;
@@ -59,7 +61,7 @@ export function DrawConfigView({ categoryId }: { categoryId: string }) {
           {n === 0 && <EmptyState title="Chưa có VĐV đã duyệt">Duyệt hồ sơ trước khi tạo sơ đồ.</EmptyState>}
           {setup.participants.map((p, i) => (
             <div key={p.entryId} className="lrow">
-              <span style={{ fontFamily: "var(--f-display)", fontSize: 18, color: "var(--ghost)", width: 28, fontWeight: 700 }}>{pad2(i + 1)}</span>
+              <span style={{ fontFamily: "var(--f-display)", fontSize: 18, color: "var(--faint)", width: 28, fontWeight: 700 }}>{pad2(i + 1)}</span>
               <div className="av" style={{ background: p.color }}>
                 {initials(p.name)}
               </div>

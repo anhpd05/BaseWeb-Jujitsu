@@ -79,6 +79,7 @@ export function JudgeBoardView() {
   return (
     <div className="fs">
       <div className="fs-judge">
+        <h1 className="sr-only">{`Bảng chấm giám định ${J.pos}`}</h1>
         <div className="jb-head">
           <div className="row">
             <b className="jpos">{J.pos}</b>
@@ -88,7 +89,7 @@ export function JudgeBoardView() {
             </div>
           </div>
           <div className="row">
-            <button type="button" className={`badge ${conn.cls}`} style={{ border: 0, cursor: "pointer" }} title="Bấm để mô phỏng mất/khôi phục kết nối" onClick={live.cycleConnection}>
+            <button type="button" className={`badge ${conn.cls}`} style={{ border: 0, cursor: "pointer", minHeight: 24 }} title="Bấm để mô phỏng mất/khôi phục kết nối" onClick={live.cycleConnection}>
               {conn.label}
             </button>
             <button type="button" className="btn ghost sm"  onClick={() => router.push("/judge/pairing")}>

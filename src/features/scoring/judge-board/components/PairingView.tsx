@@ -39,9 +39,9 @@ export function PairingView() {
               <img src="/assets/logo-jujitsu-trong-suot.png" alt="ViMMA" style={{ width: 52, height: 52, objectFit: "contain" }} />
               <div>
                 <div className="eyebrow">Giám định · /paring-score</div>
-                <div className="h2" style={{ fontSize: 30 }}>
+                <h1 className="h2" style={{ fontSize: 30, margin: 0 }}>
                   Ghép vào trận
-                </div>
+                </h1>
               </div>
             </div>
             <Button variant="ghost" size="sm" onClick={() => router.push("/login")}>

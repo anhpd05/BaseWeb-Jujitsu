@@ -18,6 +18,7 @@ export function TabletView() {
 
   return (
     <div className="fs">
+      <h1 className="sr-only">Tablet đồng hồ</h1>
       <div className="fs-tablet">
         <div className="tb-head">
           <div>

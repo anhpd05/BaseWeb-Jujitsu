@@ -7,19 +7,21 @@ import { useCategory } from "@/features/competition/categories";
 import { MatchDialogs, useMatchDialogs, useMatches } from "@/features/competition/matches";
 import { useBracket, usePublishBracket, useRedrawBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
+import { DrawLoadError } from "./DrawLoadError";
 import { KnockoutTree, RoundRobinRounds } from "./BracketTree";
 import { ManualKnockoutModal, ManualRoundRobinModal } from "./ManualDrawModals";
 
 /** OPS-03 · Step 2/2: review the draft, adjust by hand or redraw, then publish. */
 export function DrawConfirmView({ categoryId }: { categoryId: string }) {
   const router = useRouter();
-  const { data: c } = useCategory(categoryId);
-  const { data: b } = useBracket(categoryId);
+  const { data: c, isError: cErr } = useCategory(categoryId);
+  const { data: b, isError: bErr } = useBracket(categoryId);
   const { data: matches = [] } = useMatches(c?.eventId ?? "");
   const publish = usePublishBracket();
   const redraw = useRedrawBracket();
   const dialogs = useMatchDialogs();
   const [dialog, setDialog] = useState<"manual" | "redraw" | null>(null);
+  if (cErr || bErr) return <DrawLoadError />;
   if (!c || b === undefined) return null;
   if (!b)
     return (

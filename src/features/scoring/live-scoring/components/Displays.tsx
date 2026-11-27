@@ -6,10 +6,11 @@ import { useLiveCore } from "../hooks";
 import { JUDGE_POSITIONS, winningPoints } from "../model";
 
 /** Full-screen frame of the spectator displays: a floating exit button, back to wherever the operator came from. */
-function FullScreen({ exit, children }: { exit: string; children: ReactNode }) {
+function FullScreen({ title, exit, children }: { title?: string; exit: string; children: ReactNode }) {
   const router = useRouter();
   return (
     <div className="fs">
+      {title && <h1 className="sr-only">{title}</h1>}
       {children}
       <button type="button" className="fs-exit" onClick={() => (window.history.length > 1 ? router.back() : router.push("/headjudge/scoreSystem"))}>
         {exit}
@@ -22,7 +23,7 @@ function FullScreen({ exit, children }: { exit: string; children: ReactNode }) {
 export function Display1() {
   const c = useLiveCore();
   return (
-    <FullScreen exit="Thoát trình chiếu">
+    <FullScreen title="Trình chiếu 1" exit="Thoát trình chiếu">
       <div className="tv tv1">
         <div className="tv-top">
           <span>{c.category}</span>
@@ -134,7 +135,7 @@ function ScoreGrid({ c, header }: { c: ReturnType<typeof useLiveCore>; header: R
 export function Display2() {
   const c = useLiveCore();
   return (
-    <FullScreen exit="Thoát trình chiếu">
+    <FullScreen title="Trình chiếu 2" exit="Thoát trình chiếu">
       <ScoreGrid
         c={c}
         header={
@@ -152,7 +153,7 @@ export function Display2() {
 export function Display3() {
   const c = useLiveCore();
   return (
-    <FullScreen exit="Thoát trình chiếu">
+    <FullScreen title="Đồng hồ thi đấu" exit="Thoát trình chiếu">
       <div className="tv tv3">
         <div className="tv3-cat">{c.category}</div>
         <div className={`tv3-clock ${c.lowCls}`}>{c.clock}</div>
@@ -169,7 +170,7 @@ export function Observer() {
     <FullScreen exit="Thoát">
       <div className="tv tv2">
         <div className="tv-top">
-          <span>{`Score observer · ${c.category}`}</span>
+          <h1 style={{ font: "inherit", margin: 0 }}>{`Score observer · ${c.category}`}</h1>
           <span className="clk2">{`${c.clock} · ${c.roundLabel}`}</span>
         </div>
         <div className="obs-mock">ĐIỂM MOCK — bảng R1/R2/TOTAL cố định, chỉ có điểm đỏ, chưa nối dữ liệu thật</div>

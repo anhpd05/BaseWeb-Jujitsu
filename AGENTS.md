@@ -22,6 +22,11 @@ Bắt buộc:
 - Dùng component trong `@/components/ui` và class trong `src/styles/design.css` trước khi tạo mới.
 - Giữ CSS gọn: dùng lại class/token trước; thêm thì thêm ngắn; style riêng một màn thì tạo `src/styles/<màn>.css` thay vì
   đổ vào `design.css`; rút gọn phải giữ nguyên giao diện (so ảnh 3 viewport). Chi tiết: `docs/ui-rules.md` mục 2.
+- Tương phản AA: chữ màu nhỏ dùng token `*Tx` (`--redTx`, `--amberTx`…), nền đỏ có chữ trắng dùng `--redSolid`, không
+  dùng `--ghost` cho chữ; mỗi màn một `<h1>`; vùng bấm ≥24px. Bảng chọn token: `docs/ui-rules.md` mục "Tương phản".
+- Màn theme Đại hội X: logo, icon Jujitsu, huy chương vàng/bạc/đồng đã cắt sẵn, lấy qua `src/lib/dai-hoi-assets.ts`; màn
+  có huy chương hay header công khai thì dùng ảnh này, không vẽ lại. Danh mục, chỗ nên dùng: `docs/design-tokens.md` mục
+  "Ảnh bộ nhận diện".
 - Trang nội bộ: `PageHeader` → (một `SignatureBand`) → `.toolbar` (Tabs + tìm kiếm) → `.panel`.
 - Chạy `npm run lint` (tsc + `scripts/check-ui.mjs`) và sửa hết lỗi trước khi coi việc là xong.
 - Không thêm nghiệp vụ mà README đã loại khỏi phạm vi. Màn mới đi qua API (`src/api/…`) + mock backend (`src/mocks/…`), mọi nút phải làm việc thật — xem nhánh PRO làm mẫu.
