@@ -156,7 +156,6 @@ export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: num
     <>
       <PageHeader
         back={{ label: "Hồ sơ trọng tài", onClick: () => router.push(base) }}
-        tag="TRỌNG TÀI"
         eyebrow="Trọng tài · Hồ sơ hệ thống"
         title={r.name}
         subtitle={<span className="mono">ID {r.id}</span>}

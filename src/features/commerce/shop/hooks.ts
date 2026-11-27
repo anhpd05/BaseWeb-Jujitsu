@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import * as api from "@/api/commerce/shop";
 import { useApiMutation } from "@/lib/query";
 
-export const shopKeys = { all: ["commerce"] as const };
 const q = <T>(key: readonly unknown[], fn: () => Promise<T>) => useQuery({ queryKey: ["commerce", ...key], queryFn: fn });
 
 export const useProducts = () => q(["products"], api.listProducts);

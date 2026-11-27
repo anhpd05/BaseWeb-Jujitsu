@@ -8,7 +8,7 @@ export function DrawLoadError({ onRetry }: { onRetry: () => void }) {
   const router = useRouter();
   return (
     <>
-      <PageHeader tag="SƠ ĐỒ" back={{ label: "Tổng quan sơ đồ", onClick: () => router.push("/btc/draw") }} eyebrow="Sơ đồ thi đấu" title="Không tải được sơ đồ" />
+      <PageHeader back={{ label: "Tổng quan sơ đồ", onClick: () => router.push("/btc/draw") }} eyebrow="Sơ đồ thi đấu" title="Không tải được sơ đồ" />
       <Alert
         tone="err"
         action={

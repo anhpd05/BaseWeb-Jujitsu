@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
-import "@/styles/hover.css";
 import { SITE_URL } from "@/lib/navigation";
 import { DEFAULT_OPEN_GRAPH, WEBSITE_JSON_LD } from "@/lib/seo";
 

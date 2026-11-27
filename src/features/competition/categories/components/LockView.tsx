@@ -86,7 +86,6 @@ export function LockView() {
   return (
     <Access perm={PERMS.CATEGORIES_LIST}>
       <PageHeader
-        tag="KHÓA SỔ"
         eyebrow={
           <>
             Tổ chức giải · <Scope>Giải: <span>{event?.name}</span></Scope>

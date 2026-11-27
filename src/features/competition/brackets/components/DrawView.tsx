@@ -154,7 +154,6 @@ export function DrawView() {
   return (
     <>
       <PageHeader
-        tag="SƠ ĐỒ"
         eyebrow="Sắp xếp & Thi đấu"
         title="Sơ đồ thi đấu"
         subtitle="Quy trình mỗi nội dung: khóa danh sách → cấu hình → bản nháp → công khai. Khóa danh sách và công khai sơ đồ là hai bước khác nhau."

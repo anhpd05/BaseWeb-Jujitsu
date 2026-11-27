@@ -17,9 +17,6 @@ export const dayLabel = (m: Pick<MatchDTO, "day" | "date">) => (m.day && m.date 
 
 export const scoreLabel = (m: Pick<MatchDTO, "status" | "scoreRed" | "scoreBlue">) => (m.status === "SCHEDULED" ? "—" : `${m.scoreRed} : ${m.scoreBlue}`);
 
-/** CSS class of a corner line in bracket boxes / tables. */
-export const sideClass = (s: { state: string }) => s.state;
-
 export const RESULT_TYPES: { value: string; label: string }[] = [
   { value: "", label: "Không xác định" },
   { value: "SUBMISSION", label: "SUBMISSION · Khuất phục" },

@@ -9,7 +9,7 @@ import { LegacyBand } from "@/components/patterns";
 export function DemoDashboardView() {
   return (
     <>
-      <PageHeader tag="CMS" eyebrow="/dashboard" title="Dashboard cũ" subtitle="Số liệu cứng trong source — không phải dữ liệu thật." />
+      <PageHeader eyebrow="/dashboard" title="Dashboard cũ" subtitle="Số liệu cứng trong source — không phải dữ liệu thật." />
       <LegacyBand />
       <div className="mock-wrap">
         <div className="mock-stamp">MOCK</div>

@@ -43,7 +43,6 @@ export function AthletesView() {
   return (
     <Access perm={PERMS.ATHLETES_LIST}>
       <PageHeader
-        tag="VĐV"
         eyebrow="Tổ chức giải"
         title="Vận động viên"
         subtitle={`${club ? club.name : "Tất cả CLB"} · ${scoped.length} vận động viên. Đây là hồ sơ gốc của VĐV theo CLB, không phải hồ sơ đăng ký một giải.`}

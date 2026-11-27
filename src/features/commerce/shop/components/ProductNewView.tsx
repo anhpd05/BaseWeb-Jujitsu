@@ -50,7 +50,6 @@ export function ProductNewView() {
     <>
       <PageHeader
         back={{ label: "Sản phẩm", onClick: () => router.push("/admin/cmsProducts") }}
-        tag="SẢN PHẨM"
         eyebrow="Thương mại · Tạo sản phẩm"
         title="Sản phẩm mới"
         subtitle="Tạo sản phẩm cha trước, sau đó tạo từng biến thể — biến thể lỗi không làm mất sản phẩm cha."

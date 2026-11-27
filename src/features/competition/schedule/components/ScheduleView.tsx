@@ -69,7 +69,6 @@ export function ScheduleView() {
   return (
     <>
       <PageHeader
-        tag="LỊCH"
         eyebrow="Sắp xếp & Thi đấu"
         title="Lịch thi đấu"
         subtitle={

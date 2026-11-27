@@ -47,7 +47,6 @@ export function RefereesView() {
   return (
     <>
       <PageHeader
-        tag="TRỌNG TÀI"
         eyebrow={
           <>
             Trọng tài · <Scope>Giải: <span>{event?.name}</span></Scope>

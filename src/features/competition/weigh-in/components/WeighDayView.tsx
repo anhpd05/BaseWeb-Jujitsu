@@ -74,7 +74,6 @@ export function WeighDayView({ day }: { day: number }) {
     <>
       <PageHeader
         back={{ label: "Danh sách ngày cân", onClick: () => router.push("/btc/weighList") }}
-        tag="CÂN KÝ"
         eyebrow={`Ngày ${day} · ${weekday(d.date)} ${formatDate(d.date)}`}
         title={`Cân ngày ${day}`}
         subtitle={

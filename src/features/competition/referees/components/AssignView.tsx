@@ -64,7 +64,7 @@ export function AssignView() {
   }, [dayMissing, firstDay]);
   if (!data) return null;
 
-  const header = (sub?: React.ReactNode, actions?: React.ReactNode, eyebrow: React.ReactNode = "Trọng tài") => <PageHeader tag="TRỌNG TÀI" eyebrow={eyebrow} title="Phân công" subtitle={sub} actions={actions} />;
+  const header = (sub?: React.ReactNode, actions?: React.ReactNode, eyebrow: React.ReactNode = "Trọng tài") => <PageHeader eyebrow={eyebrow} title="Phân công" subtitle={sub} actions={actions} />;
   const ring = (
     <SignatureBand
       kind="ring"

@@ -95,7 +95,7 @@ function EventForm({ event }: { event?: EventSummary }) {
 
   return (
     <>
-      <PageHeader tag="GIẢI ĐẤU" back={{ label: "Danh sách giải", onClick: back }} eyebrow={event ? event.name : "Quản trị · Giải mới"} title={event ? "Sửa giải đấu" : "Tạo giải đấu"} subtitle="Thông tin chung, thời gian đăng ký và địa điểm của giải." />
+      <PageHeader back={{ label: "Danh sách giải", onClick: back }} eyebrow={event ? event.name : "Quản trị · Giải mới"} title={event ? "Sửa giải đấu" : "Tạo giải đấu"} subtitle="Thông tin chung, thời gian đăng ký và địa điểm của giải." />
       <div className="split">
         <Card>
           <CardHeader title="Thông tin giải" />

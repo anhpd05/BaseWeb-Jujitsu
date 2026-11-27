@@ -1,4 +1,0 @@
-/* Generated from style-hover attributes in the design template (dark arena look: red edge instead of offset shadow). */
-.scp-hover-0:hover{box-shadow:inset 0 0 0 1px var(--red) !important;border-color:var(--red) !important;transform:translateY(-2px) !important;background:var(--raise) !important}
-.scp-hover-1:hover{border-color:var(--red) !important;box-shadow:inset 0 0 0 1px var(--red) !important}
-.scp-hover-2:hover{box-shadow:inset 0 0 0 1px var(--red) !important;border-color:var(--red) !important}

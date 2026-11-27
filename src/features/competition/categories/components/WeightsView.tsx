@@ -47,7 +47,6 @@ export function WeightsView() {
   return (
     <Access perm={PERMS.CATEGORIES_LIST}>
       <PageHeader
-        tag="HẠNG CÂN"
         eyebrow="Quản trị"
         title="Hạng cân & Nội dung"
         subtitle="Nội dung = loại hình × giới tính × hạng cân × lứa tuổi, kèm cá nhân/đội và thể thức. Danh sách thuộc giải đang chọn."

@@ -36,7 +36,6 @@ export function ClubsView() {
   return (
     <Access perm={PERMS.CLUBS_LIST}>
       <PageHeader
-        tag="ĐƠN VỊ"
         eyebrow="Quản trị"
         title="CLB"
         subtitle="Danh sách CLB tham gia. BTC quản lý VĐV và nhập đăng ký thay CLB — CLB không có tài khoản đăng nhập. Bấm vào dòng để xem VĐV của CLB."
