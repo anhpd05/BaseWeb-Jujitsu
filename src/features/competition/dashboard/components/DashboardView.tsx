@@ -3,16 +3,18 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { DaiHoiRibbons } from "@/components/patterns";
 import { Icon, type IconName } from "@/components/ui";
 import { stageOf, useCategories } from "@/features/competition/categories";
 import { useCurrentEvent } from "@/features/competition/events";
 import { FightRow, kgOf, useMatches, type MatchDTO } from "@/features/competition/matches";
+import { DAI_HOI_IMG, medalImage } from "@/lib/dai-hoi-assets";
 import { formatDate } from "@/lib/format";
 import { getDashboardSummary } from "@/api/competition/dashboard";
 
 type Todo = { tone?: "red"; icon: IconName; title: string; sub: string; href: string };
 
-/** BTC-01 · Tổng quan — VIMMA layout: live-fight hero, KPI strip, today's fight cards and the to-do list. */
+/** BTC-01 · Tổng quan, theme Đại hội X: hero key visual (trận đang đấu hoặc tên giải), KPI, thẻ đấu trong ngày, việc cần xử lý. */
 export function DashboardView() {
   const router = useRouter();
   const { event, eventId } = useCurrentEvent();
@@ -53,15 +55,18 @@ export function DashboardView() {
 
   return (
     <div className="dash">
-      <section className="dash-hero">
+      <section className="dash-hero" aria-labelledby="dash-title">
+        <DaiHoiRibbons className="dash-ribbons" />
         <div className="dash-hero-in">
           {hero ? (
             <>
-              <span className="eyebrow">
-                {hero.status === "FIGHTING" && <i className="dot-live" style={{ width: 7, height: 7 }} />}
+              <span className="dash-eyebrow">
+                {hero.status === "FIGHTING" && <i />}
                 {hero.status === "FIGHTING" ? "Đang đấu" : "Trận kế tiếp"} · {hero.slotName ?? "Chưa xếp sàn"} · {hero.roundLabel}
               </span>
-              <span className="dash-cat">{hero.categoryName}</span>
+              <h1 className="dash-cat" id="dash-title">
+                {hero.categoryName}
+              </h1>
               <div className="dash-vs">
                 <b className="nm r">{hero.red.name}</b>
                 <b className="sc">
@@ -75,12 +80,12 @@ export function DashboardView() {
                 </b>
                 <b className="nm b">{hero.blue.name}</b>
               </div>
-              <div className="row" style={{ gap: 12 }}>
+              <div className="dash-row">
                 <span className="dash-clock">{hero.time ?? "--:--"}</span>
-                <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
+                <span className="dash-meta">
                   {hero.status === "FIGHTING" ? "giờ vào sàn" : "giờ dự kiến"} · trận {hero.bout ? `#${hero.bout}` : "—"} · {kgOf(hero.categoryName)}
                 </span>
-                <Link href={`/lich-thi-dau?eventId=${eventId}`} className="btn">
+                <Link href={`/lich-thi-dau?eventId=${eventId}`} className="dash-ghost">
                   <Icon name="monitor" />
                   Màn khán giả
                 </Link>
@@ -88,20 +93,32 @@ export function DashboardView() {
             </>
           ) : (
             <>
-              <span className="eyebrow">Tổng quan giải đấu</span>
-              <h1 className="h1">{event.name}</h1>
-              <span className="sub">
-                {formatDate(event.startTime)} · {event.locationName}
-              </span>
+              <span className="dash-eyebrow">Tổng quan giải đấu</span>
+              <h1 className="dash-title" id="dash-title">
+                {event.name}
+              </h1>
+              <p className="dash-meta">
+                <b>{formatDate(event.startTime)}</b>
+                <i />
+                {event.locationName}
+                <i />
+                Môn Jujitsu
+              </p>
             </>
           )}
         </div>
+        <figure className="dash-badge">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static brand icon (293px PNG), no resize needed */}
+          <img {...DAI_HOI_IMG.jujitsu} />
+          <figcaption>Jujitsu</figcaption>
+        </figure>
       </section>
 
       <div className="dash-kpis">
         <button type="button" onClick={() => router.push("/btc/approval")}>
           <b>
-            {s.approvedAthletes}/{s.athletes}
+            {s.approvedAthletes}
+            <small>/{s.athletes}</small>
           </b>
           <span>VĐV đã duyệt</span>
         </button>
@@ -111,33 +128,53 @@ export function DashboardView() {
         </button>
         <button type="button" onClick={() => router.push("/btc/matches")}>
           <b>
-            {played}/{real.length}
+            {played}
+            <small>/{real.length}</small>
           </b>
           <span>Trận đã/đang đấu</span>
         </button>
         <button type="button" onClick={() => router.push("/btc/draw")}>
-          <b className="c-gold">
-            {finished}/{categories.length}
+          <b>
+            {finished}
+            <small>/{categories.length}</small>
           </b>
           <span>Nội dung có vô địch</span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- decorative medal, the label already says it */}
+          <img className="dash-medal" {...medalImage(1)} alt="" />
         </button>
       </div>
 
       <div className="dash-body">
-        <section className="dash-main">
+        <section className="dash-main" aria-labelledby="dash-today">
           <div className="dash-sh">
-            <b className="h2">Thẻ đấu {day ? `ngày ${day}` : "hôm nay"}</b>
-            <Link href="/btc/matches" className="link">
+            <h2 className="dash-h2" id="dash-today">
+              Thẻ đấu {day ? `ngày ${day}` : "hôm nay"}
+            </h2>
+            <Link href="/btc/matches" className="dash-link">
               Tất cả trận →
             </Link>
           </div>
-          {today.length ? today.map((m) => <FightRow key={m.id} m={m} />) : <div className="empty">Chưa có trận nào được xếp sàn.</div>}
+          {today.length ? (
+            today.map((m) => <FightRow key={m.id} m={m} />)
+          ) : (
+            <div className="dash-empty">
+              <Icon name="calendar" size={28} />
+              <b>Chưa có trận nào được xếp sàn</b>
+              <Link href="/btc/schedule" className="dash-link">
+                Mở lịch thi đấu →
+              </Link>
+            </div>
+          )}
         </section>
-        <aside className="dash-side">
-          <b className="h2">Cần xử lý</b>
+        <aside className="dash-side" aria-labelledby="dash-todo">
+          <h2 className="dash-h2" id="dash-todo">
+            Cần xử lý
+          </h2>
           {todos.map((t) => (
-            <Link key={t.title} href={t.href} className={`todo${t.tone === "red" ? " red" : ""}`}>
-              <Icon name={t.icon} />
+            <Link key={t.title} href={t.href} className={`todo${t.tone === "red" ? " is-red" : ""}`}>
+              <span className="todo-i">
+                <Icon name={t.icon} />
+              </span>
               <span className="grow">
                 <b>{t.title}</b>
                 <small>{t.sub}</small>

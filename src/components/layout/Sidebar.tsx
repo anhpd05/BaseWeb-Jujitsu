@@ -9,7 +9,8 @@ import { Icon } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
-import { NAV, ROLE_INFO } from "@/lib/navigation";
+import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
+import { DAI_HOI_AREAS, NAV, ROLE_INFO } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 
 const LIVE_LABEL = { LIVE: "Trực tiếp", UPCOMING: "Sắp diễn ra", ENDED: "Đã kết thúc" } as const;
@@ -39,7 +40,7 @@ export function Sidebar({ active }: { active: string }) {
     <aside className="rail">
       <div className="brand">
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo, same markup as the design */}
-        <img src="/assets/logo-jujitsu-trong-suot.png" alt="ViMMA" />
+        {DAI_HOI_AREAS.includes(role) ? <span className="brand-chip"><img {...DAI_HOI_IMG.emblem} /></span> : <img src="/assets/logo-jujitsu-trong-suot.png" alt="ViMMA" />}
         <div>
           <b>VIMMA</b>
           <small>{ROLE_INFO[role].label}</small>

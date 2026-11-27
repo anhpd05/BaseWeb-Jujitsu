@@ -29,6 +29,8 @@
   --state-done:var(--brand-green);
   --state-upcoming:var(--brand-cyan);
   --state-focus:#5fe0ff;
+  /* dải 6 màu logo, đỏ → xanh: vạch đầu thẻ, đầu sidebar */
+  --ribbon:linear-gradient(90deg,var(--brand-red) 0 16.6%,var(--brand-orange) 0 33.3%,var(--brand-yellow) 0 50%,var(--brand-green) 0 66.6%,var(--brand-cyan) 0 83.3%,var(--brand-blue) 0);
 }
 
 /* Tối: nền navy. Giá trị gốc từ nhóm "dark" của JSON. */
@@ -40,20 +42,25 @@
   --line:#a0beff2e;
   --notice-bg:#ffd20017;
   --notice-text:#ffe28f;
-  --redTx:#ff7d85;
+  --redTx:#ffa3a8;
+  --amberTx:#ffbe7a;
+  --greenTx:#7ce596;
   --blueTx:#82d8ff;
+  --tealTx:var(--teal);
   --redHi:var(--redTx);
   --on-inv:#0b1a45;
   /* (suy ra) bề mặt */
   --panel:color-mix(in srgb, var(--ground) 72%, black);
   --field:color-mix(in srgb, var(--ground) 88%, black);
-  --raise:color-mix(in srgb, var(--paper) 88%, white);
+  --raise:color-mix(in srgb, var(--paper) 92%, white);
   --hover:var(--raise);
-  --raise2:color-mix(in srgb, var(--paper) 78%, white);
+  --raise2:color-mix(in srgb, var(--paper) 84%, white);
+  --avatar:var(--raise2);
   /* (suy ra) chữ và đường kẻ */
   --ink2:color-mix(in srgb, var(--ink) 50%, var(--muted));
-  --faint:color-mix(in srgb, var(--muted) 72%, var(--ground));
-  --ghost:color-mix(in srgb, var(--muted) 52%, var(--ground));
+  --faint:color-mix(in srgb, var(--muted) 85%, var(--ground));
+  --ghost:color-mix(in srgb, var(--muted) 70%, var(--ground));
+  --fieldLine:color-mix(in srgb, var(--muted) 68%, var(--ground));
   --line2:#a0beff1a;
   --line3:#a0beff4d;
   --track:color-mix(in srgb, white 14%, transparent);
@@ -69,8 +76,11 @@
   --line:#e1e8f5;
   --notice-bg:#fff8e0;
   --notice-text:#6a4800;
-  --redTx:#d2233a;
+  --redTx:#b01a30;
+  --amberTx:#8f4c00;
+  --greenTx:#11692a;
   --blueTx:#1a58cf;
+  --tealTx:#00657f;
   --redHi:var(--redTx);
   --on-inv:#ffffff;
   /* (suy ra) bề mặt */
@@ -81,14 +91,16 @@
   --raise2:color-mix(in srgb, var(--ground) 82%, var(--brand-navy-1));
   /* (suy ra) chữ và đường kẻ */
   --ink2:color-mix(in srgb, var(--ink) 55%, var(--muted));
-  --faint:color-mix(in srgb, var(--muted) 78%, white);
-  --ghost:color-mix(in srgb, var(--muted) 58%, white);
+  --faint:color-mix(in srgb, var(--muted) 90%, white);
+  --fieldLine:color-mix(in srgb, var(--muted) 78%, white);
+  --avatar:var(--muted);
+  --ghost:color-mix(in srgb, var(--muted) 85%, white);
   --line2:color-mix(in srgb, var(--line) 50%, white);
   --line3:color-mix(in srgb, var(--line) 70%, var(--muted));
   --track:color-mix(in srgb, var(--ink) 12%, transparent);
-  /* vàng trên nền sáng không đọc được: vàng kim dùng màu sàn 6 */
-  --gold:var(--mat-6);
-  --goldHi:var(--mat-6);
+  /* vàng trên nền sáng không đọc được: vàng kim đậm (suy ra), chữ trên nền trắng 5,5:1 */
+  --gold:#8a6100;
+  --goldHi:var(--gold);
   color-scheme:light;
 }
 
@@ -101,8 +113,9 @@
   --amber:var(--brand-orange);
   --teal:var(--brand-cyan);
   --focus:var(--state-focus);
-  /* (suy ra) biến thể đỏ / xanh / nền nhạt */
-  --redHover:color-mix(in srgb, var(--red) 84%, black);
+  /* (suy ra) biến thể đỏ / xanh / nền nhạt. Đỏ thương hiệu mang chữ trắng chỉ 3,6:1, nên nền có chữ dùng --redSolid (5,7:1) */
+  --redSolid:color-mix(in srgb, var(--red) 78%, black);
+  --redHover:color-mix(in srgb, var(--redSolid) 85%, black);
   --redBg:color-mix(in srgb, var(--red) 16%, transparent);
   --redDeep:color-mix(in srgb, var(--red) 30%, var(--brand-navy-3));
   --redGlow:color-mix(in srgb, var(--red) 40%, var(--brand-navy-3));
@@ -117,8 +130,11 @@
   --greyBg:var(--raise);
   --podium2:var(--raise2);
   --podium3:var(--raise);
+  --blueLine:var(--blue);
 }
 .theme-dai-hoi {
   --gold:var(--brand-yellow);
   --goldHi:color-mix(in srgb, var(--brand-yellow) 70%, white);
+  /* xanh thương hiệu trên navy chỉ 2:1: vạch/viền góc xanh dùng xanh sáng (suy ra), 4,3:1 trên --paper */
+  --blueLine:#6f9bff;
 }
