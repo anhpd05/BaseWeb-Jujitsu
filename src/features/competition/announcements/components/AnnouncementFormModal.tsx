@@ -8,8 +8,6 @@ import type { Announcement } from "@/api/competition/announcements";
 import { useSaveAnnouncement } from "../hooks";
 import { ANNOUNCEMENT_TYPES, isImageUrl } from "../model";
 
-const toolBtn = { width: 28, height: 28 };
-
 export function AnnouncementFormModal({ eventId, announcement: n, position, onClose }: {
   eventId: string;
   announcement?: Announcement;
@@ -61,11 +59,12 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
           ))}
         </Alert>
       )}
-      <div className="split" style={{ gridTemplateColumns: "200px minmax(0,1fr)" }}>
+      <div className="split an-form">
         <div className="field">
           <Label>Ảnh minh họa</Label>
-          <label className="upload" style={{ minHeight: 150 }}>
+          <label className="upload an-upload">
             <input
+              aria-label="Chọn ảnh minh họa"
               type="file"
               accept="image/png,image/jpeg"
               onChange={(e) => {
@@ -86,9 +85,10 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
         <FormGrid>
           <Field label="Loại" as="div">
             <Select
+              aria-label="Loại thông báo"
               value={f.type}
               onChange={(e) => set("type", e.target.value as AnnouncementType)}
-              options={(Object.keys(ANNOUNCEMENT_TYPES) as AnnouncementType[]).map((k) => ({ value: k, label: `${ANNOUNCEMENT_TYPES[k].label} (${k})` }))}
+              options={(Object.keys(ANNOUNCEMENT_TYPES) as AnnouncementType[]).map((k) => ({ value: k, label: ANNOUNCEMENT_TYPES[k].label }))}
             />
           </Field>
           <Field label="Thứ tự">
@@ -104,18 +104,7 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
       </div>
       <div className="field">
         <Label hint="không bắt buộc nếu có ảnh">Nội dung</Label>
-        <div className="row" style={{ gap: 4, border: "1px solid var(--line)", borderBottom: 0, padding: 4, background: "var(--raise)" }}>
-          <button type="button" className="ibtn" style={{ ...toolBtn, fontWeight: 800 }} title="Đậm" onClick={() => set("body", `${f.body}**văn bản**`)}>
-            B
-          </button>
-          <button type="button" className="ibtn" style={{ ...toolBtn, fontStyle: "italic" }} title="Nghiêng" onClick={() => set("body", `${f.body}_văn bản_`)}>
-            I
-          </button>
-          <button type="button" className="ibtn" style={toolBtn} title="Danh sách" onClick={() => set("body", `${f.body}\n• `)}>
-            •
-          </button>
-        </div>
-        <Textarea style={{ minHeight: 140 }} value={f.body} onChange={(e) => set("body", e.target.value)} />
+        <Textarea className="an-text" aria-label="Nội dung thông báo" value={f.body} onChange={(e) => set("body", e.target.value)} />
       </div>
     </Modal>
   );

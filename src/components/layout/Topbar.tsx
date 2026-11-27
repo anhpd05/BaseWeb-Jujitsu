@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { logout } from "@/api/identity/auth";
-import { Badge, Icon, IconButton, type BadgeTone } from "@/components/ui";
+import { Icon, IconButton } from "@/components/ui";
 import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { ChangePasswordModal } from "@/features/identity/auth";
 import { initials } from "@/lib/format";
@@ -14,7 +14,7 @@ import { hasPermission } from "@/lib/permissions";
 
 // Thanh trên của khu đang dùng: đường dẫn trang, giải đang làm việc, tìm nhanh màn hình, thông báo và menu tài khoản
 // (đổi khu, đổi mật khẩu, đăng xuất). Khu và tài khoản lấy từ useAuth().
-export function Topbar({ crumbs, showEvent, note }: { crumbs: string[]; showEvent: boolean; note?: { label: string; tone: BadgeTone } }) {
+export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boolean }) {
   const { area: role, user } = useAuth();
   const { event } = useCurrentEvent();
   const router = useRouter();
@@ -65,7 +65,6 @@ export function Topbar({ crumbs, showEvent, note }: { crumbs: string[]; showEven
             <EventStatusBadge status={event.status} />
           </button>
         )}
-        {note && <Badge tone={note.tone}>{note.label}</Badge>}
         <label className="tb-search">
           <Icon name="search" size={15} />
           <input

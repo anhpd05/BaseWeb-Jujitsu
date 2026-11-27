@@ -1,68 +1,139 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import {
+  Alert,
   Badge,
   Button,
   Card,
-  ConfirmDialog,
-  Select,
   CardFooter,
+  ConfirmDialog,
   EmptyState,
+  FilterBar,
+  FilterItem,
   IconButton,
+  KeyValue,
   PageHeader,
   Pager,
   SearchInput,
+  Select,
   SignatureBand,
+  Table,
+  usePagination,
   type BadgeTone,
-  type Pagination,
+  type Stat,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
-/** The "CMS" stamp band every CMS page without its own visual carries: the data is sample data, not wired to commerce/identity yet. */
-export const LegacyBand = () => <SignatureBand kind="stamp" stats={[["Nguồn dữ liệu", "Dữ liệu mẫu", "amber"]]} caption="Dữ liệu mẫu — chưa nối commerce/identity" />;
-
-/** One table cell of the CMS tables: avatar/thumbnail, main text, small text, badge. */
+/** One table cell: main text, small lines under it (each its own block), badges. */
 export type AdminCell = {
   t?: ReactNode;
-  s?: ReactNode;
-  badge?: { label: string; tone: BadgeTone };
-  av?: string;
-  img?: boolean;
+  /** Small grey line(s) under the main text; an array gives one block per entry. */
+  s?: ReactNode | ReactNode[];
+  badge?: { label: string; tone: BadgeTone } | { label: string; tone: BadgeTone }[];
   mono?: boolean;
+  /** Big display number. */
   num?: boolean;
 };
+/** Column header; `r` right-aligns the whole column (numbers, money, dates). */
+export type AdminCol = string | { label: string; r?: boolean };
 export type AdminRow = {
   key: string | number;
   cells: (AdminCell | string)[];
+  /** Click / Enter on the row. */
   onClick?: () => void;
   onDelete?: () => void;
-  /** Text button in the action column (instead of clicking the row). */
-  action?: string;
-  /** Extra line under the row. */
-  expand?: ReactNode;
+  /** Accessible name of the delete button, e.g. `Xóa video “Tên”`. */
+  deleteLabel?: string;
 };
 
-const cellOf = (c: AdminCell | string): AdminCell => (typeof c === "string" ? { t: c } : c);
+const colOf = (c: AdminCol) => (typeof c === "string" ? { label: c, r: false } : { label: c.label, r: !!c.r });
 
-function Cell({ cell }: { cell: AdminCell | string }) {
-  const c = cellOf(cell);
+function Cell({ cell, right }: { cell: AdminCell | string; right: boolean }) {
+  const c = typeof cell === "string" ? { t: cell } : cell;
+  const subs = c.s == null || c.s === "" ? [] : Array.isArray(c.s) ? c.s : [c.s];
+  const badges = !c.badge ? [] : Array.isArray(c.badge) ? c.badge : [c.badge];
   return (
-    <td>
-      <div className="cc">
-        {c.av && <span className="av">{c.av}</span>}
-        {c.img && <span className="thumb sm" />}
-        <div style={{ minWidth: 0 }}>
-          <div className={c.num ? "num" : c.mono ? "mono" : ""}>{c.t}</div>
-          {c.s != null && c.s !== "" && <div className="cs">{c.s}</div>}
-          {c.badge && <Badge tone={c.badge.tone}>{c.badge.label}</Badge>}
+    <td className={right ? "r" : undefined}>
+      {c.t != null && c.t !== "" && <div className={cn("ad-t", c.mono && "mono", c.num && "num")}>{c.t}</div>}
+      {subs.map((x, i) => (
+        <small key={i} className="ad-s">
+          {x}
+        </small>
+      ))}
+      {badges.length > 0 && (
+        <div className="ad-b">
+          {badges.map((b) => (
+            <Badge key={b.label} tone={b.tone}>
+              {b.label}
+            </Badge>
+          ))}
         </div>
-      </div>
+      )}
     </td>
   );
 }
 
-/** Generic admin list: header, optional KPIs / tabs / filters, table with row click, delete and pager. */
+const onRowKey = (e: KeyboardEvent, run: () => void) => {
+  if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    run();
+  }
+};
+
+/** Table of the admin pages: clickable rows (mouse + Enter/Space), right-aligned columns, optional delete column. */
+function DataTable({ cols, rows, minWidth }: { cols: AdminCol[]; rows: AdminRow[]; minWidth: number }) {
+  const heads = cols.map(colOf);
+  const hasActions = rows.some((r) => r.onDelete);
+  return (
+    <Table minWidth={minWidth} className="ad-tbl">
+      <thead>
+        <tr>
+          {heads.map((h) => (
+            <th key={h.label} className={h.r ? "r" : undefined}>
+              {h.label}
+            </th>
+          ))}
+          {hasActions && (
+            <th className="r">
+              <span className="sr-only">Thao tác</span>
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr
+            key={r.key}
+            className={cn("hov", r.onClick && "clk")}
+            tabIndex={r.onClick ? 0 : undefined}
+            onClick={r.onClick}
+            onKeyDown={r.onClick ? (e) => onRowKey(e, r.onClick!) : undefined}
+          >
+            {r.cells.map((c, i) => (
+              <Cell key={i} cell={c} right={!!heads[i]?.r} />
+            ))}
+            {hasActions && (
+              <td className="r" onClick={(e) => e.stopPropagation()}>
+                {r.onDelete && <IconButton icon="trash" tone="red" label={r.deleteLabel ?? "Xóa"} onClick={r.onDelete} />}
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+export type AdminFilter = {
+  label: string;
+  value: string;
+  set: (v: string) => void;
+  /** [value, label]; the first option is "no filter". */
+  options: [string, string][];
+};
+
+/** Generic admin list: header → stats band → tabs / filters → table card with pager. */
 export function AdminList({
   eyebrow,
   title,
@@ -70,15 +141,23 @@ export function AdminList({
   addLabel,
   onAdd,
   actions,
-  kpis,
+  stats,
+  bandKind = "stats",
   tabs,
   search,
   filters,
+  filtered,
+  onReset,
   cols,
   rows,
-  empty,
-  note,
-  pager,
+  emptyTitle,
+  emptyHint,
+  loading,
+  error,
+  onRetry,
+  pageSize = 10,
+  resetKey,
+  minWidth = 900,
 }: {
   eyebrow: string;
   title: string;
@@ -87,20 +166,47 @@ export function AdminList({
   onAdd?: () => void;
   /** Extra header buttons (export…), before the add button. */
   actions?: ReactNode;
-  kpis?: { label: string; value: ReactNode }[];
+  /** Up to 4 cells, all counted over the same scope. */
+  stats?: Stat[];
+  /** `"money"` shrinks the numbers so amounts fit a phone-width cell. */
+  bandKind?: "stats" | "money";
   tabs?: ReactNode;
-  search?: {
-    value: string;
-    onChange: (v: string) => void;
-    placeholder: string;
-  };
-  filters?: ReactNode[];
-  cols: string[];
+  search?: { value: string; onChange: (v: string) => void; label?: string; placeholder: string };
+  filters?: AdminFilter[];
+  /** Any tab / search / filter is active: an empty table then reads "no match" with a clear button. */
+  filtered: boolean;
+  onReset: () => void;
+  cols: AdminCol[];
   rows: AdminRow[];
-  empty: boolean;
-  note?: string;
-  pager?: Pagination;
+  /** Shown when there is nothing at all (no filter active). */
+  emptyTitle: string;
+  emptyHint?: string;
+  loading?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
+  pageSize?: number;
+  /** Page goes back to 1 when this changes (the filter values). */
+  resetKey?: unknown;
+  minWidth?: number;
 }) {
+  const page = usePagination(rows, pageSize, resetKey);
+  const showBar = !!(tabs || search || filters?.length);
+  const bar = (search || filters?.length) && (
+    <FilterBar>
+      {search && (
+        <FilterItem label={search.label ?? "Tìm kiếm"} width="lg">
+          <SearchInput value={search.value} onChange={(e) => search.onChange(e.target.value)} placeholder={search.placeholder} aria-label={search.label ?? "Tìm kiếm"} />
+        </FilterItem>
+      )}
+      {filters?.map((f) => (
+        <FilterItem key={f.label} label={f.label}>
+          <Select aria-label={f.label} value={f.value} onChange={(e) => f.set(e.target.value)} options={f.options.map(([value, label]) => ({ value, label }))} />
+        </FilterItem>
+      ))}
+    </FilterBar>
+  );
+  const query = search?.value.trim();
+
   return (
     <>
       <PageHeader
@@ -112,7 +218,7 @@ export function AdminList({
             <>
               {actions}
               {onAdd && (
-                <Button variant="primary" icon="plus" onClick={onAdd}>
+                <Button variant="primary" size="lg" icon="plus" onClick={onAdd}>
                   {addLabel}
                 </Button>
               )}
@@ -120,75 +226,52 @@ export function AdminList({
           )
         }
       />
-      {kpis ? <SignatureBand kind="stats" stats={kpis.map((k) => [k.label, k.value])} caption="Dữ liệu mẫu — chưa nối commerce/identity" /> : <LegacyBand />}
-      <div className="toolbar">
-        {tabs ?? <span />}
-        <div className="filters">
-        {search && (
-          <div style={{ width: "min(300px,100%)" }}>
-            <SearchInput value={search.value} onChange={(e) => search.onChange(e.target.value)} placeholder={search.placeholder} />
-          </div>
-        )}
-        {filters?.map((f, i) => (
-          <div key={i} style={{ width: "min(190px,100%)" }}>
-            {f}
-          </div>
-        ))}
-        </div>
-      </div>
-      <Card>
-        {empty ? (
-          <EmptyState title="Không có dữ liệu phù hợp">Đổi từ khóa hoặc bộ lọc.</EmptyState>
-        ) : (
-          <div className="tw">
-            <table className="tbl" style={{ minWidth: 820 }}>
-              <thead>
-                <tr>
-                  {cols.map((c) => (
-                    <th key={c}>{c}</th>
-                  ))}
-                  <th className="r" />
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <RowFragment key={r.key} row={r} colSpan={cols.length + 1} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <CardFooter>
-          <span>{note}</span>
-          {pager && <Pager p={pager} />}
-        </CardFooter>
-      </Card>
-    </>
-  );
-}
-
-function RowFragment({ row: r, colSpan }: { row: AdminRow; colSpan: number }) {
-  return (
-    <>
-      <tr className={r.onClick && !r.action ? "click" : ""} onClick={r.action ? undefined : r.onClick}>
-        {r.cells.map((c, i) => (
-          <Cell key={i} cell={c} />
-        ))}
-        <td className="r" onClick={(e) => e.stopPropagation()}>
-          <div className="row" style={{ justifyContent: "flex-end", flexWrap: "nowrap", gap: 4 }}>
-            {r.action && (
-              <Button variant="ghost" size="sm" onClick={r.onClick}>
-                {r.action}
-              </Button>
-            )}
-            {r.onDelete && <IconButton icon="trash" label="Xóa" onClick={r.onDelete} />}
-          </div>
-        </td>
-      </tr>
-      {r.expand && (
-        <tr className="exp">
-          <td colSpan={colSpan}>{r.expand}</td>
-        </tr>
+      {stats && !loading && !error && <SignatureBand kind={bandKind} stats={stats} />}
+      {showBar && (tabs ? <div className="ad-bar">{tabs}{bar}</div> : bar)}
+      {error ? (
+        <Alert
+          tone="err"
+          action={
+            <Button size="sm" onClick={onRetry}>
+              Thử lại
+            </Button>
+          }
+        >
+          Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.
+        </Alert>
+      ) : (
+        <Card>
+          {loading ? (
+            <div className="empty" role="status">
+              Đang tải…
+            </div>
+          ) : rows.length === 0 ? (
+            filtered ? (
+              <EmptyState title="Không có kết quả">
+                {query ? `Không có mục nào khớp “${query}”${filters?.some((f) => f.value !== f.options[0][0]) ? " và bộ lọc đang chọn" : ""}.` : "Không có mục nào khớp bộ lọc đang chọn."}
+                <Button size="sm" onClick={onReset}>
+                  Xóa bộ lọc
+                </Button>
+              </EmptyState>
+            ) : (
+              <EmptyState title={emptyTitle}>
+                {emptyHint}
+                {onAdd && (
+                  <Button icon="plus" onClick={onAdd}>
+                    {addLabel}
+                  </Button>
+                )}
+              </EmptyState>
+            )
+          ) : (
+            <>
+              <DataTable cols={cols} rows={page.rows} minWidth={minWidth} />
+              <CardFooter className="ad-foot">
+                <Pager p={page} always />
+              </CardFooter>
+            </>
+          )}
+        </Card>
       )}
     </>
   );
@@ -196,20 +279,24 @@ function RowFragment({ row: r, colSpan }: { row: AdminRow; colSpan: number }) {
 
 export type AdminTable = {
   title: string;
-  cols: string[];
+  cols: AdminCol[];
   rows: AdminRow[];
-  empty?: boolean;
   filterTabs?: ReactNode;
-  note?: string;
+  /** Text when `rows` is empty; the action sits under it. */
+  emptyText?: string;
+  emptyAction?: { label: string; onClick: () => void };
+  minWidth?: number;
 };
 
-/** Generic admin detail: back link, actions, key/value sections and tables. */
+/** Generic admin detail: back link, actions, optional stats band, key/value sections and tables. */
 export function AdminDetail({
   backLabel,
   onBack,
   eyebrow,
   title,
   actions,
+  stats,
+  bandKind = "stats",
   sections,
   tables,
 }: {
@@ -217,7 +304,10 @@ export function AdminDetail({
   onBack: () => void;
   eyebrow: string;
   title: string;
-  actions?: { label: string; onClick: () => void }[];
+  /** At most one `primary` (the main edit action). */
+  actions?: { label: string; onClick: () => void; primary?: boolean }[];
+  stats?: Stat[];
+  bandKind?: "stats" | "money";
   sections: { title: string; items: [string, ReactNode][] }[];
   tables?: AdminTable[];
 }) {
@@ -228,27 +318,20 @@ export function AdminDetail({
         eyebrow={eyebrow}
         title={title}
         actions={actions?.map((a) => (
-          <Button key={a.label} variant="ghost" onClick={a.onClick}>
+          <Button key={a.label} variant={a.primary ? "primary" : "ghost"} onClick={a.onClick}>
             {a.label}
           </Button>
         ))}
       />
-      <LegacyBand />
-      <div className="grid-cards" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))" }}>
+      {stats && <SignatureBand kind={bandKind} stats={stats} />}
+      <div className="ad-sections">
         {sections.map((s) => (
           <Card key={s.title}>
             <div className="card-h">
               <span className="h3">{s.title}</span>
             </div>
             <div className="card-b">
-              <dl className="kv">
-                {s.items.map(([k, v]) => (
-                  <div key={k} style={{ display: "contents" }}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
+              <KeyValue items={s.items} />
             </div>
           </Card>
         ))}
@@ -258,39 +341,17 @@ export function AdminDetail({
           <div className="card-h">
             <span className="h3">{t.title}</span>
           </div>
-          {t.filterTabs && <div style={{ padding: "0 16px" }}>{t.filterTabs}</div>}
-          {t.empty ? (
-            <EmptyState title="Chưa có dữ liệu" />
+          {t.filterTabs && <div className="ad-tabs">{t.filterTabs}</div>}
+          {t.rows.length === 0 ? (
+            <EmptyState title={t.emptyText ?? "Chưa có dữ liệu"}>
+              {t.emptyAction && (
+                <Button size="sm" onClick={t.emptyAction.onClick}>
+                  {t.emptyAction.label}
+                </Button>
+              )}
+            </EmptyState>
           ) : (
-            <div className="tw">
-              <table className="tbl" style={{ minWidth: 720 }}>
-                <thead>
-                  <tr>
-                    {t.cols.map((c, i) => (
-                      <th key={i}>{c}</th>
-                    ))}
-                    <th className="r" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {t.rows.map((r) => (
-                    <tr key={r.key} className={cn(r.onClick && "click")} onClick={r.onClick}>
-                      {r.cells.map((c, i) => (
-                        <Cell key={i} cell={c} />
-                      ))}
-                      <td className="r" onClick={(e) => e.stopPropagation()}>
-                        {r.onDelete && <IconButton icon="trash" label="Xóa" onClick={r.onDelete} />}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {t.note && (
-            <CardFooter>
-              <span>{t.note}</span>
-            </CardFooter>
+            <DataTable cols={t.cols} rows={t.rows} minWidth={t.minWidth ?? 720} />
           )}
         </Card>
       ))}
@@ -298,10 +359,24 @@ export function AdminDetail({
   );
 }
 
-/** Compact select used in the filter row of admin lists. */
-export const filterSelect = (value: string, set: (v: string) => void, options: [string, string][]) => (
-  <Select value={value} onChange={(e) => set(e.target.value)} options={options.map(([v, l]) => ({ value: v, label: l }))} />
-);
+/** Detail page that could not load: keeps the header and the way back, with a retry. */
+export function AdminDetailError({ backLabel, onBack, eyebrow, title, onRetry }: { backLabel: string; onBack: () => void; eyebrow: string; title: string; onRetry: () => void }) {
+  return (
+    <>
+      <PageHeader back={{ label: backLabel, onClick: onBack }} eyebrow={eyebrow} title={title} />
+      <Alert
+        tone="err"
+        action={
+          <Button size="sm" onClick={onRetry}>
+            Thử lại
+          </Button>
+        }
+      >
+        Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.
+      </Alert>
+    </>
+  );
+}
 
 export type ConfirmAction = {
   title: string;
@@ -329,5 +404,3 @@ export function ConfirmActionDialog({ c, onClose }: { c: ConfirmAction | null; o
     />
   );
 }
-
-/** CMS · Video */

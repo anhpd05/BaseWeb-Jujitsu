@@ -1,39 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, KpiStrip, PageHeader, Tabs } from "@/components/ui";
-import { useToast } from "@/store/toast";
-import { LegacyBand } from "@/components/patterns";
-
-/** Dashboard cũ: hard-coded numbers in the source, stamped MOCK. */
-export function DemoDashboardView() {
-  return (
-    <>
-      <PageHeader eyebrow="/dashboard" title="Dashboard cũ" subtitle="Số liệu cứng trong source — không phải dữ liệu thật." />
-      <LegacyBand />
-      <div className="mock-wrap">
-        <div className="mock-stamp">MOCK</div>
-        <KpiStrip
-          items={[
-            { label: "VĐV", value: "1.248" },
-            { label: "Trận", value: "326" },
-            { label: "Giải", value: "12" },
-            { label: "Huy chương", value: "214" },
-          ]}
-        />
-        <Card>
-          <div className="card-b">
-            <div className="mock-bars">
-              {[40, 65, 52, 80, 58, 90, 70].map((h, i) => (
-                <i key={i} style={{ height: `${h}%` }} />
-              ))}
-            </div>
-          </div>
-        </Card>
-      </div>
-    </>
-  );
-}
+import { Badge, Button, Card, CardHeader, PageHeader, Tabs } from "@/components/ui";
 
 const ERRORS = {
   "403": {
@@ -51,7 +19,7 @@ const ERRORS = {
     action: "Đăng nhập lại",
   },
   "500": {
-    label: "Lỗi máy chủ",
+    label: "500 · Lỗi máy chủ",
     code: "500",
     title: "Máy chủ đang gặp sự cố",
     desc: "Yêu cầu chưa xử lý được. Thử lại sau ít phút; nếu lặp lại, báo kỹ thuật kèm thời điểm.",
@@ -66,13 +34,17 @@ const ERRORS = {
   },
 } as const;
 
-/** The error boundary pages the system shows, one tab each. */
+/** Hệ thống · Trang lỗi: bản xem trước các trang lỗi người dùng gặp, mỗi loại một tab. Khung xem trước không bấm được. */
 export function ErrorPagesView() {
-  const toast = useToast();
   const [kind, setKind] = useState<keyof typeof ERRORS>("403");
   const e = ERRORS[kind];
   return (
     <>
+      <PageHeader
+        eyebrow="Hệ thống"
+        title="Trang lỗi"
+        subtitle="Các trang người dùng thấy khi bị từ chối quyền, hết phiên đăng nhập hoặc máy chủ gặp sự cố. Chọn một loại để xem trước nội dung."
+      />
       <Tabs
         value={kind}
         onChange={setKind}
@@ -81,18 +53,19 @@ export function ErrorPagesView() {
           label: ERRORS[k].label,
         }))}
       />
-      <div className="errpage">
-        <div className="code">{e.code}</div>
-        <h1 className="h1" style={{ fontSize: 38 }}>
-          {e.title}
-        </h1>
-        <div className="sub" style={{ maxWidth: 460 }}>
-          {e.desc}
+      <Card role="tabpanel" aria-label={`Bản xem trước: ${e.label}`}>
+        <CardHeader title="Bản xem trước" actions={<Badge tone="outline">Chỉ xem, nút không bấm được</Badge>} />
+        <div className="as-err">
+          <div className="as-err-code" aria-hidden="true">
+            {e.code}
+          </div>
+          <p className="as-err-title">{e.title}</p>
+          <p className="as-err-desc">{e.desc}</p>
+          <Button variant="primary" size="lg" disabled>
+            {e.action}
+          </Button>
         </div>
-        <Button variant="primary" size="lg" onClick={() => toast("Thao tác minh họa của error boundary.")}>
-          {e.action}
-        </Button>
-      </div>
+      </Card>
     </>
   );
 }

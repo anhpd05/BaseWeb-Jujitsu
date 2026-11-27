@@ -1,3 +1,3 @@
-// Public API of system: pages that are not business data (sitemap hand-off, legacy demo dashboard, error pages).
+// Public API of system: pages that are not business data (sitemap hand-off, error pages).
 export { SitemapView } from "./components/SitemapView";
-export { DemoDashboardView, ErrorPagesView } from "./components/SystemPages";
+export { ErrorPagesView } from "./components/SystemPages";

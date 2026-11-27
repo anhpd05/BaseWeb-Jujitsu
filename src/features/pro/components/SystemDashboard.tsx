@@ -1,98 +1,198 @@
 "use client";
 
 import Link from "next/link";
-import { Icon, PageHeader, SignatureBand, type IconName } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { DaiHoiRibbons } from "@/components/patterns";
+import { Alert, Button, Icon, type IconName } from "@/components/ui";
 import { useAthletes } from "@/features/competition/athletes";
 import { useEvents } from "@/features/competition/events";
 import { useOrders } from "@/features/commerce/shop";
 import { useAdmins } from "@/features/identity/accounts";
 import { useCan } from "@/context/AuthContext";
 import { NOW } from "@/lib/clock";
+import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { useProEvents } from "../hooks";
+import { useProEvents, useRankings } from "../hooks";
 
 type Activity = { at: string; title: string; sub: string; href: string };
-
-const SHORTCUTS: { href: string; label: string; icon: IconName }[] = [
-  { href: "/admin/adEvents", label: "Event PRO", icon: "swords" },
-  { href: "/admin/adLeague", label: "Hệ thống giải", icon: "trophyNav" },
-  { href: "/admin/adFighters", label: "Võ sĩ PRO", icon: "users" },
-  { href: "/admin/adReferees", label: "Trọng tài", icon: "user" },
-  { href: "/admin/cmsVideos", label: "Video", icon: "monitor" },
-  { href: "/admin/cmsProducts", label: "Sản phẩm", icon: "sheet" },
-];
+type Todo = { tone?: "red"; icon: IconName; title: string; sub: string; href: string };
 
 const ORDER_LABEL: Record<string, string> = { PENDING_PAYMENT: "chờ thanh toán", PAID: "đã thanh toán", CANCELLED: "đã hủy" };
 
-/** ADM-00 · Tổng quan hệ thống: system-wide numbers, recent activity across services, shortcuts. */
+/** ADM-00 · Tổng quan hệ thống: system-wide numbers, the PRO event in focus, recent activity across services and what needs attention. */
 export function SystemDashboard() {
-  const { data: events = [] } = useEvents();
+  const router = useRouter();
+  const events = useEvents();
   // Tắt query không xóa dữ liệu đã cache, nên chặn cả lúc vẽ: quyền bị thu hồi thì số liệu tài khoản không còn hiện.
   const canListAdmins = useCan("ADMINS_LIST");
-  const { data: adminData } = useAdmins({ enabled: canListAdmins });
-  const accounts = canListAdmins ? (adminData ?? []) : [];
-  const { data: athletes = [] } = useAthletes();
-  const { data: orders = [] } = useOrders();
-  const { data: proEvents = [] } = useProEvents();
+  const admins = useAdmins({ enabled: canListAdmins });
+  const athletes = useAthletes();
+  const orders = useOrders();
+  const proEvents = useProEvents();
+  const rankings = useRankings();
 
-  const month = new Date().toISOString().slice(0, 7);
-  const ordersThisMonth = orders.filter((o) => o.created.startsWith(month)).length;
+  const sources = [events, athletes, orders, proEvents, rankings, ...(canListAdmins ? [admins] : [])];
+  const failed = sources.filter((s) => s.isError);
+
+  const eventList = events.data ?? [];
+  const accounts = canListAdmins ? (admins.data ?? []) : [];
+  const orderList = orders.data ?? [];
+  const proList = proEvents.data ?? [];
+  const tables = rankings.data ?? [];
+
+  // Hero: the PRO event on now, else the next one on the calendar.
+  const live = proList.filter((e) => e.status === "LIVE");
+  const upcoming = proList.filter((e) => e.status === "UPCOMING").sort((a, b) => (a.start < b.start ? -1 : 1));
+  const focus = live[0] ?? upcoming[0];
+
+  const pendingOrders = orderList.filter((o) => o.status === "PENDING_PAYMENT").length;
+  const emptyCards = upcoming.filter((e) => e.bouts.length === 0).length;
+  const noResult = proList.filter((e) => e.status !== "UPCOMING").reduce((n, e) => n + e.bouts.filter((b) => !b.result).length, 0);
+  const unpublished = tables.filter((t) => !t.publishedAt).length;
+
+  const todos: Todo[] = [];
+  if (pendingOrders) todos.push({ tone: "red", icon: "file", title: `${pendingOrders} đơn hàng chờ thanh toán`, sub: "Mở danh sách đơn hàng", href: "/admin/cmsOrders" });
+  if (live.length) todos.push({ icon: "swords", title: `${live.length} event PRO đang diễn ra`, sub: "Ghi kết quả từng trận trên thẻ đấu", href: "/admin/adEvents" });
+  if (noResult) todos.push({ icon: "flag", title: `${noResult} trận chưa ghi kết quả`, sub: "Ghi kết quả để cập nhật thành tích võ sĩ", href: "/admin/adEvents" });
+  if (emptyCards) todos.push({ icon: "swords", title: `${emptyCards} event sắp tới chưa có trận`, sub: "Xếp trận lên thẻ đấu", href: "/admin/adEvents" });
+  if (unpublished) todos.push({ icon: "sort", title: `${unpublished} bảng xếp hạng chưa công khai`, sub: "Kiểm tra điểm rồi công khai bảng", href: "/admin/adRanking" });
 
   const activity: Activity[] = [
-    ...orders.map((o) => ({ at: o.created, title: `Đơn hàng ${o.code} ${ORDER_LABEL[o.status] ?? o.status}`, sub: `${o.customer} · ${o.items.length} sản phẩm`, href: `/admin/cmsOrders/${o.code}` })),
-    ...events.map((e) => ({ at: e.startTime, title: `${e.name} khai mạc`, sub: `${e.locationName} · ${e.categoryCount} nội dung`, href: "/btc/events" })),
+    ...orderList.map((o) => ({ at: o.created, title: `Đơn hàng ${o.code} ${ORDER_LABEL[o.status] ?? o.status}`, sub: `${o.customer} · ${o.items.length} sản phẩm`, href: `/admin/cmsOrders/${o.code}` })),
+    ...eventList.map((e) => ({ at: e.startTime, title: `${e.name} khai mạc`, sub: `${e.locationName} · ${e.categoryCount} nội dung`, href: "/btc/events" })),
     ...accounts.map((a) => ({ at: a.created_at, title: `Tài khoản ${a.full_name} được tạo`, sub: `Vai trò ${a.role.name}`, href: "/admin/cmsAdmins" })),
-    ...proEvents.map((e) => ({ at: e.start, title: `${e.name} · ${e.bouts.length} trận`, sub: `${e.leagueName} · ${e.venue}`, href: "/admin/adEvents" })),
+    ...proList.map((e) => ({ at: e.start, title: `${e.name} · ${e.bouts.length} trận`, sub: `${e.leagueName} · ${e.venue}`, href: "/admin/adEvents" })),
   ]
     .filter((a) => new Date(a.at).getTime() <= new Date(NOW).getTime())
     .sort((a, b) => (a.at < b.at ? 1 : -1))
     .slice(0, 6);
 
   return (
-    <>
-      <PageHeader eyebrow="Admin CMS" title="Tổng quan hệ thống" subtitle="Số liệu toàn hệ thống: giải phong trào, event PRO, tài khoản và cửa hàng." />
-      <SignatureBand
-        kind="stats"
-        stats={[
-          ["Giải phong trào", events.length, "ink"],
-          ["Event PRO", proEvents.length, "ink"],
-          ["Tài khoản", accounts.length, "ink"],
-          ["Võ sĩ trong CSDL", athletes.length.toLocaleString("vi-VN"), "ink"],
-          [ordersThisMonth ? "Đơn hàng tháng này" : "Đơn hàng", ordersThisMonth || orders.length, "gold"],
-        ]}
-      />
-      <div className="mdv">
-        <section className="panel">
-          <div className="panel-h">
-            <b className="h2">Hoạt động gần đây</b>
-          </div>
-          {activity.length === 0 && <div className="empty">Chưa có hoạt động.</div>}
-          {activity.map((a) => (
-            <Link key={`${a.at}-${a.title}`} href={a.href} className="act-row">
-              <b>{a.at.length > 10 ? formatDateTime(a.at).slice(-5) : formatDate(a.at).slice(0, 5)}</b>
-              <span>
-                <span className="t">{a.title}</span>
-                <small>
-                  {a.sub} · {a.at.length > 10 ? formatDateTime(a.at) : formatDate(a.at)}
-                </small>
-              </span>
+    <div className="dash">
+      <section className="dash-hero" aria-labelledby="ad-title">
+        <DaiHoiRibbons className="dash-ribbons" />
+        <div className="dash-hero-in">
+          <span className="dash-eyebrow">
+            {live.length > 0 && <i />}
+            {focus ? (live.length ? "Event PRO đang diễn ra" : "Event PRO kế tiếp") : "Admin CMS"}
+          </span>
+          <h1 className="dash-title" id="ad-title">
+            Tổng quan hệ thống
+          </h1>
+          {focus ? (
+            <>
+              <p className="dash-cat">{focus.name}</p>
+              <p className="dash-meta">
+                <b>{formatDateTime(focus.start)}</b>
+                <i />
+                {focus.venue}
+                <i />
+                {focus.bouts.length} trận trên thẻ đấu
+              </p>
+            </>
+          ) : (
+            <p className="dash-meta">Số liệu toàn hệ thống: giải phong trào, event PRO, võ sĩ và cửa hàng.</p>
+          )}
+          <div className="dash-row">
+            <Link href="/admin/adEvents" className="dash-ghost">
+              <Icon name="swords" />
+              Mở danh sách event
             </Link>
-          ))}
-        </section>
-        <section className="panel">
-          <div className="panel-h">
-            <b className="h2">Lối tắt</b>
           </div>
-          <div className="shortcuts">
-            {SHORTCUTS.map((s) => (
-              <Link key={s.href} href={s.href}>
-                <Icon name={s.icon} size={20} />
-                {s.label}
-              </Link>
-            ))}
-          </div>
-        </section>
+        </div>
+        <figure className="dash-badge">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static brand icon (293px PNG), no resize needed */}
+          <img {...DAI_HOI_IMG.jujitsu} />
+          <figcaption>Jujitsu</figcaption>
+        </figure>
+      </section>
+
+      <div className="dash-kpis">
+        <button type="button" onClick={() => router.push("/admin/adLeague")}>
+          <b>{eventList.length}</b>
+          <span>Giải phong trào</span>
+        </button>
+        <button type="button" onClick={() => router.push("/admin/adEvents")}>
+          <b>{proList.length}</b>
+          <span>Event PRO</span>
+        </button>
+        <button type="button" onClick={() => router.push("/btc/athletes")}>
+          <b>{(athletes.data ?? []).length.toLocaleString("vi-VN")}</b>
+          <span>Võ sĩ trong hệ thống</span>
+        </button>
+        <button type="button" onClick={() => router.push("/admin/cmsOrders")}>
+          <b>{orderList.length}</b>
+          <span>Đơn hàng</span>
+        </button>
       </div>
-    </>
+
+      {failed.length > 0 && (
+        <div className="ad-alert">
+          <Alert
+            tone="err"
+            action={
+              <Button size="sm" onClick={() => failed.forEach((s) => s.refetch())}>
+                Thử lại
+              </Button>
+            }
+          >
+            Một số số liệu chưa tải được nên con số bên dưới có thể thiếu.
+          </Alert>
+        </div>
+      )}
+
+      <div className="dash-body">
+        <section className="dash-main" aria-labelledby="ad-activity">
+          <div className="dash-sh">
+            <h2 className="dash-h2" id="ad-activity">
+              Hoạt động gần đây
+            </h2>
+          </div>
+          {activity.length ? (
+            activity.map((a) => (
+              <Link key={`${a.at}-${a.title}`} href={a.href} className="ad-act">
+                <span className="ad-act-t">
+                  <b>{formatDate(a.at).slice(0, 5)}</b>
+                  {a.at.length > 10 && <small>{formatDateTime(a.at).slice(-5)}</small>}
+                </span>
+                <span>
+                  <b>{a.title}</b>
+                  <small>{a.sub}</small>
+                </span>
+              </Link>
+            ))
+          ) : (
+            <div className="dash-empty">
+              <Icon name="calendar" size={28} />
+              <b>Chưa có hoạt động nào</b>
+              <Link href="/admin/adEvents" className="dash-link">
+                Mở danh sách event →
+              </Link>
+            </div>
+          )}
+        </section>
+        <aside className="dash-side" aria-labelledby="ad-todo">
+          <h2 className="dash-h2" id="ad-todo">
+            Cần xử lý
+          </h2>
+          {todos.length ? (
+            todos.map((t) => (
+              <Link key={t.title} href={t.href} className={`todo${t.tone === "red" ? " is-red" : ""}`}>
+                <span className="todo-i">
+                  <Icon name={t.icon} />
+                </span>
+                <span className="grow">
+                  <b>{t.title}</b>
+                  <small>{t.sub}</small>
+                </span>
+                <Icon name="chevron" />
+              </Link>
+            ))
+          ) : (
+            <p className="ad-clear">Không có việc nào cần xử lý lúc này.</p>
+          )}
+        </aside>
+      </div>
+    </div>
   );
 }

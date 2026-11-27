@@ -3,11 +3,11 @@ import type { BoutMethod, BoutResult, LeagueKind, ProEventStatus } from "@/api/c
 
 // Display labels of the PRO screens (pure, no React).
 
-export const LEAGUE_KIND: Record<LeagueKind, { label: string; pro: boolean }> = {
-  PRO_EVENT: { label: "PRO · Event đơn ngày", pro: true },
-  PRO_ROAD: { label: "PRO · Road to", pro: true },
-  AMATEUR_MULTI: { label: "Phong trào · nhiều ngày", pro: false },
-  AMATEUR_REGION: { label: "Phong trào · khu vực", pro: false },
+export const LEAGUE_KIND: Record<LeagueKind, { label: string; pro: boolean; detail: string }> = {
+  PRO_EVENT: { label: "PRO · Event đơn ngày", pro: true, detail: "Event đơn ngày" },
+  PRO_ROAD: { label: "PRO · Road to", pro: true, detail: "Road to" },
+  AMATEUR_MULTI: { label: "Phong trào · nhiều ngày", pro: false, detail: "Nhiều ngày" },
+  AMATEUR_REGION: { label: "Phong trào · khu vực", pro: false, detail: "Khu vực" },
 };
 
 export const EVENT_STATUS: Record<ProEventStatus, { label: string; tone: BadgeTone }> = {

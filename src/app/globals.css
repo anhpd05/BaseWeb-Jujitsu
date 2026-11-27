@@ -20,6 +20,13 @@
 @import "../styles/referees.css";
 @import "../styles/results.css";
 @import "../styles/sitemap.css";
+@import "../styles/admin-pro.css";
+@import "../styles/admin-cms.css";
+@import "../styles/admin-system.css";
+@import "../styles/headjudge.css";
+@import "../styles/displays.css";
+@import "../styles/judge.css";
+@import "../styles/public.css";
 @import "../styles/dai-hoi.css";
 
 /* Tailwind utilities mapped to the design tokens (bg-paper, text-brand, font-display…). Token reference: docs/design-tokens.md */

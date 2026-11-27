@@ -10,11 +10,6 @@ import { PageForbidden } from "./PageStates";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
-const TOP_NOTE: Partial<Record<Role, { label: string; tone: "pending" | "outline" }>> = {
-  headjudge: { label: "Engine MMA · luật Jujitsu chưa chốt", tone: "pending" },
-  admin: { label: "Commerce · identity · nội dung giải", tone: "outline" },
-};
-
 /** Admin screens scoped to the tournament being worked on (topbar shows the event picker). */
 const ADMIN_EVENT_SCREENS: Record<string, true> = { ann: true };
 
@@ -38,7 +33,7 @@ export function AppLayout({ role, children }: { role: Role; children: ReactNode 
       <div className={cn("app theme-dai-hoi", role === "headjudge" && "ops", role === "admin" && "cms")}>
         <Sidebar active={active} />
         <div className="main">
-          <Topbar crumbs={["ViMMA", ROLE_INFO[role].label, title]} showEvent={role === "btc" || role === "headjudge" || (role === "admin" && !!ADMIN_EVENT_SCREENS[active])} note={TOP_NOTE[role]} />
+          <Topbar crumbs={["ViMMA", ROLE_INFO[role].label, title]} showEvent={role === "btc" || role === "headjudge" || (role === "admin" && !!ADMIN_EVENT_SCREENS[active])} />
           <div className="scroll">
             <div className="wrap">
               <PageGate role={role} active={active}>

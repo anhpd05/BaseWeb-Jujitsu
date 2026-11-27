@@ -1,0 +1,44 @@
+/* /admin/cmsProducts, cmsProductNew, cmsOrders, cmsVideos · danh sách/chi tiết CMS (AdminList, AdminDetail) và form tạo sản phẩm.
+   Ô bảng = dòng chính (.ad-t) + dòng phụ mỗi dòng một khối (.ad-s) + badge (.ad-b); cột số/tiền/ngày canh phải qua th.r/td.r. */
+@layer components {
+.ad-bar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;}
+.ad-tbl{
+  & .ad-t:not(.num,.mono){font-weight:600;}
+  & .ad-s{display:block;margin-top:3px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.35;color:var(--muted);}
+  & .ad-t+.ad-b{margin-top:6px;}
+  & .ad-b{display:flex;flex-wrap:wrap;gap:4px;}
+  & :is(th.r,td.r){font-variant-numeric:tabular-nums;}
+  & td.r .ad-b{justify-content:flex-end;}
+  & tr.clk:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;}
+}
+.ad-foot{justify-content:flex-end;}
+.ad-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;}
+.ad-tabs{padding:0 16px;}
+.ad-textarea{min-height:80px;padding:8px;}
+/* số tiền trong dải số liệu: nhỏ lại để "1.280.000đ" vừa ô 2 cột ở điện thoại */
+.sigband.sig-money .sigstats .st b{font-size:clamp(26px,3vw,38px);}
+
+/* /admin/cmsProductNew · form tạo sản phẩm: cột form + thẻ tóm tắt; mỗi dòng thông số/biến thể là một lưới có nhãn */
+.ad-new{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;}
+.ad-sum{align-self:start;position:sticky;top:12px;}
+.ad-sum-price{font:800 28px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--red);}
+.ad-sum-name{overflow-wrap:anywhere;}
+.ad-rows{display:flex;flex-direction:column;gap:12px;}
+.ad-spec,.ad-var{display:grid;align-items:start;gap:10px 12px;}
+.ad-spec{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;}
+.ad-var{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;padding-top:12px;border-top:1px solid var(--line);}
+.ad-var:first-child{padding-top:0;border-top:0;}
+:is(.ad-spec,.ad-var) .ibtn{margin-top:22px;}
+.ad-result{display:flex;flex-direction:column;gap:2px;}
+@media (max-width:900px){
+  .ad-new{grid-template-columns:minmax(0,1fr);}
+  .ad-sum{position:static;}
+}
+@media (max-width:640px){
+  .ad-spec{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .ad-spec .ibtn{grid-column:1/-1;justify-self:end;margin-top:0;}
+  .ad-var{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ad-var>.field:first-child{grid-column:1/-1;}
+  .ad-var .ibtn{grid-column:1/-1;justify-self:end;margin-top:0;}
+}
+}

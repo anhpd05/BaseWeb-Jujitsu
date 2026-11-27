@@ -59,7 +59,7 @@
   --hover:var(--raise);
   --raise2:color-mix(in srgb, var(--paper) 84%, white);
   --avatar:var(--raise2);
-  /* nền màn trình chiếu (.tv): navy đậm thay đen VIMMA, góc đỏ/xanh vẫn tách nền */
+  /* nền màn trình chiếu (.dsp): navy đậm thay đen VIMMA, góc đỏ/xanh vẫn tách nền */
   --tv:color-mix(in srgb, var(--brand-navy-3) 55%, black);
   /* (suy ra) chữ và đường kẻ */
   --ink2:color-mix(in srgb, var(--ink) 50%, var(--muted));

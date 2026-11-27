@@ -2,73 +2,147 @@
 
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { useLiveCore } from "../hooks";
-import { JUDGE_POSITIONS, winningPoints } from "../model";
+import { JUDGE_POSITIONS, winningPoints, type LiveState } from "../model";
 
-/** Full-screen frame of the spectator displays: a floating exit button, back to wherever the operator came from. */
-function FullScreen({ title, exit, children }: { title?: string; exit: string; children: ReactNode }) {
+/** What the brand bar prints about the match on the mat. */
+export interface BoutInfo {
+  slot: string;
+  bout: string;
+  category: string;
+}
+interface ClockInfo {
+  clock: string;
+  low: boolean;
+  roundLabel: string;
+}
+interface Fighter {
+  name: string;
+  unit: string;
+}
+interface ScoreSource {
+  l: LiveState;
+  red: Fighter;
+  blue: Fighter;
+}
+
+/**
+ * Full-screen frame of the mat screens: brand bar (emblem, mat/bout, category, optional aside) with the exit button inside
+ * it, so nothing floats over the scores. `ground` is the tablet's navy; the default is the darker projector background.
+ */
+export function DisplayFrame({
+  title,
+  c,
+  aside,
+  tone = "tv",
+  children,
+}: {
+  title: string;
+  c: BoutInfo;
+  aside?: ReactNode;
+  tone?: "tv" | "ground";
+  children: ReactNode;
+}) {
   const router = useRouter();
+  const where = [c.slot, c.bout && `Trận ${c.bout}`].filter(Boolean).join(" · ");
   return (
     <div className="fs">
-      {title && <h1 className="sr-only">{title}</h1>}
-      {children}
-      <button type="button" className="fs-exit" onClick={() => (window.history.length > 1 ? router.back() : router.push("/headjudge/scoreSystem"))}>
-        {exit}
-      </button>
+      <div className={`dsp${tone === "ground" ? " is-ground" : ""}`}>
+        <h1 className="sr-only">{title}</h1>
+        <header className="dsp-bar">
+          <span className="brand-chip">
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny static emblem, no resize needed */}
+            <img {...DAI_HOI_IMG.emblem} alt="" />
+          </span>
+          <div className="dsp-ttl">
+            {where && <small>{where}</small>}
+            <b>{c.category}</b>
+          </div>
+          {aside && <div className="dsp-aside">{aside}</div>}
+          <button type="button" className="dsp-exit" onClick={() => (window.history.length > 1 ? router.back() : router.push("/headjudge/scoreSystem"))}>
+            Thoát
+          </button>
+        </header>
+        {children}
+      </div>
     </div>
   );
 }
+
+/** Round label and, when the screen has no big clock of its own, the running clock. */
+function ClockAside({ c, withClock }: { c: ClockInfo; withClock: boolean }) {
+  return (
+    <>
+      {withClock && <b className={`dsp-time${c.low ? " is-low" : ""}`}>{c.clock}</b>}
+      <span className="dsp-round">{c.roundLabel}</span>
+    </>
+  );
+}
+
+const unitOf = (u: string) => (u ? <small>{u}</small> : null);
 
 /** Display 1: votes per corner, clock and per-judge totals. */
 export function Display1() {
   const c = useLiveCore();
   return (
-    <FullScreen title="Trình chiếu 1" exit="Thoát trình chiếu">
-      <div className="tv tv1">
-        <div className="tv-top">
-          <span>{c.category}</span>
-          <span>{c.roundLabel}</span>
-        </div>
-        <div className="tv1-main">
-          <div className="side b">
-            <span className="cn">XANH</span>
-            <b>{c.blue.name}</b>
-            <small>{`${c.blue.unit} · VN`}</small>
-            <div className="votes">
-              {c.votes.blue}
-              <span>phiếu</span>
-            </div>
+    <DisplayFrame title="Trình chiếu 1" c={c} aside={<ClockAside c={c} withClock={false} />}>
+      <div className="dsp1">
+        <section className="dsp1-side is-blue" aria-label="Góc Xanh">
+          <span className="dsp-tag">Xanh</span>
+          <b className="dsp1-name">{c.blue.name}</b>
+          {unitOf(c.blue.unit)}
+          <div className="dsp1-votes">
+            {c.votes.blue}
+            <span>phiếu</span>
           </div>
-          <div className="mid">
-            <div className={`clk ${c.lowCls}`}>{c.clock}</div>
-            <div className="jt">
+        </section>
+        <section className="dsp1-mid" aria-label="Đồng hồ và điểm từng giám định">
+          <div className={`dsp1-clock${c.low ? " is-low" : ""}`}>{c.clock}</div>
+          <table className="dsp1-jt">
+            <caption className="sr-only">Điểm từng giám định đã duyệt</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="is-blue">
+                  Xanh
+                </th>
+                <th scope="col">Giám định</th>
+                <th scope="col" className="is-red">
+                  Đỏ
+                </th>
+              </tr>
+            </thead>
+            <tbody>
               {JUDGE_POSITIONS.map((j) => (
-                <div key={j} className="jr">
-                  <i>{c.perJudge[j]?.blue ?? "–"}</i>
-                  <span>{j}</span>
-                  <i>{c.perJudge[j]?.red ?? "–"}</i>
-                </div>
+                <tr key={j}>
+                  <td className="is-blue">{c.perJudge[j]?.blue ?? "–"}</td>
+                  <th scope="row">{j}</th>
+                  <td className="is-red">{c.perJudge[j]?.red ?? "–"}</td>
+                </tr>
               ))}
-            </div>
-            <div style={{ fontSize: 14, opacity: 0.6 }}>{`Hòa: ${c.votes.draw} phiếu · gồm hiệp phụ đã duyệt`}</div>
+            </tbody>
+          </table>
+          {c.votes.draw > 0 && <p className="dsp1-draw">{`Hòa ${c.votes.draw} phiếu`}</p>}
+        </section>
+        <section className="dsp1-side is-red" aria-label="Góc Đỏ">
+          <span className="dsp-tag">Đỏ</span>
+          <b className="dsp1-name">{c.red.name}</b>
+          {unitOf(c.red.unit)}
+          <div className="dsp1-votes">
+            {c.votes.red}
+            <span>phiếu</span>
           </div>
-          <div className="side r">
-            <span className="cn">ĐỎ</span>
-            <b>{c.red.name}</b>
-            <small>{`${c.red.unit} · VN`}</small>
-            <div className="votes">
-              {c.votes.red}
-              <span>phiếu</span>
-            </div>
-          </div>
-        </div>
+        </section>
       </div>
-    </FullScreen>
+    </DisplayFrame>
   );
 }
 
-/** Rows R1..Rn × present judges: approved scores of rounds the head judge has ticked "show". */
-function roundTable(c: ReturnType<typeof useLiveCore>) {
+/**
+ * Rows R1..Rn × present judges: approved scores. `onlyShown` keeps just the rounds the head judge ticked "show" (the
+ * audience screen); the observer sees every approved round.
+ */
+function roundTable(c: ScoreSource, onlyShown: boolean) {
   const present = c.l.judges.filter((j) => j.online);
   const rounds = Object.keys(c.l.rounds).filter((rn) => rn !== "OT");
   let red = 0;
@@ -79,55 +153,56 @@ function roundTable(c: ReturnType<typeof useLiveCore>) {
       label: `R${rn}`,
       cells: present.map((j) => {
         const x = R[j.pos];
-        const w = x && x.state === "approved" && R.display ? winningPoints(x.red, x.blue) : null;
+        const w = x && x.state === "approved" && (R.display || !onlyShown) ? winningPoints(x.red, x.blue) : null;
         if (w) {
           red += w.red;
           blue += w.blue;
         }
-        return { red: w ? w.red : "·", blue: w ? w.blue : "·" };
+        return { red: w ? w.red : "–", blue: w ? w.blue : "–" };
       }),
     };
   });
   return { present, rows, red, blue };
 }
 
-function ScoreGrid({ c, header }: { c: ReturnType<typeof useLiveCore>; header: ReactNode }) {
-  const t = roundTable(c);
+/** Two corner rows (Red then Blue): name, per-round judge scores, big total. Shared by Display 2 and the observer. */
+function ScoreGrid({ c, onlyShown }: { c: ScoreSource; onlyShown: boolean }) {
+  const t = roundTable(c, onlyShown);
   return (
-    <div className="tv tv2">
-      <div className="tv-top">{header}</div>
-      <div className="tv2-grid">
+    <>
+      <div className="dsp2">
         {(["red", "blue"] as const).map((k) => (
-          <div key={k} className={`row2 ${k === "red" ? "r" : "b"}`}>
-            <div className="nm">
+          <section key={k} className={`dsp2-row ${k === "red" ? "is-red" : "is-blue"}`} aria-label={k === "red" ? "Góc Đỏ" : "Góc Xanh"}>
+            <div className="dsp2-nm">
+              <span className="dsp-tag">{k === "red" ? "Đỏ" : "Xanh"}</span>
               <b>{c[k].name}</b>
-              <small>{c[k].unit}</small>
+              {unitOf(c[k].unit)}
             </div>
             {t.rows.map((rw) => (
-              <div key={rw.label} className="rcol">
+              <div key={rw.label} className="dsp2-rd">
                 <span>{rw.label}</span>
-                <div className="cells">
+                <div className="dsp2-cells">
                   {rw.cells.map((cell, i) => (
                     <i key={i}>{cell[k]}</i>
                   ))}
                 </div>
               </div>
             ))}
-            <div className="tot">{t[k]}</div>
-          </div>
+            <div className="dsp2-tot">
+              <span>Tổng</span>
+              <b>{t[k]}</b>
+            </div>
+          </section>
         ))}
       </div>
-      <div className="tv-foot">
+      <footer className="dsp-foot">
         <span>
-          {"Giám định có mặt: "}
-          {t.present.map((j) => (
-            <b key={j.pos}> {j.pos}</b>
-          ))}
-          {" · chỉ hiệp đã duyệt + xác nhận hiển thị"}
+          {"Giám định: "}
+          {t.present.length === 0 ? "chưa có ai vào bàn" : t.present.map((j) => j.pos).join(" · ")}
         </span>
-        <span>{`TOTAL thường · ${c.l.otUsed ? "OT: chưa có điểm duyệt" : "Không có OT"}`}</span>
-      </div>
-    </div>
+        {c.l.otUsed && <span>Hiệp phụ chưa tính vào tổng</span>}
+      </footer>
+    </>
   );
 }
 
@@ -135,17 +210,9 @@ function ScoreGrid({ c, header }: { c: ReturnType<typeof useLiveCore>; header: R
 export function Display2() {
   const c = useLiveCore();
   return (
-    <FullScreen title="Trình chiếu 2" exit="Thoát trình chiếu">
-      <ScoreGrid
-        c={c}
-        header={
-          <>
-            <span>{c.category}</span>
-            <span className="clk2">{`${c.clock} · ${c.roundLabel}`}</span>
-          </>
-        }
-      />
-    </FullScreen>
+    <DisplayFrame title="Trình chiếu 2" c={c} aside={<ClockAside c={c} withClock />}>
+      <ScoreGrid c={c} onlyShown />
+    </DisplayFrame>
   );
 }
 
@@ -153,68 +220,21 @@ export function Display2() {
 export function Display3() {
   const c = useLiveCore();
   return (
-    <FullScreen title="Đồng hồ thi đấu" exit="Thoát trình chiếu">
-      <div className="tv tv3">
-        <div className="tv3-cat">{c.category}</div>
-        <div className={`tv3-clock ${c.lowCls}`}>{c.clock}</div>
-        <div className="tv3-round">{c.roundLabel}</div>
+    <DisplayFrame title="Đồng hồ thi đấu" c={c}>
+      <div className="dsp3">
+        <div className={`dsp3-clock${c.low ? " is-low" : ""}`}>{c.clock}</div>
+        <div className="dsp3-round">{c.roundLabel}</div>
       </div>
-    </FullScreen>
+    </DisplayFrame>
   );
 }
 
-/** Score observer: fixed mock table (not wired to real scores in the legacy system either). */
+/** Score observer: every approved score of the running match, whether or not the round is shown to the audience. */
 export function Observer() {
   const c = useLiveCore();
   return (
-    <FullScreen exit="Thoát">
-      <div className="tv tv2">
-        <div className="tv-top">
-          <h1 style={{ font: "inherit", margin: 0 }}>{`Score observer · ${c.category}`}</h1>
-          <span className="clk2">{`${c.clock} · ${c.roundLabel}`}</span>
-        </div>
-        <div className="obs-mock">ĐIỂM MOCK — bảng R1/R2/TOTAL cố định, chỉ có điểm đỏ, chưa nối dữ liệu thật</div>
-        <div className="tv2-grid">
-          <div className="row2 r">
-            <div className="nm">
-              <b>{c.red.name}</b>
-              <small>{c.red.unit}</small>
-            </div>
-            <div className="rcol">
-              <span>R1</span>
-              <div className="cells">
-                <i>10</i>
-              </div>
-            </div>
-            <div className="rcol">
-              <span>R2</span>
-              <div className="cells">
-                <i>9</i>
-              </div>
-            </div>
-            <div className="tot">19</div>
-          </div>
-          <div className="row2 b">
-            <div className="nm">
-              <b>{c.blue.name}</b>
-              <small>{c.blue.unit}</small>
-            </div>
-            <div className="rcol">
-              <span>R1</span>
-              <div className="cells">
-                <i>·</i>
-              </div>
-            </div>
-            <div className="rcol">
-              <span>R2</span>
-              <div className="cells">
-                <i>·</i>
-              </div>
-            </div>
-            <div className="tot">·</div>
-          </div>
-        </div>
-      </div>
-    </FullScreen>
+    <DisplayFrame title="Quan sát điểm" c={c} aside={<ClockAside c={c} withClock />}>
+      <ScoreGrid c={c} onlyShown={false} />
+    </DisplayFrame>
   );
 }

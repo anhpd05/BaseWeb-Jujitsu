@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, FormGrid, Input, KeyValue, Modal, Segmented, Select, Help } from "@/components/ui";
+import { Alert, Badge, Button, Field, FormGrid, Input, KeyValue, Modal, Segmented, Select, Help } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { useEndMatch, useNextInQueue, useLiveCore } from "../hooks";
-import { mainRemaining, mmss, technical, winningPoints, type JudgePos } from "../model";
+import { CRITERIA, mainRemaining, mmss, technical, winningPoints, type JudgePos, type Stats } from "../model";
 import { useLive } from "../store";
+
+export const FINISH_LABEL: Record<Stats["fin"], string> = { "": "", KO: "KO", TKO: "TKO", SUB: "Khuất phục" };
 
 /** Hiệp phụ confirmation: a second OT is a forced start. */
 export function OvertimeModal({ onClose }: { onClose: () => void }) {
@@ -31,13 +33,12 @@ export function OvertimeModal({ onClose }: { onClose: () => void }) {
               onClose();
             }}
           >
-            {used ? "Vẫn bắt đầu (force)" : "Bắt đầu hiệp phụ"}
+            {used ? "Vẫn bắt đầu" : "Bắt đầu hiệp phụ"}
           </Button>
         </>
       }
     >
-      {!used ? <Help>Đồng hồ OT 01:00. Điểm OT hiển thị tách khỏi TOTAL thường.</Help> : <Alert tone="warn" icon={null}>Trận đã dùng OT — tiếp tục là force start.</Alert>}
-      <Help>Điều kiện OT đang theo engine MMA — chưa chốt cho Jujitsu.</Help>
+      {!used ? <Help>Đồng hồ hiệp phụ 01:00. Điểm hiệp phụ hiển thị tách khỏi tổng các hiệp thường.</Help> : <Alert tone="warn" icon={null}>Trận đã dùng hiệp phụ — tiếp tục sẽ bắt đầu thêm một hiệp phụ nữa.</Alert>}
     </Modal>
   );
 }
@@ -49,7 +50,7 @@ export function ResetAllModal({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       eyebrow="Thao tác nguy hiểm"
-      title="Reset toàn bộ trận?"
+      title="Đặt lại toàn trận?"
       note=""
       footerStart={<span />}
       actions={
@@ -65,7 +66,7 @@ export function ResetAllModal({ onClose }: { onClose: () => void }) {
               onClose();
             }}
           >
-            Reset toàn bộ
+            Đặt lại toàn trận
           </Button>
         </>
       }
@@ -81,14 +82,8 @@ export function JudgeScoresModal({ round, pos, onClose }: { round: string; pos: 
   const setState = useLive((s) => s.setScoreState);
   if (!x) return null;
   const w = winningPoints(x.red, x.blue);
-  const rows = [
-    ["Out of boundary", "oob"],
-    ["Penalty / minus", "minus"],
-    ["Plus two", "plus2"],
-    ["Takedown", "td"],
-    ["Striking", "str"],
-  ] as const;
-  const finish = x.red.fin ? `Đỏ ${x.red.fin}` : x.blue.fin ? `Xanh ${x.blue.fin}` : "Không";
+  const rows = CRITERIA;
+  const finish = x.red.fin ? `Đỏ ${FINISH_LABEL[x.red.fin]}` : x.blue.fin ? `Xanh ${FINISH_LABEL[x.blue.fin]}` : "Không";
   const done = (st: "approved" | "skipped") => {
     setState(round, pos, st);
     onClose();
@@ -99,7 +94,7 @@ export function JudgeScoresModal({ round, pos, onClose }: { round: string; pos: 
       onClose={onClose}
       eyebrow={`Hiệp ${round}`}
       title={`Điểm của ${pos}`}
-      note="Công thức winning chuẩn ở scoring.ts — chưa chốt luật Jujitsu."
+      note=""
       actions={
         <>
           <Button variant="ghost" onClick={() => done("skipped")}>
@@ -111,18 +106,14 @@ export function JudgeScoresModal({ round, pos, onClose }: { round: string; pos: 
         </>
       }
     >
-      {x.state === "scoring" && <span className="badge b-blue">Giám định đang chấm — chưa gửi</span>}
+      {x.state === "scoring" && <Badge tone="blue">Giám định đang chấm — chưa gửi</Badge>}
       <div className="tw">
         <table className="tbl">
           <thead>
             <tr>
               <th>Tiêu chí</th>
-              <th className="c" style={{ color: "var(--redTx)" }}>
-                Đỏ
-              </th>
-              <th className="c" style={{ color: "var(--blue)" }}>
-                Xanh
-              </th>
+              <th className="c c-red">Góc đỏ</th>
+              <th className="c c-blue">Góc xanh</th>
             </tr>
           </thead>
           <tbody>
@@ -135,26 +126,26 @@ export function JudgeScoresModal({ round, pos, onClose }: { round: string; pos: 
             ))}
             <tr>
               <td>
-                <b>Technical</b>
+                <b>Điểm kỹ thuật</b>
               </td>
               <td className="c num">{technical(x.red)}</td>
               <td className="c num">{technical(x.blue)}</td>
             </tr>
             <tr>
               <td>
-                <b>Winning (minh họa)</b>
+                <b>Điểm hiệp</b>
               </td>
-              <td className="c num" style={{ fontSize: 22 }}>
+              <td className="c num hj-big">
                 {w.red}
               </td>
-              <td className="c num" style={{ fontSize: 22 }}>
+              <td className="c num hj-big">
                 {w.blue}
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <Help>Finish: {finish}</Help>
+      <Help>Kết thúc sớm: {finish}</Help>
     </Modal>
   );
 }
@@ -196,11 +187,11 @@ export function ScoreEditModal({ round, pos, onClose }: { round: string; pos: Ju
       }
     >
       <FormGrid>
-        <Field label="Đỏ">
-          <Input value={red} onChange={(e) => setRed(e.target.value)} />
+        <Field label="Điểm góc đỏ">
+          <Input inputMode="numeric" value={red} onChange={(e) => setRed(e.target.value)} />
         </Field>
-        <Field label="Xanh">
-          <Input value={blue} onChange={(e) => setBlue(e.target.value)} />
+        <Field label="Điểm góc xanh">
+          <Input inputMode="numeric" value={blue} onChange={(e) => setBlue(e.target.value)} />
         </Field>
       </FormGrid>
       {!ok && <span className="fhelp c-red">Điểm phải là số nguyên không âm.</span>}
@@ -210,13 +201,11 @@ export function ScoreEditModal({ round, pos, onClose }: { round: string; pos: Ju
 
 const RESULT_TYPES = [
   { value: "", label: "Chọn phương thức" },
-  { value: "SUBMISSION", label: "SUBMISSION" },
-  { value: "DECISION", label: "DECISION" },
-  { value: "DRAW", label: "DRAW" },
-  { value: "WALKOVER", label: "WALKOVER" },
-  { value: "NC", label: "NC" },
-  { value: "KO", label: "KO (MMA)" },
-  { value: "TKO", label: "TKO (MMA)" },
+  { value: "SUBMISSION", label: "Khuất phục (Submission)" },
+  { value: "DECISION", label: "Thắng điểm (Decision)" },
+  { value: "DRAW", label: "Hòa" },
+  { value: "WALKOVER", label: "Thắng do đối thủ vắng (WO)" },
+  { value: "NC", label: "Không kết quả (NC)" },
 ];
 
 /** Two steps: enter the result, review it, confirm. Confirming advances the winner and loads the next match. */
@@ -242,7 +231,7 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
       { matchId: m.id, input: { winCorner: win || null, resultType: type, finishRound: +round || null, finishTime: time, description: desc } },
       {
         onSuccess: (n) => {
-          log(`Kết thúc trận #${m.bout} · ${type}`);
+          log(`Kết thúc trận #${m.bout} · ${RESULT_TYPES.find((t) => t.value === type)?.label ?? type}`);
           if (n) enterMatch(n.id, n.bout);
           onClose();
         },
@@ -306,7 +295,6 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
               <Input value={desc} onChange={(e) => setDesc(e.target.value)} />
             </Field>
           </FormGrid>
-          <Help>KO/TKO là danh mục MMA — danh mục kết quả Jujitsu chưa chốt.</Help>
         </>
       )}
       {step === 1 && (
@@ -314,7 +302,7 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
           <KeyValue
             items={[
               ["Người thắng", <b key="w">{win === "RED" ? m.red.name : win === "BLUE" ? m.blue.name : win === "DRAW" ? "Hòa" : "—"}</b>],
-              ["Phương thức", <b key="t">{type || "—"}</b>],
+              ["Phương thức", <b key="t">{RESULT_TYPES.find((t) => t.value === type)?.label || "—"}</b>],
               ["Hiệp / thời gian", <b key="r">{`${round || "—"} · ${time || "—"}`}</b>],
               ["Mô tả", <b key="d">{desc || "—"}</b>],
             ]}

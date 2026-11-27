@@ -77,12 +77,10 @@ export function deriveCore(l: LiveState, m: MatchDTO | undefined, now: number) {
     bout: m ? `#${m.bout}` : "",
     slot: m?.slotName ?? "",
     roundLabel: l.ot ? "Hiệp phụ (OT)" : `Hiệp ${l.round}`,
-    roundShort: l.ot ? "OT" : `R${l.round}`,
     remaining: rem,
     clock: mmss(rem),
     statusLabel: STATUS_LABEL[l.status],
     low,
-    lowCls: low ? "low" : "",
     ...tally(l),
   };
 }

@@ -93,8 +93,9 @@ Mọi trang trong khu nội bộ (BTC, Admin, Trọng tài chính) theo đúng t
 | Danh sách + popup xử lý | Xử lý lần lượt từng mục (duyệt, chấm, kiểm tra) | Hàng bấm được mở `Modal`; popup có nút Trước / Sau và tự sang mục kế tiếp sau khi quyết định | Duyệt đăng ký (`ReviewModal`) |
 | Danh sách + chi tiết cạnh nhau | Xem một mục trong khi vẫn thấy cả danh sách (không phải thao tác lặp) | `.mdv` (rộng 1.5 : 1), `.mdv.side` (240px bên trái), `.mdv.side-r` (450px bên phải) | Sơ đồ, Giải đấu |
 | Thẻ đấu | Mọi danh sách trận | `FightRow` từ `@/features/competition/matches` | Tổng quan, Trận đấu |
-| Lưới thẻ | Thực thể có ảnh / số lớn | `.livegrid`, `.fgridc`, `.grid-cards` | Trận đang đấu, Võ sĩ PRO |
-| Màn hero riêng | Tổng quan | `.dash-*` | Tổng quan BTC |
+| Lưới thẻ | Thực thể có ảnh / số lớn | `.livegrid`, `.pf-grid` + `.pf-card`, `.grid-cards` | Trận đang đấu, Võ sĩ PRO |
+| Màn hero riêng | Tổng quan | `.dash-*` | Tổng quan BTC, Tổng quan hệ thống |
+| Màn sân toàn màn hình | Trình chiếu, đồng hồ, tablet, observer | `DisplayFrame` (`live-scoring/components/Displays.tsx`) + `.dsp-*` (`displays.css`): thanh đầu có biểu trưng, nút Thoát, h1 `.sr-only`, chữ `clamp()` theo `vw` | Trình chiếu 1–2, Đồng hồ, Tablet |
 
 Panel:
 

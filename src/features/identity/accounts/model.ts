@@ -65,3 +65,20 @@ export function groupPermissions(catalog: IPermission[]): IPermissionGroup[] {
   }
   return groups;
 }
+
+// Nhãn tiếng Việt của nhóm (service) và module quyền; key lạ (BE thêm sau) hiện nguyên key để không mất thông tin.
+const SERVICE_LABEL: Record<string, string> = { identity: "Tài khoản", competition: "Thi đấu" };
+const MODULE_LABEL: Record<string, string> = {
+  admins: "Tài khoản quản trị",
+  permissions: "Danh mục quyền",
+  roles: "Vai trò",
+  users: "Người dùng (fan)",
+  athletes: "Vận động viên",
+  categories: "Hạng cân & nội dung",
+  clubs: "Câu lạc bộ",
+  disciplines: "Môn thi",
+  events: "Giải đấu",
+};
+
+export const serviceLabel = (service: string): string => SERVICE_LABEL[service] ?? service;
+export const moduleLabel = (module: string): string => MODULE_LABEL[module] ?? module;

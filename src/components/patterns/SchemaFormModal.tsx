@@ -14,19 +14,21 @@ export type SchemaField = {
   required?: boolean;
   /** Số ký tự tối thiểu của trường text/email/password (kiểm khi đã có giá trị hoặc bắt buộc). */
   minLength?: number;
+  /** Giá trị nhỏ nhất của trường number (kiểm khi đã nhập). */
+  min?: number;
   value?: string | number | boolean | null;
 };
 type Values = Record<string, string | boolean | null>;
 
-/** Generic form dialog built from a small field schema: fields come from a small schema; required fields are checked on submit. */
+/** Generic form dialog built from a small field schema; required / minLength / min are checked on submit and shown under each field. */
 export function SchemaFormModal({
   title,
   fields,
   loading,
   onSubmit,
   onClose,
-  eyebrow = "CMS",
-  note = "Dữ liệu mẫu — chưa nối commerce/identity.",
+  eyebrow,
+  note,
   submitLabel = "Lưu",
 }: {
   title: string;
@@ -43,12 +45,17 @@ export function SchemaFormModal({
     Object.fromEntries(fields.map((f) => [f.key, f.type === "switch" ? !!f.value : f.type === "upload" ? ((f.value as string) ?? null) : f.value == null ? "" : String(f.value)])),
   );
   const [tried, setTried] = useState(false);
-  const errs = fields.flatMap((f) => {
+  const errs: Record<string, string> = {};
+  for (const f of fields) {
     const value = String(v[f.key] ?? "");
-    if (f.required && !value.trim()) return [`Nhập ${f.label.toLowerCase()}.`];
-    if (f.minLength && value && value.length < f.minLength) return [`${f.label} tối thiểu ${f.minLength} ký tự.`];
-    return [];
-  });
+    if (f.required && !value.trim()) errs[f.key] = f.type === "select" ? `Chọn ${f.label.toLowerCase()}.` : `Nhập ${f.label.toLowerCase()}.`;
+    else if (f.minLength && value && value.length < f.minLength) errs[f.key] = `Tối thiểu ${f.minLength} ký tự.`;
+    else if (f.type === "number" && value.trim()) {
+      if (!Number.isFinite(Number(value))) errs[f.key] = "Nhập một số.";
+      else if (f.min != null && Number(value) < f.min) errs[f.key] = `Không nhỏ hơn ${f.min}.`;
+    }
+  }
+  const errCount = Object.keys(errs).length;
   const set = (k: string, x: string | boolean | null) => setV((p) => ({ ...p, [k]: x }));
 
   return (
@@ -63,19 +70,13 @@ export function SchemaFormModal({
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="primary" loading={loading} onClick={() => (errs.length ? setTried(true) : onSubmit(v))}>
+          <Button variant="primary" loading={loading} onClick={() => (errCount ? setTried(true) : onSubmit(v))}>
             {submitLabel}
           </Button>
         </>
       }
     >
-      {tried && errs.length > 0 && (
-        <Alert tone="err" icon={null}>
-          {errs.map((e) => (
-            <div key={e}>{e}</div>
-          ))}
-        </Alert>
-      )}
+      {tried && errCount > 0 && <Alert tone="err">Còn {errCount} ô chưa hợp lệ — xem các ô báo đỏ bên dưới.</Alert>}
       <div className="fgrid">
         {fields.map((f) => {
           const full = f.type === "textarea" || f.type === "upload";
@@ -87,19 +88,22 @@ export function SchemaFormModal({
               full={full}
               as={f.type === "text" || f.type === "number" || f.type === "email" || f.type === "password" || f.type === "datetime-local" || f.type === "textarea" || !f.type ? "label" : "div"}
               hint={f.hint}
+              error={tried ? errs[f.key] : undefined}
             >
               {(!f.type || f.type === "text" || f.type === "number" || f.type === "email" || f.type === "password" || f.type === "datetime-local") && (
-                <Input type={f.type ?? "text"} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />
+                <Input type={f.type ?? "text"} min={f.min} invalid={tried && !!errs[f.key]} aria-invalid={tried && !!errs[f.key]} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />
               )}
-              {f.type === "textarea" && <Textarea style={{ height: 80, padding: 8 }} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />}
+              {f.type === "textarea" && <Textarea className="ad-textarea" value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />}
               {f.type === "select" && (
                 <Select
+                  aria-label={f.label}
+                  aria-invalid={tried && !!errs[f.key]}
                   value={(v[f.key] as string) ?? ""}
                   onChange={(e) => set(f.key, e.target.value)}
                   options={[{ value: "", label: "— Chọn —" }, ...(f.options ?? []).map((o) => (typeof o === "string" ? { value: o, label: o } : o))]}
                 />
               )}
-              {f.type === "switch" && <Switch on={!!v[f.key]} label="" onToggle={() => set(f.key, !v[f.key])} />}
+              {f.type === "switch" && <Switch on={!!v[f.key]} label="" aria-label={f.label} onToggle={() => set(f.key, !v[f.key])} />}
               {f.type === "upload" && <ImageUpload value={(v[f.key] as string) ?? null} onChange={(x) => set(f.key, x)} />}
             </Field>
           );

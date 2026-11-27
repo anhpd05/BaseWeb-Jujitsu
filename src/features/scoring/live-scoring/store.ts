@@ -34,7 +34,6 @@ type Actions = {
   setFinish: (c: Corner, f: "KO" | "TKO" | "SUB") => void;
   sendScores: () => void;
   newRound: () => void;
-  cycleConnection: () => void;
 };
 
 const stamp = () => {
@@ -101,7 +100,7 @@ export const useLive = create<LiveState & Actions>((set, get) => {
     },
     resetAll: () => {
       set((s) => ({ ...initialLive(), rounds: { 1: {} }, matchId: s.matchId, judges: s.judges, logs: s.logs }));
-      log("RESET ALL dữ liệu vận hành trận");
+      log("Đặt lại toàn bộ dữ liệu vận hành trận");
     },
     setRoundDisplay: (round, on) => set((s) => ({ rounds: { ...s.rounds, [round]: { ...roundScores(s, round), display: on } } })),
     setScoreState: (round, pos, state) => {
@@ -147,7 +146,6 @@ export const useLive = create<LiveState & Actions>((set, get) => {
       }, 900);
     },
     newRound: () => set((s) => ({ judge: { ...s.judge, state: "active", red: blankStats(), blue: blankStats() } })),
-    cycleConnection: () => set((s) => ({ judge: { ...s.judge, conn: s.judge.conn === "online" ? "reconnecting" : s.judge.conn === "reconnecting" ? "offline" : "online" } })),
   };
 });
 

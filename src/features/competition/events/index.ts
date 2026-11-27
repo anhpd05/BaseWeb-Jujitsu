@@ -1,5 +1,5 @@
 // Public API of the events feature. Other features import from here only.
-export { useCurrentEvent, useEvents, eventKeys } from "./hooks";
+export { useCurrentEvent, useEvents, useEndEvent, eventKeys } from "./hooks";
 export { useWorkspace } from "./store";
 export { registrationWindow, posterDate, type RegistrationWindow } from "./model";
 export type { EventSummary } from "@/api/competition/events";
