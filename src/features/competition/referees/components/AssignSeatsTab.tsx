@@ -207,7 +207,7 @@ export function SeatsTab({ s }: { s: AssignState }) {
                               <td className="c num">{x.r}</td>
                               <td className="c num">{x.mat}</td>
                               <td className="c num">{x.var}</td>
-                              <td className="c num" style={{ color: "var(--red)" }}>
+                              <td className="c num" style={{ color: "var(--redTx)" }}>
                                 {x.t}
                               </td>
                             </tr>
@@ -300,7 +300,7 @@ export function SeatsTab({ s }: { s: AssignState }) {
                                   {c.newTag && <i className="tag">{c.newTag}</i>}
                                   {c.ok && <Icon name="lockSm" />}
                                   {c.draft && (
-                                    <i className="tag" style={{ color: "var(--red)", borderColor: "var(--red)" }}>
+                                    <i className="tag" style={{ color: "var(--redTx)", borderColor: "var(--red)" }}>
                                       nháp
                                     </i>
                                   )}

@@ -128,7 +128,7 @@ export function AthletesView() {
                 {page.rows.map((a) => (
                   <tr key={a.id} className="hov">
                     <td>
-                      <div className="av ph34" style={{ background: "var(--raise2)" }} title="Ảnh biểu diễn — không phải ảnh thật">
+                      <div className="av ph34" title="Ảnh biểu diễn — không phải ảnh thật">
                         {initials(a.fullName)}
                       </div>
                     </td>

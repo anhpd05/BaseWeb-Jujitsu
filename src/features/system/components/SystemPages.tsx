@@ -83,9 +83,9 @@ export function ErrorPagesView() {
       />
       <div className="errpage">
         <div className="code">{e.code}</div>
-        <div className="h1" style={{ fontSize: 38 }}>
+        <h1 className="h1" style={{ fontSize: 38 }}>
           {e.title}
-        </div>
+        </h1>
         <div className="sub" style={{ maxWidth: 460 }}>
           {e.desc}
         </div>

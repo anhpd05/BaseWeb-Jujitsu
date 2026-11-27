@@ -77,7 +77,7 @@ export function RegisterTeamModal({ eventId, unitId, categories, onClose }: { ev
         <Label>Thành viên</Label>
         {members.map((m, i) => (
           <div key={i} className="row" style={{ flexWrap: "nowrap" }}>
-            <span style={{ width: 22, fontFamily: "var(--f-display)", color: "var(--ghost)", fontWeight: 700 }}>{i + 1}</span>
+            <span style={{ width: 22, fontFamily: "var(--f-display)", color: "var(--faint)", fontWeight: 700 }}>{i + 1}</span>
             <div className="grow">
               <Select value={m} onChange={(e) => setMembers(members.map((x, j) => (j === i ? e.target.value : x)))} options={athleteOptions} />
             </div>

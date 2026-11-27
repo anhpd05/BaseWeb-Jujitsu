@@ -95,7 +95,7 @@ export function SitemapView({ role }: { role: Role }) {
           </div>
           {OPEN_DECISIONS.map(([k, v], i) => (
             <div key={k} className="lrow" style={{ alignItems: "flex-start" }}>
-              <span style={{ fontFamily: "var(--f-display)", fontSize: 16, color: "var(--red)", width: 30, fontWeight: 700 }}>{pad2(i + 1)}</span>
+              <span style={{ fontFamily: "var(--f-display)", fontSize: 16, color: "var(--redTx)", width: 30, fontWeight: 700 }}>{pad2(i + 1)}</span>
               <div className="grow">
                 <b>{k}</b>
                 <div style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.45 }}>{v}</div>

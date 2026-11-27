@@ -291,7 +291,7 @@ export function CategoryCard({ c, matchCount, onClick, hoverClass = "scp-hover-0
             </div>
             {s === "nolock" && c.pending > 0 && <WarnChip>{c.pending} hồ sơ còn chờ duyệt</WarnChip>}
             <div className="go">
-              <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--red)" }}>{ACTION[s]}</span>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--redTx)" }}>{ACTION[s]}</span>
               <Icon name="chevron" />
             </div>
           </>

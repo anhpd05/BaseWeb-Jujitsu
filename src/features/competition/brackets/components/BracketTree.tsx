@@ -86,7 +86,7 @@ export function KnockoutTree({ bracket, onMatchClick }: { bracket: BracketDTO; o
                 <Icon name="trophy" />
               </span>
               <div className="n">{champ?.name ?? "Chờ kết quả"}</div>
-              <div style={{ fontSize: 12, opacity: 0.85 }}>
+              <div style={{ fontSize: 12 }}>
                 {champ?.unit ?? (bracket.finalFighting ? "Chung kết đang diễn ra" : "Chưa xác nhận người thắng chung kết")}
               </div>
             </div>

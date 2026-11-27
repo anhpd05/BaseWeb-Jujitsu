@@ -10,6 +10,7 @@ import { useBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
 import { KnockoutTree, RoundRobinRounds } from "./BracketTree";
 import { MedalAdjustModal } from "./MedalAdjustModal";
+import { DrawLoadError } from "./DrawLoadError";
 
 const MEDAL_CLS = { 1: "c-gold", 2: "c-muted", 3: "c-red" } as const;
 
@@ -18,15 +19,17 @@ const BASE = "/btc/draw";
 /** OPS-04 · Chi tiết sơ đồ. BTC sees drafts and can correct results / adjust medals. */
 export function BracketDetailView({ categoryId }: { categoryId: string }) {
   const router = useRouter();
-  const { data: c } = useCategory(categoryId);
+  const { data: c, isError: cErr } = useCategory(categoryId);
   const { data: siblings = [] } = useCategories(c?.eventId ?? "");
-  const { data: b } = useBracket(categoryId);
+  const { data: b, isError: bErr } = useBracket(categoryId);
   const { data: allMatches = [] } = useMatches(c?.eventId ?? "");
   const dialogs = useMatchDialogs();
   const [medals, setMedals] = useState(false);
+  if (cErr || bErr) return <DrawLoadError />;
   if (!c || b === undefined) return null;
 
-  const options = siblings.filter((x) => x.bracket !== "none");
+  // Nội dung chưa có sơ đồ vẫn phải có trong danh sách, không thì ô chọn hiện nhầm nội dung đầu tiên.
+  const options = siblings.filter((x) => x.bracket !== "none" || x.id === c.id);
   const matches = allMatches.filter((m) => m.categoryId === c.id).sort((x, y) => x.roundNumber - y.roundNumber || (x.bout ?? 999) - (y.bout ?? 999));
   const byRound = new Map<string, typeof matches>();
   matches.forEach((m) => byRound.set(m.roundLabel, [...(byRound.get(m.roundLabel) ?? []), m]));
@@ -54,6 +57,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
     return (
       <>
         {header}
+        <PageHeader tag="SƠ ĐỒ" eyebrow={categoryLabels(c).meta} title={c.name} />
         <Card>
           <EmptyState title="Chưa có sơ đồ">
             {c.name} chưa được tạo sơ đồ.
@@ -114,7 +118,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
               Góc xanh
             </span>
             <span>
-              <span className="w" style={{ fontFamily: "var(--f-display)", fontSize: 12, color: "var(--white)", background: "var(--green)", padding: "0 4px", fontWeight: 700 }}>
+              <span className="w" style={{ fontFamily: "var(--f-display)", fontSize: 12, color: "var(--black)", background: "var(--green)", padding: "0 4px", fontWeight: 700 }}>
                 W
               </span>
               {" Người thắng"}

@@ -48,13 +48,13 @@ export function AnnouncementsView() {
           return (
             <div key={n.id} className="lrow" style={{ opacity: n.isVisible ? 1 : 0.55, alignItems: "flex-start" }}>
               <div className="stack" style={{ gap: 2, alignItems: "center" }}>
-                <IconButton icon="up" label="Lên" size={26} style={{ height: 22 }} disabled={i === 0} onClick={() => move.mutate({ eventId, id: n.id, dir: -1 })} />
+                <IconButton icon="up" label="Lên" size={26} disabled={i === 0} onClick={() => move.mutate({ eventId, id: n.id, dir: -1 })} />
                 <span style={{ color: "var(--ghost)", display: "flex", cursor: "grab" }} title="Kéo để sắp xếp">
                   <Icon name="grip" />
                 </span>
-                <IconButton icon="down" label="Xuống" size={26} style={{ height: 22 }} disabled={i === list.length - 1} onClick={() => move.mutate({ eventId, id: n.id, dir: 1 })} />
+                <IconButton icon="down" label="Xuống" size={26} disabled={i === list.length - 1} onClick={() => move.mutate({ eventId, id: n.id, dir: 1 })} />
               </div>
-              <span className="num" style={{ fontFamily: "var(--f-display)", fontSize: 17.6, color: "var(--ghost)", width: 30, fontWeight: 700 }}>
+              <span className="num" style={{ fontFamily: "var(--f-display)", fontSize: 17.6, color: "var(--faint)", width: 30, fontWeight: 700 }}>
                 {pos}
               </span>
               <div className="thumb">

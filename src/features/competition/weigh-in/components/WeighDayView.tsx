@@ -304,13 +304,14 @@ function WeighRow({ r, cornerName, over, overText, lockText, set, now, badge }: 
         </div>
       </div>
       <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}>
-        <input className="inp" style={{ width: 84, height: 36 }} type="time" value={e.time} onChange={(ev) => set(r.entryId, { time: ev.target.value })} disabled={r.locked} />
+        <input className="inp" style={{ width: 102, height: 36, padding: "0 6px" }} type="time" aria-label={`Giờ cân: ${r.name}`} value={e.time} onChange={(ev) => set(r.entryId, { time: ev.target.value })} disabled={r.locked} />
         <Button variant="ghost" size="sm" disabled={r.locked} onClick={() => now(r.entryId)} title="Điền giờ hiện tại">
           Giờ hiện tại
         </Button>
       </div>
       <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}>
         <input
+          aria-label={`Cân nặng (kg): ${r.name}`}
           className={cn("inp", over && "err")}
           style={{ width: 80, height: 36, fontFamily: "var(--f-display)", fontSize: 18, fontWeight: 700 }}
           value={e.kg}

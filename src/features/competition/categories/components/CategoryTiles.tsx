@@ -2,7 +2,8 @@ import { SignatureBand, type Stat } from "@/components/ui";
 
 /** "Chiếu tatami" signature band: one square per category. */
 export function CategoryTiles({ tiles, stats, caption }: {
-  tiles: { color: string; title: string; label: string | number }[];
+  /** ink: màu chữ nhãn khi nền ô không hợp với --on-inv mặc định (vd. nền --redSolid cần chữ trắng). */
+  tiles: { color: string; ink?: string; title: string; label: string | number }[];
   stats: Stat[];
   caption: string;
 }) {
@@ -15,7 +16,7 @@ export function CategoryTiles({ tiles, stats, caption }: {
           <div className="tiles">
           {tiles.map((t, i) => (
             <i key={i} style={{ background: t.color }} title={t.title}>
-              {t.label ? <span>{t.label}</span> : null}
+              {t.label ? <span style={t.ink ? { color: t.ink } : undefined}>{t.label}</span> : null}
             </i>
           ))}
           </div>

@@ -142,10 +142,33 @@ Thêm icon: thêm vào `icons.ts` theo cùng định dạng (dữ liệu path lu
 - Lưới hai cột dùng `minmax(0, …)` để không tràn; bảng rộng dùng `minWidth` của `Table` (cuộn ngang).
 - Mọi phần tử bấm được có `:hover`, và focus thấy được (viền đỏ 2px có sẵn trong `design.css` cho button/input/a).
 - Hiệu ứng nhấp nháy dùng `vmPulse`; đã tự tắt khi người dùng bật `prefers-reduced-motion`.
+- Vùng bấm tối thiểu 24×24px (nút chính, ô vai trò, nút trên màn sân: 44px). Nút dạng chữ (`button.link`, `.back`,
+  `.switch`) đã có `min-height:24px`.
+- Mỗi màn đúng một `<h1>` (nội bộ: `PageHeader`; màn chiếu không có tiêu đề: h1 ẩn `.sr-only`).
+
+### Tương phản (WCAG AA)
+
+Chữ thường cần 4,5:1, chữ lớn (≥24px, hoặc ≥18,7px đậm) cần 3:1. Chọn token theo **vai trò**, không theo màu:
+
+| Cần | Dùng | Không dùng |
+|---|---|---|
+| Chữ đỏ nhỏ (eyebrow, link, `.c-red`, trạng thái) | `--redTx` | `--red` (3,4:1 VIMMA, 3,6:1 Đại hội) |
+| Nền đỏ có chữ trắng (nút chính, badge, thẻ gấp, đếm) | `--redSolid` | `--red` (Đại hội: 3,7:1) |
+| Chữ cam / xanh lá / xanh dương / teal nhỏ | `--amberTx`, `--greenTx`, `--blueTx`, `--tealTx` | `--amber`, `--green`, `--blue`, `--teal` |
+| Chữ trên nền màu sáng (`--green`, `--gold`, `--amber`) | `--black` hoặc `--on-inv` ở theme tối; nền sáng không dùng `--on-inv` (là trắng) | `--white` (xanh lá + trắng 2,4:1) |
+| Chữ phụ nhỏ, placeholder | `--muted`, `--faint` | `--ghost` (chỉ trang trí: icon kéo, vạch, viền) |
+| Số liệu, đồng hồ cỡ ≥24px | được dùng màu gốc `--red`, `--blue`… | — |
+| Vạch / viền / chấm góc xanh (không phải chữ, cần 3:1 với nền) | `--blueLine` | `--blue` (Đại hội trên navy: 2:1) |
+| Vòng focus bàn phím, viền ô nhập khi focus | `--focus` | `--red` (Đại hội trên thẻ navy: 3,1:1, sát ngưỡng) |
+| Viền ô nhập (`.inp`, select, ô tìm, ô PIN): cần 3:1 với nền trong và ngoài | `--fieldLine` (hover `--muted`) | `--line`, `--line3` (1,3–1,9:1, ô nhập gần như không thấy viền) |
+
+Kiểm: mở màn ở nền tối và (nếu có) nền sáng, chạy audit tương phản của `ak-enhance-ux-ax` hoặc DevTools > Accessibility.
+Báo cáo gần nhất: `plans/reports/enhance-ux-ax-261127-1328-toan-du-an.md`.
 
 ## 8. Checklist trước khi mở PR
 
 - [ ] `npm run lint` không lỗi.
+- [ ] Chữ mới dùng token theo bảng "Tương phản"; không có chữ nhỏ màu `--red`/`--ghost`, không chữ trắng trên `--red`.
 - [ ] Trang theo thứ tự: PageHeader → (SignatureBand) → toolbar → panel.
 - [ ] Chỉ một nút `primary` trong header; chỉ một dải số liệu.
 - [ ] Không có màu, font, bo góc viết trực tiếp; không có class/component trùng cái đã có.

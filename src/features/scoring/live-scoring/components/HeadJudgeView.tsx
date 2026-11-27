@@ -23,7 +23,9 @@ export function HeadJudgeView() {
     <>
       <div className="ops-head">
         <div>
-          <div className="eyebrow">{`Giám sát trọng tài chính · ${c.roundLabel} · Trận ${c.bout}`}</div>
+          <h1 className="eyebrow" style={{ margin: 0 }}>
+            {`Giám sát trọng tài chính · ${c.roundLabel} · Trận ${c.bout}`}
+          </h1>
           <div className="h2" style={{ fontSize: 26 }}>
             {c.category}
           </div>

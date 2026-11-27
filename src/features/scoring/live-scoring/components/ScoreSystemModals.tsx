@@ -117,7 +117,7 @@ export function JudgeScoresModal({ round, pos, onClose }: { round: string; pos: 
           <thead>
             <tr>
               <th>Tiêu chí</th>
-              <th className="c" style={{ color: "var(--red)" }}>
+              <th className="c" style={{ color: "var(--redTx)" }}>
                 Đỏ
               </th>
               <th className="c" style={{ color: "var(--blue)" }}>

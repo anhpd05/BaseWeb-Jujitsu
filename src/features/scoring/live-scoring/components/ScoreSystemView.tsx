@@ -41,7 +41,9 @@ export function ScoreSystemView() {
     <>
       <div className="ops-head">
         <div>
-          <div className="eyebrow">{`Bàn điều khiển · ${c.slot} · Trận ${c.bout}`}</div>
+          <h1 className="eyebrow" style={{ margin: 0 }}>
+            {`Bàn điều khiển · ${c.slot} · Trận ${c.bout}`}
+          </h1>
           <div className="h2" style={{ fontSize: 26 }}>
             {c.category}
           </div>
