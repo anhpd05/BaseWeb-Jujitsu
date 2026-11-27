@@ -2,8 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Button, Field, Icon, Input, type IconName } from "@/components/ui";
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { Button, Icon, type IconName } from "@/components/ui";
 import { ApiError, hasAccessTokenCookie, isRealTarget, refreshAccessToken } from "@/lib/http";
 import { getSession } from "@/store/session";
 import { useToast } from "@/store/toast";
@@ -11,6 +11,7 @@ import { login, restoreSession } from "@/api/identity/auth";
 import { usePublicEvents } from "@/features/competition/public-site";
 import { formatDate } from "@/lib/format";
 import { areaAllows, AREA_ROLES, DEMO_ACCOUNT, firstAllowedScreen, homeOf, type Role } from "@/lib/navigation";
+import { LoginRibbons } from "./LoginRibbons";
 
 const ROLES: { value: Role; label: string; icon: IconName }[] = [
   { value: "btc", label: "Ban tổ chức", icon: "users" },
@@ -68,10 +69,31 @@ export function LoginView() {
   const [password, setPassword] = useState(REAL_IDENTITY ? "" : "vijj2026");
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const rolesRef = useRef<HTMLDivElement>(null);
   const ev = events[0];
+  const needsAccount = !!AREA_ROLES[role];
 
-  // Lỗi đăng nhập (nhập thiếu, sai thông tin, bị khóa, mất mạng) hiện bằng toast thả xuống ở đầu trang.
-  const fail = (message: string) => toast(message, "err");
+  // Lỗi đăng nhập (nhập thiếu, sai thông tin, bị khóa, mất mạng) hiện bằng toast thả xuống ở đầu trang; lỗi của một ô
+  // thì đưa con trỏ về ô đó để sửa ngay.
+  const fail = (message: string, field?: RefObject<HTMLInputElement | null>) => {
+    toast(message, "err");
+    field?.current?.focus();
+  };
+
+  // Ô vai trò theo mẫu radiogroup: Tab vào ô đang chọn, phím mũi tên đổi vai trò.
+  const onRoleKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = ROLES.findIndex((r) => r.value === role);
+    const nextRole = ROLES[(i + step + ROLES.length) % ROLES.length].value;
+    setRole(nextRole);
+    rolesRef.current?.querySelector<HTMLButtonElement>(`[data-role="${nextRole}"]`)?.focus();
+  };
 
   // Proxy đẩy về đây khi cookie access token đã hết hạn (bỏ máy ~15 phút) trong lúc cookie refresh 7 ngày có thể còn:
   // thử khôi phục phiên rồi quay lại trang cũ. reason=forbidden là đã đăng nhập nhưng sai vai trò: chỉ báo, không tự
@@ -118,10 +140,10 @@ export function LoginView() {
     try {
       // Mock identity cho phép để trống email để vào bằng tài khoản demo của khu; identity thật bắt buộc nhập.
       const loginEmail = email.trim() || (REAL_IDENTITY ? "" : (DEMO_ACCOUNT[role] ?? ""));
-      if (!loginEmail) return fail("Nhập email tài khoản nội bộ.");
+      if (!loginEmail) return fail("Nhập email tài khoản nội bộ.", emailRef);
       // Nút đăng nhập không submit form nên trình duyệt không kiểm type="email"; identity thật trả 400 câu chung.
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(loginEmail)) return fail("Email không hợp lệ.");
-      if (!password) return fail("Nhập mật khẩu.");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(loginEmail)) return fail("Email không hợp lệ.", emailRef);
+      if (!password) return fail("Nhập mật khẩu.", passwordRef);
       // Đang có phiên của tài khoản khác: bỏ dữ liệu đã tải trước khi nhận token mới, kể cả khi tải hồ sơ mới lỗi.
       if (getSession()) queryClient.clear();
       const s = await login(loginEmail, password);
@@ -140,163 +162,166 @@ export function LoginView() {
   };
 
   return (
-    <div className="app">
-      <div
-        className="login"
-        style={{
-          flex: 1,
-          display: "grid",
-          gridTemplateColumns: "minmax(0,1.2fr) minmax(380px,520px)",
-          minHeight: "100%",
-          overflowY: "auto",
-        }}
-      >
-        <div
-          className="hero"
-          style={{
-            position: "relative",
-            overflow: "hidden",
-            background: "radial-gradient(ellipse at 40% 110%,var(--redGlow) 0%,var(--ground) 60%)",
-            color: "var(--ink)",
-            minHeight: 560,
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative hero photo, same markup as the design */}
-          <img
-            src="/assets/nen-hero-vo-si-toi.png"
-            alt=""
-            style={{ position: "absolute", left: "4%", bottom: "-6%", width: "92%", filter: "contrast(1.1) brightness(.9)", pointerEvents: "none" }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: "linear-gradient(0deg,var(--ground) 0%,transparent 45%),linear-gradient(90deg,transparent 70%,var(--ground) 100%)",
-              pointerEvents: "none",
-            }}
-          />
-          <div style={{ position: "relative", padding: "36px 40px", display: "flex", alignItems: "center", gap: 12 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- static logo, same markup as the design */}
-            <img src="/assets/logo-jujitsu-trong-suot.png" alt="ViMMA" style={{ width: 52, height: 52, objectFit: "contain", display: "block" }} />
-            <div>
-              <b style={{ fontFamily: "var(--f-display)", textTransform: "uppercase", fontSize: 28, fontWeight: 800, fontStyle: "italic", letterSpacing: ".06em" }}>VIMMA</b>
-              <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Hệ thống thi đấu Jujitsu</div>
-            </div>
+    <div className="app theme-dai-hoi">
+      <main className="login" aria-labelledby="login-title">
+        <section className="login-hero" aria-label="Đại hội Thể thao toàn quốc lần thứ X - 2026, môn Jujitsu">
+          <LoginRibbons />
+          <div className="login-brand">
+            <b>VIMMA</b>
+            <i aria-hidden="true" />
+            <span>Hệ thống thi đấu Jujitsu</span>
           </div>
-          <div style={{ position: "absolute", left: 40, bottom: 40, right: 40, display: "flex", flexDirection: "column", gap: 10 }}>
-            <span className="eyebrow">
-              <i className="dot-live" style={{ width: 7, height: 7 }} />
-              {ev ? "Giải đang diễn ra" : "Quản lý giải đấu"}
-            </span>
-            <b
-              style={{
-                fontFamily: "var(--f-display)",
-                textTransform: "uppercase",
-                fontSize: "clamp(44px,5.4vw,72px)",
-                fontWeight: 800,
-                fontStyle: "italic",
-                lineHeight: 0.88,
-                textWrap: "balance",
-              }}
-            >
-              {ev?.name ?? "Ju‑Jitsu"}
-            </b>
-            <span style={{ fontSize: 14, color: "var(--ink2)" }}>
-              {ev ? `${formatDate(ev.startTime)} · ${ev.locationName}` : "Quản lý giải, đăng ký VĐV, sơ đồ, lịch sàn và kết quả cho giải Jujitsu."}
-            </span>
-          </div>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "48px 40px",
-            borderLeft: "1px solid var(--line)",
-            background: "var(--ground)",
-          }}
-        >
-          <div
-            style={{
-              width: "100%",
-              maxWidth: 400,
-              display: "flex",
-              flexDirection: "column",
-              gap: 22,
-            }}
-          >
+          <div className="login-body">
             <div>
-              <div className="h1" style={{ fontSize: 44, lineHeight: 1 }}>
-                Đăng nhập
-              </div>
-              <div className="sub" style={{ marginTop: 6 }}>
-                Chọn vai trò để vào đúng bàn làm việc.
-              </div>
-            </div>
-            <Field label="Vai trò" as="div">
-              <div className="roletiles">
-                {ROLES.map((r) => (
-                  <button key={r.value} type="button" className={r.value === role ? "on" : ""} onClick={() => setRole(r.value)}>
-                    <Icon name={r.icon} size={18} />
-                    {r.label}
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <Field label="Email">
-              <Input
-                style={{ height: 50 }}
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={!AREA_ROLES[role] ? "Không cần tài khoản" : DEMO_ACCOUNT[role] && !REAL_IDENTITY ? `${DEMO_ACCOUNT[role]} (tài khoản demo)` : "Email tài khoản nội bộ"}
-                disabled={!AREA_ROLES[role]}
-              />
-            </Field>
-            <label className="field">
-              <span className="lbl">
-                <span>Mật khẩu</span>
-                <a
-                  href="#"
-                  style={{
-                    letterSpacing: 0,
-                    textTransform: "none",
-                    fontWeight: 600,
-                    fontSize: 12,
-                  }}
-                  title="Liên kết chưa có luồng khôi phục"
-                  onClick={(e) => e.preventDefault()}
-                >
-                  Quên mật khẩu?
-                </a>
+              <span className="login-live">
+                {ev && <i className="dot-live" aria-hidden="true" />}
+                {ev ? "Giải đang diễn ra" : "Quản lý giải đấu"}
               </span>
-              <input className="inp" style={{ height: 50 }} type="password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={!AREA_ROLES[role]} />
-            </label>
-            {NOTE[role] && <div className="fhelp">{NOTE[role]}</div>}
-            <button
-              type="button"
-              className="btn pri lg"
-              style={{
-                height: 54,
-                fontSize: 20,
-                fontWeight: 800,
-                letterSpacing: ".06em",
-              }}
-              onClick={() => void submit()}
-              disabled={busy}
-            >
-              {busy ? "Đang đăng nhập… " : "Vào sàn đấu "}
-              <Icon name="chevron" />
-            </button>
-            <div className="publinks" style={{ borderTop: 0, paddingTop: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12, color: "var(--muted)" }}>
-                <i style={{ flex: 1, height: 1, background: "var(--line)" }} />
-                Không cần đăng nhập
-                <i style={{ flex: 1, height: 1, background: "var(--line)" }} />
+              <p className="login-title">
+                <span className="login-t1">Đại hội</span>
+                <span className="login-t2">Thể thao toàn quốc</span>
+                <span className="login-t3">Lần thứ X - 2026</span>
+              </p>
+              <p className="login-ev">
+                {ev ? (
+                  <>
+                    <b>{ev.name}</b>
+                    <i aria-hidden="true" />
+                    <span>{formatDate(ev.startTime)}</span>
+                    <i aria-hidden="true" />
+                    <span>{ev.locationName}</span>
+                  </>
+                ) : (
+                  "Quản lý giải, đăng ký VĐV, sơ đồ, lịch sàn và kết quả cho giải Jujitsu."
+                )}
+              </p>
+            </div>
+            <figure className="login-badge">
+              <div className="login-badge-disc">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static brand icon (293px PNG), no resize needed */}
+                <img src="/assets/dai-hoi-x-2026/icon-jujitsu.png" width={293} height={293} alt="Biểu tượng môn Jujitsu của Đại hội Thể thao toàn quốc lần thứ X" fetchPriority="high" />
               </div>
-              <div className="row">
+              <figcaption>
+                <strong>Jujitsu</strong>
+                <small>Môn thi đấu tại Đại hội X</small>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section className="login-form" aria-labelledby="login-title">
+          <div className="login-card">
+            <span className="login-logo">
+              {/* eslint-disable-next-line @next/next/no-img-element -- static brand logo, same markup as the design */}
+              <img src="/assets/dai-hoi-x-2026/logo.png" width={520} height={286} alt="Logo Đại hội Thể thao toàn quốc lần thứ X - 2026, Thành phố Hồ Chí Minh" />
+            </span>
+            <h1 className="login-h1" id="login-title">
+              Đăng nhập
+            </h1>
+            <p className="sub">Chọn vai trò để vào đúng bàn làm việc.</p>
+
+            <div className="login-stack">
+              <div className="field">
+                <span className="lbl" id="login-role-lbl">
+                  Vai trò
+                </span>
+                <div className="login-roles" role="radiogroup" aria-labelledby="login-role-lbl" ref={rolesRef} onKeyDown={onRoleKey}>
+                  {ROLES.map((r) => (
+                    <button
+                      key={r.value}
+                      type="button"
+                      role="radio"
+                      data-role={r.value}
+                      aria-checked={r.value === role}
+                      tabIndex={r.value === role ? 0 : -1}
+                      onClick={() => setRole(r.value)}
+                    >
+                      <Icon name={r.icon} size={18} />
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="field">
+                <span className="lbl">Email</span>
+                <input
+                  ref={emailRef}
+                  className="inp"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="username"
+                  spellCheck={false}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={!needsAccount ? "Không cần tài khoản" : DEMO_ACCOUNT[role] && !REAL_IDENTITY ? `${DEMO_ACCOUNT[role]} (tài khoản demo)` : "Email tài khoản nội bộ"}
+                  disabled={!needsAccount}
+                />
+              </label>
+              <div className="field">
+                <span className="lbl">
+                  <label htmlFor="login-password">Mật khẩu</label>
+                  <a href="#" title="Liên kết chưa có luồng khôi phục" onClick={(e) => e.preventDefault()}>
+                    Quên mật khẩu?
+                  </a>
+                </span>
+                <div className="login-pw">
+                  <input
+                    ref={passwordRef}
+                    id="login-password"
+                    className="inp"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    // Caps Lock bật là lý do sai mật khẩu hay gặp nhất: báo ngay dưới ô (keyup thấy cả lúc vừa bấm Caps Lock).
+                    onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+                    aria-describedby={capsLock ? "login-caps" : undefined}
+                    disabled={!needsAccount}
+                  />
+                  <button
+                    type="button"
+                    className="login-eye"
+                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    aria-pressed={showPassword}
+                    aria-controls="login-password"
+                    onClick={() => setShowPassword((v) => !v)}
+                    disabled={!needsAccount}
+                  >
+                    <Icon name={showPassword ? "eyeOff" : "eye"} size={20} />
+                  </button>
+                </div>
+                {capsLock && needsAccount && (
+                  <span className="login-caps" id="login-caps">
+                    Caps Lock đang bật.
+                  </span>
+                )}
+              </div>
+              {NOTE[role] && (
+                <p className="login-note" aria-live="polite">
+                  {NOTE[role]}
+                </p>
+              )}
+              <button type="button" className="login-cta" onClick={() => void submit()} disabled={busy} aria-busy={busy}>
+                {busy ? (
+                  <>
+                    <span className="login-spin" aria-hidden="true" />
+                    Đang đăng nhập…
+                  </>
+                ) : (
+                  <>
+                    {needsAccount ? "Vào sàn đấu" : "Ghép PIN giám định"}
+                    <Icon name="chevron" size={18} />
+                  </>
+                )}
+              </button>
+              <div className="login-divider" aria-hidden="true">
+                <i />
+                Không cần đăng nhập
+                <i />
+              </div>
+              <nav className="login-links" aria-label="Trang công khai, không cần đăng nhập">
                 <Button variant="ghost" icon="calendar" onClick={() => router.push("/lich-thi-dau?eventId=EV01")}>
-                  Lịch thi đấu công khai
+                  Lịch thi đấu
                 </Button>
                 <Button variant="ghost" icon="bracket" onClick={() => router.push("/bang-dau?eventId=EV01")}>
                   Bảng đấu
@@ -304,11 +329,11 @@ export function LoginView() {
                 <Button variant="ghost" icon="trophySm" onClick={() => router.push("/ket-qua?eventId=EV01")}>
                   Kết quả
                 </Button>
-              </div>
+              </nav>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

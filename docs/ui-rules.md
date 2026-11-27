@@ -15,7 +15,7 @@ npm run lint:ui    # chỉ kiểm tra UI (scripts/check-ui.mjs)
 | Mã | Quy tắc |
 |---|---|
 | C1 | Không viết mã màu (`#hex`, `rgb()`, `hsl()`) trong `.ts/.tsx`. Dùng `"var(--token)"`. |
-| C2 | Không viết mã hex trong CSS, trừ `src/styles/tokens.css`. |
+| C2 | Không viết mã hex trong CSS, trừ file token (`src/styles/tokens.css`, `src/styles/tokens-dai-hoi.css`). |
 | R1, R2 | Không `borderRadius`. Trong CSS chỉ `border-radius: 0` hoặc `50%`. Thiết kế là góc vuông. |
 | F1, F2 | Không viết tên font. Dùng `var(--f-display)`, `var(--f-body)`, `var(--f-mono)`. |
 | T1 | Mọi `var(--x)` phải có định nghĩa. Gõ sai tên token là lỗi. |
@@ -30,6 +30,13 @@ Ngoại lệ thật sự cần (ví dụ `<meta theme-color>` bắt buộc giá 
 - `src/components/patterns/` là mẫu trang dùng chung (danh sách CMS `AdminList`, form theo schema).
 - `src/features/<miền>/` chứa nghiệp vụ: `components/`, `hooks.ts`, `model.ts` (hàm thuần), `index.ts` (API công khai). Feature khác chỉ import qua `index.ts`.
 - Style dùng chung nằm trong `src/styles/design.css` (trong `@layer components`). Style một lần dùng có thể để `style={{…}}` nhưng vẫn phải dùng token.
+- **Giữ CSS gọn.** Thứ tự ưu tiên khi cần style:
+  1. Dùng lại class và component có sẵn (`.btn`, `.field`, `.lbl`, `.inp`, `.panel`…) hoặc đổi token; không viết thêm CSS.
+  2. Thêm ngắn: chỉ khai phần khác với class sẵn có, gộp selector, không lặp khai báo, dùng shorthand (`font:`, `inset:`).
+  3. Style riêng của một màn (vd. hero, layout chỉ màn đó dùng): tạo file mới `src/styles/<màn>.css` (bọc
+     `@layer components`, viết lồng `&` cho ngắn), import trong `src/app/globals.css`. Không đổ thêm vào `design.css`.
+     Mẫu: `src/styles/login.css`.
+  - Rút gọn hay tách file thì kết quả phải giữ nguyên: chụp lại 375 / 768 / 1440px trước và sau, so không lệch.
 - File đặc biệt của Next áp cho mọi trang trong folder chứa nó, nên đặt theo khu, không đặt từng trang. Nội dung dùng
   chung ở `src/components/layout/PageStates.tsx` (`PageLoading`, `PageError`, `PageNotFound`); file đặc biệt chỉ gọi lại:
   - `loading.tsx`: màn chờ lúc chuyển trang (`<PageLoading />`, có `role="status"`).

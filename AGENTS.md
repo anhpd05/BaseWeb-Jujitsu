@@ -18,8 +18,10 @@ Trước khi sửa giao diện, đọc:
 
 Bắt buộc:
 
-- Màu, font chỉ qua token (`var(--…)`); không mã hex / `rgb()` trong TSX, không hex trong CSS ngoài `tokens.css`; không bo góc.
+- Màu, font chỉ qua token (`var(--…)`); không mã hex / `rgb()` trong TSX, không hex trong CSS ngoài file token (`tokens.css`, `tokens-dai-hoi.css`); không bo góc.
 - Dùng component trong `@/components/ui` và class trong `src/styles/design.css` trước khi tạo mới.
+- Giữ CSS gọn: dùng lại class/token trước; thêm thì thêm ngắn; style riêng một màn thì tạo `src/styles/<màn>.css` thay vì
+  đổ vào `design.css`; rút gọn phải giữ nguyên giao diện (so ảnh 3 viewport). Chi tiết: `docs/ui-rules.md` mục 2.
 - Trang nội bộ: `PageHeader` → (một `SignatureBand`) → `.toolbar` (Tabs + tìm kiếm) → `.panel`.
 - Chạy `npm run lint` (tsc + `scripts/check-ui.mjs`) và sửa hết lỗi trước khi coi việc là xong.
 - Không thêm nghiệp vụ mà README đã loại khỏi phạm vi. Màn mới đi qua API (`src/api/…`) + mock backend (`src/mocks/…`), mọi nút phải làm việc thật — xem nhánh PRO làm mẫu.

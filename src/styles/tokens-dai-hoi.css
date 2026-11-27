@@ -1,0 +1,124 @@
+/*
+ * Design tokens theme Đại hội Thể thao toàn quốc lần thứ X - 2026 (bộ nhận diện + màn Lịch thi đấu).
+ * Cách dùng và bảng token: docs/design-tokens.md mục "Theme Đại hội X - 2026". Kiểm bởi `npm run lint:ui`.
+ *
+ * - :root chỉ thêm bảng màu gốc (--brand-*, --mat-*, --state-*), tên theo file JSON của bộ nhận diện; không đổi màn nào.
+ * - .theme-dai-hoi (tối) / .theme-dai-hoi-light (sáng) gán lại token VIMMA của tokens.css cho cây con của nó, nên
+ *   .btn, .inp, .panel… bên trong tự sang màu Đại hội. Gắn class vào thẻ gốc của màn nào thì màn đó đổi theme.
+ * - Giá trị đánh dấu (suy ra) không có trong bộ nhận diện: pha từ màu gốc bằng color-mix để đủ vai trò VIMMA cần.
+ */
+:root {
+  --brand-red:#ff2b2b;
+  --brand-orange:#ff7a00;
+  --brand-yellow:#ffd200;
+  --brand-green:#22c03c;
+  --brand-cyan:#2fd0ff;
+  --brand-blue:#2f5bd8;
+  --brand-navy-1:#0b40dc;
+  --brand-navy-2:#0830a8;
+  --brand-navy-3:#06217a;
+  /* màu sàn đấu 1–6 */
+  --mat-1:var(--brand-red);
+  --mat-2:var(--brand-blue);
+  --mat-3:#18a832;
+  --mat-4:var(--brand-orange);
+  --mat-5:#00a6d6;
+  --mat-6:#e0a800;
+  /* trạng thái trận: đang đấu / xong / sắp tới; vòng focus bàn phím */
+  --state-live:#ff3b1f;
+  --state-done:var(--brand-green);
+  --state-upcoming:var(--brand-cyan);
+  --state-focus:#5fe0ff;
+}
+
+/* Tối: nền navy. Giá trị gốc từ nhóm "dark" của JSON. */
+.theme-dai-hoi {
+  --ground:#172a63;
+  --paper:#1f3573;
+  --ink:#f5f8ff;
+  --muted:#c4cfee;
+  --line:#a0beff2e;
+  --notice-bg:#ffd20017;
+  --notice-text:#ffe28f;
+  --redTx:#ff7d85;
+  --blueTx:#82d8ff;
+  --redHi:var(--redTx);
+  --on-inv:#0b1a45;
+  /* (suy ra) bề mặt */
+  --panel:color-mix(in srgb, var(--ground) 72%, black);
+  --field:color-mix(in srgb, var(--ground) 88%, black);
+  --raise:color-mix(in srgb, var(--paper) 88%, white);
+  --hover:var(--raise);
+  --raise2:color-mix(in srgb, var(--paper) 78%, white);
+  /* (suy ra) chữ và đường kẻ */
+  --ink2:color-mix(in srgb, var(--ink) 50%, var(--muted));
+  --faint:color-mix(in srgb, var(--muted) 72%, var(--ground));
+  --ghost:color-mix(in srgb, var(--muted) 52%, var(--ground));
+  --line2:#a0beff1a;
+  --line3:#a0beff4d;
+  --track:color-mix(in srgb, white 14%, transparent);
+  color-scheme:dark;
+}
+
+/* Sáng: nền xanh nhạt. Giá trị gốc từ nhóm "light" của JSON. */
+.theme-dai-hoi-light {
+  --ground:#eef3fc;
+  --paper:#ffffff;
+  --ink:#0b1a45;
+  --muted:#42517c;
+  --line:#e1e8f5;
+  --notice-bg:#fff8e0;
+  --notice-text:#6a4800;
+  --redTx:#d2233a;
+  --blueTx:#1a58cf;
+  --redHi:var(--redTx);
+  --on-inv:#ffffff;
+  /* (suy ra) bề mặt */
+  --panel:color-mix(in srgb, var(--ground) 90%, var(--ink));
+  --field:color-mix(in srgb, var(--ground) 50%, white);
+  --raise:color-mix(in srgb, var(--ground) 92%, var(--brand-navy-1));
+  --hover:var(--raise);
+  --raise2:color-mix(in srgb, var(--ground) 82%, var(--brand-navy-1));
+  /* (suy ra) chữ và đường kẻ */
+  --ink2:color-mix(in srgb, var(--ink) 55%, var(--muted));
+  --faint:color-mix(in srgb, var(--muted) 78%, white);
+  --ghost:color-mix(in srgb, var(--muted) 58%, white);
+  --line2:color-mix(in srgb, var(--line) 50%, white);
+  --line3:color-mix(in srgb, var(--line) 70%, var(--muted));
+  --track:color-mix(in srgb, var(--ink) 12%, transparent);
+  /* vàng trên nền sáng không đọc được: vàng kim dùng màu sàn 6 */
+  --gold:var(--mat-6);
+  --goldHi:var(--mat-6);
+  color-scheme:light;
+}
+
+/* Màu ngữ nghĩa dùng chung cho cả hai chế độ: đỏ thương hiệu vẫn là nút chính (--red). */
+.theme-dai-hoi,
+.theme-dai-hoi-light {
+  --red:var(--brand-red);
+  --blue:var(--brand-blue);
+  --green:var(--brand-green);
+  --amber:var(--brand-orange);
+  --teal:var(--brand-cyan);
+  --focus:var(--state-focus);
+  /* (suy ra) biến thể đỏ / xanh / nền nhạt */
+  --redHover:color-mix(in srgb, var(--red) 84%, black);
+  --redBg:color-mix(in srgb, var(--red) 16%, transparent);
+  --redDeep:color-mix(in srgb, var(--red) 30%, var(--brand-navy-3));
+  --redGlow:color-mix(in srgb, var(--red) 40%, var(--brand-navy-3));
+  --redPanel:color-mix(in srgb, var(--red) 12%, var(--ground));
+  --blueBg:color-mix(in srgb, var(--blue) 18%, transparent);
+  --bluePanel:var(--brand-navy-2);
+  --blueNight:var(--brand-navy-3);
+  --greenBg:color-mix(in srgb, var(--green) 16%, transparent);
+  --amberBg:color-mix(in srgb, var(--amber) 16%, transparent);
+  --tealBg:color-mix(in srgb, var(--teal) 16%, transparent);
+  --grey:var(--faint);
+  --greyBg:var(--raise);
+  --podium2:var(--raise2);
+  --podium3:var(--raise);
+}
+.theme-dai-hoi {
+  --gold:var(--brand-yellow);
+  --goldHi:color-mix(in srgb, var(--brand-yellow) 70%, white);
+}

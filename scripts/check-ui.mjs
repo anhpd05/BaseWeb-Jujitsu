@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const SRC = join(ROOT, "src");
-const TOKENS = join(SRC, "styles", "tokens.css");
+// Files allowed to hold colour literals: the VIMMA tokens and the Đại hội X theme (docs/design-tokens.md).
+const TOKEN_FILES = ["tokens.css", "tokens-dai-hoi.css"].map((f) => join(SRC, "styles", f));
 // Mock backend data (club colours etc.) is data, not UI.
 const SKIP_DIRS = [join(SRC, "mocks")];
 
@@ -53,9 +54,9 @@ for (const f of code)
   ]);
 
 for (const f of css) {
-  if (f === TOKENS) continue;
+  if (TOKEN_FILES.includes(f)) continue;
   check(f, [
-    ["C2", (l) => /#[0-9a-fA-F]{3,8}\b/.test(l.replace(/url\([^)]*\)/g, "")), "hex colour outside tokens.css — add a token"],
+    ["C2", (l) => /#[0-9a-fA-F]{3,8}\b/.test(l.replace(/url\([^)]*\)/g, "")), "hex colour outside the token files — add a token"],
     ["R2", (l) => [...l.matchAll(/border-radius:\s*([^;!}]+)/g)].some((m) => !/^(0|50%)$/.test(m[1].trim()) && !l.includes(".switch")), "border-radius other than 0 / 50% (circles)"],
     ["F2", (l) => [...l.matchAll(/font-family:\s*([^;!}]+)/g)].some((m) => !/^(var\(--f-|inherit)/.test(m[1].trim())), "font-family literal — use a --f-* token"],
     tokenRule,
@@ -70,7 +71,7 @@ const MODIFIER_OK = new Set(["r", "b", "done", "side", "dark", "sm", "lg", "tbd"
   const roots = new Map();
   const mods = new Map();
   for (const f of css) {
-    if (f === TOKENS) continue;
+    if (TOKEN_FILES.includes(f)) continue;
     const text = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/:not\([^()]*\)/g, "").replace(/:(?:is|where|has)\(([^()]*)\)/g, " $1 ");
     for (const m of text.matchAll(/([^{}@]+)\{/g))
       for (const sel of m[1].split(","))
