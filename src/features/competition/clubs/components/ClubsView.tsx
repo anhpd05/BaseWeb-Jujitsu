@@ -1,15 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { Access } from "@/components/layout/Access";
-import { Belt, Button, Card, CardFooter, ConfirmDialog, EmptyState, FilterBar, FilterItem, IconButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
+import { Button, Card, CardFooter, ConfirmDialog, EmptyState, FilterBar, FilterItem, IconButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
 import { PERMS } from "@/lib/permissions";
 import type { Club } from "@/api/competition/clubs";
 import { useClubs, useDeleteClub } from "../hooks";
 import { ClubFormModal } from "./ClubModals";
 
 type Dialog = { kind: "new" } | { kind: "edit" | "delete"; club: Club };
+
+/** "CLB Jujitsu Hà Nội" -> "JHN": first letters of the name words, skipping the "CLB" prefix and number-only words. */
+const clubInitials = (name: string) =>
+  name.split(/\s+/).filter((w) => w && !/^(clb|\d+)$/i.test(w)).map((w) => w[0]).join("").slice(0, 3).toUpperCase() || name.slice(0, 2).toUpperCase();
 
 /** BTC · CLB: club records (name, contact, athlete count). Athletes and registrations are managed in their own screens. */
 export function ClubsView() {
@@ -25,6 +29,9 @@ export function ClubsView() {
   const rows = clubs.filter((u) => (!query || `${u.name} ${u.shortName} ${u.email} ${u.contactName}`.toLowerCase().includes(query)) && (city === "all" || u.city === city));
   const page = usePagination(rows, 8, `${query}|${city}`);
   const activeTotal = clubs.reduce((n, u) => n + u.activeAthletes, 0);
+  const cities = [...new Set(clubs.map((u) => u.city).filter(Boolean))];
+  const noAthletes = clubs.filter((u) => u.activeAthletes === 0).length;
+  const stop = (e: MouseEvent) => e.stopPropagation();
 
   return (
     <Access perm={PERMS.CLUBS_LIST}>
@@ -43,19 +50,19 @@ export function ClubsView() {
       />
       <SignatureBand
         kind="belt"
-        visual={<Belt segments={clubs.map((u) => ({ weight: Math.max(1, u.activeAthletes), color: u.color, title: `${u.name} · ${u.activeAthletes} VĐV`, label: u.shortName }))} />}
         stats={[
           ["Câu lạc bộ", clubs.length, "ink"],
           ["VĐV hoạt động", activeTotal, "green"],
+          ["Tỉnh/thành", cities.length, "blue"],
+          ["CLB chưa có VĐV", noAthletes, "amber"],
         ]}
-        caption="Đai CLB: độ dài theo số VĐV hoạt động"
       />
       <FilterBar>
         <FilterItem label="Tìm kiếm" width="lg">
           <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, viết tắt, email, người liên hệ" />
         </FilterItem>
         <FilterItem label="Thành phố">
-          <Select value={city} onChange={(e) => setCity(e.target.value)} options={[{ value: "all", label: "Mọi thành phố" }, ...[...new Set(clubs.map((u) => u.city))].map((c) => ({ value: c, label: c }))]} />
+          <Select value={city} onChange={(e) => setCity(e.target.value)} options={[{ value: "all", label: "Mọi thành phố" }, ...cities.map((c) => ({ value: c, label: c }))]} />
         </FilterItem>
       </FilterBar>
       <Card>
@@ -63,11 +70,10 @@ export function ClubsView() {
           <EmptyState title="Không có CLB phù hợp">Đổi từ khóa hoặc bộ lọc.</EmptyState>
         ) : (
           <>
-            <Table minWidth={980}>
+            <Table minWidth={860}>
               <thead>
                 <tr>
                   <th>CLB</th>
-                  <th>Viết tắt</th>
                   <th>Thành phố</th>
                   <th>Người liên hệ</th>
                   <th>VĐV hoạt động</th>
@@ -78,29 +84,38 @@ export function ClubsView() {
                 {page.rows.map((u) => (
                   <tr key={u.id} className="hov clk" onClick={() => router.push(`/btc/athletes?unitId=${u.id}`)}>
                     <td>
-                      <div className="row" style={{ flexWrap: "nowrap", gap: 12 }}>
-                        <span style={{ width: 6, height: 34, background: u.color, flexShrink: 0 }} />
+                      <div className="cl-cell">
+                        <div className="av" style={{ background: u.color }} aria-hidden="true">
+                          {clubInitials(u.name)}
+                        </div>
                         <div>
-                          <div style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{u.name}</div>
-                          <div className="mono" style={{ fontSize: 10.5 }}>
-                            ID {u.id}
-                          </div>
+                          <b>{u.name}</b>
+                          <small className="mono">
+                            {u.shortName} · ID {u.id}
+                          </small>
                         </div>
                       </div>
                     </td>
-                    <td>
-                      <span className="tagk">{u.shortName}</span>
-                    </td>
                     <td>{u.city}</td>
-                    <td>
-                      <div style={{ fontSize: 12.5 }}>{u.contactName}</div>
-                      <div className="mono" style={{ fontSize: 11 }}>
-                        {[u.contactPhone, u.email].filter(Boolean).join(" · ")}
-                      </div>
+                    <td className="cl-contact">
+                      <span>{u.contactName}</span>
+                      <small className="mono">
+                        {u.contactPhone && (
+                          <a href={`tel:${u.contactPhone}`} onClick={stop}>
+                            {u.contactPhone}
+                          </a>
+                        )}
+                        {u.contactPhone && u.email && " · "}
+                        {u.email && (
+                          <a href={`mailto:${u.email}`} onClick={stop}>
+                            {u.email}
+                          </a>
+                        )}
+                      </small>
                     </td>
                     <td className="num">{u.activeAthletes}</td>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <div className="acts" style={{ flexWrap: "nowrap" }}>
+                    <td onClick={stop}>
+                      <div className="acts cl-acts">
                         <IconButton icon="users" label="Xem VĐV của CLB" onClick={() => router.push(`/btc/athletes?unitId=${u.id}`)} />
                         <IconButton icon="check2" label="Nhập đăng ký cho CLB" onClick={() => router.push(`/btc/register?unitId=${u.id}`)} />
                         <Access perm={PERMS.CLUBS_UPDATE} hide>
@@ -115,8 +130,7 @@ export function ClubsView() {
                 ))}
               </tbody>
             </Table>
-            <CardFooter>
-              <span>Logo CLB có trong dữ liệu nhưng chưa có ô tải lên ở biểu mẫu.</span>
+            <CardFooter className="cl-foot">
               <Pager p={page} always />
             </CardFooter>
           </>
