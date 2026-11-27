@@ -1,0 +1,25 @@
+/* /btc/lock · Khóa danh sách. */
+@layer components {
+/* Khung "Nội dung bạn cần khóa" (khi vào từ ?target=). */
+.lk-target{
+  border-color:var(--red);box-shadow:6px 6px 0 var(--red);
+  & .card-h{border-bottom-color:var(--red);}
+  & .lk-tag{font-size:18px;}
+  & .lk-name{font-size:15px;}
+}
+/* Hàng của nội dung được yêu cầu: đậm hơn `hl` (hàng đang mở). Viết đủ độ đặc hiệu để thắng .tbl tr.hl / :hover. */
+.tbl tr.lk-row.is-target td{background:var(--redBg);}
+.tbl tr.lk-row.is-target td:first-child{box-shadow:inset 6px 0 0 var(--red);}
+.lk-cell{
+  & b{display:block;font-weight:600;}
+  & small{display:block;margin-top:3px;font-size:11px;color:var(--muted);}
+}
+.lk-prog{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  & small{font-size:13px;color:var(--muted);}
+}
+.lk-sub{display:block;margin-top:3px;font-size:11px;color:var(--muted);}
+.lk-row .wchip{margin-top:4px;}
+.lk-acts{flex-wrap:nowrap;}
+.lk-confirm{margin:0;font-size:14px;}
+}

@@ -31,7 +31,7 @@ export const useRecordResult = () => useApiMutation((v: { id: string; input: api
 
 export const useExportScoreHistory = () =>
   useApiMutation((v: { eventId: string; day: number }) => scores.exportScoreHistory(v.eventId, v.day), {
-    success: (v) => `Đã tạo file lịch sử điểm ngày ${v.day}. Bản prototype không tải file xuống được.`,
+    success: (v) => `Đã gửi yêu cầu xuất lịch sử điểm ngày ${v.day}.`,
     invalidate: [],
   });
 

@@ -27,6 +27,10 @@ export const RESULT_TYPES: { value: string; label: string }[] = [
   { value: "DRAW", label: "DRAW · Hòa" },
   { value: "WALKOVER", label: "WALKOVER · Xử thắng/bỏ cuộc" },
   { value: "NC", label: "NC · Không kết quả" },
-  { value: "KO", label: "KO (từ vựng MMA)" },
-  { value: "TKO", label: "TKO (từ vựng MMA)" },
+  { value: "KO", label: "KO" },
+  { value: "TKO", label: "TKO" },
 ];
+
+/** KO/TKO are not Jujitsu results: offered only when the match already carries one, so old data stays editable. */
+const LEGACY_RESULT_TYPES: Record<string, true> = { KO: true, TKO: true };
+export const resultTypeOptions = (current: string) => RESULT_TYPES.filter((t) => !LEGACY_RESULT_TYPES[t.value] || t.value === current);

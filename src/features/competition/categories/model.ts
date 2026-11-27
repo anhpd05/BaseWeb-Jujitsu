@@ -14,14 +14,17 @@ export function stageOf(c: Pick<CategorySummary, "isLocked" | "bracket" | "progr
   return "pub";
 }
 
-/** Display order, label and belt colour of each stage. */
-export const STAGES: { stage: CategoryStage; label: string; color: string }[] = [
-  { stage: "fin", label: "Kết thúc", color: "var(--ink)" },
-  { stage: "live", label: "Đang đấu", color: "var(--red)" },
-  { stage: "pub", label: "Công khai", color: "var(--teal)" },
-  { stage: "draft", label: "Bản nháp", color: "var(--amber)" },
-  { stage: "locked", label: "Khóa, chưa sơ đồ", color: "var(--green)" },
-  { stage: "nolock", label: "Chưa khóa DS", color: "var(--track)" },
+/**
+ * Display order, labels and belt colour of each stage. `short` is the one-word label for dense lists; `step` is the
+ * index of the stage in the six-step bracket workflow (lock → set up → draft → published → live → finished; 6 = all done).
+ */
+export const STAGES: { stage: CategoryStage; label: string; short: string; step: number; color: string }[] = [
+  { stage: "fin", label: "Kết thúc", short: "Xong", step: 6, color: "var(--ink)" },
+  { stage: "live", label: "Đang đấu", short: "Đang đấu", step: 4, color: "var(--red)" },
+  { stage: "pub", label: "Công khai", short: "Công khai", step: 3, color: "var(--teal)" },
+  { stage: "draft", label: "Bản nháp", short: "Nháp", step: 2, color: "var(--amber)" },
+  { stage: "locked", label: "Khóa, chưa sơ đồ", short: "Đã khóa", step: 1, color: "var(--green)" },
+  { stage: "nolock", label: "Chưa khóa DS", short: "Chưa khóa", step: 0, color: "var(--track)" },
 ];
 
 export const lockBadge = (c: Pick<CategorySummary, "isLocked">): { label: string; tone: BadgeTone } =>

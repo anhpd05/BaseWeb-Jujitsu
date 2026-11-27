@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { Alert, Badge, Button, Card, Icon, LinkButton, SearchInput, Select } from "@/components/ui";
+import { Alert, Badge, Button, Card, Icon, LinkButton, SearchInput, Select, Table } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { cn } from "@/lib/cn";
 import type { FixedRole } from "@/types/domain";
@@ -45,30 +45,30 @@ export function RosterTab({ s }: { s: AssignState }) {
           <b>Roster {sl.name} cần xác nhận lại</b> sau khi lịch được chốt lại. Đề nghị cũ ({sl.roster.stale.map(s.name).join(", ")}) chưa phải roster có hiệu lực — ghi phân công bị khóa tới khi lưu & duyệt lại.
         </Alert>
       )}
-      <div className="split side" style={{ gridTemplateColumns: "320px minmax(0,1fr)" }}>
+      <div className="as-split">
         <Card>
           <div className="card-h">
             <div className="h3">Roster {sl.name}</div>
             <Badge tone={rosterReady(sl) ? "ok" : "pending"}>{roster.length} người</Badge>
           </div>
-          <div className="card-b stack" style={{ gap: 8 }}>
+          <div className="card-b stack as-tight">
             <SearchInput value={rq} onChange={(e) => setRq(e.target.value)} placeholder="Tên hoặc đơn vị" />
-            <button type="button" className={cn("chip", onlyNeutral && "on")} style={{ alignSelf: "flex-start" }} onClick={() => setOnlyNeutral(!onlyNeutral)}>
+            <button type="button" className={cn("chip as-chip", onlyNeutral && "on")} aria-pressed={onlyNeutral} onClick={() => setOnlyNeutral(!onlyNeutral)}>
               Chỉ trung lập
             </button>
-            <div style={{ maxHeight: 360, overflowY: "auto", border: "1px solid var(--line)" }}>
+            <div className="as-roster-list">
               {refs.map((r) => {
                 const on = roster.includes(r.id);
                 const chg = on !== base.includes(r.id) ? (on ? "+ thêm" : "− bỏ") : "";
                 return (
-                  <label key={r.id} className="lrow check" style={{ cursor: "pointer", padding: "8px 10px" }}>
+                  <label key={r.id} className="lrow check as-pick">
                     <input type="checkbox" checked={on} onChange={() => s.setRosterDraft(sl.slotId, on ? roster.filter((x) => x !== r.id) : [...roster, r.id])} />
                     <span className="grow">
-                      <b style={{ fontSize: 13 }}>{r.name}</b>
-                      <div style={{ fontSize: 11, color: "var(--muted)" }}>
+                      <b>{r.name}</b>
+                      <small>
                         {r.unitShort}
                         {r.neutral && " · trung lập"}
-                      </div>
+                      </small>
                     </span>
                     {chg && <span className="wchip">{chg}</span>}
                   </label>
@@ -96,7 +96,7 @@ export function RosterTab({ s }: { s: AssignState }) {
               <div className="h3">Chỉ định cố định</div>
               <span className="fhelp">Trưởng sàn/Checkvar có phạm vi đoạn trận, không nhất thiết cả giải</span>
             </div>
-            <div className="card-b filters" style={{ border: 0, padding: 0, background: "none" }}>
+            <div className="card-b filters as-fixed">
               <div className="f">
                 <span className="lbl">Vai</span>
                 <Select
@@ -134,14 +134,14 @@ export function RosterTab({ s }: { s: AssignState }) {
               </div>
             </div>
             {fxRes && (
-              <div className="card-b" style={{ borderTop: "1px solid var(--line)" }}>
+              <div className="card-b as-result">
                 <div className="row sb">
                   <b>
                     Kết quả ghi · {fxRes.role} → {fxRes.who}
                   </b>
                   <LinkButton onClick={() => setFxRes(null)}>Đóng</LinkButton>
                 </div>
-                <dl className="kv" style={{ marginTop: 8 }}>
+                <dl className="kv as-kv">
                   <dt>Trận đổi ({fxRes.changed.length})</dt>
                   <dd>{fxRes.changed.join(", ") || "—"}</dd>
                   <dt>Bỏ qua ({fxRes.skipped.length})</dt>
@@ -150,7 +150,7 @@ export function RosterTab({ s }: { s: AssignState }) {
                   <dd>{fxRes.same.join(", ") || "—"}</dd>
                 </dl>
                 {fxRes.warns.map((w) => (
-                  <div key={w} className="wchip" style={{ marginTop: 4 }}>
+                  <div key={w} className="wchip as-warn">
                     {w}
                   </div>
                 ))}
@@ -158,99 +158,96 @@ export function RosterTab({ s }: { s: AssignState }) {
             )}
           </Card>
           <Card>
-            <div className="tw">
-              <table className="tbl" style={{ minWidth: 880 }}>
-                <thead>
-                  <tr>
-                    <th>Trận</th>
-                    <th>Nội dung</th>
-                    <th>Đỏ / Xanh</th>
-                    <th>Trưởng sàn</th>
-                    <th>Checkvar</th>
-                    <th>Trạng thái</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sl.matches.map((m) => {
-                    const isOpen = open.has(m.id);
-                    const fixed = (k: FixedRole) => {
-                      const id = m.fixed[k];
-                      return { name: id ? s.name(id) : "Chưa chỉ định", cls: id ? "" : "tbd", warn: id ? sameClubWarning(m, s.refs.get(id)) : "" };
-                    };
-                    const mat = fixed("MAT");
-                    const vr = fixed("VAR");
-                    return (
-                      <Fragment key={m.id}>
-                        <tr className="hov">
-                          <td className="nw">
-                            <b className="num" style={{ fontSize: 18 }}>
-                              {m.bout ? `#${m.bout}` : "—"}
-                            </b>
-                            <div style={{ fontSize: 11, color: "var(--muted)" }}>
-                              {m.time} · {m.roundLabel}
-                            </div>
-                          </td>
-                          <td style={{ fontSize: 12.5 }}>
-                            {m.categoryName}
-                            <div>
-                              <LinkButton
-                                icon={isOpen ? "chevU" : "chevD"}
-                                style={{ fontSize: 11 }}
-                                onClick={() =>
-                                  setOpen((o) => {
-                                    const n = new Set(o);
-                                    if (n.has(m.id)) n.delete(m.id);
-                                    else n.add(m.id);
-                                    return n;
-                                  })
-                                }
-                              >
-                                Thông tin trận
-                              </LinkButton>
-                            </div>
-                          </td>
-                          <td style={{ fontSize: 12.5 }}>
-                            <div className={m.red.state}>
-                              <i className="dot r" />
-                              {m.red.name}
-                            </div>
-                            <div className={m.blue.state}>
-                              <i className="dot b" />
-                              {m.blue.name}
-                            </div>
-                          </td>
-                          <td>
-                            <span className={mat.cls}>{mat.name}</span>
-                            {mat.warn && <div className="wchip">{mat.warn}</div>}
-                          </td>
-                          <td>
-                            <span>{vr.name}</span>
-                            {vr.warn && <div className="wchip">{vr.warn}</div>}
-                          </td>
-                          <td>
-                            {m.locked ? (
-                              <span className={`badge ${MATCH_STATUS_BADGE[m.status]?.cls ?? ""}`}>
-                                <Icon name="lockSm" />
-                                {MATCH_STATUS_BADGE[m.status]?.label}
-                              </span>
-                            ) : (
-                              <Badge tone="blue">Chưa diễn ra</Badge>
-                            )}
+            <Table minWidth={880}>
+              <thead>
+                <tr>
+                  <th>Trận</th>
+                  <th>Nội dung</th>
+                  <th>Đỏ / Xanh</th>
+                  <th>Trưởng sàn</th>
+                  <th>Checkvar</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sl.matches.map((m) => {
+                  const isOpen = open.has(m.id);
+                  const fixed = (k: FixedRole) => {
+                    const id = m.fixed[k];
+                    return { name: id ? s.name(id) : "Chưa chỉ định", cls: id ? "" : "tbd", warn: id ? sameClubWarning(m, s.refs.get(id)) : "" };
+                  };
+                  const mat = fixed("MAT");
+                  const vr = fixed("VAR");
+                  return (
+                    <Fragment key={m.id}>
+                      <tr className="hov">
+                        <td className="nw">
+                          <b className="num as-bout">{m.bout ? `#${m.bout}` : "—"}</b>
+                          <div className="as-meta">
+                            {m.time} · {m.roundLabel}
+                          </div>
+                        </td>
+                        <td className="as-cell">
+                          {m.categoryName}
+                          <div>
+                            <LinkButton
+                              icon={isOpen ? "chevU" : "chevD"}
+                              className="as-mini"
+                              aria-expanded={isOpen}
+                              onClick={() =>
+                                setOpen((o) => {
+                                  const n = new Set(o);
+                                  if (n.has(m.id)) n.delete(m.id);
+                                  else n.add(m.id);
+                                  return n;
+                                })
+                              }
+                            >
+                              Thông tin trận
+                            </LinkButton>
+                          </div>
+                        </td>
+                        <td className="as-cell">
+                          <div className={m.red.state}>
+                            <i className="dot r" />
+                            {m.red.name}
+                          </div>
+                          <div className={m.blue.state}>
+                            <i className="dot b" />
+                            {m.blue.name}
+                          </div>
+                        </td>
+                        <td>
+                          <span className={mat.cls}>{mat.name}</span>
+                          {mat.warn && <div className="wchip">{mat.warn}</div>}
+                        </td>
+                        <td>
+                          <span>{vr.name}</span>
+                          {vr.warn && <div className="wchip">{vr.warn}</div>}
+                        </td>
+                        <td>
+                          {m.locked ? (
+                            <span className={`badge ${MATCH_STATUS_BADGE[m.status]?.cls ?? ""}`}>
+                              <Icon name="lockSm" />
+                              {MATCH_STATUS_BADGE[m.status]?.label}
+                            </span>
+                          ) : (
+                            <Badge tone="blue">Chưa diễn ra</Badge>
+                          )}
+                        </td>
+                      </tr>
+                      {isOpen && (
+                        <tr className="sub">
+                          <td colSpan={6} className="as-info">
+                            {m.info} · Đỏ: {m.red.name} ({m.red.unit}) · Xanh: {m.blue.name} ({m.blue.unit})
                           </td>
                         </tr>
-                        {isOpen && (
-                          <tr className="sub">
-                            <td colSpan={6} style={{ fontSize: 12 }}>
-                              {m.info} · Đỏ: {m.red.name} ({m.red.unit}) · Xanh: {m.blue.name} ({m.blue.unit})
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </Table>
           </Card>
         </div>
       </div>

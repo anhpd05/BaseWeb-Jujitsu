@@ -5,12 +5,14 @@ import { commitOutcomes, type WeighCorner, type WeighDayStats } from "@/api/comp
 import { useCommitWeighDay } from "../hooks";
 
 const TONE: Record<string, BadgeTone> = { HELD: "pending", NO_WINNER: "red", WALKOVER: "ink" };
+const KIND: Record<string, string> = { HELD: "Giữ chờ", NO_WINNER: "Không người thắng", WALKOVER: "Thắng WO" };
 
 /** Preview of what committing the day does (walkovers, no-winner, held matches) before confirming. */
 export function WeighCommitModal({ day, corners, stats, onClose }: { day: number; corners: WeighCorner[]; stats: WeighDayStats; onClose: () => void }) {
   const commit = useCommitWeighDay();
   const outcomes = commitOutcomes(corners);
   const count = (k: string) => outcomes.filter((o) => o.kind === k).length;
+  const affected = outcomes.filter((o) => o.kind !== "OK");
   return (
     <Modal
       open
@@ -30,7 +32,7 @@ export function WeighCommitModal({ day, corners, stats, onClose }: { day: number
         </>
       }
     >
-      <div className="kpis" style={{ gridTemplateColumns: "repeat(4,1fr)" }}>
+      <div className="kpis wg-kpis">
         {(
           [
             ["Rớt cân", stats.failed, "c-red"],
@@ -60,17 +62,23 @@ export function WeighCommitModal({ day, corners, stats, onClose }: { day: number
             </tr>
           </thead>
           <tbody>
-            {outcomes
-              .filter((o) => o.kind !== "OK")
-              .map((o) => (
+            {affected.length === 0 ? (
+              <tr>
+                <td colSpan={3} className="wg-none">
+                  Không có trận nào cần xử lý: mọi trận đã đủ hai góc đạt cân.
+                </td>
+              </tr>
+            ) : (
+              affected.map((o) => (
                 <tr key={o.matchId}>
                   <td className="num">#{o.bout}</td>
-                  <td style={{ fontSize: 12.5 }}>{o.category}</td>
+                  <td className="wg-small">{o.category}</td>
                   <td>
-                    <Badge tone={TONE[o.kind]}>{o.kind}</Badge> <span style={{ fontSize: 12.5 }}>{o.text}</span>
+                    <Badge tone={TONE[o.kind]}>{KIND[o.kind] ?? o.kind}</Badge> <span className="wg-small">{o.text}</span>
                   </td>
                 </tr>
-              ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>

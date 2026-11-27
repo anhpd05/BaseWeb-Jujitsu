@@ -57,6 +57,11 @@ export function AssignView() {
   const [official, setOfficial] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
   useEffect(() => () => clearInterval(timer.current), []);
+  const firstDay = data?.days[0]?.day;
+  const dayMissing = !!data && !data.days.some((d) => d.day === day);
+  useEffect(() => {
+    if (dayMissing && firstDay != null) setDay(firstDay);
+  }, [dayMissing, firstDay]);
   if (!data) return null;
 
   const header = (sub?: React.ReactNode, actions?: React.ReactNode, eyebrow: React.ReactNode = "Trọng tài") => <PageHeader tag="TRỌNG TÀI" eyebrow={eyebrow} title="Phân công" subtitle={sub} actions={actions} />;
@@ -161,14 +166,9 @@ export function AssignView() {
         <>
           Duyệt danh sách → Lưu ghế → Duyệt đề xuất → <b>Duyệt chính thức</b>: bốn bước khác nhau.
         </>,
-        <>
-          <Button variant="ghost" icon="download" disabled title="Sắp có">
-            Xuất Excel · Sắp có
-          </Button>
-          <Button variant="primary" size="lg" icon="checkcheck" onClick={() => setOfficial(true)}>
-            Duyệt chính thức
-          </Button>
-        </>,
+        <Button variant="primary" size="lg" icon="checkcheck" onClick={() => setOfficial(true)}>
+          Duyệt chính thức
+        </Button>,
         <>
           Trọng tài ·{" "}
           <Scope>
@@ -179,39 +179,30 @@ export function AssignView() {
         </>,
       )}
       {ring}
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: "roster", label: "Danh sách trận & trọng tài" },
-          { value: "seats", label: "Phân ghế & đề xuất" },
-        ]}
-      />
-      <div className="row sb">
-        <div className="chips">
-          {data.days.map((d) => (
-            <button
-              key={d.day}
-              type="button"
-              className={cn("chip", d.day === day && "on")}
-              onClick={() => {
-                setDay(d.day);
-                setSlotId(null);
-              }}
-            >
-              Ngày {d.day} · {formatDate(d.date)}
-            </button>
-          ))}
-        </div>
+      <div className="chips" role="group" aria-label="Ngày thi đấu">
+        {data.days.map((d) => (
+          <button
+            key={d.day}
+            type="button"
+            className={cn("chip", d.day === day && "on")}
+            aria-pressed={d.day === day}
+            onClick={() => {
+              setDay(d.day);
+              setSlotId(null);
+            }}
+          >
+            Ngày {d.day} · {formatDate(d.date)}
+          </button>
+        ))}
       </div>
-      <div className="slotbar">
+      <div className="slotbar" role="group" aria-label="Sàn thi đấu">
         {data.slots.map((s) => {
           const seats = s.matches.flatMap((m) => SEAT_ROLES.map((k) => m.seats[k]));
           const unapproved = seats.filter((z) => !z.ok).length;
           const warns = s.matches.reduce((n, m) => n + SEAT_ROLES.filter((k) => m.seats[k].rid && sameClubWarning(m, refs.get(m.seats[k].rid!))).length, 0);
           const pending = Object.keys(seatDraft).filter((id) => s.matches.some((m) => m.id === id)).length;
           return (
-            <button key={s.slotId} type="button" className={cn("slotcard", s === slot && "on")} onClick={() => setSlotId(s.slotId)}>
+            <button key={s.slotId} type="button" className={cn("slotcard", s === slot && "on")} aria-pressed={s === slot} onClick={() => setSlotId(s.slotId)}>
               <div className="row sb">
                 <b className="nm">{s.name}</b>
                 <span className="mono" style={{ fontSize: 11 }}>
@@ -230,6 +221,14 @@ export function AssignView() {
           );
         })}
       </div>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "roster", label: "Danh sách trận & trọng tài" },
+          { value: "seats", label: "Phân ghế & đề xuất" },
+        ]}
+      />
       {slot && tab === "roster" && <RosterTab key={slot.slotId} s={state} />}
       {slot && tab === "seats" && <SeatsTab s={state} />}
       {seat && (

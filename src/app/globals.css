@@ -9,6 +9,17 @@
 @import "../styles/events.css";
 @import "../styles/weights.css";
 @import "../styles/clubs.css";
+@import "../styles/athletes.css";
+@import "../styles/register.css";
+@import "../styles/approval.css";
+@import "../styles/lock.css";
+@import "../styles/draw.css";
+@import "../styles/schedule.css";
+@import "../styles/weigh.css";
+@import "../styles/matches.css";
+@import "../styles/referees.css";
+@import "../styles/results.css";
+@import "../styles/sitemap.css";
 @import "../styles/dai-hoi.css";
 
 /* Tailwind utilities mapped to the design tokens (bg-paper, text-brand, font-display…). Token reference: docs/design-tokens.md */

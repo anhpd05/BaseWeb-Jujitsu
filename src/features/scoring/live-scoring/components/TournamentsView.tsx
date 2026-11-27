@@ -54,14 +54,12 @@ export function TournamentsView() {
       />
       {published && mats.length > 0 && (
         <TimelineBand
-          day={day}
-          rows={mats.map((m) => ({ name: m.timeline.name, start: m.timeline.start, n: m.timeline.count, per: m.timeline.pace, done: m.timeline.started }))}
+          rows={mats.map((m) => ({ n: m.timeline.count, done: m.timeline.started }))}
           stats={[
             ["Sàn hoạt động", mats.length],
             ["Trận trong ngày", mats.reduce((n, m) => n + m.total, 0)],
             ["Đang chấm", mats.filter((m) => m.live).length],
           ]}
-          caption="Dòng thời gian sàn — vạch đỏ là giờ hiện tại (09:30)"
         />
       )}
       <div className="row sb">

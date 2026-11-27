@@ -43,15 +43,7 @@ export function MatchDetailModal({ matchId, canEdit, onEdit, onScore, onClose }:
       </div>
       <KeyValue
         items={[
-          [
-            "Số trận",
-            <>
-              {bout}{" "}
-              <span className="mono" style={{ fontSize: 10.5, color: "var(--faint)" }}>
-                · id {m.id}
-              </span>
-            </>,
-          ],
+          ["Số trận", bout],
           ["Vòng", m.roundLabel],
           ["Giờ / ngày", `${m.time ? `${m.time} · ${dayLabel(m)}` : "Chưa chốt giờ"} · ${m.slotName ?? "—"}`],
           ["Trạng thái", <Badge key="s" tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>],

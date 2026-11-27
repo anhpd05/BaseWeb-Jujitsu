@@ -1,0 +1,42 @@
+/* /btc/standings · Kết quả. Huy chương là ảnh trang trí (MedalIcon), chữ số hạng/tên vẫn nằm cạnh để đọc được. */
+@layer components {
+.rs-medal{display:block;margin:0 auto;max-width:100%;height:auto;flex:none;}
+
+.rs-grid{grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));}
+.rs-card{padding:16px 16px 0;display:flex;flex-direction:column;gap:14px;}
+.rs-card-t{font-family:var(--f-display);font-size:17.6px;line-height:1.15;text-transform:uppercase;font-weight:700;}
+.rs-card-m{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
+
+/* bục trao giải: huy chương trên tên, khối số dưới chân */
+.rs-podium{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;
+  & .p{display:flex;flex-direction:column;gap:5px;text-align:center;min-width:0;}
+  & .n{font-family:var(--f-display);text-transform:uppercase;font-size:15px;font-weight:800;line-height:1.1;overflow-wrap:anywhere;}
+  & .u{font-size:11px;color:var(--muted);overflow-wrap:anywhere;}
+  & .u + .n{margin-top:4px;}
+  & .blk{display:flex;justify-content:center;padding-top:6px;font-family:var(--f-display);font-weight:800;font-style:italic;background:var(--raise2);color:var(--ink);}
+  & .p.is-gold .n{font-weight:700;}
+  & .p.is-gold .blk{height:104px;background:var(--gold);color:var(--on-inv);font-size:44px;}
+  & .p.is-silver .blk{height:70px;background:var(--podium2);font-size:34px;}
+  & .p.is-bronze .blk{height:48px;background:var(--podium3);font-size:30px;}
+}
+
+/* bảng */
+.rs-wo{margin-top:6px;gap:6px;}
+.rs-cell{
+  & small{display:block;margin-top:2px;font-size:11px;font-weight:400;color:var(--muted);}
+  & div + div{margin-top:6px;}
+}
+.rs-why{margin-left:6px;font-size:12px;color:var(--muted);}
+.rs-th{display:inline-flex;align-items:center;gap:6px;}
+.rs-rk{width:96px;}
+.rs-rank{display:flex;align-items:center;gap:8px;min-height:32px;}
+.rs-unit{display:flex;align-items:center;gap:10px;}
+.rs-sw{display:block;width:12px;height:12px;flex:none;}
+
+/* rỗng: huy chương mặt sau treo trên chữ */
+.rs-empty{
+  display:flex;flex-direction:column;align-items:center;padding-top:24px;
+  & .empty{padding-top:8px;}
+}
+}

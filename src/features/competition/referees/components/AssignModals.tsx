@@ -152,13 +152,13 @@ export function OfficialApproveModal({ slots, drafts, onClose }: { slots: Assign
           </div>
         ))}
       </div>
-      <div className="fhelp">Chỉ trận SCHEDULED. Trận đã/đang đấu bị bỏ qua. Duyệt không xóa ghế trống.</div>
+      <div className="fhelp">Chỉ áp dụng cho trận chưa diễn ra. Trận đã/đang đấu bị bỏ qua. Duyệt không xóa ghế trống.</div>
       {result && (
         <Alert tone="ok" icon={null}>
           <b>Kết quả:</b> {result.slots} sàn · {result.approved} ghế duyệt mới · {result.matches} trận · bỏ qua {result.skipped}
           <div>Ghế trống: {result.empty}</div>
           <div>Lệch sàn/ngày: {result.drift}</div>
-          <div>Đồng bộ referee_id cho {result.matches} trận.</div>
+          <div>Đã đồng bộ trọng tài cho {result.matches} trận.</div>
         </Alert>
       )}
     </Modal>

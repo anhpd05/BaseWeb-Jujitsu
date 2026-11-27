@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Card, Chips, EmptyState, PageHeader, SearchInput } from "@/components/ui";
+import { Badge, Button, Card, Chips, EmptyState, FilterBar, FilterItem, LinkButton, PageHeader, SearchInput } from "@/components/ui";
 import { useCurrentEvent } from "@/features/competition/events";
 import { MATCH_STATUS, useMatches, type MatchDTO } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useSchedule } from "../hooks";
 import { timeAt } from "../model";
+import { QueueItem } from "./QueueItem";
 import { ScheduleTimeline } from "./ScheduleTimeline";
 
 /** The spectator schedule as last published; BTC sees it as a preview. */
@@ -42,10 +43,15 @@ export function PublishedScheduleView() {
           </>
         }
       />
-      {published && <ScheduleTimeline day={day} slots={daySlots} byId={byId} />}
+      {published && <ScheduleTimeline slots={daySlots} byId={byId} />}
       {!published ? (
         <Card>
-          <EmptyState title="BTC chưa công bố lịch">Lịch sàn sẽ hiện ở đây sau khi BTC chốt lịch giải {event.name}.</EmptyState>
+          <EmptyState title="BTC chưa công bố lịch">
+            Lịch sàn sẽ hiện ở đây sau khi BTC chốt lịch giải {event.name}.
+            <Button variant="primary" onClick={() => router.push("/btc/schedule")}>
+              Về bảng xếp sàn để chốt lịch
+            </Button>
+          </EmptyState>
         </Card>
       ) : (
         <>
@@ -55,6 +61,7 @@ export function PublishedScheduleView() {
                 key={d.day}
                 type="button"
                 className={cn("tab", d.day === day && "on")}
+                aria-pressed={d.day === day}
                 onClick={() => {
                   setDay(d.day);
                   setSlot("all");
@@ -64,64 +71,43 @@ export function PublishedScheduleView() {
               </button>
             ))}
           </div>
-          <div className="row sb">
-            <div className="row">
-              <div style={{ width: "min(300px,100%)" }}>
-                <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm VĐV" />
-              </div>
-            </div>
-            <Chips value={slot} onChange={setSlot} options={[{ value: "all", label: "Mọi sàn" }, ...daySlots.map((x) => ({ value: x.slotId, label: x.name }))]} />
-          </div>
+          <FilterBar>
+            <FilterItem label="Tìm VĐV" width="lg">
+              <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên VĐV" aria-label="Tìm VĐV" />
+            </FilterItem>
+            <FilterItem label="Sàn" width="auto">
+              <Chips value={slot} onChange={setSlot} options={[{ value: "all", label: "Mọi sàn" }, ...daySlots.map((x) => ({ value: x.slotId, label: x.name }))]} />
+            </FilterItem>
+          </FilterBar>
           <div className="mats">
             {daySlots
               .filter((x) => slot === "all" || x.slotId === slot)
               .map((col) => {
-                const items = col.queue.map((id, i) => ({ m: byId.get(id)!, i })).filter(({ m }) => m && show(m));
+                const items = col.queue.map((id, i) => ({ m: byId.get(id), i })).filter((x): x is { m: MatchDTO; i: number } => !!x.m && show(x.m));
                 const cur = col.queue.map((id) => byId.get(id)).find((m) => m?.status === "FIGHTING");
                 return (
                   <Card key={col.slotId}>
                     <div className="mat-h">
                       <div className="row sb">
                         <span className="nm">{col.name}</span>
-                        <span style={{ fontSize: 11.5, color: "var(--faint)", fontWeight: 700 }}>{items.length} trận</span>
+                        <span className="sc-count">{items.length} trận</span>
                       </div>
                       <div className="meta">{cur ? <Badge tone="live">Đang đấu trận #{cur.bout}</Badge> : <span>Chưa có trận đang đấu</span>}</div>
                     </div>
                     {items.length === 0 && (
-                      <div className="empty" style={{ padding: 20 }}>
-                        Không có trận phù hợp.
+                      <div className="sc-empty">
+                        {query ? (
+                          <>
+                            Không có trận khớp “{q.trim()}”. <LinkButton onClick={() => setQ("")}>Xóa lọc</LinkButton>
+                          </>
+                        ) : (
+                          "Sàn chưa có trận."
+                        )}
                       </div>
                     )}
-                    {items.map(({ m, i }) => {
-                      return (
-                        <div key={m.id} className={cn("qi", m.status === "FIGHTING" && "live", m.status === "FINISHED" && "done")}>
-                          <div className="tm">
-                            {timeAt(col, i)}
-                            <small>{m.bout ? `#${m.bout}` : "—"}</small>
-                          </div>
-                          <div className="pr">
-                            <div className="c">
-                              {m.roundLabel} · {m.categoryName}
-                            </div>
-                            {(["red", "blue"] as const).map((k) => (
-                              <div key={k} className={cn("p", m[k].state)}>
-                                <i className={`dot ${k === "red" ? "r" : "b"}`} />
-                                {m[k].name}{" "}
-                                <span style={{ color: "var(--muted)", fontSize: 11 }}>
-                                  {m[k].year} · {m[k].unit}
-                                </span>
-                              </div>
-                            ))}
-                            {m.status === "FINISHED" && (
-                              <div style={{ fontSize: 11, color: "var(--green)", fontWeight: 700 }}>
-                                {m.winCorner === "RED" ? "Đỏ" : "Xanh"} thắng · {m.resultText}
-                              </div>
-                            )}
-                          </div>
-                          <Badge tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>
-                        </div>
-                      );
-                    })}
+                    {items.map(({ m, i }) => (
+                      <QueueItem key={m.id} m={m} time={timeAt(col, i)} fullUnit actions={<Badge tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>} />
+                    ))}
                   </Card>
                 );
               })}
