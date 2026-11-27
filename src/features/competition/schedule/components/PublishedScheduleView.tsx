@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Card, Chips, EmptyState, Icon, PageHeader, SearchInput } from "@/components/ui";
+import { Badge, Card, Chips, EmptyState, PageHeader, SearchInput } from "@/components/ui";
 import { useCurrentEvent } from "@/features/competition/events";
 import { MATCH_STATUS, useMatches, type MatchDTO } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
@@ -30,11 +30,8 @@ export function PublishedScheduleView() {
 
   return (
     <>
-      <button type="button" className="back" onClick={() => router.push("/btc/schedule")}>
-        <Icon name="back" />
-        {" Bảng xếp sàn"}
-      </button>
       <PageHeader
+        back={{ label: "Bảng xếp sàn", onClick: () => router.push("/btc/schedule") }}
         tag="LỊCH"
         eyebrow="Xem trước màn khán giả"
         title="Lịch thi đấu"

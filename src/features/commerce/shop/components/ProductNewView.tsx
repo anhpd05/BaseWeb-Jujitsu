@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Card, Field, Icon, IconButton, ImageUpload, Input, KpiStrip, PageHeader, Tabs, Textarea } from "@/components/ui";
+import { Alert, Button, Card, Field, IconButton, ImageUpload, Input, KpiStrip, PageHeader, Tabs, Textarea } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { useCreateProduct } from "../hooks";
 import { money } from "../model";
@@ -48,11 +48,8 @@ export function ProductNewView() {
 
   return (
     <>
-      <button type="button" className="back" onClick={() => router.push("/admin/cmsProducts")}>
-        <Icon name="back" />
-        {" Sản phẩm"}
-      </button>
       <PageHeader
+        back={{ label: "Sản phẩm", onClick: () => router.push("/admin/cmsProducts") }}
         tag="SẢN PHẨM"
         eyebrow="Thương mại · Tạo sản phẩm"
         title="Sản phẩm mới"

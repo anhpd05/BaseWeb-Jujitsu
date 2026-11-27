@@ -66,11 +66,8 @@ export function RegisterEntriesView() {
 
   return (
     <>
-      <button type="button" className="back" onClick={() => router.push("/btc/approval")}>
-        <Icon name="back" />
-        {" Xác nhận đăng ký"}
-      </button>
       <PageHeader
+        back={{ label: "Xác nhận đăng ký", onClick: () => router.push("/btc/approval") }}
         tag="VĐV"
         eyebrow={
           <>

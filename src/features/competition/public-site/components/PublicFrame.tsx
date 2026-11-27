@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Button, Card, EmptyState } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { useResolvedPublicEvent } from "../hooks";
 
 type Page = "lich" | "bd" | "kq";
@@ -14,7 +15,7 @@ const PAGES: Record<Page, { path: string; label: string }> = {
   kq: { path: "/ket-qua", label: "Kết quả" },
 };
 
-/** Header bar of the spectator pages (VIMMA design): logo, page nav in the middle, event switcher + exits on the right. */
+/** Header bar of the spectator pages: Đại hội X emblem, page nav in the middle, event switcher + exits on the right. */
 export function PublicBar({ page }: { page: Page }) {
   const router = useRouter();
   const eventId = useSearchParams().get("eventId");
@@ -24,8 +25,10 @@ export function PublicBar({ page }: { page: Page }) {
   return (
     <div className="pub-bar">
       <Link href={eventId ? `/lich-thi-dau?eventId=${eventId}` : "/lich-thi-dau"} className="pub-logo">
-        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo, same markup as the design */}
-        <img src="/assets/logo-jujitsu-trong-suot.png" alt="" />
+        <span className="brand-chip">
+          {/* eslint-disable-next-line @next/next/no-img-element -- tiny static emblem, no resize needed */}
+          <img {...DAI_HOI_IMG.emblem} />
+        </span>
         <b>VIMMA</b>
       </Link>
       <nav className="pub-nav">
@@ -90,4 +93,4 @@ export function PublicNotice({ heading, title, children }: { heading: string; ti
   );
 }
 
-export const PublicPage = ({ children }: { children: ReactNode }) => <div className="pub">{children}</div>;
+export const PublicPage = ({ children }: { children: ReactNode }) => <div className="pub theme-dai-hoi">{children}</div>;

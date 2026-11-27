@@ -10,7 +10,6 @@ import {
   Select,
   CardFooter,
   EmptyState,
-  Icon,
   IconButton,
   PageHeader,
   Pager,
@@ -230,10 +229,8 @@ export function AdminDetail({
 }) {
   return (
     <>
-      <button type="button" className="back" onClick={onBack}>
-        <Icon name="back" /> {backLabel}
-      </button>
       <PageHeader
+        back={{ label: backLabel, onClick: onBack }}
         tag={kanji}
         eyebrow={eyebrow}
         title={title}

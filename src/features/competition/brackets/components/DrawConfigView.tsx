@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Badge, Button, Card, CardHeader, EmptyState, Help, Icon, Modal, PageHeader } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, EmptyState, Help, Modal, PageHeader } from "@/components/ui";
 import { categoryLabels, lockBadge, useCategory } from "@/features/competition/categories";
 import { useMatches } from "@/features/competition/matches";
 import { initials, pad2 } from "@/lib/format";
@@ -43,11 +43,8 @@ export function DrawConfigView({ categoryId }: { categoryId: string }) {
 
   return (
     <>
-      <button type="button" className="back" onClick={back}>
-        <Icon name="back" />
-        {" Tổng quan sơ đồ"}
-      </button>
       <PageHeader
+        back={{ label: "Tổng quan sơ đồ", onClick: back }}
         tag="SƠ ĐỒ"
         eyebrow="Bước 1/2 · Cấu hình sơ đồ"
         title={c.name}

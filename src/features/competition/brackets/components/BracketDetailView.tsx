@@ -35,29 +35,25 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
   matches.forEach((m) => byRound.set(m.roundLabel, [...(byRound.get(m.roundLabel) ?? []), m]));
   const prog = progressBadge(c);
 
-  const header = (
-    <>
-      <button type="button" className="back" onClick={() => router.push(BASE)}>
-        <Icon name="back" /> Tổng quan sơ đồ
-      </button>
-      <div className="row" style={{ gap: 10 }}>
-        <span className="lbl">Nội dung</span>
-        <div style={{ minWidth: "min(380px,100%)" }}>
-          <Select
-            value={c.id}
-            onChange={(e) => router.push(`${BASE}/${e.target.value}`)}
-            options={options.map((x) => ({ value: x.id, label: x.name + (x.bracket === "published" ? "" : x.bracket === "draft" ? " · nháp" : " · chưa công khai") }))}
-          />
-        </div>
+  const back = { label: "Tổng quan sơ đồ", onClick: () => router.push(BASE) };
+  const picker = (
+    <div className="row" style={{ gap: 10 }}>
+      <span className="lbl">Nội dung</span>
+      <div style={{ minWidth: "min(380px,100%)" }}>
+        <Select
+          value={c.id}
+          onChange={(e) => router.push(`${BASE}/${e.target.value}`)}
+          options={options.map((x) => ({ value: x.id, label: x.name + (x.bracket === "published" ? "" : x.bracket === "draft" ? " · nháp" : " · chưa công khai") }))}
+        />
       </div>
-    </>
+    </div>
   );
 
   if (!b)
     return (
       <>
-        {header}
-        <PageHeader tag="SƠ ĐỒ" eyebrow={categoryLabels(c).meta} title={c.name} />
+        <PageHeader tag="SƠ ĐỒ" back={back} eyebrow={categoryLabels(c).meta} title={c.name} />
+        {picker}
         <Card>
           <EmptyState title="Chưa có sơ đồ">
             {c.name} chưa được tạo sơ đồ.
@@ -75,15 +71,15 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
 
   return (
     <>
-      {header}
       <PageHeader
+        back={back}
         tag="SƠ ĐỒ"
         eyebrow={categoryLabels(c).meta}
         title={c.name}
         subtitle={
           <>
             {b.type === "KO" ? "Loại trực tiếp" : "Vòng tròn"} · {b.participants.length} VĐV · {matches.length} trận · đã đấu {done}/{matches.length} · Vô địch:{" "}
-            <b style={{ color: "var(--ink)" }}>{champion}</b>
+            <b>{champion}</b>
           </>
         }
         actions={
@@ -99,6 +95,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
         }
       />
       <BracketBand category={c} athletes={b.participants.length} matches={matches} />
+      {picker}
       {c.bracket === "draft" && (
         <div className="draft-band">
           <Icon name="eyeOff" />

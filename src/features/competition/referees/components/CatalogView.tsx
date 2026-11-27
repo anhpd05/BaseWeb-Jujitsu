@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, EmptyState, FormGrid, Field, Icon, IconButton, Input, Modal, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, Tabs, usePagination, type BadgeTone, type Stat } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, FormGrid, Field, IconButton, Input, Modal, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, Tabs, usePagination, type BadgeTone, type Stat } from "@/components/ui";
 import { NOW } from "@/lib/clock";
 import { initials } from "@/lib/format";
 import type { RefereeProfileDTO } from "@/api/competition/referees";
@@ -115,10 +115,8 @@ export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: num
   if (!r) return null;
   return (
     <>
-      <button type="button" className="back" onClick={() => router.push(base)}>
-        <Icon name="back" /> Hồ sơ trọng tài
-      </button>
       <PageHeader
+        back={{ label: "Hồ sơ trọng tài", onClick: () => router.push(base) }}
         tag="TRỌNG TÀI"
         eyebrow={`Hồ sơ hệ thống #${r.id}`}
         title={r.name}
