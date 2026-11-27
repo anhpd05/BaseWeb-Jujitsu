@@ -7,6 +7,7 @@
 @import "../styles/login.css";
 @import "../styles/dashboard.css";
 @import "../styles/events.css";
+@import "../styles/weights.css";
 @import "../styles/dai-hoi.css";
 
 /* Tailwind utilities mapped to the design tokens (bg-paper, text-brand, font-display…). Token reference: docs/design-tokens.md */

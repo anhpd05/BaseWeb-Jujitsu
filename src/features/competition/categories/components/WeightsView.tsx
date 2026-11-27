@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Switch, Table, Tabs } from "@/components/ui";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Switch, Table, Tabs, type StatTone } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
 import { PERMS } from "@/lib/permissions";
@@ -14,8 +14,15 @@ import { CategoryTiles } from "./CategoryTiles";
 import { CategoryWizardModal } from "./CategoryWizardModal";
 import { DisciplineFormModal } from "./DisciplineFormModal";
 
-/** Tile colour per discipline: white Ne-Waza, red Fighting, gold Duo. */
-const DISC_COLOR: Record<number, string> = { 1: "var(--ink)", 2: "var(--red)", 3: "var(--goldHi)" };
+/** Màu loại hình theo thứ tự hiển thị (id do từng giải tạo nên không cố định): ô tatami, vạch ô số, vạch đầu khối. */
+const DISC_PALETTE: { tone: StatTone; color: string }[] = [
+  { tone: "blue", color: "var(--brand-cyan)" },
+  { tone: "red", color: "var(--brand-red)" },
+  { tone: "gold", color: "var(--brand-yellow)" },
+  { tone: "green", color: "var(--brand-green)" },
+  { tone: "amber", color: "var(--brand-orange)" },
+];
+const palette = (i: number) => DISC_PALETTE[i % DISC_PALETTE.length];
 
 type Dialog =
   | { kind: "wizard" | "newDisc" }
@@ -35,6 +42,7 @@ export function WeightsView() {
   const [tab, setTab] = useState<"cats" | "disc">("cats");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
+  const order = new Map(discs.map((d, i) => [d.id, i]));
 
   return (
     <Access perm={PERMS.CATEGORIES_LIST}>
@@ -65,9 +73,9 @@ export function WeightsView() {
         }
       />
       <CategoryTiles
-        tiles={cats.map((c) => ({ color: DISC_COLOR[c.disciplineId] ?? "var(--muted)", title: c.name, label: c.kg ?? "D" }))}
-        stats={discs.map((d) => [d.name, cats.filter((c) => c.disciplineId === d.id).length])}
-        caption="Ô nội dung theo loại hình — trắng Ne-Waza, đỏ Fighting, vàng Duo"
+        tiles={cats.map((c) => ({ color: order.has(c.disciplineId) ? palette(order.get(c.disciplineId)!).color : "var(--muted)", ink: "var(--black)", title: c.name, label: c.kg ?? "D" }))}
+        stats={discs.map((d, i) => [d.name, cats.filter((c) => c.disciplineId === d.id).length, palette(i).tone])}
+        caption="Mỗi ô là một nội dung, cùng màu với loại hình ở dải số bên cạnh"
       />
       <Tabs
         value={tab}
@@ -79,22 +87,27 @@ export function WeightsView() {
       />
 
       {tab === "cats" &&
-        discs.map((d) => {
+        discs.map((d, i) => {
           const list = cats.filter((c) => c.disciplineId === d.id);
           return (
             <Card key={d.id}>
-              <div className="card-h">
+              <div className={`card-h wt-disc is-k${i % DISC_PALETTE.length}`}>
                 <div className="row" style={{ gap: 12 }}>
                   <span className="h2">{d.name}</span>
                   <span className="tag">{d.shortCode}</span>
-                  <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{d.description}</span>
+                  <span className="wt-desc">{d.description}</span>
                   {!d.isActive && <Badge>Loại hình đang tắt</Badge>}
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink2)" }}>{list.length} nội dung</span>
+                <span className="wt-count">{list.length} nội dung</span>
               </div>
               {list.length === 0 ? (
-                <div className="empty" style={{ padding: 22 }}>
+                <div className="wt-empty">
                   Chưa có nội dung nào của loại hình này trong giải.
+                  <Access perm={PERMS.CATEGORIES_CREATE} hide>
+                    <Button variant="ghost" size="sm" icon="plus" onClick={() => setDialog({ kind: "wizard" })}>
+                      Tạo nội dung
+                    </Button>
+                  </Access>
                 </div>
               ) : (
                 <Table minWidth={960}>
@@ -104,7 +117,6 @@ export function WeightsView() {
                       <th>Hình thức</th>
                       <th>Giới · Hạng · Lứa</th>
                       <th>Thể thức</th>
-                      <th>Đăng ký</th>
                       <th>Đăng ký</th>
                       <th className="r">Thao tác</th>
                     </tr>
@@ -116,9 +128,7 @@ export function WeightsView() {
                         <tr key={c.id} className="hov">
                           <td>
                             <div style={{ fontWeight: 600 }}>{c.name}</div>
-                            <div className="mono" style={{ fontSize: 11 }}>
-                              {c.code}
-                            </div>
+                            <div className="mono wt-sub">{c.code}</div>
                           </td>
                           <td>{l.typeLabel}</td>
                           <td>
@@ -127,13 +137,15 @@ export function WeightsView() {
                               <span>{l.genderLabel}</span>
                               <span className="tag">{c.ageGroup}</span>
                             </div>
-                            <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 3 }}>{ageRange(c.ageMin, c.ageMax)}</div>
+                            <div className="wt-sub">{ageRange(c.ageMin, c.ageMax)}</div>
                           </td>
                           <td style={{ fontSize: 12 }}>{l.formatLabel}</td>
-                          <td>
+                          <td className="wt-reg">
                             <Badge tone={lockBadge(c).tone}>{lockBadge(c).label}</Badge>
+                            <small>
+                              {c.total} VĐV · {c.approved} đã duyệt · {c.pending} chờ
+                            </small>
                           </td>
-                          <td className="num">{c.total}</td>
                           <td>
                             <div className="acts" style={{ flexWrap: "nowrap" }}>
                               <Access perm={PERMS.CATEGORIES_UPDATE} hide>
