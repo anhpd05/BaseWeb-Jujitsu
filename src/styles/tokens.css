@@ -21,7 +21,7 @@
   --ink:#F4F4F5;
   --ink2:#C9C9CF;
   --muted:#8A8A92;
-  --faint:#6E6E76;
+  --faint:#85858D; /* chữ phụ nhỏ: 4,6:1 trên --raise; --ghost chỉ cho trang trí, không cho chữ */
   --ghost:#55555C;
   --line:#26262A;
   --line2:#1F1F23;
@@ -31,22 +31,32 @@
   --redHi:#FF4A52;
   --redBg:rgba(212,17,27,.14);
   --redDeep:#4A0A0F;
-  --blue:#2F6BFF;
+  --blue:#2B66FA; /* chữ trắng 4,8:1 (bản cũ #2F6BFF chỉ 4,499:1) */
   --blueTx:#7FA2FF;
+  --blueLine:var(--blue); /* góc xanh dạng vạch/viền/chấm trên nền tối: cần 3:1 với nền (nền có chữ trắng vẫn dùng --blue) */
+  --focus:var(--red); /* vòng focus bàn phím */
+  --fieldLine:#6B6B73; /* viền ô nhập (input, select, ô tìm, ô PIN): ≥3:1 với --field, --paper, --ground (WCAG 1.4.11) */
   --blueBg:rgba(47,107,255,.16);
   --green:#2FBF71;
   --greenBg:rgba(47,191,113,.14);
   --amber:#E0A030;
   --amberBg:rgba(224,160,48,.14);
+  /* màu chữ trên nền tối (badge, số liệu nhỏ); ở VIMMA trùng màu gốc vì đã đủ 4,5:1, theme khác gán sáng hơn */
+  --amberTx:var(--amber);
+  --greenTx:var(--green);
   --grey:#8A8A92;
   --greyBg:#1C1C1F;
   --teal:#2BB3A3;
+  --tealTx:var(--teal); /* chữ / icon teal nhỏ; theme nền sáng gán bản đậm */
+  --avatar:var(--raise2); /* nền avatar chữ viết tắt khi không có màu CLB (chữ trắng) */
   --tealBg:rgba(43,179,163,.14);
   --gold:#C9A14A;
   --goldHi:#E0B455;
   /* red / blue variants for hover, text on dark and corner panels */
   --redHover:#B80E17;
   --redTx:#FF6B72;
+  /* nền đỏ mang chữ trắng (nút chính, badge, thẻ gấp): chữ trắng >= 4,5:1 */
+  --redSolid:var(--red);
   --redGlow:#5A0B12;
   --redPanel:#1A1012;
   --bluePanel:#0E2357;

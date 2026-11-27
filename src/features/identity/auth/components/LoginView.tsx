@@ -10,8 +10,9 @@ import { useToast } from "@/store/toast";
 import { login, restoreSession } from "@/api/identity/auth";
 import { usePublicEvents } from "@/features/competition/public-site";
 import { formatDate } from "@/lib/format";
+import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { areaAllows, AREA_ROLES, DEMO_ACCOUNT, firstAllowedScreen, homeOf, type Role } from "@/lib/navigation";
-import { LoginRibbons } from "./LoginRibbons";
+import { DaiHoiRibbons } from "@/components/patterns";
 
 const ROLES: { value: Role; label: string; icon: IconName }[] = [
   { value: "btc", label: "Ban tổ chức", icon: "users" },
@@ -165,7 +166,7 @@ export function LoginView() {
     <div className="app theme-dai-hoi">
       <main className="login" aria-labelledby="login-title">
         <section className="login-hero" aria-label="Đại hội Thể thao toàn quốc lần thứ X - 2026, môn Jujitsu">
-          <LoginRibbons />
+          <DaiHoiRibbons className="login-ribbons" />
           <div className="login-brand">
             <b>VIMMA</b>
             <i aria-hidden="true" />
@@ -199,7 +200,7 @@ export function LoginView() {
             <figure className="login-badge">
               <div className="login-badge-disc">
                 {/* eslint-disable-next-line @next/next/no-img-element -- static brand icon (293px PNG), no resize needed */}
-                <img src="/assets/dai-hoi-x-2026/icon-jujitsu.png" width={293} height={293} alt="Biểu tượng môn Jujitsu của Đại hội Thể thao toàn quốc lần thứ X" fetchPriority="high" />
+                <img {...DAI_HOI_IMG.jujitsu} fetchPriority="high" />
               </div>
               <figcaption>
                 <strong>Jujitsu</strong>
@@ -213,7 +214,7 @@ export function LoginView() {
           <div className="login-card">
             <span className="login-logo">
               {/* eslint-disable-next-line @next/next/no-img-element -- static brand logo, same markup as the design */}
-              <img src="/assets/dai-hoi-x-2026/logo.png" width={520} height={286} alt="Logo Đại hội Thể thao toàn quốc lần thứ X - 2026, Thành phố Hồ Chí Minh" />
+              <img {...DAI_HOI_IMG.logo} />
             </span>
             <h1 className="login-h1" id="login-title">
               Đăng nhập

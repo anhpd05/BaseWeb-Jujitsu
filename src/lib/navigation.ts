@@ -7,6 +7,9 @@ export type Role = "btc" | "headjudge" | "judge" | "admin";
 /** Internal areas that share one internal sign-in and can switch to each other from the sidebar. */
 export const INTERNAL_AREAS: Role[] = ["btc", "admin"];
 
+/** Areas skinned with the "Đại hội X - 2026" theme (.theme-dai-hoi on .app, brand emblem in the sidebar). */
+export const DAI_HOI_AREAS: Role[] = ["btc"];
+
 export const ROLE_INFO: Record<Role, { label: string; user: { name: string; initials: string } }> = {
   btc: { label: "Ban tổ chức", user: { name: "Ban tổ chức giải", initials: "BT" } },
   headjudge: { label: "Trọng tài chính", user: { name: "Trọng tài chính", initials: "TT" } },

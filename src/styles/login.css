@@ -51,10 +51,9 @@
   position:relative;width:100%;max-width:420px;padding:32px 32px 24px;background:var(--paper);
   box-shadow:0 1px 0 var(--line),0 24px 60px -28px color-mix(in srgb,var(--brand-navy-3) 45%,transparent);
   &::before{content:"";position:absolute;inset:0 0 auto;height:5px;
-    background:linear-gradient(90deg,var(--brand-red) 0 16.6%,var(--brand-orange) 0 33.3%,var(--brand-yellow) 0 50%,var(--brand-green) 0 66.6%,var(--brand-cyan) 0 83.3%,var(--brand-blue) 0);}
+    background:var(--ribbon);}
   & .sub{margin:6px 0 0;}
   & .inp{height:50px;padding:0 14px;font-size:15px;}
-  & .inp:focus,& .inp:focus-visible{box-shadow:inset 0 0 0 2px var(--focus);}
   & .inp:disabled{opacity:.5;cursor:not-allowed;background:var(--field);}
 }
 .login-logo{display:inline-block;padding:6px 8px;background:var(--white);& img{display:block;width:auto;height:80px;}}
