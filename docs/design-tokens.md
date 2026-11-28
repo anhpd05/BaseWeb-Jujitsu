@@ -1,9 +1,10 @@
-# Design tokens — VIMMA · Jujitsu MMA
+# Design tokens — theme Đại hội Thể thao toàn quốc lần thứ X - 2026
 
-Nguồn sự thật duy nhất: [`src/styles/tokens.css`](../src/styles/tokens.css). Tài liệu này giải thích **khi nào dùng token nào**.
-Đổi giá trị thương hiệu thì chỉ sửa `tokens.css`; không sửa màu ở chỗ khác.
+Nguồn sự thật duy nhất: [`src/styles/tokens-dai-hoi.css`](../src/styles/tokens-dai-hoi.css). Tài liệu này giải thích **khi nào
+dùng token nào**. Đổi giá trị thương hiệu thì chỉ sửa file đó; không sửa màu ở chỗ khác.
 
-Giao diện gốc: file thiết kế `VIMMA-Jujitsu-MMA-Full.html` — nền đen kiểu sàn đấu, góc vuông, chữ Barlow Condensed in nghiêng, đỏ hinomaru làm điểm nhấn.
+Màu lấy từ file JSON bộ nhận diện Đại hội X (nền navy, dải 6 màu); bố cục gốc theo file thiết kế `VIMMA-Jujitsu-MMA-Full.html`
+(góc vuông, chữ Barlow Condensed). Giá trị đánh dấu "suy ra" không có trong bộ nhận diện, pha từ màu gốc bằng `color-mix`.
 
 ## Cách dùng
 
@@ -15,40 +16,40 @@ Giao diện gốc: file thiết kế `VIMMA-Jujitsu-MMA-Full.html` — nền đe
 | Màu là dữ liệu (đai, ô tatami, trạng thái) | Chuỗi `"var(--token)"` trong model, ví dụ `STAGES` ở `features/competition/categories/model.ts` |
 | Tailwind (ít dùng) | `bg-paper`, `text-brand`, `font-display` — ánh xạ ở `src/app/globals.css` |
 
-Cấm: mã hex / `rgb()` / `hsl()` trong TSX, hex trong CSS ngoài `tokens.css`, tên font viết trực tiếp. `npm run lint:ui` sẽ báo lỗi.
+Cấm: mã hex / `rgb()` / `hsl()` trong TSX, hex trong CSS ngoài `tokens-dai-hoi.css`, tên font viết trực tiếp. `npm run lint:ui` sẽ báo lỗi.
 
 ## Bề mặt (từ tối nhất đến sáng nhất)
 
-| Token | Giá trị | Dùng cho |
+| Token | Giá trị (nền tối) | Dùng cho |
 |---|---|---|
-| `--panel` | `#070708` | Sidebar, header khối tối (đầu thẻ nội dung, đầu sàn, đồng hồ), chân modal |
-| `--ground` | `#0B0B0C` | Nền trang, topbar |
-| `--field` | `#0F0F11` | Nền ô nhập, ô chọn trong danh sách |
-| `--paper` | `#141416` | Thẻ, panel, bảng, modal |
-| `--raise` / `--hover` | `#1C1C1F` | Hàng đang chọn, hover, badge trung tính, nền tiêu đề phụ |
-| `--raise2` | `#2A2A2F` | Nền avatar, nhấn mạnh hơn `--raise`, thanh trượt |
-| `--ink` | `#F4F4F5` | Chữ chính. Cũng là nền "đảo" (chip/nút sáng) — khi đó chữ là `--on-inv` |
-| `--on-inv` | `#0B0B0C` | Chữ trên nền `--ink`, `--gold`, `--green`, `--amber` |
-| `--white` | `#FFFFFF` | Chữ trên nền `--redSolid`, `--blue` |
+| `--panel` | suy ra: `--ground` 72% + đen | Sidebar, header khối tối (đầu thẻ nội dung, đầu sàn, đồng hồ), chân modal |
+| `--ground` | `#172a63` | Nền trang, topbar |
+| `--field` | suy ra: `--ground` 88% + đen | Nền ô nhập, ô chọn trong danh sách |
+| `--paper` | `#1f3573` | Thẻ, panel, bảng, modal |
+| `--raise` / `--hover` | suy ra: `--paper` 92% + trắng | Hàng đang chọn, hover, badge trung tính, nền tiêu đề phụ |
+| `--raise2` | suy ra: `--paper` 84% + trắng | Nền avatar, nhấn mạnh hơn `--raise`, thanh trượt |
+| `--ink` | `#f5f8ff` | Chữ chính. Cũng là nền "đảo" (chip/nút sáng) — khi đó chữ là `--on-inv` |
+| `--on-inv` | `#0b1a45` | Chữ trên nền `--ink`, `--gold`, `--green`, `--amber` |
+| `--white` | `#ffffff` | Chữ trên nền `--redSolid`, `--blue`, băng hero navy |
 
 ## Chữ
 
-| Token | Giá trị | Dùng cho |
+| Token | Giá trị (nền tối) | Dùng cho |
 |---|---|---|
-| `--ink` | `#F4F4F5` | Tiêu đề, nội dung chính |
-| `--ink2` | `#C9C9CF` | Nội dung phụ, nút ghost |
-| `--muted` | `#8A8A92` | Nhãn, meta, mô tả |
-| `--faint` | `#85858D` | Gợi ý trong form, nhãn nhóm sidebar (4,6:1 trên `--raise`) |
-| `--ghost` | `#55555C` | Chỉ trang trí: số thứ tự mờ, vạch, chữ trong ô đã có nhãn khác. Không dùng cho chữ cần đọc (2,7:1) |
+| `--ink` | `#f5f8ff` | Tiêu đề, nội dung chính |
+| `--ink2` | suy ra: `--ink` 50% + `--muted` | Nội dung phụ, nút ghost |
+| `--muted` | `#c4cfee` | Nhãn, meta, mô tả |
+| `--faint` | suy ra: `--muted` 85% + `--ground` | Gợi ý trong form, nhãn nhóm sidebar |
+| `--ghost` | suy ra: `--muted` 70% + `--ground` | Chỉ trang trí: số thứ tự mờ, vạch, chữ trong ô đã có nhãn khác. Không dùng cho chữ cần đọc |
 
 ## Đường kẻ
 
 | Token | Dùng cho |
 |---|---|
-| `--line` `#26262A` | Viền thẻ/panel/bảng mặc định |
-| `--line2` `#1F1F23` | Vạch rất nhẹ |
-| `--line3` `#3A3A40` | Viền khi hover, viền nét đứt |
-| `--fieldLine` `#6B6B73` | Viền ô nhập (`.inp`, select, `.search`, `.tb-search`, ô PIN): ≥3:1 với `--field`/`--paper`/`--ground`. Theme Đại hội pha từ `--muted` |
+| `--line` `#a0beff2e` | Viền thẻ/panel/bảng mặc định |
+| `--line2` `#a0beff1a` | Vạch rất nhẹ |
+| `--line3` `#a0beff4d` | Viền khi hover, viền nét đứt |
+| `--fieldLine` (suy ra: `--muted` 68% + `--ground`) | Viền ô nhập (`.inp`, select, `.search`, `.tb-search`, ô PIN): ≥3:1 với `--field`/`--paper`/`--ground` |
 | `--ink` | Vạch 2px dưới tiêu đề panel (`.panel-h`, `.card-h`), dưới tiêu đề cột sơ đồ |
 
 Viền vẽ bằng `box-shadow: inset 0 0 0 1px var(--line)` (không đổi kích thước khi hover); vạch trạng thái bên trái: `inset 3px 0 0 var(--red)`.
@@ -57,18 +58,18 @@ Viền vẽ bằng `box-shadow: inset 0 0 0 1px var(--line)` (không đổi kíc
 
 | Ý nghĩa | Đậm (nền/viền) | Chữ trên nền tối | Nền nhạt |
 |---|---|---|---|
-| Thương hiệu, nguy hiểm, đang đấu, góc đỏ | `--red` `#D4111B` (hover `--redHover`); nền có chữ trắng: `--redSolid` | `--redTx` (`--redHi` cho viền nút nguy hiểm) | `--redBg` |
-| Góc xanh, thông tin | `--blue` `#2B66FA` (chữ trắng 4,8:1); vạch/viền/chấm: `--blueLine` | `--blueTx` | `--blueBg` |
-| Thành công, đã duyệt, đã khóa | `--green` `#2FBF71` | `--greenTx` | `--greenBg` |
-| Chờ, cảnh báo, nháp | `--amber` `#E0A030` | `--amberTx` | `--amberBg` |
-| Công khai | `--teal` | `--tealTx` | `--tealBg` |
-| Vô địch, huy chương vàng, số nổi bật | `--gold` `#C9A14A` | `--goldHi` | — |
+| Thương hiệu, nguy hiểm, đang đấu, góc đỏ | `--red` = `--brand-red` `#ff2b2b` (hover `--redHover`); nền có chữ trắng: `--redSolid` | `--redTx` (`--redHi` cho viền nút nguy hiểm) | `--redBg` |
+| Góc xanh, thông tin | `--blue` = `--brand-blue` `#2f5bd8`; vạch/viền/chấm: `--blueLine` | `--blueTx` | `--blueBg` |
+| Thành công, đã duyệt, đã khóa | `--green` = `--brand-green` `#22c03c` | `--greenTx` | `--greenBg` |
+| Chờ, cảnh báo, nháp | `--amber` = `--brand-orange` `#ff7a00` | `--amberTx` | `--amberBg` |
+| Công khai, link | `--teal` = `--brand-cyan` `#2fd0ff` | `--tealTx` | `--tealBg` |
+| Vô địch, huy chương vàng, số nổi bật | `--gold` = `--brand-yellow` `#ffd200` | `--goldHi` | — |
 | Trung tính | `--grey` | `--grey` | `--greyBg` |
 | Avatar chữ viết tắt không có màu CLB | `--avatar` (chữ trắng; `.av` tự phủ lớp tối 14% lên cả màu CLB do người dùng chọn) | — | — |
 
-Cột "Chữ trên nền tối" là token **cho chữ**: ở VIMMA `--greenTx`/`--amberTx`/`--redSolid` trùng màu gốc vì đã đủ 4,5:1;
-theme Đại hội gán giá trị riêng (màu gốc thương hiệu sáng hơn không đủ tương phản trên navy). Luật chọn token theo vai
-trò: `docs/ui-rules.md` mục "Tương phản".
+Cột "Chữ trên nền tối" là token **cho chữ**: màu gốc thương hiệu không đủ 4,5:1 trên navy nên `--redTx`, `--amberTx`,
+`--greenTx`, `--blueTx` là bản sáng riêng (nền sáng: bản đậm). Luật chọn token theo vai trò: `docs/ui-rules.md` mục
+"Tương phản".
 
 Màu số liệu trong dải hero (`SignatureBand`) tự suy ra từ nhãn qua `statTone()` (chờ duyệt / rớt / đang đấu → đỏ; đã duyệt / đã khóa → xanh lá; cảnh báo / nháp → vàng cam; vô địch → vàng kim). Truyền tham số thứ ba `[nhãn, giá trị, "green"]` để ép màu khác.
 
@@ -81,7 +82,7 @@ Màu số liệu trong dải hero (`SignatureBand`) tự suy ra từ nhãn qua `
 | `--silver`, `--bronze` | Huy chương bạc / đồng |
 | `--podium2`, `--podium3` | Khối bục hạng 2 / hạng 3 (hạng 1 dùng `--gold`) |
 | `--track` | Phần trống của thanh tiến độ, đai, vòng |
-| `--tv`, `--black` | Nền màn trình chiếu TV |
+| `--tv`, `--black` | Nền màn trình chiếu (`--tv`: navy đậm pha đen) |
 
 ## Chữ (font)
 
@@ -118,12 +119,11 @@ Thang chữ đang dùng:
 Nguồn: [`src/styles/tokens-dai-hoi.css`](../src/styles/tokens-dai-hoi.css), giá trị gốc lấy từ file JSON bộ nhận diện Đại hội
 Thể thao toàn quốc lần thứ X - 2026 (chuẩn theo màn Lịch thi đấu). Ảnh: mục "Ảnh bộ nhận diện" bên dưới.
 
-**Bật theo từng màn hoặc cả khu.** Gắn class vào thẻ gốc; mọi token VIMMA ở trên (`--ground`, `--paper`, `--ink`, `--red`…)
-được gán lại cho cây con, nên `.btn`, `.inp`, `.panel`… tự đổi màu. Màn chưa gắn class vẫn là VIMMA.
-
-- Toàn bộ web đã bật theme: `AppLayout` gắn `.theme-dai-hoi` vào `.app` mọi khu (sidebar dùng chip biểu trưng),
-  `PublicPage` gắn vào `.pub`, màn toàn màn hình (`headjudge/(full)`, `judge/(full)`) bọc bằng `layout.tsx` với
-  `.theme-dai-hoi.dh-scope` (`display:contents`). Chỉnh riêng của khung ở [`src/styles/dai-hoi.css`](../src/styles/dai-hoi.css).
+**Token ở `:root`, áp cho cả web** (mọi khu, trang công khai, màn toàn màn hình, 404, trang lỗi, toast). Class
+`.theme-dai-hoi` không mang token: nó chỉ gắn các chỉnh riêng của khung trong [`src/styles/dai-hoi.css`](../src/styles/dai-hoi.css)
+(hero tràn lề, dải số liệu, sidebar). `AppLayout` gắn vào `.app` mọi khu, `PublicPage` vào `.pub`, màn toàn màn hình
+(`headjudge/(full)`, `judge/(full)`) bọc bằng `layout.tsx` với `.theme-dai-hoi.dh-scope` (`display:contents`), trang trạng thái
+đứng riêng (`StateFrame standalone` trong `PageStates.tsx`: 404, lỗi gốc, chờ tải, AuthProvider) tự gắn.
 - Đầu màn chung: `PageHeader` đứng đầu trang thành băng hero navy tràn lề (`--hero`, `--hero-lines`, dải màu dưới
   đáy); `SignatureBand` thành dải ô số có vạch màu theo tone, dính ngay dưới hero. Màn có hero riêng: `/login` →
   `login.css`, Dashboard → `dashboard.css`, Giải đấu → `events.css` (dùng lại `.dash-*`).
@@ -132,8 +132,8 @@ Thể thao toàn quốc lần thứ X - 2026 (chuẩn theo màn Lịch thi đấ
 
 | Class | Nền | Dùng cho |
 |---|---|---|
-| `.theme-dai-hoi` | navy `#172a63`, thẻ `#1f3573`, chữ `#f5f8ff` | Màn vận hành, màn công khai tối |
-| `.theme-dai-hoi-light` | `#eef3fc`, thẻ `#ffffff`, chữ `#0b1a45` | Form, trang đọc nhiều chữ |
+| (mặc định, `:root`) | navy `#172a63`, thẻ `#1f3573`, chữ `#f5f8ff` | Mọi màn |
+| `.theme-dai-hoi-light` | `#eef3fc`, thẻ `#ffffff`, chữ `#0b1a45` | Gán lại token cho cây con; chưa màn nào dùng |
 
 Bảng màu gốc (định nghĩa ở `:root`, dùng được ở mọi màn):
 
@@ -145,12 +145,11 @@ Bảng màu gốc (định nghĩa ở `:root`, dùng được ở mọi màn):
 | `--mat-1` … `--mat-6` | đỏ, xanh, `#18a832`, cam, `#00a6d6`, `#e0a800` | Màu nhận diện sàn 1–6 |
 | `--state-live` `--state-done` `--state-upcoming` | `#ff3b1f`, xanh lá, cyan | Trận đang đấu / đã xong / sắp tới |
 | `--state-focus` (trong theme: `--focus`) | `#5fe0ff` | Vòng focus bàn phím trên nền tối |
-| `--notice-bg` `--notice-text` (chỉ trong theme) | vàng nhạt | Khối ghi chú, lưu ý |
+| `--notice-bg` `--notice-text` | vàng nhạt (nền tối) / kem, nâu (nền sáng) | Khối ghi chú, lưu ý |
 
-Trong theme, màu ngữ nghĩa: `--red` = đỏ Đại hội (nút chính, đang đấu), `--blue` = `--brand-blue`, `--green` =
-`--brand-green`, `--amber` = `--brand-orange`, `--teal` = `--brand-cyan`, `--gold` = vàng (tối) / `#8a6100` (sáng, để chữ
-vàng trên nền trắng đạt 5,5:1).
-`--silver`, `--bronze`, `--tv`, `--black` giữ giá trị VIMMA.
+Màu ngữ nghĩa: `--red` = đỏ Đại hội (nút chính, đang đấu), `--blue` = `--brand-blue`, `--green` = `--brand-green`,
+`--amber` = `--brand-orange`, `--teal` = `--brand-cyan`, `--gold` = vàng (tối) / `#8a6100` (sáng, để chữ vàng trên nền
+trắng đạt 5,5:1). `--white`, `--black`, `--silver`, `--bronze` và font không có trong bộ nhận diện.
 
 **Token suy ra.** JSON chỉ có 9 màu mỗi chế độ; các vai trò còn thiếu (`--panel`, `--field`, `--raise`, `--raise2`,
 `--ink2`, `--faint`, `--ghost`, `--line2`, `--line3`, `--track`, các biến thể `--red*`/`*Bg`) được pha bằng `color-mix`
@@ -161,7 +160,7 @@ Lưu ý tương phản: chữ trắng trên `--brand-red` khoảng 3,6:1, chỉ 
 và `--redTx` `#ffa3a8` / `--amberTx` / `--greenTx` sáng hơn cho chữ màu trên navy (nền sáng: bản đậm). Link trong
 theme dùng cyan (`--teal`), nền sáng dùng `--brand-navy-1`. `--brand-blue` trên navy chỉ 2:1 nên vạch/viền/chấm góc xanh
 dùng `--blueLine` `#6f9bff` (suy ra, 4,3:1 trên `--paper`); nền góc xanh có chữ trắng vẫn là `--blue`. Vòng focus và
-viền ô nhập khi focus dùng `--focus` (VIMMA: `--red`, theme: cyan `--state-focus`, 7,5:1).
+viền ô nhập khi focus dùng `--focus` = cyan `--state-focus` (7,5:1).
 
 ### Ảnh bộ nhận diện (chưa dùng hết: nhớ dùng khi làm màn)
 
@@ -182,7 +181,7 @@ Huy chương có nền trong suốt, mặt trước có dải màu chìa ra ngo�
 
 ## Thêm token mới
 
-1. Thêm vào `src/styles/tokens.css` với chú thích một dòng nói dùng cho gì.
+1. Thêm vào `src/styles/tokens-dai-hoi.css` với chú thích một dòng nói dùng cho gì.
 2. Ghi vào bảng phù hợp trong tài liệu này.
 3. Nếu cần dùng qua Tailwind, ánh xạ trong `@theme inline` ở `src/app/globals.css`.
 

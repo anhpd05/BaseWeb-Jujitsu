@@ -10,15 +10,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## UI của dự án (VIMMA · Jujitsu MMA)
 
-Giao diện theo file thiết kế `VIMMA-Jujitsu-MMA-Full.html`: nền tối, góc vuông, Barlow Condensed in nghiêng, đỏ `--red` làm điểm nhấn.
+Giao diện theo theme Đại hội Thể thao toàn quốc lần thứ X - 2026: nền navy, dải 6 màu, góc vuông, Barlow Condensed in hoa, đỏ `--red` làm điểm nhấn.
 Trước khi sửa giao diện, đọc:
 
 - `docs/ui-rules.md` — bố cục trang, chọn component, quy tắc cứng, checklist.
-- `docs/design-tokens.md` — token màu, chữ, viền và khi nào dùng token nào. Giá trị nằm ở `src/styles/tokens.css`.
+- `docs/design-tokens.md` — token màu, chữ, viền và khi nào dùng token nào. Giá trị nằm ở `src/styles/tokens-dai-hoi.css`.
 
 Bắt buộc:
 
-- Màu, font chỉ qua token (`var(--…)`); không mã hex / `rgb()` trong TSX, không hex trong CSS ngoài file token (`tokens.css`, `tokens-dai-hoi.css`); không bo góc.
+- Màu, font chỉ qua token (`var(--…)`); không mã hex / `rgb()` trong TSX, không hex trong CSS ngoài file token (`tokens-dai-hoi.css`); không bo góc.
 - Dùng component trong `@/components/ui` và class trong `src/styles/design.css` trước khi tạo mới.
 - Giữ CSS gọn: dùng lại class/token trước; thêm thì thêm ngắn; style riêng một màn thì tạo `src/styles/<màn>.css` thay vì
   đổ vào `design.css`; rút gọn phải giữ nguyên giao diện (so ảnh 3 viewport). Chi tiết: `docs/ui-rules.md` mục 2.

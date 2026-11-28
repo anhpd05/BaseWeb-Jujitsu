@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const SRC = join(ROOT, "src");
-// Files allowed to hold colour literals: the VIMMA tokens and the Đại hội X theme (docs/design-tokens.md).
-const TOKEN_FILES = ["tokens.css", "tokens-dai-hoi.css"].map((f) => join(SRC, "styles", f));
+// The only file allowed to hold colour literals: the Đại hội X design tokens (docs/design-tokens.md).
+const TOKEN_FILES = [join(SRC, "styles", "tokens-dai-hoi.css")];
 // Mock backend data (club colours etc.) is data, not UI.
 const SKIP_DIRS = [join(SRC, "mocks")];
 
@@ -42,7 +42,7 @@ function check(file, rules) {
 
 const unknownTokens = (line) => [...line.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]).filter((t) => !defined.has(t));
 
-const tokenRule = ["T1", (l) => unknownTokens(l).length > 0, "unknown design token — add it to src/styles/tokens.css or fix the name"];
+const tokenRule = ["T1", (l) => unknownTokens(l).length > 0, "unknown design token — add it to src/styles/tokens-dai-hoi.css or fix the name"];
 
 for (const f of code)
   check(f, [

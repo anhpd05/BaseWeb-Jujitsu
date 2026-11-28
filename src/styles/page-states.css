@@ -1,0 +1,27 @@
+/* Trang trạng thái (src/components/layout/PageStates.tsx): 404, lỗi ở gốc, chờ tải, trạng thái AuthProvider. Bản đứng riêng
+   (.st-page) là nền hero Đại hội tràn màn + biểu trưng + dải màu; .st-acts dùng cả trong thẻ trạng thái ở khu. */
+@layer components {
+.st-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
+.st-page{
+  position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;display:grid;place-items:center;padding:56px 20px;
+  color:var(--white);background:var(--hero);
+  &::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--hero-lines);}
+  &::after{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--ribbon);}
+}
+.st-ribbons{position:absolute;z-index:-1;left:-6%;bottom:-12%;width:112%;height:auto;opacity:.5;pointer-events:none;}
+.st-box{width:min(560px,100%);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;}
+.st-brand{
+  display:flex;align-items:center;gap:12px;font-size:13px;color:color-mix(in srgb,var(--white) 82%,transparent);
+  & b{font:800 18px var(--f-display);letter-spacing:.12em;color:var(--white);}
+  & i{width:1px;height:18px;background:color-mix(in srgb,var(--white) 30%,transparent);}
+}
+.st-code{
+  margin:8px 0 0;font:italic 800 clamp(96px,22vw,180px)/.85 var(--f-display);letter-spacing:.02em;color:var(--brand-yellow);
+  text-shadow:0 4px 40px color-mix(in srgb,var(--brand-cyan) 35%,transparent);
+}
+.st-title{margin:0;font:italic 800 clamp(30px,5vw,44px)/1.05 var(--f-display);text-transform:uppercase;color:var(--white);}
+.st-body{
+  display:flex;flex-direction:column;align-items:center;gap:20px;max-width:460px;font-size:15px;line-height:1.55;
+  color:color-mix(in srgb,var(--white) 86%,transparent);
+}
+}

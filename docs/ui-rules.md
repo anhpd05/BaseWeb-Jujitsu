@@ -15,7 +15,7 @@ npm run lint:ui    # chỉ kiểm tra UI (scripts/check-ui.mjs)
 | Mã | Quy tắc |
 |---|---|
 | C1 | Không viết mã màu (`#hex`, `rgb()`, `hsl()`) trong `.ts/.tsx`. Dùng `"var(--token)"`. |
-| C2 | Không viết mã hex trong CSS, trừ file token (`src/styles/tokens.css`, `src/styles/tokens-dai-hoi.css`). |
+| C2 | Không viết mã hex trong CSS, trừ file token `src/styles/tokens-dai-hoi.css`. |
 | R1, R2 | Không `borderRadius`. Trong CSS chỉ `border-radius: 0` hoặc `50%`. Thiết kế là góc vuông. |
 | F1, F2 | Không viết tên font. Dùng `var(--f-display)`, `var(--f-body)`, `var(--f-mono)`. |
 | T1 | Mọi `var(--x)` phải có định nghĩa. Gõ sai tên token là lỗi. |
@@ -176,7 +176,7 @@ Chữ thường cần 4,5:1, chữ lớn (≥24px, hoặc ≥18,7px đậm) cầ
 
 | Cần | Dùng | Không dùng |
 |---|---|---|
-| Chữ đỏ nhỏ (eyebrow, link, `.c-red`, trạng thái) | `--redTx` | `--red` (3,4:1 VIMMA, 3,6:1 Đại hội) |
+| Chữ đỏ nhỏ (eyebrow, link, `.c-red`, trạng thái) | `--redTx` | `--red` (3,6:1 trên navy) |
 | Nền đỏ có chữ trắng (nút chính, badge, thẻ gấp, đếm) | `--redSolid` | `--red` (Đại hội: 3,7:1) |
 | Chữ cam / xanh lá / xanh dương / teal nhỏ | `--amberTx`, `--greenTx`, `--blueTx`, `--tealTx` | `--amber`, `--green`, `--blue`, `--teal` |
 | Chữ trên nền màu sáng (`--green`, `--gold`, `--amber`) | `--black` hoặc `--on-inv` ở theme tối; nền sáng không dùng `--on-inv` (là trắng) | `--white` (xanh lá + trắng 2,4:1) |
