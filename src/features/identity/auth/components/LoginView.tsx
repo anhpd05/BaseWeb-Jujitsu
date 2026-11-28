@@ -8,7 +8,7 @@ import { ApiError, hasAccessTokenCookie, isRealTarget, refreshAccessToken } from
 import { getSession } from "@/store/session";
 import { useToast } from "@/store/toast";
 import { login, restoreSession } from "@/api/identity/auth";
-import { usePublicEvents } from "@/features/competition/public-site";
+import { PUBLIC_PAGES, usePublicEvents, withEvent } from "@/features/competition/public-site";
 import { formatDate } from "@/lib/format";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { areaAllows, AREA_ROLES, DEMO_ACCOUNT, firstAllowedScreen, homeOf, type Role } from "@/lib/navigation";
@@ -321,13 +321,13 @@ export function LoginView() {
                 <i />
               </div>
               <nav className="login-links" aria-label="Trang công khai, không cần đăng nhập">
-                <Button variant="ghost" icon="calendar" onClick={() => router.push("/lich-thi-dau?eventId=EV01")}>
+                <Button variant="ghost" icon="calendar" href={withEvent(PUBLIC_PAGES.lich.path, ev?.id)}>
                   Lịch thi đấu
                 </Button>
-                <Button variant="ghost" icon="bracket" onClick={() => router.push("/bang-dau?eventId=EV01")}>
+                <Button variant="ghost" icon="bracket" href={withEvent(PUBLIC_PAGES.bd.path, ev?.id)}>
                   Bảng đấu
                 </Button>
-                <Button variant="ghost" icon="trophySm" onClick={() => router.push("/ket-qua?eventId=EV01")}>
+                <Button variant="ghost" icon="trophySm" href={withEvent(PUBLIC_PAGES.kq.path, ev?.id)}>
                   Kết quả
                 </Button>
               </nav>

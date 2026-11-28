@@ -4,13 +4,14 @@ import { Badge, Button, Modal } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { useEvents } from "../hooks";
+import { useCurrentEvent, useEvents } from "../hooks";
 import { useWorkspace } from "../store";
 import { EventStatusBadge } from "./EventStatusBadge";
 
 export function EventPickerModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data: events = [] } = useEvents();
-  const { eventId, setEventId } = useWorkspace();
+  const { eventId } = useCurrentEvent();
+  const setEventId = useWorkspace((s) => s.setEventId);
   const toast = useToast();
 
   return (

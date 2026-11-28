@@ -9,11 +9,11 @@ export const eventKeys = { all: ["events"] as const };
 
 export const useEvents = () => useQuery({ queryKey: eventKeys.all, queryFn: api.listEvents });
 
-/** The event selected in the topbar picker. Falls back to the first event if the selected one was deleted. */
+/** The event selected in the topbar picker. Nothing picked yet (or the picked one was deleted): the live event, else the first. */
 export function useCurrentEvent() {
   const eventId = useWorkspace((s) => s.eventId);
   const { data, ...rest } = useEvents();
-  const event = data?.find((e) => e.id === eventId) ?? data?.[0];
+  const event = data?.find((e) => e.id === eventId) ?? data?.find((e) => e.status === "LIVE") ?? data?.[0];
   return { event, eventId: event?.id ?? eventId, ...rest };
 }
 

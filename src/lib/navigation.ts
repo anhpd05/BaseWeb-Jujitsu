@@ -180,9 +180,9 @@ export function firstAllowedScreen(area: Role, user: ISessionUser | null | undef
 
 /** URL of a design screen key for a role (sitemap links, cross-role shortcuts). */
 export function screenUrl(role: Role, key: string): string {
-  if (key === "pubLich") return "/lich-thi-dau?eventId=EV01";
-  if (key === "pubKQ") return "/ket-qua?eventId=EV01";
-  if (key === "pubBD") return "/bang-dau?eventId=EV01";
+  if (key === "pubLich") return "/lich-thi-dau";
+  if (key === "pubKQ") return "/ket-qua";
+  if (key === "pubBD") return "/bang-dau";
   if (key === "login") return "/login";
   if (key === "bracket") return "/btc/draw";
   const owner: Role = key.startsWith("cms") || key === "ann" ? "admin" : ["pairing", "judgeBoard"].includes(key) ? "judge" : role;
