@@ -2,16 +2,48 @@
 
 import { useEffect, type HTMLAttributes, type ReactNode } from "react";
 import { Button, Card, EmptyState } from "@/components/ui";
+import { DaiHoiRibbons } from "@/components/patterns/DaiHoiRibbons";
+import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { ApiError } from "@/lib/http";
 
-// Màn trạng thái: loading.tsx, error.tsx, not-found.tsx (docs/ui-rules.md mục 2) và màn 403 của AppLayout.
+// Màn trạng thái: loading.tsx, error.tsx, not-found.tsx (docs/ui-rules.md mục 2), màn 403 của AppLayout và các trạng thái
+// của AuthProvider trước khi vào khu.
 
-// Khung chung: trong khu (đã có Sidebar/Topbar và .wrap của AppLayout) chỉ cần thẻ; standalone = trang không có khung
-// khu (gốc app/, trang công khai, /login) nên tự căn lề như thẻ trạng thái của AuthProvider.
-function StateFrame({ standalone, children, ...rest }: { standalone?: boolean; children: ReactNode } & HTMLAttributes<HTMLDivElement>) {
+type FrameProps = { standalone?: boolean; title: string; code?: string; children: ReactNode } & Omit<HTMLAttributes<HTMLDivElement>, "title">;
+
+// Khung chung. Trong khu (đã có Sidebar/Topbar và .wrap của AppLayout): thẻ có tiêu đề. standalone = trang không có khung
+// khu (gốc app/, màn toàn màn hình, AuthProvider): nền hero Đại hội tràn màn, biểu trưng, dải màu, h1 là tiêu đề;
+// bọc .theme-dai-hoi để chỉnh riêng của khung trong dai-hoi.css cũng áp vào. CSS: src/styles/page-states.css.
+export function StateFrame({ standalone, title, code, children, ...rest }: FrameProps) {
+  if (!standalone)
+    return (
+      <div {...rest}>
+        <Card>
+          <EmptyState title={title}>{children}</EmptyState>
+        </Card>
+      </div>
+    );
   return (
-    <div className={standalone ? "wrap" : undefined} style={standalone ? { paddingTop: 80 } : undefined} {...rest}>
-      <Card>{children}</Card>
+    <div className="theme-dai-hoi st-page" {...rest}>
+      <DaiHoiRibbons className="st-ribbons" />
+      <div className="st-box">
+        <div className="st-brand">
+          <span className="brand-chip">
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny static emblem, no resize needed */}
+            <img {...DAI_HOI_IMG.emblem} />
+          </span>
+          <b>VIMMA</b>
+          <i aria-hidden="true" />
+          <span>Hệ thống thi đấu Jujitsu</span>
+        </div>
+        {code && (
+          <p className="st-code" aria-hidden="true">
+            {code}
+          </p>
+        )}
+        <h1 className="st-title">{title}</h1>
+        <div className="st-body">{children}</div>
+      </div>
     </div>
   );
 }
@@ -19,8 +51,8 @@ function StateFrame({ standalone, children, ...rest }: { standalone?: boolean; c
 // Màn chờ lúc chuyển trang (loading.tsx); role="status" để trình đọc màn hình báo đang tải.
 export function PageLoading({ standalone }: { standalone?: boolean }) {
   return (
-    <StateFrame standalone={standalone} role="status" aria-live="polite">
-      <EmptyState title="Đang tải trang…">Màn hình đang được chuẩn bị, chờ một chút.</EmptyState>
+    <StateFrame standalone={standalone} title="Đang tải trang…" role="status" aria-live="polite">
+      Màn hình đang được chuẩn bị, chờ một chút.
     </StateFrame>
   );
 }
@@ -36,15 +68,15 @@ export function PageError({ error, retry, standalone }: { error: unknown; retry:
   const digest = error instanceof Error && "digest" in error && typeof error.digest === "string" ? error.digest : null;
 
   return (
-    <StateFrame standalone={standalone} role="alert">
-      <EmptyState title="Màn hình đang gặp lỗi">
-        <span>
-          {message} Thử lại; nếu vẫn lỗi, tải lại trang hoặc báo nhóm phát triển{digest ? ` (mã lỗi ${digest})` : ""}.
-        </span>
+    <StateFrame standalone={standalone} title="Màn hình đang gặp lỗi" role="alert">
+      <span>
+        {message} Thử lại; nếu vẫn lỗi, tải lại trang hoặc báo nhóm phát triển{digest ? ` (mã lỗi ${digest})` : ""}.
+      </span>
+      <div className="st-acts">
         <Button variant="primary" icon="refresh" onClick={retry}>
           Thử lại
         </Button>
-      </EmptyState>
+      </div>
     </StateFrame>
   );
 }
@@ -52,15 +84,13 @@ export function PageError({ error, retry, standalone }: { error: unknown; retry:
 // Màn 403 trong khu: tài khoản đã đăng nhập nhưng role chưa được cấp quyền xem màn này; homeHref = màn đầu tiên được phép.
 export function PageForbidden({ homeHref }: { homeHref?: string }) {
   return (
-    <StateFrame role="alert">
-      <EmptyState title="Không có quyền xem màn này">
-        <span>Vai trò của tài khoản chưa được cấp quyền này. Nhờ quản trị cao nhất cấp quyền rồi tải lại trang.</span>
-        {homeHref && (
-          <Button variant="primary" href={homeHref}>
-            Về màn được phép
-          </Button>
-        )}
-      </EmptyState>
+    <StateFrame title="Không có quyền xem màn này" role="alert">
+      <span>Vai trò của tài khoản chưa được cấp quyền này. Nhờ quản trị cao nhất cấp quyền rồi tải lại trang.</span>
+      {homeHref && (
+        <Button variant="primary" href={homeHref}>
+          Về màn được phép
+        </Button>
+      )}
     </StateFrame>
   );
 }
@@ -68,16 +98,14 @@ export function PageForbidden({ homeHref }: { homeHref?: string }) {
 // Trang 404 (app/not-found.tsx): đường dẫn không khớp màn nào; đưa người dùng về trang đăng nhập hoặc trang công khai.
 export function PageNotFound() {
   return (
-    <StateFrame standalone>
-      <EmptyState title="Không tìm thấy trang">
-        <span>Đường dẫn không đúng hoặc màn hình đã được đổi chỗ.</span>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
-          <Button variant="primary" href="/login">
-            Về trang đăng nhập
-          </Button>
-          <Button href="/lich-thi-dau">Xem lịch thi đấu</Button>
-        </div>
-      </EmptyState>
+    <StateFrame standalone title="Không tìm thấy trang" code="404">
+      <span>Đường dẫn không đúng hoặc màn hình đã được đổi chỗ.</span>
+      <div className="st-acts">
+        <Button variant="primary" href="/login">
+          Về trang đăng nhập
+        </Button>
+        <Button href="/lich-thi-dau">Xem lịch thi đấu</Button>
+      </div>
     </StateFrame>
   );
 }

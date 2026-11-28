@@ -28,8 +28,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-// ui-check-ignore-next: <meta name="theme-color"> needs a literal colour; keep it equal to --ground in src/styles/tokens.css.
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0B0B0C", colorScheme: "dark" };
+// ui-check-ignore-next: <meta name="theme-color"> needs a literal colour; keep it equal to --ground in src/styles/tokens-dai-hoi.css.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#172a63", colorScheme: "dark" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

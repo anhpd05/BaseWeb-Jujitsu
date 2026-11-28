@@ -1,11 +1,15 @@
 /*
- * Design tokens theme Đại hội Thể thao toàn quốc lần thứ X - 2026 (bộ nhận diện + màn Lịch thi đấu).
- * Cách dùng và bảng token: docs/design-tokens.md mục "Theme Đại hội X - 2026". Kiểm bởi `npm run lint:ui`.
+ * Design tokens của cả web: theme Đại hội Thể thao toàn quốc lần thứ X - 2026 (bộ nhận diện + màn Lịch thi đấu).
+ * Cách dùng và bảng token: docs/design-tokens.md. Kiểm bởi `npm run lint:ui`. Đổi giá trị thương hiệu chỉ ở file này.
  *
- * - :root chỉ thêm bảng màu gốc (--brand-*, --mat-*, --state-*), tên theo file JSON của bộ nhận diện; không đổi màn nào.
- * - .theme-dai-hoi (tối) / .theme-dai-hoi-light (sáng) gán lại token VIMMA của tokens.css cho cây con của nó, nên
- *   .btn, .inp, .panel… bên trong tự sang màu Đại hội. Gắn class vào thẻ gốc của màn nào thì màn đó đổi theme.
- * - Giá trị đánh dấu (suy ra) không có trong bộ nhận diện: pha từ màu gốc bằng color-mix để đủ vai trò VIMMA cần.
+ * - :root: bảng màu gốc (--brand-*, --mat-*, --state-*; tên theo file JSON của bộ nhận diện) và vai trò của chế độ tối
+ *   (nền navy) cho mọi trang, kể cả 404, trang lỗi, toast.
+ * - .theme-dai-hoi-light gán lại vai trò cho cây con (nền xanh nhạt). .theme-dai-hoi không mang token: chỉ là class gắn
+ *   chỉnh riêng của khung trong dai-hoi.css.
+ * - Giá trị đánh dấu (suy ra) không có trong bộ nhận diện: pha từ màu gốc bằng color-mix.
+ *
+ * Vai trò: --ground nền trang · --panel khối tối nhất (sidebar, chân modal) · --paper thẻ · --raise nổi, hover, hàng chọn ·
+ *   --raise2 nổi mạnh hơn · --field ô nhập · --ink chữ chính · --on-inv chữ trên nền --ink · --white chữ trên nền màu.
  */
 :root {
   --brand-red:#ff2b2b;
@@ -31,13 +35,11 @@
   --state-focus:#5fe0ff;
   /* dải 6 màu logo, đỏ → xanh: vạch đầu thẻ, đầu sidebar */
   --ribbon:linear-gradient(90deg,var(--brand-red) 0 16.6%,var(--brand-orange) 0 33.3%,var(--brand-yellow) 0 50%,var(--brand-green) 0 66.6%,var(--brand-cyan) 0 83.3%,var(--brand-blue) 0);
-  /* nền băng hero (Dashboard, Giải đấu, đầu màn .ph, trang công khai): navy luôn tối ở cả hai theme, ánh cyan bên phải */
+  /* nền băng hero (Dashboard, Giải đấu, đầu màn .ph, trang công khai, 404): navy luôn tối ở cả hai theme, ánh cyan bên phải */
   --hero:radial-gradient(ellipse 50% 70% at 82% 40%,color-mix(in srgb,var(--brand-cyan) 26%,transparent),transparent 70%),radial-gradient(ellipse at 20% 0%,var(--brand-navy-1),var(--brand-navy-2) 50%,var(--brand-navy-3));
   --hero-lines:repeating-linear-gradient(115deg,color-mix(in srgb,#ffffff 3%,transparent) 0 2px,transparent 2px 22px);
-}
 
-/* Tối: nền navy. Giá trị gốc từ nhóm "dark" của JSON. */
-.theme-dai-hoi {
+  /* Tối: nền navy. Giá trị gốc từ nhóm "dark" của JSON. */
   --ground:#172a63;
   --paper:#1f3573;
   --ink:#f5f8ff;
@@ -59,7 +61,7 @@
   --hover:var(--raise);
   --raise2:color-mix(in srgb, var(--paper) 84%, white);
   --avatar:var(--raise2);
-  /* nền màn trình chiếu (.dsp): navy đậm thay đen VIMMA, góc đỏ/xanh vẫn tách nền */
+  /* nền màn trình chiếu (.dsp): navy đậm, góc đỏ/xanh vẫn tách nền */
   --tv:color-mix(in srgb, var(--brand-navy-3) 55%, black);
   /* (suy ra) chữ và đường kẻ */
   --ink2:color-mix(in srgb, var(--ink) 50%, var(--muted));
@@ -69,7 +71,57 @@
   --line2:#a0beff1a;
   --line3:#a0beff4d;
   --track:color-mix(in srgb, white 14%, transparent);
+  /* không có trong bộ nhận diện: chữ trên nền màu, đen tuyệt đối, huy chương bạc / đồng */
+  --white:#ffffff;
+  --black:#000000;
+  --silver:#c9c9cf;
+  --bronze:#b07a4a;
+  --f-display:var(--font-barlow-condensed),'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --f-body:var(--font-barlow),'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-kanji:var(--font-barlow-condensed),'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --f-mono:ui-monospace,'SFMono-Regular',Menlo,monospace;
   color-scheme:dark;
+}
+
+/* Màu ngữ nghĩa dùng chung cho cả hai chế độ (khai lại ở theme sáng để color-mix tính theo nền sáng): đỏ thương hiệu vẫn
+   là nút chính (--red). */
+:root,
+.theme-dai-hoi-light {
+  --red:var(--brand-red);
+  --blue:var(--brand-blue);
+  --green:var(--brand-green);
+  --amber:var(--brand-orange);
+  --teal:var(--brand-cyan);
+  --focus:var(--state-focus);
+  /* (suy ra) biến thể đỏ / xanh / nền nhạt. Đỏ thương hiệu mang chữ trắng chỉ 3,6:1, nên nền có chữ dùng --redSolid (5,7:1) */
+  --redSolid:color-mix(in srgb, var(--red) 78%, black);
+  --redHover:color-mix(in srgb, var(--redSolid) 85%, black);
+  --redBg:color-mix(in srgb, var(--red) 16%, transparent);
+  --redDeep:color-mix(in srgb, var(--red) 30%, var(--brand-navy-3));
+  --redGlow:color-mix(in srgb, var(--red) 40%, var(--brand-navy-3));
+  --redPanel:color-mix(in srgb, var(--red) 12%, var(--ground));
+  --blueBg:color-mix(in srgb, var(--blue) 18%, transparent);
+  --bluePanel:var(--brand-navy-2);
+  --blueNight:var(--brand-navy-3);
+  --greenBg:color-mix(in srgb, var(--green) 16%, transparent);
+  --amberBg:color-mix(in srgb, var(--amber) 16%, transparent);
+  --tealBg:color-mix(in srgb, var(--teal) 16%, transparent);
+  --grey:var(--faint);
+  --greyBg:var(--raise);
+  --podium2:var(--raise2);
+  --podium3:var(--raise);
+  --blueLine:var(--blue);
+}
+/* Chỉ chế độ tối (theme sáng tự gán lại trong khối của nó). */
+:root {
+  --gold:var(--brand-yellow);
+  --goldHi:color-mix(in srgb, var(--brand-yellow) 70%, white);
+  /* xanh thương hiệu trên navy chỉ 2:1: vạch/viền góc xanh dùng xanh sáng (suy ra), 4,3:1 trên --paper */
+  --blueLine:#6f9bff;
+  /* đỏ pha navy ra tím đục: ô góc đỏ (bảng chấm, màn trọng tài chính) pha đen để vẫn đọc là đỏ trên nền navy */
+  --redDeep:color-mix(in srgb, var(--red) 34%, black);
+  --redGlow:color-mix(in srgb, var(--red) 45%, black);
+  --redPanel:color-mix(in srgb, var(--red) 18%, black);
 }
 
 /* Sáng: nền xanh nhạt. Giá trị gốc từ nhóm "light" của JSON. */
@@ -107,43 +159,4 @@
   --gold:#8a6100;
   --goldHi:var(--gold);
   color-scheme:light;
-}
-
-/* Màu ngữ nghĩa dùng chung cho cả hai chế độ: đỏ thương hiệu vẫn là nút chính (--red). */
-.theme-dai-hoi,
-.theme-dai-hoi-light {
-  --red:var(--brand-red);
-  --blue:var(--brand-blue);
-  --green:var(--brand-green);
-  --amber:var(--brand-orange);
-  --teal:var(--brand-cyan);
-  --focus:var(--state-focus);
-  /* (suy ra) biến thể đỏ / xanh / nền nhạt. Đỏ thương hiệu mang chữ trắng chỉ 3,6:1, nên nền có chữ dùng --redSolid (5,7:1) */
-  --redSolid:color-mix(in srgb, var(--red) 78%, black);
-  --redHover:color-mix(in srgb, var(--redSolid) 85%, black);
-  --redBg:color-mix(in srgb, var(--red) 16%, transparent);
-  --redDeep:color-mix(in srgb, var(--red) 30%, var(--brand-navy-3));
-  --redGlow:color-mix(in srgb, var(--red) 40%, var(--brand-navy-3));
-  --redPanel:color-mix(in srgb, var(--red) 12%, var(--ground));
-  --blueBg:color-mix(in srgb, var(--blue) 18%, transparent);
-  --bluePanel:var(--brand-navy-2);
-  --blueNight:var(--brand-navy-3);
-  --greenBg:color-mix(in srgb, var(--green) 16%, transparent);
-  --amberBg:color-mix(in srgb, var(--amber) 16%, transparent);
-  --tealBg:color-mix(in srgb, var(--teal) 16%, transparent);
-  --grey:var(--faint);
-  --greyBg:var(--raise);
-  --podium2:var(--raise2);
-  --podium3:var(--raise);
-  --blueLine:var(--blue);
-}
-.theme-dai-hoi {
-  --gold:var(--brand-yellow);
-  --goldHi:color-mix(in srgb, var(--brand-yellow) 70%, white);
-  /* xanh thương hiệu trên navy chỉ 2:1: vạch/viền góc xanh dùng xanh sáng (suy ra), 4,3:1 trên --paper */
-  --blueLine:#6f9bff;
-  /* đỏ pha navy ra tím đục: ô góc đỏ (bảng chấm, màn trọng tài chính) pha đen để vẫn đọc là đỏ trên nền navy */
-  --redDeep:color-mix(in srgb, var(--red) 34%, black);
-  --redGlow:color-mix(in srgb, var(--red) 45%, black);
-  --redPanel:color-mix(in srgb, var(--red) 18%, black);
 }

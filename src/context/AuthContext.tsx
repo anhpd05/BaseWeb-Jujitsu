@@ -4,7 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { logout, restoreSession } from "@/api/identity/auth";
-import { Button, Card, EmptyState } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { StateFrame } from "@/components/layout/PageStates";
 import type { ApiError } from "@/lib/http";
 import { areaAllows, AREA_ROLES, type Role } from "@/lib/navigation";
 import { hasPermission, isSuperAdmin, type PermCode } from "@/lib/permissions";
@@ -46,52 +47,45 @@ export function AuthProvider({ area, children }: { area: Role; children: ReactNo
   // Lỗi hạ tầng lúc khôi phục (identity tạm lỗi, mất mạng) không phải đăng xuất: cho thử lại, không đẩy về /login.
   if (session === undefined && restoreError)
     return (
-      <div className="wrap" style={{ paddingTop: 80 }}>
-        <Card>
-          <EmptyState title="Chưa khôi phục được phiên đăng nhập">
-            {restoreError.message}{" "}
-            {restoreError.retriable && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setRestoreError(null);
-                  void restoreSession().then(setRestoreError);
-                }}
-              >
-                Thử lại
-              </Button>
-            )}
-            {/* Lỗi không tự khỏi (hồ sơ bị xóa, 403) thì thử lại vô ích: đăng xuất để effect ở trên đưa về /login. */}
-            <Button variant="ghost" size="sm" onClick={() => void logout()}>
-              Đăng nhập lại
+      <StateFrame standalone title="Chưa khôi phục được phiên đăng nhập">
+        <span>{restoreError.message}</span>
+        <div className="st-acts">
+          {restoreError.retriable && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setRestoreError(null);
+                void restoreSession().then(setRestoreError);
+              }}
+            >
+              Thử lại
             </Button>
-          </EmptyState>
-        </Card>
-      </div>
+          )}
+          {/* Lỗi không tự khỏi (hồ sơ bị xóa, 403) thì thử lại vô ích: đăng xuất để effect ở trên đưa về /login. */}
+          <Button onClick={() => void logout()}>Đăng nhập lại</Button>
+        </div>
+      </StateFrame>
     );
   // Đang hỏi identity (F5, mở tab mới): báo trạng thái thay vì để trống cả màn trong lúc chờ.
   if (session === undefined)
     return (
-      <div className="wrap" style={{ paddingTop: 80 }} role="status" aria-live="polite">
-        <Card>
-          <EmptyState title="Đang khôi phục phiên đăng nhập…">Đang kiểm tra tài khoản với hệ thống đăng nhập.</EmptyState>
-        </Card>
-      </div>
+      <StateFrame standalone title="Đang khôi phục phiên đăng nhập…" role="status" aria-live="polite">
+        Đang kiểm tra tài khoản với hệ thống đăng nhập.
+      </StateFrame>
     );
   if (!session) return null;
   if (!areaAllows(area, session.user.roles))
     return (
-      <div className="wrap" style={{ paddingTop: 80 }}>
-        <Card>
-          <EmptyState title="Tài khoản không có quyền vào khu này">
-            {session.user.fullName} ({session.user.roles.join(", ")}) không được dùng khu này.{" "}
-            <Button variant="ghost" size="sm" onClick={() => router.push("/login")}>
-              Đăng nhập tài khoản khác
-            </Button>
-          </EmptyState>
-        </Card>
-      </div>
+      <StateFrame standalone title="Tài khoản không có quyền vào khu này">
+        <span>
+          {session.user.fullName} ({session.user.roles.join(", ")}) không được dùng khu này.
+        </span>
+        <div className="st-acts">
+          <Button variant="primary" onClick={() => router.push("/login")}>
+            Đăng nhập tài khoản khác
+          </Button>
+        </div>
+      </StateFrame>
     );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

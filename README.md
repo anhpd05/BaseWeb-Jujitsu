@@ -15,7 +15,8 @@ npm run lint:ui  # chỉ kiểm tra quy tắc UI
 
 ## Giao diện
 
-Theo file thiết kế `VIMMA-Jujitsu-MMA-Full.html` (nền tối, góc vuông, Barlow Condensed). Trước khi làm giao diện đọc
+Theme Đại hội Thể thao toàn quốc lần thứ X - 2026 (nền navy, dải 6 màu; token ở `src/styles/tokens-dai-hoi.css`), bố cục
+theo file thiết kế `VIMMA-Jujitsu-MMA-Full.html` (góc vuông, Barlow Condensed). Trước khi làm giao diện đọc
 [`docs/ui-rules.md`](docs/ui-rules.md) và [`docs/design-tokens.md`](docs/design-tokens.md). `npm run lint` kiểm tra cả
 quy tắc UI (màu/font/bo góc chỉ qua token) bằng `scripts/check-ui.mjs`.
 

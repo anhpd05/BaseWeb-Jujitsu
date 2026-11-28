@@ -1,10 +1,10 @@
 /* No Tailwind preflight: the design relies on browser defaults (list bullets, line-height…). */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
-@import "../styles/tokens.css";
 @import "../styles/tokens-dai-hoi.css";
 @import "../styles/design.css";
 @import "../styles/login.css";
+@import "../styles/page-states.css";
 @import "../styles/dashboard.css";
 @import "../styles/events.css";
 @import "../styles/weights.css";
