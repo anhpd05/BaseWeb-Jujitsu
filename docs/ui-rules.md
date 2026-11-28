@@ -97,6 +97,9 @@ Mọi trang trong khu nội bộ (BTC, Admin, Trọng tài chính) theo đúng t
 | Màn hero riêng | Tổng quan | `.dash-*` | Tổng quan BTC, Tổng quan hệ thống |
 | Màn sân toàn màn hình | Trình chiếu, đồng hồ, tablet, observer | `DisplayFrame` (`live-scoring/components/Displays.tsx`) + `.dsp-*` (`displays.css`): thanh đầu có biểu trưng, nút Thoát, h1 `.sr-only`, chữ `clamp()` theo `vw` | Trình chiếu 1–2, Đồng hồ, Tablet |
 
+Hai góc của trận luôn đặt **Đỏ trước** (bên trái, hoặc phía trên khi xếp dọc), Xanh sau — ở mọi màn: trình chiếu, tablet,
+bàn điều khiển, bảng chấm giám định, thẻ trận, bảng điểm.
+
 Panel:
 
 ```tsx
