@@ -141,8 +141,8 @@ export function JudgeBoardView() {
           </div>
         )}
         <div className="jd-cols">
-          {column("blue")}
           {column("red")}
+          {column("blue")}
         </div>
         <div className="jd-foot">
           <p className="hint" role="status">

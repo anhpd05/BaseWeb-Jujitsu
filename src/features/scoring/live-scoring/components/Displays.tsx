@@ -88,12 +88,12 @@ export function Display1() {
   return (
     <DisplayFrame title="Trình chiếu 1" c={c} aside={<ClockAside c={c} withClock={false} />}>
       <div className="dsp1">
-        <section className="dsp1-side is-blue" aria-label="Góc Xanh">
-          <span className="dsp-tag">Xanh</span>
-          <b className="dsp1-name">{c.blue.name}</b>
-          {unitOf(c.blue.unit)}
+        <section className="dsp1-side is-red" aria-label="Góc Đỏ">
+          <span className="dsp-tag">Đỏ</span>
+          <b className="dsp1-name">{c.red.name}</b>
+          {unitOf(c.red.unit)}
           <div className="dsp1-votes">
-            {c.votes.blue}
+            {c.votes.red}
             <span>phiếu</span>
           </div>
         </section>
@@ -103,33 +103,33 @@ export function Display1() {
             <caption className="sr-only">Điểm từng giám định đã duyệt</caption>
             <thead>
               <tr>
-                <th scope="col" className="is-blue">
-                  Xanh
-                </th>
-                <th scope="col">Giám định</th>
                 <th scope="col" className="is-red">
                   Đỏ
+                </th>
+                <th scope="col">Giám định</th>
+                <th scope="col" className="is-blue">
+                  Xanh
                 </th>
               </tr>
             </thead>
             <tbody>
               {JUDGE_POSITIONS.map((j) => (
                 <tr key={j}>
-                  <td className="is-blue">{c.perJudge[j]?.blue ?? "–"}</td>
-                  <th scope="row">{j}</th>
                   <td className="is-red">{c.perJudge[j]?.red ?? "–"}</td>
+                  <th scope="row">{j}</th>
+                  <td className="is-blue">{c.perJudge[j]?.blue ?? "–"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {c.votes.draw > 0 && <p className="dsp1-draw">{`Hòa ${c.votes.draw} phiếu`}</p>}
         </section>
-        <section className="dsp1-side is-red" aria-label="Góc Đỏ">
-          <span className="dsp-tag">Đỏ</span>
-          <b className="dsp1-name">{c.red.name}</b>
-          {unitOf(c.red.unit)}
+        <section className="dsp1-side is-blue" aria-label="Góc Xanh">
+          <span className="dsp-tag">Xanh</span>
+          <b className="dsp1-name">{c.blue.name}</b>
+          {unitOf(c.blue.unit)}
           <div className="dsp1-votes">
-            {c.votes.red}
+            {c.votes.blue}
             <span>phiếu</span>
           </div>
         </section>
