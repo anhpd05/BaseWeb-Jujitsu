@@ -37,6 +37,6 @@ export const useDeleteEvent = () =>
 
 export const useExportBrackets = () =>
   useApiMutation((v: { eventId: string; categoryIds: string[] }) => api.exportBrackets(v.eventId, v.categoryIds), {
-    success: (_, n) => `Đã tạo file Excel ${n} sơ đồ. Bản prototype không tải file xuống được.`,
+    success: (_, n) => `Đã gửi yêu cầu xuất ${n} sơ đồ ra file Excel.`,
     invalidate: [],
   });
