@@ -15,19 +15,28 @@ import { EnterScoreModal } from "./EnterScoreModal";
 /** HJ-01 · Chọn giải & sàn: pick the event, competition day and mat to run. Only the schedule BTC published is accepted. */
 export function TournamentsView() {
   const router = useRouter();
-  const { data: allEvents = [] } = useEvents();
+  const { data: allEvents = [], isPending } = useEvents();
   const { event: current } = useCurrentEvent();
   const [picked, setPicked] = useState<string | null>(null);
-  const eventId = picked ?? current?.id ?? "EV01";
+  // Giải chưa diễn ra chỉ hiện khi đang được chọn (giải làm việc trên topbar hoặc vừa chọn); mặc định: giải làm việc, rồi giải đang diễn ra.
+  const events = allEvents.filter((e) => e.status !== "UPCOMING" || e.id === picked || e.id === current?.id);
+  const eventId = picked ?? current?.id ?? events.find((e) => e.status === "LIVE")?.id ?? events[0]?.id ?? "";
   const [day, setDay] = useState(1);
   const [ending, setEnding] = useState(false);
   const [entering, setEntering] = useState<string | null>(null);
   const end = useEndEvent();
-  const events = allEvents.filter((e) => e.status !== "UPCOMING" || e.id === "EV02" || e.id === eventId);
   const ev = allEvents.find((e) => e.id === eventId);
   const { data: mats = [] } = useMatCards(eventId, day);
   const { data: days = [] } = useDays();
-  if (!ev) return null;
+  if (!ev)
+    return isPending ? null : (
+      <>
+        <PageHeader eyebrow="Vận hành" title="Chọn sàn" subtitle="Chọn giải, ngày thi đấu và sàn để vào chấm." />
+        <Card>
+          <EmptyState title="Chưa có giải để vận hành">Khi Ban tổ chức mở giải và công bố lịch, giải hiện ở đây để chọn sàn.</EmptyState>
+        </Card>
+      </>
+    );
   const published = !!ev.schedulePublishedAt;
 
   return (

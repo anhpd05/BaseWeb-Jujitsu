@@ -93,6 +93,7 @@ export const useMatCards = (eventId: string, day: number) =>
   useQuery({
     queryKey: ["venue", "mats", eventId, day],
     queryFn: () => venue.listMatCards(eventId, day),
+    enabled: !!eventId,
   });
 
 /**

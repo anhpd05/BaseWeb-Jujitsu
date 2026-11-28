@@ -7,7 +7,7 @@ import { logout, restoreSession } from "@/api/identity/auth";
 import { Button } from "@/components/ui";
 import { StateFrame } from "@/components/layout/PageStates";
 import type { ApiError } from "@/lib/http";
-import { areaAllows, AREA_ROLES, type Role } from "@/lib/navigation";
+import { areaAllows, AREA_ROLES, ROLE_INFO, type Role } from "@/lib/navigation";
 import { hasPermission, isSuperAdmin, type PermCode } from "@/lib/permissions";
 import { useSession, useSessionEndedByUser } from "@/store/session";
 import type { IAuthContextValue } from "@/types/identity.auth";
@@ -78,7 +78,8 @@ export function AuthProvider({ area, children }: { area: Role; children: ReactNo
     return (
       <StateFrame standalone title="Tài khoản không có quyền vào khu này">
         <span>
-          {session.user.fullName} ({session.user.roles.join(", ")}) không được dùng khu này.
+          {session.user.fullName} chưa được cấp vai trò để vào khu {ROLE_INFO[area].label}. Nhờ quản trị cao nhất cấp vai
+          trò, hoặc đăng nhập bằng tài khoản khác.
         </span>
         <div className="st-acts">
           <Button variant="primary" onClick={() => router.push("/login")}>

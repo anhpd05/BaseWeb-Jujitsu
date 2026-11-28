@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { PublicMedalist } from "@/api/competition/public";
 import { Badge, Button, Card, EmptyState, Table, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -29,8 +29,15 @@ export function PublicResultsView() {
   const resultsQuery = usePublicResults(event ? event.id : null);
   const r = resultsQuery.data;
   const [tab, setTab] = useState<Tab>("cat");
+  // Dòng tin đổi mỗi 4 giây; dừng khi người xem bấm "Dừng chạy tin" hoặc rê chuột / focus vào dòng tin (WCAG 2.2.2).
+  const [held, setHeld] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!held && !hovering && tick > 0 && tick % 4 === 0) setShown((i) => i + 1);
+  }, [tick, held, hovering]);
 
-  const headline = r?.headlines.length ? r.headlines[Math.floor(tick / 4) % r.headlines.length] : "";
+  const headline = r?.headlines.length ? r.headlines[shown % r.headlines.length] : "";
   const status = !r ? undefined : r.categoryCount > 0 && r.finished === r.categoryCount ? (
     <Badge tone="ok">Đã có đủ kết quả</Badge>
   ) : r.finished > 0 ? (
@@ -52,10 +59,21 @@ export function PublicResultsView() {
             stats={r ? [["Huy chương đã trao", r.medalCount], ["Nội dung hoàn thành", `${r.finished} / ${r.categoryCount}`], ["Đơn vị dẫn đầu", r.tally[0]?.shortName ?? "—"]] : undefined}
           />
           {headline && (
-            <div className="pb-news">
+            <div
+              className="pb-news"
+              onMouseEnter={() => setHovering(true)}
+              onMouseLeave={() => setHovering(false)}
+              onFocus={() => setHovering(true)}
+              onBlur={() => setHovering(false)}
+            >
               <div className="pub-wrap">
                 <span className="pb-news-k">Vừa có kết quả</span>
                 <b>{headline}</b>
+                {r && r.headlines.length > 1 && (
+                  <button type="button" className="link pb-news-ctl" aria-pressed={held} onClick={() => setHeld((h) => !h)}>
+                    {held ? "Tiếp tục chạy tin" : "Dừng chạy tin"}
+                  </button>
+                )}
               </div>
             </div>
           )}
