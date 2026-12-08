@@ -19,7 +19,7 @@ export const useOrder = (code: string) => q(["order", code], () => api.getOrder(
 
 // Sửa thông tin sản phẩm.
 export const useUpdateProduct = () =>
-  useApiMutation((v: { id: number; input: { name: string; price: number; display: number; active: boolean } }) => api.updateProduct(v.id, v.input), { success: () => "Đã lưu." });
+  useApiMutation((v: { id: number; input: Parameters<typeof api.updateProduct>[1] }) => api.updateProduct(v.id, v.input), { success: () => "Đã lưu." });
 // Thêm biến thể.
 export const useAddVariant = () =>
   useApiMutation((v: { id: number; input: { name: string; price: number; qty: number } }) => api.addVariant(v.id, v.input), { success: () => "Đã thêm biến thể." });

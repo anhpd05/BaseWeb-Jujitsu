@@ -16,3 +16,16 @@ export interface IToast {
 export interface IToastState {
   current: IToast | null;
 }
+
+/** State của store thanh menu (src/store/sidebar.ts): thu gọn cả thanh và các nhóm đang đóng, nhớ qua lần tải lại. */
+export interface ISidebarState {
+  /** true = thanh menu chỉ còn icon (như màn nhỏ), người dùng tự bấm nút Thu gọn. */
+  collapsed: boolean;
+  /** Khóa nhóm đã đóng, dạng "<khu>:<tên nhóm>" (nhóm của khu btc không trùng nhóm của khu admin). */
+  closedGroups: string[];
+  toggleCollapsed: () => void;
+  /** Đóng nhóm đang mở, mở nhóm đang đóng. */
+  toggleGroup: (groupKey: string) => void;
+  /** Nạp trạng thái đã lưu; gọi một lần sau khi trang hiện, để lần vẽ đầu của server và trình duyệt giống nhau. */
+  hydrate: () => void;
+}

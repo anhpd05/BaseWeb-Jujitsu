@@ -23,6 +23,10 @@ export type Product = {
   id: number;
   name: string;
   description: string;
+  /** Ảnh bìa (đường dẫn https), null = chưa có. */
+  imageUrl: string | null;
+  /** Thư viện ảnh thêm, tối đa 10. */
+  images: string[];
   price: number;
   display: number;
   sold: number;
@@ -66,6 +70,10 @@ export type Order = {
 export type NewProductInput = {
   name: string;
   description: string;
+  /** Link ảnh bìa; "" = không có. */
+  imageUrl: string;
+  /** Link các ảnh thêm (đã bỏ dòng trống). */
+  images: string[];
   price: number;
   /** 0 = không có giá gạch ngang. */
   display: number;
@@ -90,6 +98,8 @@ interface IProductResponse {
   id: number;
   name: string;
   description: string;
+  image_url: string | null;
+  images: string[];
   default_price: number;
   display_price: number | null;
   option_label: string;
@@ -159,6 +169,8 @@ const toProduct = (p: IProductResponse): Product => ({
   id: p.id,
   name: p.name,
   description: p.description,
+  imageUrl: p.image_url,
+  images: p.images,
   price: p.default_price,
   display: p.display_price ?? p.default_price,
   sold: p.total_sold,
@@ -196,6 +208,12 @@ const toOrder = (o: IOrderResponse): Order => ({
   refundNote: o.refund_note ?? "",
 });
 
+/** Link ảnh hợp lệ: bắt đầu http(s)://, không có khoảng trắng, tối đa 500 ký tự (giới hạn của BE). Rỗng thì coi là không có. */
+export const isImageLink = (s: string) => s.trim() === "" || (/^https?:\/\/\S+$/.test(s.trim()) && s.trim().length <= 500);
+
+/** Số ảnh tối đa trong thư viện ảnh của một sản phẩm (giới hạn của BE). */
+export const MAX_PRODUCT_IMAGES = 10;
+
 // Ô tiền của form: chuỗi rỗng là không gửi (BE lấy giá mặc định / không có giá gạch ngang).
 const optionalMoney = (s: string) => (s.trim() === "" ? undefined : Number(s));
 
@@ -205,9 +223,12 @@ export const listProducts = () => fetchAllPages<IProductResponse>("/admin/produc
 export const getProduct = (id: number) => commerce.get<IProductResponse>(`/admin/products/${id}`).then(toProduct);
 
 /** `active: false` ngừng bán cả sản phẩm (biến thể giữ công tắc riêng). display 0 = bỏ giá gạch ngang. */
-export const updateProduct = (id: number, input: { name: string; price: number; display: number; active: boolean }) =>
+export const updateProduct = (id: number, input: { name: string; price: number; display: number; active: boolean; imageUrl: string; images: string[] }) =>
   commerce.patch(`/admin/products/${id}`, {
     name: input.name,
+    // "" = gỡ ảnh bìa (BE nhận null).
+    image_url: input.imageUrl.trim() || null,
+    images: input.images,
     default_price: input.price,
     display_price: input.display > 0 ? input.display : null,
     is_active: input.active,
@@ -230,6 +251,8 @@ export const createProduct = (input: NewProductInput) =>
     .post<IProductResponse>("/admin/products", {
       name: input.name,
       description: input.description,
+      image_url: input.imageUrl.trim() || null,
+      images: input.images,
       default_price: input.price,
       display_price: input.display > 0 ? input.display : null,
       option_label: input.option || undefined,

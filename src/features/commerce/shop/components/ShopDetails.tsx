@@ -5,9 +5,10 @@ import { useState, type ReactNode } from "react";
 import { Access } from "@/components/layout/Access";
 import { Badge, Tabs } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/store/toast";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { hasPermission, PERMS } from "@/lib/permissions";
-import type { Order } from "@/api/commerce/shop";
+import { isImageLink, MAX_PRODUCT_IMAGES, type Order } from "@/api/commerce/shop";
 import { useAddVariant, useDeleteVariant, useOrder, useOrderAction, useProduct, useUpdateProduct, useUpdateVariant } from "../hooks";
 import { CANCELLED_BY_LABEL, LOW_STOCK, money, ORDER_STEPS, orderStatus, productTag, type OrderStep } from "../model";
 import { AdminDetail, AdminDetailError, ConfirmActionDialog, SchemaFormModal, type ConfirmAction, type SchemaField } from "@/components/patterns";
@@ -42,6 +43,7 @@ export function ProductDetail({ id }: { id: number }) {
   const { user } = useAuth();
   const { data: p, isError, refetch } = useProduct(id);
   const update = useUpdateProduct();
+  const toast = useToast();
   const add = useAddVariant();
   const upd = useUpdateVariant();
   const del = useDeleteVariant();
@@ -77,11 +79,20 @@ export function ProductDetail({ id }: { id: number }) {
                 eyebrow: `Sản phẩm #${p.id}`,
                 fields: [
                   { key: "name", label: "Tên", value: p.name, required: true },
+                  { key: "imageUrl", label: "Ảnh bìa (link https://…, để trống = gỡ ảnh)", value: p.imageUrl ?? "" },
+                  { key: "images", label: `Ảnh thêm (mỗi dòng một link, tối đa ${MAX_PRODUCT_IMAGES})`, type: "textarea", value: p.images.join("\n") },
                   { key: "price", label: "Giá mặc định", type: "number", min: 0, value: p.price },
                   { key: "display", label: "Giá gạch ngang (0 = không giảm giá)", type: "number", min: 0, value: p.display > p.price ? p.display : 0 },
                   { key: "active", label: "Đang bán", type: "switch", value: p.active },
                 ],
-                run: (o) => update.mutate({ id: p.id, input: { name: o.name as string, price: num(o.price), display: num(o.display), active: !!o.active } }, { onSuccess: f.close }),
+                run: (o) => {
+                  const imageUrl = ((o.imageUrl as string) ?? "").trim();
+                  const images = ((o.images as string) ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+                  if (!isImageLink(imageUrl) || images.some((x) => !isImageLink(x)) || images.length > MAX_PRODUCT_IMAGES) {
+                    return toast(`Link ảnh phải bắt đầu bằng http:// hoặc https://, tối đa ${MAX_PRODUCT_IMAGES} ảnh thêm.`, "err");
+                  }
+                  update.mutate({ id: p.id, input: { name: o.name as string, price: num(o.price), display: num(o.display), active: !!o.active, imageUrl, images } }, { onSuccess: f.close });
+                },
               }),
           },
         ]
@@ -104,6 +115,16 @@ export function ProductDetail({ id }: { id: number }) {
           {
             title: "Thông tin sản phẩm",
             items: [
+              [
+                "Ảnh bìa",
+                p.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- link ảnh do BTC dán, domain bất kỳ nên không dùng next/image
+                  <img src={p.imageUrl} alt={p.name} style={{ maxWidth: 160, maxHeight: 120, objectFit: "cover" }} />
+                ) : (
+                  "Chưa có ảnh"
+                ),
+              ],
+              ["Ảnh thêm", p.images.length ? `${p.images.length} ảnh` : "—"],
               ["Giá mặc định", money(p.price)],
               ["Giá gạch ngang", p.display > p.price ? money(p.display) : "—"],
               ["Trạng thái", p.active ? <Badge tone="ok">Đang bán</Badge> : <Badge tone="neutral">Ngừng bán</Badge>],
