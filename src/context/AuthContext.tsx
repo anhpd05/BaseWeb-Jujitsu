@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { logout, restoreSession } from "@/api/identity/auth";
+import { clearAutoReturn } from "@/features/identity/auth";
 import { Button } from "@/components/ui";
 import { StateFrame } from "@/components/layout/PageStates";
 import type { ApiError } from "@/lib/http";
@@ -41,6 +42,11 @@ export function AuthProvider({ area, children }: { area: Role; children: ReactNo
     // Effect chỉ chạy ở trình duyệt nên có window.
     router.replace(endedByUser ? "/login" : `/login?next=${encodeURIComponent(pathname + window.location.search)}`);
   }, [allowed, session, endedByUser, pathname, router, queryClient]);
+
+  // Đã vào được khu với phiên hợp lệ: lần tự quay lại từ /login (nếu có) đã thành công, xóa mốc chống lặp.
+  useEffect(() => {
+    if (allowed && session && areaAllows(area, session.user.roles)) clearAutoReturn();
+  }, [allowed, area, session]);
 
   // Khu không cần tài khoản (giám định vào bằng PIN): không chặn, user là null.
   if (!allowed) return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -133,10 +133,19 @@ tương ứng trong `src/mocks/<service>/`.
 **Chặn 2 lớp.** `src/proxy.ts` chạy trên server Next trước mỗi request vào `/btc`, `/admin`, `/headjudge`: đọc cookie
 `vijj_admin_at`, kiểm JWT (identity thật: chữ ký bằng JWKS `/api/identity/.well-known/jwks.json` qua `jose`, `iss`
 `identity`, `aud` `vijj-api`; identity mock: token giả của `src/mocks/identity/tokens.ts`) và vai trò theo `AREA_ROLES`;
-sai thì chuyển về `/login?next=…` (sai vai trò thêm `reason=forbidden`). Gateway + BE vẫn kiểm JWT ở mọi request API.
+sai thì chuyển về `/login?next=…` (sai vai trò thêm `reason=forbidden`; `kid` của token không có trong JWKS thêm
+`reason=key-mismatch`). Gateway + BE vẫn kiểm JWT ở mọi request API. JWKS lấy từ `NEXT_PUBLIC_API_URL`; để trống khi
+`npm run dev` thì lấy qua `http://localhost:$PORT/api/*` của chính dev server, tức cùng đường rewrites với lúc trình
+duyệt đăng nhập, nên sửa `DEV_API_PROXY_TARGET` mà chưa chạy lại dev server cũng không bị proxy kiểm bằng khóa của
+identity khác (rewrites chỉ đọc env lúc khởi động: vẫn phải chạy lại để đổi BE thật sự). Production có identity thật
+bắt buộc đặt `NEXT_PUBLIC_API_URL`; thiếu thì proxy bỏ qua bước kiểm này.
 Màn chiếu/tablet ở sân (`OPEN_HEADJUDGE_SCREENS`) và `/judge` (PIN) không bị chặn. Không tải được JWKS thì proxy cho qua
-và ghi log. `/login` có `next` thì thử khôi phục phiên một lần (cookie access hết hạn sau ~15 phút, cookie refresh còn)
-rồi tự quay lại trang cũ.
+và ghi log. `/login` có `next` thì thử khôi phục phiên (cookie access hết hạn sau ~15 phút, cookie refresh còn) rồi tự
+quay lại trang cũ. Chống lặp theo từng trang đích (`src/features/identity/auth/auto-return.ts`): cùng `next` bị đẩy về
+lần nữa trong 10 giây mà chưa vào được khu thì báo lỗi; vào được khu thì `AuthProvider` xóa mốc. Với `key-mismatch` thì
+báo server web chưa nhận ra khóa (identity vừa đổi khóa: thử lại sau 30 giây; dev: chạy lại `npm run dev`). Không còn
+phiên (refresh token hết hạn, bị thu hồi, hoặc cookie của BE khác sau khi đổi `DEV_API_PROXY_TARGET`: identity trả 401
+và xóa cookie) thì báo cần đăng nhập lại.
 
 ## Design system (`components/ui`)
 
