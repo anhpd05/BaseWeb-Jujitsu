@@ -116,7 +116,10 @@ export const NAV: Record<Role, NavGroup[]> = {
       ],
     },
     { group: "PRO", items: [item("adEvents", "Event PRO", "swords"), item("adFighters", "Võ sĩ PRO", "users"), item("adRanking", "Xếp hạng", "sort")] },
-    { group: "Cửa hàng", items: [item("cmsProducts", "Sản phẩm", "sheet"), item("cmsOrders", "Đơn hàng", "file")] },
+    {
+      group: "Cửa hàng",
+      items: [item("cmsProducts", "Sản phẩm", "sheet", "Sản phẩm", PERMS.PRODUCTS_LIST), item("cmsOrders", "Đơn hàng", "file", "Đơn hàng", PERMS.ORDERS_LIST)],
+    },
     {
       group: "Hệ thống",
       items: [

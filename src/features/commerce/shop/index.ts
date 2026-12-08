@@ -3,3 +3,4 @@ export { ProductsList, OrdersList } from "./components/ShopLists";
 export { ProductDetail, OrderDetail } from "./components/ShopDetails";
 export { ProductNewView } from "./components/ProductNewView";
 export { useOrders, useProducts } from "./hooks";
+export { orderStatus } from "./model";
