@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, Field, FormGrid, Help, Input, KeyValue, Label, Modal, Segmented, Select } from "@/components/ui";
+import { Alert, Badge, Button, Field, FormGrid, Help, Icon, Input, KeyValue, Label, LinkButton, Modal, Segmented, Select } from "@/components/ui";
 import { MATCH_STATUS, type MatchDTO } from "@/features/competition/matches";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import type { Board, BoardSlot } from "@/api/competition/schedule";
 import type { ScheduleBoard } from "../hooks";
-import { isLocked, roundDistance, weekday } from "../model";
+import { isLocked, weekday } from "../model";
+import { RoundPill } from "./SortableMatchRow";
 
 const cancelBtn = (onClose: () => void) => (
   <Button variant="ghost" onClick={onClose}>
@@ -58,15 +60,16 @@ export function AddSlotModal({ board, initialDate, onAdded, onClose }: { board: 
   );
 }
 
-export function EditSlotModal({ board, slot, onClose }: { board: ScheduleBoard; slot: BoardSlot; onClose: () => void }) {
-  const [name, setName] = useState(slot.name);
-  const [start, setStart] = useState(slot.startTime);
+/** Name, start time and pace of a mat. A mat that has started only takes a new name. */
+export function EditSlotModal({ board, slot, started, onClose }: { board: ScheduleBoard; slot: BoardSlot; started: boolean; onClose: () => void }) {
+  const [v, setV] = useState({ name: slot.name, startTime: slot.startTime, matchMin: String(slot.matchMin), restMin: String(slot.restMin), delayMinutes: String(slot.delayMinutes) });
+  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value });
   return (
     <Modal
       open
       onClose={onClose}
-      eyebrow="Sàn"
-      title="Đổi tên / giờ bắt đầu"
+      eyebrow={`Ngày ${slot.day}`}
+      title={started ? `Đổi tên ${slot.name}` : `Sửa ${slot.name}`}
       note="Lưu vào bản nháp bảng xếp sàn."
       actions={
         <>
@@ -74,7 +77,19 @@ export function EditSlotModal({ board, slot, onClose }: { board: ScheduleBoard; 
           <Button
             variant="dark"
             onClick={() => {
-              board.ops.setSlot(slot.slotId, { name: name || slot.name, startTime: start || slot.startTime });
+              const name = v.name.trim() || slot.name;
+              board.ops.setSlot(
+                slot.slotId,
+                started
+                  ? { name }
+                  : {
+                      name,
+                      startTime: v.startTime || slot.startTime,
+                      matchMin: Math.max(1, Math.trunc(+v.matchMin) || slot.matchMin),
+                      restMin: Math.max(0, Math.trunc(+v.restMin) || 0),
+                      delayMinutes: Math.trunc(+v.delayMinutes) || 0,
+                    },
+              );
               onClose();
             }}
           >
@@ -83,12 +98,22 @@ export function EditSlotModal({ board, slot, onClose }: { board: ScheduleBoard; 
         </>
       }
     >
+      {started && <Help>Sàn đã có trận đang/đã đấu nên chỉ đổi được tên; giờ và thông số giữ nguyên để giờ các trận đã chốt không lệch.</Help>}
       <FormGrid>
         <Field label="Tên sàn">
-          <Input value={name} onChange={(e) => setName(e.target.value)} />
+          <Input value={v.name} onChange={set("name")} />
         </Field>
         <Field label="Giờ bắt đầu">
-          <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+          <Input type="time" value={v.startTime} disabled={started} onChange={set("startTime")} />
+        </Field>
+        <Field label="Phút mỗi trận">
+          <Input type="number" min={1} value={v.matchMin} disabled={started} onChange={set("matchMin")} />
+        </Field>
+        <Field label="Phút nghỉ giữa hai trận">
+          <Input type="number" min={0} value={v.restMin} disabled={started} onChange={set("restMin")} />
+        </Field>
+        <Field label="Delay (phút, cộng vào giờ mọi trận)">
+          <Input type="number" value={v.delayMinutes} disabled={started} onChange={set("delayMinutes")} />
         </Field>
       </FormGrid>
     </Modal>
@@ -222,10 +247,85 @@ export function roundGroups(matches: MatchDTO[]) {
   return [...map.values()];
 }
 
+/** One category round offered by the round picker, counted against the board. */
+type RoundOption = {
+  key: string;
+  first: MatchDTO;
+  matchIds: string[];
+  /** Matches that can still move (not played). */
+  total: number;
+  /** Of those, on this mat / on other mats. */
+  here: number;
+  elsewhere: number;
+  /** Names of the other mats holding them. */
+  others: string;
+  athletes: number;
+  draft: boolean;
+  /** Every movable match is already on another mat: locked (move them by drag and drop). */
+  full: boolean;
+};
+
+/** Sorts KO options into stages in playing order (earliest round first, final last). */
+function koStages(opts: RoundOption[]) {
+  const map = new Map<number, RoundOption[]>();
+  opts.forEach((o) => {
+    const d = o.first.bracketRounds - o.first.roundNumber;
+    map.set(d, [...(map.get(d) ?? []), o]);
+  });
+  return [...map].sort(([x], [y]) => y - x).map(([, list]) => list);
+}
+
+/** Round-robin options grouped by category, rounds in order. */
+function rrCategories(opts: RoundOption[]) {
+  const map = new Map<string, RoundOption[]>();
+  opts.forEach((o) => map.set(o.first.categoryId, [...(map.get(o.first.categoryId) ?? []), o]));
+  return [...map.values()];
+}
+
+function RoundOptionItem({ o, compact, checked, onToggle }: { o: RoundOption; compact?: boolean; checked: boolean; onToggle: () => void }) {
+  return (
+    <label className={cn("rp-opt", compact && "compact", checked && "on", o.full && "full", o.draft && "pending-draw")}>
+      {o.full ? <Icon name="check" /> : <input type="checkbox" checked={checked} disabled={o.draft} onChange={onToggle} />}
+      <span className="rp-tx">
+        <b>{compact ? o.first.roundLabel : o.first.categoryName}</b>
+        <small>
+          {o.total} trận{o.athletes > 0 && ` · ${o.athletes} VĐV`}
+        </small>
+      </span>
+      {o.draft && <Badge tone="pending">Nháp</Badge>}
+      {o.full ? <Badge tone="ok">Đã xếp · {o.others}</Badge> : o.elsewhere > 0 && <Badge tone="outline">Đã xếp {o.elsewhere}/{o.total}</Badge>}
+    </label>
+  );
+}
+
+/** Which category rounds a mat holds, picked by stage like a draw sheet: round robin per category, then KO stage by stage. */
 export function AssignRoundsModal({ board, slot, matches, onDone, onClose }: { board: ScheduleBoard; slot: BoardSlot; matches: MatchDTO[]; onDone: (msg: string) => void; onClose: () => void }) {
   const b = board.board!;
-  const groups = roundGroups(matches.filter((m) => m.categoryBracket !== "none")).sort((a, z) => a.first.categoryOrder - z.first.categoryOrder || a.first.roundNumber - z.first.roundNumber);
-  const [picked, setPicked] = useState(() => new Set(roundGroups(slot.queue.map((id) => matches.find((m) => m.id === id)!).filter(Boolean)).map((g) => g.key)));
+  const byId = new Map(matches.map((m) => [m.id, m]));
+  const where = new Map<string, BoardSlot>();
+  b.slots.forEach((s) => s.queue.forEach((id) => where.set(id, s)));
+  const opts: RoundOption[] = roundGroups(matches.filter((m) => m.categoryBracket !== "none" && !m.bye))
+    .map((g) => {
+      const movable = g.matchIds.filter((id) => !isLocked(byId.get(id)!));
+      const away = movable.map((id) => where.get(id)).filter((s): s is BoardSlot => !!s && s.slotId !== slot.slotId);
+      const draft = g.first.categoryBracket === "draft";
+      return {
+        key: g.key,
+        first: g.first,
+        matchIds: g.matchIds,
+        total: movable.length,
+        here: movable.filter((id) => where.get(id)?.slotId === slot.slotId).length,
+        elsewhere: away.length,
+        others: [...new Set(away.map((s) => (s.day === slot.day ? s.name : `${s.name} (N${s.day})`)))].join(", "),
+        athletes: new Set(g.matchIds.flatMap((id) => [byId.get(id)?.redEntryId, byId.get(id)?.blueEntryId]).filter(Boolean)).size,
+        draft,
+        full: !draft && movable.length > 0 && away.length === movable.length,
+      };
+    })
+    .filter((o) => o.total > 0)
+    .sort((x, y) => x.first.categoryOrder - y.first.categoryOrder || x.first.roundNumber - y.first.roundNumber);
+  const [picked, setPicked] = useState(() => new Set(opts.filter((o) => o.here > 0).map((o) => o.key)));
+  const open = (o: RoundOption) => !o.draft && !o.full;
   const toggle = (k: string) =>
     setPicked((s) => {
       const n = new Set(s);
@@ -233,60 +333,92 @@ export function AssignRoundsModal({ board, slot, matches, onDone, onClose }: { b
       else n.add(k);
       return n;
     });
+  /** "Chọn tất cả" / "Bỏ chọn tất cả" for the options of one block. */
+  const allBtn = (list: RoundOption[], what: string) => {
+    const avail = list.filter(open);
+    if (!avail.length) return null;
+    const all = avail.every((o) => picked.has(o.key));
+    return (
+      <LinkButton
+        onClick={() =>
+          setPicked((s) => {
+            const n = new Set(s);
+            avail.forEach((o) => (all ? n.delete(o.key) : n.add(o.key)));
+            return n;
+          })
+        }
+      >
+        {all ? "Bỏ chọn tất cả" : `Chọn ${what}`}
+      </LinkButton>
+    );
+  };
+  const rr = rrCategories(opts.filter((o) => o.first.roundRobin));
+  const ko = koStages(opts.filter((o) => !o.first.roundRobin));
+
   return (
     <Modal
       open
       onClose={onClose}
       size="lg"
       eyebrow={`Ngày ${slot.day}`}
-      title={`Chọn vòng vào ${slot.name}`}
-      note=""
+      title={`Sửa nội dung ${slot.name}`}
+      note={`Đã chọn ${picked.size} vòng`}
       actions={
         <>
           {cancelBtn(onClose)}
           <Button
-            variant="dark"
+            variant="primary"
+            icon="check"
             onClick={() => {
-              board.ops.assignRounds(slot.slotId, groups, picked);
-              onDone(`Đã cập nhật các vòng của ${slot.name}.`);
+              board.ops.assignRounds(slot.slotId, opts, picked);
+              onDone(`Đã cập nhật nội dung ${slot.name}.`);
               onClose();
             }}
           >
-            Áp dụng cho {slot.name}
+            Cập nhật nội dung
           </Button>
         </>
       }
     >
-      <Help>Tick để thêm toàn bộ trận của vòng vào sàn, bỏ tick để gỡ (trận đã/đang đấu giữ nguyên).</Help>
-      <div className="card">
-        {groups.map((g) => {
-          const draft = g.first.categoryBracket === "draft";
-          const elsewhere = [
-            ...new Set(
-              g.matchIds
-                .map((id) => b.slots.find((s) => s.queue.includes(id)))
-                .filter((s): s is BoardSlot => !!s && s.slotId !== slot.slotId)
-                .map((s) => `${s.name} (N${s.day})`),
-            ),
-          ].join(", ");
-          const athletes = new Set(g.matchIds.flatMap((id) => matches.filter((m) => m.id === id).flatMap((m) => [m.redEntryId, m.blueEntryId].filter(Boolean)))).size;
-          return (
-            <label key={g.key} className="lrow check" style={{ cursor: "pointer", opacity: draft ? 0.55 : 1 }}>
-              <input type="checkbox" checked={picked.has(g.key)} disabled={draft} onChange={() => !draft && toggle(g.key)} />
-              <span className="grow">
-                <b>
-                  {g.first.categoryName} · {g.first.roundLabel}
-                </b>
-                <div style={{ fontSize: 11.5, color: "var(--muted)" }}>
-                  {roundDistance(g.first)} · {g.matchIds.length} trận · {athletes} VĐV
-                </div>
-              </span>
-              {draft && <Badge tone="pending">Nháp</Badge>}
-              {elsewhere && <Badge tone="outline">Đã xếp ở {elsewhere}</Badge>}
-            </label>
-          );
-        })}
-      </div>
+      <Help>Tick vòng muốn có trên sàn, bỏ tick để gỡ. Vòng đã xếp hết ở sàn khác bị khóa: muốn chuyển thì kéo thả trận. Trận đã đấu giữ nguyên chỗ.</Help>
+      {opts.length === 0 && <Alert tone="info">Chưa có vòng nào để xếp: công khai sơ đồ thi đấu trước.</Alert>}
+      {rr.length > 0 && (
+        <section className="rp-sec">
+          <div className="rp-h">
+            <span className="rp-t">Vòng tròn</span>
+          </div>
+          {rr.map((list) => (
+            <div key={list[0].first.categoryId} className="rp-rr">
+              <div className="rp-rr-h">
+                <b>{list[0].first.categoryName}</b>
+                <span className="sb-n">
+                  {list.length} vòng · {list.reduce((n, o) => n + o.total, 0)} trận
+                </span>
+                {allBtn(list, "hết vòng")}
+              </div>
+              <div className="rp-chips">
+                {list.map((o) => (
+                  <RoundOptionItem key={o.key} o={o} compact checked={picked.has(o.key)} onToggle={() => toggle(o.key)} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+      {ko.map((list) => (
+        <section key={list[0].key} className="rp-sec">
+          <div className="rp-h">
+            <RoundPill m={list[0].first} />
+            <span className="sb-n">{list.length} nội dung</span>
+            {allBtn(list, "tất cả")}
+          </div>
+          <div className="rp-grid">
+            {list.map((o) => (
+              <RoundOptionItem key={o.key} o={o} checked={picked.has(o.key)} onToggle={() => toggle(o.key)} />
+            ))}
+          </div>
+        </section>
+      ))}
     </Modal>
   );
 }
