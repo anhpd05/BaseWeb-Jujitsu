@@ -61,5 +61,15 @@ export interface IAuthContextValue<TArea extends string = string> {
   user: ISessionUser | null;
 }
 
-/** Kết quả src/proxy.ts kiểm access token: hợp lệ (kèm roles), sai/hết hạn, hoặc chưa kiểm được vì không tải được JWKS. */
-export type AccessTokenCheck = { status: "valid"; roles: string[] } | { status: "invalid" } | { status: "unavailable" };
+/**
+ * Kết quả src/proxy.ts kiểm access token: hợp lệ (kèm roles), sai/hết hạn, kid không có trong JWKS của identity đang
+ * kiểm (token do identity khác ký, hoặc identity vừa đổi cặp khóa), hoặc chưa kiểm được vì không tải được JWKS.
+ */
+export type AccessTokenCheck =
+  | { status: "valid"; roles: string[] }
+  | { status: "invalid" }
+  | { status: "unknown-key" }
+  | { status: "unavailable" };
+
+/** Lý do src/proxy.ts đẩy về /login (tham số reason): sai vai trò của khu, hoặc token do identity khác ký. */
+export type LoginRedirectReason = "forbidden" | "key-mismatch";

@@ -110,10 +110,6 @@ export function SystemDashboard() {
       </section>
 
       <div className="dash-kpis">
-        <button type="button" onClick={() => router.push("/admin/adLeague")}>
-          <b>{eventList.length}</b>
-          <span>Giải phong trào</span>
-        </button>
         <button type="button" onClick={() => router.push("/admin/adEvents")}>
           <b>{proList.length}</b>
           <span>Event PRO</span>
