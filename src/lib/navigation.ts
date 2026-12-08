@@ -75,15 +75,15 @@ export const NAV: Record<Role, NavGroup[]> = {
         item("register", "Nhập đăng ký", "file", "Nhập đăng ký thi đấu", PERMS.REGISTRATIONS_CLUB_LIST),
         item("approval", "Xác nhận ĐK", "check2", "Xác nhận đăng ký", PERMS.REGISTRATIONS_LIST),
         item("lock", "Khóa danh sách", "lock", "Khóa danh sách", PERMS.CATEGORIES_LIST),
-        item("draw", "Sơ đồ thi đấu", "bracket"),
+        item("draw", "Sơ đồ thi đấu", "bracket", "Sơ đồ thi đấu", PERMS.BRACKETS_DETAIL),
       ],
     },
     {
       group: "Vận hành thi đấu",
       items: [
-        item("schedule", "Lịch thi đấu", "calendar"),
+        item("schedule", "Lịch thi đấu", "calendar", "Lịch thi đấu", PERMS.SCHEDULES_DETAIL),
         item("weighList", "Cân võ sĩ", "scale"),
-        item("matches", "Trận đấu", "swords"),
+        item("matches", "Trận đấu", "swords", "Trận đấu", PERMS.MATCHES_LIST),
         item("refCatalog", "Hồ sơ TT", "key", "Hồ sơ trọng tài"),
         item("referees", "Trọng tài của giải", "user"),
         item("assign", "Phân công", "check2"),

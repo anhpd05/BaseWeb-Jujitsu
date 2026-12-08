@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/format";
 import { useDays, useExportScoreHistory } from "../hooks";
 
 export function ExportScoreModal({ eventId, onClose }: { eventId: string; onClose: () => void }) {
-  const { data: days = [] } = useDays();
+  const { data: days = [] } = useDays(eventId);
   const [day, setDay] = useState("1");
   const exp = useExportScoreHistory();
   return (

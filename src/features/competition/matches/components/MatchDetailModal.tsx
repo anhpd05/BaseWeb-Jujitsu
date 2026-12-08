@@ -1,6 +1,8 @@
 "use client";
 
+import { Access } from "@/components/layout/Access";
 import { Badge, Button, KeyValue, Modal } from "@/components/ui";
+import { PERMS } from "@/lib/permissions";
 import { useMatch } from "../hooks";
 import { boutLabel, dayLabel, MATCH_STATUS, scoreLabel } from "../model";
 import { Corner } from "./Corner";
@@ -29,9 +31,11 @@ export function MatchDetailModal({ matchId, canEdit, onEdit, onScore, onClose }:
               <Button variant="ghost" icon="file" onClick={onScore}>
                 Truy xuất điểm
               </Button>
-              <Button variant="dark" icon="edit" onClick={onEdit}>
-                Sửa kết quả
-              </Button>
+              <Access perm={PERMS.MATCHES_RECORD_RESULT} hide>
+                <Button variant="dark" icon="edit" onClick={onEdit}>
+                  Sửa kết quả
+                </Button>
+              </Access>
             </>
           )}
         </>
