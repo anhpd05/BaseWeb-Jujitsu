@@ -13,6 +13,7 @@ import { formatDate } from "@/lib/format";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { areaAllows, AREA_ROLES, DEMO_ACCOUNT, firstAllowedScreen, homeOf, type Role } from "@/lib/navigation";
 import { DaiHoiRibbons } from "@/components/patterns";
+import { claimAutoReturn } from "../auto-return";
 
 const ROLES: { value: Role; label: string; icon: IconName }[] = [
   { value: "btc", label: "Ban tổ chức", icon: "users" },
@@ -31,28 +32,26 @@ const NOTE: Partial<Record<Role, string>> = {
 // identity chạy BE thật thì không có tài khoản demo: phải nhập email và mật khẩu thật.
 const REAL_IDENTITY = isRealTarget("identity");
 
-// Lần tự quay lại trang cũ gần nhất (ms). Proxy và trình duyệt bất đồng về phiên thì tự quay lại sẽ lặp vô hạn: trong
-// 10 giây chỉ cho tự quay lại một lần.
-const AUTO_RETURN_KEY = "vijj.login.autoReturnAt";
-const AUTO_RETURN_WINDOW_MS = 10_000;
-
 // Câu báo khi trình duyệt không giữ được cookie vijj_admin_at, nên proxy không cho vào khu nội bộ.
 const COOKIE_BLOCKED = "Trình duyệt không lưu được phiên đăng nhập (cookie bị chặn). Cho phép cookie của trang này rồi thử lại.";
 
+// Câu báo khi tự quay lại vẫn bị đẩy về /login dù phiên còn hiệu lực.
+const RETURN_FAILED = "Không vào lại được trang cũ dù phiên còn hiệu lực. Đăng nhập lại hoặc báo nhóm phát triển.";
+
+// Câu báo khi bị đẩy về từ một khu mà không có phiên: refresh token hết hạn, bị thu hồi, chưa từng đăng nhập, hoặc là
+// cookie của BE khác sau khi dev server đổi DEV_API_PROXY_TARGET (identity trả 401 và đã xóa cookie đó).
+const SESSION_ENDED = "Cần đăng nhập để vào trang này: phiên trước (nếu có) đã hết hạn hoặc không còn hiệu lực.";
+
+// Câu báo khi proxy không tìm được khóa đã ký token trong JWKS của identity nó kiểm (reason=key-mismatch) và làm mới
+// token vẫn không qua. Production: identity vừa đổi cặp khóa, server web tải lại JWKS sau tối đa 30 giây. Dev: thêm khả
+// năng server web và trình duyệt đang nói chuyện với 2 identity khác nhau (đổi BE mà chưa chạy lại npm run dev).
+const KEY_MISMATCH =
+  process.env.NODE_ENV === "development"
+    ? "Server web chưa nhận ra khóa đã ký phiên đăng nhập. Thử lại sau 30 giây; vẫn lỗi thì tắt rồi chạy lại npm run dev."
+    : "Server web chưa nhận ra khóa đã ký phiên đăng nhập (hệ thống vừa đổi khóa). Thử lại sau 30 giây; vẫn lỗi thì báo nhóm phát triển.";
+
 // Đường dẫn thuộc một khu: chính trang gốc của khu (/btc) hoặc màn bên trong (/btc/...).
 const isInArea = (path: string | null, area: Role) => !!path && (path === `/${area}` || path.startsWith(`/${area}/`));
-
-// Ghi nhận một lần tự quay lại; false khi vừa tự quay lại trong AUTO_RETURN_WINDOW_MS. Storage bị chặn thì vẫn cho quay
-// lại: trường hợp đó cookie thường cũng bị chặn và COOKIE_BLOCKED đã dừng trước.
-function claimAutoReturn(): boolean {
-  try {
-    if (Date.now() - Number(sessionStorage.getItem(AUTO_RETURN_KEY) ?? 0) < AUTO_RETURN_WINDOW_MS) return false;
-    sessionStorage.setItem(AUTO_RETURN_KEY, String(Date.now()));
-  } catch {
-    // Storage bị chặn: không ghi được mốc, vẫn cho quay lại.
-  }
-  return true;
-}
 
 // /login: đăng nhập tài khoản nội bộ qua identity (POST /api/identity/admin/auth/login → access token + cookie refresh).
 // Ô vai trò chọn khu sẽ vào; giám định không có tài khoản nên vào thẳng màn ghép PIN của laptop sân.
@@ -98,7 +97,8 @@ export function LoginView() {
 
   // Proxy đẩy về đây khi cookie access token đã hết hạn (bỏ máy ~15 phút) trong lúc cookie refresh 7 ngày có thể còn:
   // thử khôi phục phiên rồi quay lại trang cũ. reason=forbidden là đã đăng nhập nhưng sai vai trò: chỉ báo, không tự
-  // quay lại (quay lại sẽ bị proxy đẩy về tiếp).
+  // quay lại (quay lại sẽ bị proxy đẩy về tiếp). reason=key-mismatch (token ký bằng khóa proxy không biết) vẫn thử quay
+  // lại một lần vì identity có thể vừa đổi cặp khóa và token làm mới sẽ ký bằng khóa mới; vẫn bị đẩy về thì báo đúng lý do.
   useEffect(() => {
     if (reason === "forbidden") {
       toast("Tài khoản đang đăng nhập không có quyền vào khu này. Đăng nhập bằng tài khoản khác.", "err");
@@ -112,12 +112,14 @@ export function LoginView() {
       if (cancelled) return;
       if (restoreError) return toast(restoreError.message, "err");
       const session = getSession();
-      if (!session || !areaAllows(nextArea, session.user.roles)) return;
+      // Phiên đã mất: báo để người dùng biết vì sao phải đăng nhập lại, thay vì đứng im ở màn đăng nhập.
+      if (!session) return toast(SESSION_ENDED, "err");
+      if (!areaAllows(nextArea, session.user.roles)) return;
       // Bị đẩy về khi đang chuyển trang trong app (không tải lại): phiên còn trong bộ nhớ nên restoreSession không gọi
       // mạng, cookie thì đã hết hạn. Làm mới token để có cookie mới cho proxy; 401 thì phiên đã bị xóa, ở lại đăng nhập.
       if (!hasAccessTokenCookie()) {
         try {
-          if (!(await refreshAccessToken())) return;
+          if (!(await refreshAccessToken())) return cancelled ? undefined : toast(SESSION_ENDED, "err");
         } catch (error) {
           if (!cancelled) toast(error instanceof Error ? error.message : "Không làm mới được phiên đăng nhập.", "err");
           return;
@@ -126,7 +128,7 @@ export function LoginView() {
       if (cancelled) return;
       // Làm mới rồi vẫn không có cookie: trình duyệt chặn cookie, proxy sẽ đẩy về đây nữa nên dừng và báo.
       if (!hasAccessTokenCookie()) return toast(COOKIE_BLOCKED, "err");
-      if (!claimAutoReturn()) return toast("Không vào lại được trang cũ dù phiên còn hiệu lực. Đăng nhập lại hoặc báo nhóm phát triển.", "err");
+      if (!claimAutoReturn(next)) return toast(reason === "key-mismatch" ? KEY_MISMATCH : RETURN_FAILED, "err");
       router.replace(next);
     })();
     return () => {
