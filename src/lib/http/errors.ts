@@ -85,6 +85,20 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   CANNOT_MODIFY_SELF: "Không tự đổi vai trò hay khóa tài khoản đang đăng nhập.",
   SUPER_ADMIN_LOCKED: "Không sửa tài khoản quản trị cao nhất.",
   SUPER_ADMIN_NOT_ASSIGNABLE: "Không gán vai trò quản trị cao nhất cho tài khoản khác.",
+  // Commerce — cửa hàng (BE-Jujitsu/Docs/api-commerce.md mục 7).
+  PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm.",
+  VARIANT_NOT_FOUND: "Không tìm thấy biến thể.",
+  ORDER_NOT_FOUND: "Không tìm thấy đơn hàng.",
+  VARIANT_NAME_DUPLICATE: "Có hai biến thể trùng tên. Đặt tên khác nhau rồi tạo lại.",
+  VARIANT_NAME_EXISTS: "Sản phẩm đã có biến thể trùng tên.",
+  VARIANT_SOLD: "Biến thể đã bán nên không xóa được. Tắt “Đang bán” thay vì xóa.",
+  PRODUCT_HAS_SALES: "Sản phẩm đã bán nên không xóa được. Chuyển sang ngừng bán.",
+  VARIANT_NOT_FOR_SALE: "Biến thể hoặc sản phẩm đang ngừng bán.",
+  OUT_OF_STOCK: "Không đủ hàng trong kho.",
+  ORDER_STATUS_INVALID: "Đơn đã đổi trạng thái, không làm được thao tác này. Tải lại trang để xem trạng thái mới.",
+  ORDER_PAYMENT_EXPIRED: "Đơn đã quá hạn thanh toán.",
+  CANCEL_REASON_REQUIRED: "Nhập lý do hủy đơn.",
+  REFUND_NOTE_REQUIRED: "Nhập mã giao dịch chuyển khoản hoàn tiền.",
 };
 
 // Chuỗi viết hoa có gạch dưới như "INVALID_CREDENTIALS" là mã lỗi, không phải câu cho người đọc.

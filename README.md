@@ -39,9 +39,10 @@ Phạm vi đã thu gọn:
   - `/admin`: thương mại (đơn hàng, sản phẩm), nội dung (thông báo theo giải, video gắn giải/trận/VĐV), hệ thống (tài khoản nội bộ, vai trò).
 - **Vai trò & quyền** theo Docs: `SUPER_ADMIN`, `ADMIN` (BTC), `STAFF`, `HEAD_REFEREE`, `FAN`; quyền nhóm theo service
   sở hữu (identity, competition, scoring, commerce), mỗi quyền là một endpoint.
-- **Thương mại:** đơn shop theo saga 2 của Docs: `PENDING_PAYMENT` → `PAID` (IPN VNPay thành công) hoặc → `CANCELLED`
-  (IPN lỗi / hết hạn giữ hàng 10 phút). Commerce chuyển mọi trạng thái; CMS chỉ xem. Màn mua vé/mua hàng của fan
-  chưa có trong repo này; phân công CMS / Fan App và hình thức demo chưa chốt.
+- **Thương mại (cửa hàng, BE commerce thật):** fan đặt hàng trên app; đơn `PENDING_PAYMENT` (giữ hàng 15 phút) →
+  `PAID` khi IPN cổng SePay báo đã thu tiền → BTC duyệt, giao, báo đã giao trên CMS → `COMPLETED`. Hủy đơn đã trả →
+  `REFUND_PENDING` → BTC chuyển khoản hoàn rồi xác nhận `REFUNDED`. Hợp đồng: `BE-Jujitsu/Docs/api-commerce.md`. Màn
+  mua hàng của fan nằm ở app mobile, không ở repo này.
 
 ## Kiến trúc
 
@@ -176,12 +177,13 @@ URL không có trong cây `src/app` trả về 404. Vào thẳng URL là vào lu
 
 ## Còn thiếu
 
-- Chỉ đăng nhập admin (identity) nối được BE thật; competition, commerce, scoring vẫn dùng dữ liệu mẫu trong `src/mocks`.
+- Đã nối BE thật: identity, competition (CLB, VĐV, giải, loại hình, hạng mục), commerce (sản phẩm, đơn hàng); phần
+  còn lại của competition và scoring vẫn dùng dữ liệu mẫu trong `src/mocks`.
   Tài khoản, vai trò, đổi mật khẩu chưa có route ở BE.
 - Chưa có unit test (nên bắt đầu với các file `model.ts` và `filters.ts`, đều là hàm thuần).
 - Luật Jujitsu chưa chốt: engine chấm điểm đang là engine MMA (xem trang Sitemap › "Chưa chốt nghiệp vụ").
 - Quy trình đăng ký khi BTC nhập thay CLB mới giữ `PENDING → CONFIRMED`; ai được chuyển từng trạng thái, có thêm trạng thái hay không còn chưa chốt.
 - **Vé chưa dựng.** Cần thêm ở khu admin: loại vé theo ngày thi đấu (giá, số lượng), đơn vé (hoàn tiền do commerce chạy khi ngày thi đấu bị hủy; admin xử lý tay đơn `REFUND_FAILED`), soát vé QR cho STAFF.
-  Làm được trên dữ liệu mẫu theo cùng mẫu với đơn shop; thanh toán, cấp vé, hoàn tiền thật cần service commerce và IPN VNPay.
+  Thanh toán dùng lại cổng SePay của cửa hàng; cấp vé, hoàn tiền khi hủy ngày thi đấu cần lịch thi đấu bên competition.
 - Màn `cmsError` (trang lỗi mẫu) còn giữ, chưa quyết định bỏ.
 - Ảnh võ sĩ ném ngã (`vo-si-nem-nga-tach-nen.png`) chưa copy vì README thiết kế ghi cần kiểm tra quyền sử dụng.

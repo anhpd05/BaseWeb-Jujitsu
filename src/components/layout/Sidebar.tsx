@@ -25,11 +25,12 @@ export function Sidebar({ active }: { active: string }) {
     queryFn: () => getDashboardSummary(eventId),
     enabled: role === "btc" && !!eventId,
   });
-  // Same query key as the shop feature's useOrders, so the list page reuses this fetch.
-  const { data: orders } = useQuery({ queryKey: ["commerce", "orders"], queryFn: listOrders, enabled: role === "admin" });
+  // Same query key as the shop feature's useOrders, so the list page reuses this fetch. Chỉ gọi khi có quyền xem đơn.
+  const { data: orders } = useQuery({ queryKey: ["commerce", "orders"], queryFn: listOrders, enabled: role === "admin" && hasPermission(user, "ORDERS_LIST") });
   const counts: Record<string, number | undefined> = {
     approval: summary?.pendingEntries,
-    cmsOrders: orders?.filter((o) => o.status === "PENDING_PAYMENT").length,
+    // Đơn đang chờ BTC: đã thanh toán cần duyệt, hoặc chờ hoàn tiền.
+    cmsOrders: orders?.filter((o) => o.status === "PAID" || o.status === "REFUND_PENDING").length,
   };
   // Chỉ giữ mục menu mà tài khoản có quyền; nhóm hết mục thì bỏ.
   const groups = NAV[role]
