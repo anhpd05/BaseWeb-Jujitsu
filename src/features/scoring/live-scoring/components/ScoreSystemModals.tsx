@@ -203,9 +203,7 @@ const RESULT_TYPES = [
   { value: "", label: "Chọn phương thức" },
   { value: "SUBMISSION", label: "Khuất phục (Submission)" },
   { value: "DECISION", label: "Thắng điểm (Decision)" },
-  { value: "DRAW", label: "Hòa" },
   { value: "WALKOVER", label: "Thắng do đối thủ vắng (WO)" },
-  { value: "NC", label: "Không kết quả (NC)" },
 ];
 
 /** Two steps: enter the result, review it, confirm. Confirming advances the winner and loads the next match. */
@@ -217,7 +215,7 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
   const enterMatch = useLive((s) => s.enterMatch);
   const log = useLive((s) => s.log);
   const [step, setStep] = useState<0 | 1>(0);
-  const [win, setWin] = useState<"RED" | "BLUE" | "DRAW" | "">("");
+  const [win, setWin] = useState<"RED" | "BLUE" | "">("");
   const [type, setType] = useState("");
   const [round, setRound] = useState(String(l.round));
   const [time, setTime] = useState(mmss(l.base - mainRemaining(l, Date.now())));
@@ -227,8 +225,9 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
   const nxt = next.data;
 
   const confirm = () =>
+    win &&
     end.mutate(
-      { matchId: m.id, input: { winCorner: win || null, resultType: type, finishRound: +round || null, finishTime: time, description: desc } },
+      { matchId: m.id, input: { winCorner: win, resultType: type, finishRound: +round || null, finishTime: time, description: desc } },
       {
         onSuccess: (n) => {
           log(`Kết thúc trận #${m.bout} · ${RESULT_TYPES.find((t) => t.value === type)?.label ?? type}`);
@@ -277,7 +276,6 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
               options={[
                 { value: "RED", label: "Đỏ thắng" },
                 { value: "BLUE", label: "Xanh thắng" },
-                { value: "DRAW", label: "Hòa" },
               ]}
             />
           </Field>
@@ -301,7 +299,7 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
         <>
           <KeyValue
             items={[
-              ["Người thắng", <b key="w">{win === "RED" ? m.red.name : win === "BLUE" ? m.blue.name : win === "DRAW" ? "Hòa" : "—"}</b>],
+              ["Người thắng", <b key="w">{win === "RED" ? m.red.name : win === "BLUE" ? m.blue.name : "—"}</b>],
               ["Phương thức", <b key="t">{RESULT_TYPES.find((t) => t.value === type)?.label || "—"}</b>],
               ["Hiệp / thời gian", <b key="r">{`${round || "—"} · ${time || "—"}`}</b>],
               ["Mô tả", <b key="d">{desc || "—"}</b>],

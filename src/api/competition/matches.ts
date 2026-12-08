@@ -17,7 +17,7 @@ export type Side = {
 
 /** Official result of a match (BTC correction, or the head judge closing the match through scoring → E1). */
 export type ResultInput = {
-  winCorner: "RED" | "BLUE" | "DRAW" | null;
+  winCorner: "RED" | "BLUE";
   resultType: string | null;
   finishRound: number | null;
   finishTime: string | null;
@@ -62,7 +62,7 @@ export type MatchDTO = {
   blueAthleteId: number | null;
   scoreRed: number;
   scoreBlue: number;
-  winCorner: "RED" | "BLUE" | "DRAW" | null;
+  winCorner: "RED" | "BLUE" | null;
   resultType: string | null;
   resultText: string;
   winText: string;

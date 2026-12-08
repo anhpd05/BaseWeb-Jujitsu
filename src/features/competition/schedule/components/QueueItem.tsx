@@ -31,7 +31,7 @@ export function QueueItem({ m, time, fullUnit, actions }: {
         ))}
         {m.status === "FINISHED" && (
           <div className="qi-win">
-            {m.winCorner === "DRAW" ? "Hòa" : `${m.winCorner === "RED" ? "Đỏ" : "Xanh"} thắng`}
+            {`${m.winCorner === "RED" ? "Đỏ" : "Xanh"} thắng`}
             {m.resultText ? ` · ${m.resultText}` : ""}
           </div>
         )}
