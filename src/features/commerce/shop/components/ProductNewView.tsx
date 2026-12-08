@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Access } from "@/components/layout/Access";
 import { Alert, Button, Card, Field, IconButton, Input, PageHeader, Textarea } from "@/components/ui";
 import { PERMS } from "@/lib/permissions";
+import { isImageLink, MAX_PRODUCT_IMAGES } from "@/api/commerce/shop";
 import { useCreateProduct } from "../hooks";
 import { money } from "../model";
 
@@ -23,6 +24,8 @@ export function ProductNewView() {
   const [desc, setDesc] = useState("");
   const [price, setPrice] = useState("");
   const [display, setDisplay] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [option, setOption] = useState("Size");
   const [specs, setSpecs] = useState<[string, string][]>([["Chất liệu", ""]]);
   const [variants, setVariants] = useState<VariantRow[]>([{ name: "M", price: "", display: "", qty: "" }]);
@@ -34,6 +37,8 @@ export function ProductNewView() {
   const nameErr = blank(name) ? "Nhập tên sản phẩm." : undefined;
   const priceErr = blank(price) ? "Nhập giá mặc định." : !Number.isFinite(Number(price)) || Number(price) <= 0 ? "Giá mặc định phải lớn hơn 0." : undefined;
   const displayErr = moneyErr(display);
+  const imageErr = isImageLink(imageUrl) ? undefined : "Link ảnh phải bắt đầu bằng http:// hoặc https:// và không quá 500 ký tự.";
+  const galleryErrs = images.map((u) => (isImageLink(u) ? undefined : "Link ảnh phải bắt đầu bằng http:// hoặc https://."));
   const specErrs = specs.map(([k, v]) => (blank(k) && !blank(v) ? "Nhập tên thông số." : undefined));
   const names = variants.map((v) => v.name.trim().toLowerCase());
   const variantErrs: VariantErr[] = variants.map((v, i) => ({
@@ -42,7 +47,7 @@ export function ProductNewView() {
     display: moneyErr(v.display),
     qty: blank(v.qty) ? "Nhập số lượng." : !/^\d+$/.test(v.qty.trim()) ? "Số lượng là số nguyên từ 0." : undefined,
   }));
-  const count = [nameErr, priceErr, displayErr, ...specErrs, ...variantErrs.flatMap((e) => Object.values(e))].filter(Boolean).length;
+  const count = [nameErr, priceErr, displayErr, imageErr, ...galleryErrs, ...specErrs, ...variantErrs.flatMap((e) => Object.values(e))].filter(Boolean).length;
   const show = (e?: string) => (tried ? e : undefined);
 
   const submit = () => {
@@ -51,6 +56,8 @@ export function ProductNewView() {
       {
         name: name.trim(),
         description: desc,
+        imageUrl: imageUrl.trim(),
+        images: images.map((u) => u.trim()).filter(Boolean),
         price: +price,
         display: blank(display) ? 0 : +display,
         option: option.trim(),
@@ -96,9 +103,31 @@ export function ProductNewView() {
               <Field label="Giá gạch ngang" hint="đồng, để trống nếu không giảm giá" error={show(displayErr)}>
                 <Input type="number" min={0} inputMode="numeric" value={display} invalid={!!show(displayErr)} aria-invalid={!!show(displayErr)} onChange={(e) => setDisplay(e.target.value)} />
               </Field>
+              <Field label="Ảnh bìa" hint="dán link ảnh (https://…), để trống nếu chưa có" full error={show(imageErr)}>
+                <Input value={imageUrl} invalid={!!show(imageErr)} aria-invalid={!!show(imageErr)} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://…/anh-san-pham.jpg" />
+              </Field>
               <Field label="Tên nhóm biến thể" full>
                 <Input value={option} onChange={(e) => setOption(e.target.value)} placeholder="Ví dụ: Size" />
               </Field>
+            </div>
+          </Card>
+          <Card>
+            <div className="card-h">
+              <span className="h3">Ảnh thêm</span>
+              <Button variant="ghost" size="sm" icon="plus" disabled={images.length >= MAX_PRODUCT_IMAGES} onClick={() => setImages([...images, ""])}>
+                Thêm ảnh
+              </Button>
+            </div>
+            <div className="card-b ad-rows">
+              {images.length === 0 && <span className="cs">Chưa có ảnh thêm. Bấm “Thêm ảnh” để dán link (tối đa {MAX_PRODUCT_IMAGES} ảnh).</span>}
+              {images.map((u, i) => (
+                <div key={i} className="ad-spec">
+                  <Field label={`Ảnh ${i + 1}`} error={show(galleryErrs[i])}>
+                    <Input value={u} invalid={!!show(galleryErrs[i])} aria-invalid={!!show(galleryErrs[i])} onChange={(e) => setImages(images.map((x, j) => (j === i ? e.target.value : x)))} placeholder="https://…" />
+                  </Field>
+                  <IconButton icon="xl" label={`Bỏ ảnh ${i + 1}`} onClick={() => setImages(images.filter((_, j) => j !== i))} />
+                </div>
+              ))}
             </div>
           </Card>
           <Card>
@@ -159,6 +188,10 @@ export function ProductNewView() {
             <span className="h3">Tóm tắt</span>
           </div>
           <div className="card-b stack">
+            {imageUrl.trim() && isImageLink(imageUrl) && (
+              // eslint-disable-next-line @next/next/no-img-element -- link ảnh do BTC dán, domain bất kỳ nên không dùng next/image
+              <img src={imageUrl.trim()} alt="" style={{ width: "100%", maxHeight: 180, objectFit: "cover" }} />
+            )}
             <b className="ad-sum-name">{name.trim() || "Tên sản phẩm"}</b>
             <span className="ad-sum-price">{!blank(price) && Number.isFinite(Number(price)) ? money(+price) : "—"}</span>
             <span className="cs">{variants.length} biến thể</span>

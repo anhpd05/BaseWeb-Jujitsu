@@ -11,6 +11,7 @@ import { ChangePasswordModal } from "@/features/identity/auth";
 import { initials } from "@/lib/format";
 import { firstAllowedScreen, INTERNAL_AREAS, NAV, ROLE_INFO } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
+import { useSidebarStore } from "@/store/sidebar";
 
 // Thanh trên của khu đang dùng: đường dẫn trang, giải đang làm việc, tìm nhanh màn hình, thông báo và menu tài khoản
 // (đổi khu, đổi mật khẩu, đăng xuất). Khu và tài khoản lấy từ useAuth().
@@ -22,6 +23,7 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
   const [menu, setMenu] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const [q, setQ] = useState("");
+  const { collapsed, toggleCollapsed } = useSidebarStore();
   const menuRef = useRef<HTMLDivElement>(null);
 
   const fallback = ROLE_INFO[role].user;
@@ -49,13 +51,18 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
 
   return (
     <div className="topbar">
-      <div className="crumbs">
-        {crumbs.map((c, i) => (
-          <Fragment key={i}>
-            {i > 0 && <i className="sep" />}
-            <span className={i === crumbs.length - 1 ? "c last" : "c"}>{c}</span>
-          </Fragment>
-        ))}
+      <div className="tb-left">
+        <button type="button" className="tb-toggle" aria-pressed={collapsed} aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"} title={collapsed ? "Mở rộng menu" : "Thu gọn menu"} onClick={toggleCollapsed}>
+          <Icon name={collapsed ? "panelOpen" : "panelClose"} size={18} />
+        </button>
+        <div className="crumbs">
+          {crumbs.map((c, i) => (
+            <Fragment key={i}>
+              {i > 0 && <i className="sep" />}
+              <span className={i === crumbs.length - 1 ? "c last" : "c"}>{c}</span>
+            </Fragment>
+          ))}
+        </div>
       </div>
       <div className="tb-right">
         {showEvent && event && (

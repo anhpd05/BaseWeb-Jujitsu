@@ -49,6 +49,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .me-acts{display:flex;gap:6px;}
 .me-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border:0;background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font-size:12.5px;font-family:inherit;cursor:pointer;}
 .me-btn:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line3);}
+.rail{transition:width .15s;}
+.tb-toggle{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:36px;height:36px;border:0;background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);cursor:pointer;}
+.tb-toggle:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line3);}
+.tb-left{display:flex;align-items:center;gap:14px;min-width:0;}
+.navg-items{display:flex;flex-direction:column;gap:2px;}
+.navg .gl-btn{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;cursor:pointer;text-align:left;}
+.navg .gl-btn>span:first-child{flex:1;}
+.navg .gl-btn:hover{color:var(--ink);}
+.navg .gl-btn svg{flex-shrink:0;transition:transform .15s;}
+.navg .gl-btn .cnt{font-size:11px;font-weight:700;letter-spacing:0;padding:1px 7px;background:var(--redSolid);color:var(--white);}
+.navg.is-closed .gl-btn svg{transform:rotate(-90deg);}
+.navg.is-closed .navi:not(.on){display:none;}
+.rail.is-collapsed{width:76px;}
+.rail.is-collapsed .brand{justify-content:center;padding:16px 0 10px;}
+.rail.is-collapsed .brand>div,.rail.is-collapsed .navg .gl,.rail.is-collapsed .navi span.l,.rail.is-collapsed .navi .cnt,.rail.is-collapsed .livecard,.rail.is-collapsed .me-btn .l{display:none;}
+.rail.is-collapsed .navg.is-closed .navi{display:flex;}
+.rail.is-collapsed .navg+.navg{box-shadow:inset 0 1px 0 var(--line);padding-top:10px;}
+.rail.is-collapsed nav{padding:6px 8px;gap:10px;}
+.rail.is-collapsed .navi{justify-content:center;padding:0;}
+.rail.is-collapsed .me{padding:10px 8px 14px;align-items:center;}
+.rail.is-collapsed .me-acts{flex-direction:column;}
+.rail.is-collapsed .me-btn{flex:none;width:44px;height:40px;}
 .main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%;}
 .topbar{min-height:68px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;border-bottom:1px solid var(--line);background:var(--ground);flex-wrap:wrap;}
 .crumbs{display:flex;align-items:center;gap:10px;font-size:13px;flex-wrap:wrap;color:var(--muted);}
@@ -71,7 +93,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .evpick:hover{box-shadow:inset 0 0 0 1px var(--line3);}
 .evpick .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .scroll{flex:1;overflow-y:auto;}
-.wrap{padding:26px 28px 56px;display:flex;flex-direction:column;gap:22px;max-width:1440px;margin:0 auto;width:100%;animation:vmIn .25s ease-out;}
+.wrap{padding:26px 28px 56px;display:flex;flex-direction:column;gap:22px;width:100%;animation:vmIn .25s ease-out;}
+/* nội dung giới hạn 1384px và căn giữa; riêng băng hero + dải số liệu (dai-hoi.css) tràn sát hai mép nên không bị giới hạn */
+.wrap>:not(.ph:first-child,.ph:first-child+.sigband){max-width:1384px;width:100%;margin-inline:auto;}
 
 /* ---------- fight cards (thẻ đấu) ---------- */
 .fight{display:grid;grid-template-columns:64px minmax(0,1fr) 150px minmax(0,1fr) 110px;align-items:center;gap:10px;padding:14px 18px;border-top:1px solid var(--line);}
@@ -484,6 +508,9 @@ input.inp[type="date"],input.inp[type="time"],input.inp[type="datetime-local"]{c
   .rail nav{padding:6px 8px;gap:10px;}
   .navi{justify-content:center;padding:0;}
   .rail .me{padding:10px 8px 14px;align-items:center;}
+  .tb-toggle{display:none;}
+  .rail .navg.is-closed .navi:not(.on){display:flex;}
+  .rail .navg+.navg{box-shadow:none;padding-top:0;}
   .split,.split.even,.split.side,.board{grid-template-columns:minmax(0,1fr);}
   .ev-card{grid-template-columns:minmax(0,1fr);}
   .fgrid{grid-template-columns:minmax(0,1fr);}
@@ -498,6 +525,7 @@ input.inp[type="date"],input.inp[type="time"],input.inp[type="datetime-local"]{c
   .rail .brand,.rail .me{display:none;}
   .rail nav{flex-direction:row;overflow-x:auto;padding:0;gap:0;}
   .navg{flex-direction:row;padding:0;gap:0;border-left:1px solid var(--line);}
+  .navg-items{flex-direction:row;gap:0;}
   .navi{flex-direction:column;gap:4px;min-width:72px;min-height:0;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));}
   .navi span.l{display:block;font-size:10px;text-align:center;white-space:normal;}
   .navi.on{box-shadow:inset 0 3px 0 var(--red);}
