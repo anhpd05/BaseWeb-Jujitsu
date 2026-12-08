@@ -22,7 +22,11 @@ export function PageHeader({ eyebrow, title, subtitle, actions, actionsStyle, ba
         )}
         <span className="eyebrow">{eyebrow}</span>
         <h1 className="h1">{title}</h1>
-        {subtitle && <span className="sub">{subtitle}</span>}
+        {subtitle && (
+          <span className="sub" title={typeof subtitle === "string" ? subtitle : undefined}>
+            {subtitle}
+          </span>
+        )}
       </div>
       {actions && (
         <div className="act" style={actionsStyle}>

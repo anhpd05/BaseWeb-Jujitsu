@@ -72,7 +72,20 @@ export function ProductsList() {
           return {
             key: p.id,
             cells: [
-              { t: p.name, s: `${p.variants.length} biến thể` },
+              {
+                t: (
+                  <span className="row" style={{ flexWrap: "nowrap", gap: 12 }}>
+                    {p.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- link ảnh do BTC dán, domain bất kỳ nên không dùng next/image
+                      <img src={p.imageUrl} alt="" width={40} height={40} style={{ objectFit: "cover", flexShrink: 0 }} />
+                    ) : (
+                      <span aria-hidden style={{ width: 40, height: 40, flexShrink: 0, background: "var(--raise)" }} />
+                    )}
+                    <span>{p.name}</span>
+                  </span>
+                ),
+                s: `${p.variants.length} biến thể`,
+              },
               { t: money(p.price), s: p.display > p.price ? `Gạch ${money(p.display)}` : undefined },
               { t: String(p.sold), num: true },
               { t: p.views.toLocaleString("vi-VN"), num: true },
