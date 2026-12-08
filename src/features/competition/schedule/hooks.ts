@@ -14,6 +14,9 @@ export const scheduleKeys = { byEvent: (eventId: string) => ["schedule", eventId
 // Bảng xếp sàn của giải; chờ có eventId (rỗng khi danh sách giải chưa tải xong).
 export const useSchedule = (eventId: string) => useQuery({ queryKey: scheduleKeys.byEvent(eventId), queryFn: () => api.getSchedule(eventId), enabled: eventId !== "" });
 
+/** Đích "danh sách chưa xếp" của `ops.moveTo`. */
+export const POOL = "pool";
+
 // Id sàn tạm do FE tự đặt cho sàn chưa lưu: tiền tố "new-" để không lẫn với id số của BE (schedule.ts gửi id null cho sàn này).
 let newSlotSeq = 0;
 const newSlotId = () => `new-${Date.now().toString(36)}-${++newSlotSeq}`;
@@ -87,27 +90,51 @@ export function useScheduleBoard(eventId: string, matches: MatchDTO[]) {
   });
 
   const ops = {
-    move(slotId: string, i: number, dir: -1 | 1) {
+    /** Moves a match to `index` of a mat (end when omitted) or back to the pool (`to` = POOL). Within one mat this reorders it. */
+    moveTo(matchId: string, to: string, index?: number) {
       edit((b) => {
-        if (refuse(b, slotId)) return false;
-        const s = slot(b, slotId);
-        const j = i + dir;
-        if (j < 0 || j >= s.queue.length) return false;
-        [s.queue[i], s.queue[j]] = [s.queue[j], s.queue[i]];
+        // Trận đã/đang đấu giữ nguyên chỗ (kể cả trận đấu xong mà chưa từng lên sàn: không đưa lên sàn được).
+        const m = byId.get(matchId);
+        if (m && isLocked(m)) return false;
+        const from = b.slots.find((s) => s.queue.includes(matchId));
+        if (from && refuse(b, from.slotId)) return false;
+        if (to !== POOL && to !== from?.slotId && refuse(b, to)) return false;
+        if (!from && to === POOL) return false;
+        if (from) {
+          const i = from.queue.indexOf(matchId);
+          if (from.slotId === to && Math.min(index ?? from.queue.length - 1, from.queue.length - 1) === i) return false;
+          from.queue.splice(i, 1);
+        }
+        if (to === POOL) return;
+        const q = slot(b, to).queue;
+        q.splice(Math.min(index ?? q.length, q.length), 0, matchId);
       });
     },
-    toPool(slotId: string, matchId: string) {
+    /** Puts several matches (one category round) on a mat at `index` (end when omitted); played matches and started mats keep theirs. Returns how many moved. */
+    placeMany(matchIds: string[], to: string, index?: number) {
+      let moved = 0;
       edit((b) => {
-        if (refuse(b, slotId)) return false;
-        const s = slot(b, slotId);
-        s.queue = s.queue.filter((id) => id !== matchId);
+        if (refuse(b, to)) return false;
+        const target = slot(b, to);
+        const ids = matchIds.filter((id) => {
+          const m = byId.get(id);
+          const cur = b.slots.find((s) => s.queue.includes(id));
+          return !!m && !isLocked(m) && cur !== target && !(cur && started.has(cur.slotId));
+        });
+        if (!ids.length) return false;
+        b.slots.forEach((s) => (s.queue = s.queue.filter((id) => !ids.includes(id))));
+        target.queue.splice(Math.min(index ?? target.queue.length, target.queue.length), 0, ...ids);
+        moved = ids.length;
       });
-    },
-    place(matchId: string, slotId: string) {
-      edit((b) => (refuse(b, slotId) ? false : void slot(b, slotId).queue.push(matchId)));
+      return moved;
     },
     setSlot(slotId: string, patch: Partial<BoardSlot>) {
-      edit((b) => (Object.keys(patch).some((k) => k !== "name") && refuse(b, slotId) ? false : void Object.assign(slot(b, slotId), patch)));
+      edit((b) => {
+        const s = slot(b, slotId);
+        const changed = (Object.keys(patch) as (keyof BoardSlot)[]).filter((k) => patch[k] !== s[k]);
+        if (!changed.length || (changed.some((k) => k !== "name") && refuse(b, slotId))) return false;
+        Object.assign(s, patch);
+      });
     },
     addSlot(date: string, startTime: string): number {
       let dayNo = 0;
@@ -130,21 +157,20 @@ export function useScheduleBoard(eventId: string, matches: MatchDTO[]) {
     editDay(day: number, date: string) {
       edit((b) => void (b.days.find((d) => d.day === day)!.date = date));
     },
-    /** Puts every match of the picked category rounds on this mat; unpicked ones leave it (played ones stay). */
+    /**
+     * Picked category rounds: their matches still in the pool join this mat. Unpicked ones leave it. Matches already on
+     * another mat stay there (move them by drag and drop), played ones never move.
+     */
     assignRounds(slotId: string, groups: { key: string; matchIds: string[] }[], picked: Set<string>) {
       edit((b) => {
         if (refuse(b, slotId)) return false;
         const target = slot(b, slotId);
         groups.forEach((g) =>
           g.matchIds.forEach((id) => {
-            if (isLocked(byId.get(id)!)) return;
+            const m = byId.get(id);
+            if (!m || isLocked(m)) return;
             const cur = b.slots.find((s) => s.queue.includes(id));
-            // Sàn đã bắt đầu giữ nguyên hàng đợi: không rút trận ra khỏi đó.
-            if (cur && started.has(cur.slotId)) return;
-            if (picked.has(g.key) && cur !== target) {
-              if (cur) cur.queue = cur.queue.filter((x) => x !== id);
-              target.queue.push(id);
-            }
+            if (picked.has(g.key) && !cur) target.queue.push(id);
             if (!picked.has(g.key) && cur === target) target.queue = target.queue.filter((x) => x !== id);
           }),
         );
@@ -193,6 +219,8 @@ export function useScheduleBoard(eventId: string, matches: MatchDTO[]) {
     savedAt: saved.eventId === eventId ? saved.at : null,
     /** Cảnh báo của BE sau lần lưu / chốt gần nhất. */
     warnings: saved.eventId === eventId ? saved.warnings : [],
+    /** Mats that have started (a published match there is playing or played): only their name may change. */
+    started,
     ops,
     saving: saveM.isPending,
     save() {
