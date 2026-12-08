@@ -48,7 +48,7 @@ export function MatchDetailModal({ matchId, canEdit, onEdit, onScore, onClose }:
           ["Giờ / ngày", `${m.time ? `${m.time} · ${dayLabel(m)}` : "Chưa chốt giờ"} · ${m.slotName ?? "—"}`],
           ["Trạng thái", <Badge key="s" tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>],
           ["Điểm", scoreLabel(m), "num"],
-          ["Góc thắng", done ? (m.winCorner === "RED" ? "Góc đỏ" : m.winCorner === "BLUE" ? "Góc xanh" : m.winCorner === "DRAW" ? "Hòa" : "Chưa có") : "Chưa có"],
+          ["Góc thắng", done ? (m.winCorner === "RED" ? "Góc đỏ" : m.winCorner === "BLUE" ? "Góc xanh" : "Chưa có") : "Chưa có"],
           ["Phương thức", done ? m.resultText : "Chưa có"],
           ["Mô tả", m.winMethod || "Chưa có"],
           ["Kết thúc", m.finishRound ? `Hiệp ${m.finishRound} · ${m.finishTime || "—"}` : "Chưa có"],

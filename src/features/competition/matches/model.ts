@@ -21,9 +21,7 @@ export const RESULT_TYPES: { value: string; label: string }[] = [
   { value: "", label: "Không xác định" },
   { value: "SUBMISSION", label: "SUBMISSION · Khuất phục" },
   { value: "DECISION", label: "DECISION · Thắng điểm" },
-  { value: "DRAW", label: "DRAW · Hòa" },
   { value: "WALKOVER", label: "WALKOVER · Xử thắng/bỏ cuộc" },
-  { value: "NC", label: "NC · Không kết quả" },
   { value: "KO", label: "KO" },
   { value: "TKO", label: "TKO" },
 ];
