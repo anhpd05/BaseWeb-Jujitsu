@@ -429,7 +429,7 @@ export function PublishModal({ board, day, daysCount, matches, onPublished, onCl
   day: number;
   daysCount: number;
   matches: MatchDTO[];
-  onPublished: (r: { ok: boolean; written: number; renumbered: number }, scope: "day" | "all") => void;
+  onPublished: (r: { written: number; renumbered: number }, scope: "day" | "all") => void;
   onClose: () => void;
 }) {
   const [scope, setScope] = useState<"day" | "all">("day");

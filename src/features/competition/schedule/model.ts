@@ -12,13 +12,24 @@ export function hhmm(min: number) {
 
 export const slotStart = (s: BoardSlot) => toMinutes(s.startTime) + s.delayMinutes;
 export const slotPace = (s: BoardSlot) => s.matchMin + s.restMin;
-export const slotEnd = (s: BoardSlot) => slotStart(s) + s.queue.length * slotPace(s);
+/** Planned end of a mat whose queue spans `depth` places (default: one place per queued match). */
+export const slotEnd = (s: BoardSlot, depth = s.queue.length) => slotStart(s) + depth * slotPace(s);
 
 /** Planned start of the i-th match on a mat. */
 export const timeAt = (s: BoardSlot, i: number) => hhmm(slotStart(s) + i * slotPace(s)).slice(0, 5);
 
 /** Played or playing matches cannot be moved. */
 export const isLocked = (m: Pick<MatchDTO, "status">) => m.status === "FINISHED" || m.status === "FIGHTING";
+
+/**
+ * Số chỗ hàng chờ của sàn để tính giờ kết thúc. Sàn đã bắt đầu (có trận đã chốt trên sàn đang/đã đấu) giữ đúng vị trí đã
+ * chốt, có thể có chỗ trống, nên tính theo vị trí lớn nhất + 1; sàn khác theo số trận trong hàng chờ.
+ */
+export function queueDepth(s: BoardSlot, byId: Map<string, MatchDTO>) {
+  const published = s.queue.map((id) => byId.get(id)).filter((m): m is MatchDTO => m?.slotId === s.slotId);
+  if (!published.some(isLocked)) return s.queue.length;
+  return Math.max(s.queue.length, ...published.map((m) => (m.queuePosition ?? -1) + 1));
+}
 
 const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 /** "2026-11-15" -> "CN" */
@@ -44,8 +55,9 @@ export function dayWarnings(day: number, slots: BoardSlot[], byId: Map<string, M
   const busy = [...counts].filter(([, n]) => n >= 3).map(([id, n]) => `${nameOf(id)} (${n})`);
   if (busy.length) warns.push({ text: `${busy.length} VĐV có từ 3 trận trở lên trong ngày ${day}: ${busy.slice(0, 4).join(", ")}${busy.length > 4 ? ` và ${busy.length - 4} VĐV khác` : ""}.`, severe: false });
   slots.forEach((s) => {
-    if (s.queue.length > s.maxMatches) warns.push({ text: `${s.name} có ${s.queue.length} trận, vượt trần ${s.maxMatches} trận/sàn.`, severe: true });
-    if (slotEnd(s) >= 1440) warns.push({ text: `${s.name} kết thúc dự kiến ${hhmm(slotEnd(s))} — vượt quá 24 giờ.`, severe: true });
+    if (s.maxMatches !== null && s.queue.length > s.maxMatches) warns.push({ text: `${s.name} có ${s.queue.length} trận, vượt trần ${s.maxMatches} trận/sàn.`, severe: true });
+    const end = slotEnd(s, queueDepth(s, byId));
+    if (end >= 1440) warns.push({ text: `${s.name} kết thúc dự kiến ${hhmm(end)} — vượt quá 24 giờ.`, severe: true });
     const perCat = new Map<string, number>();
     s.queue.forEach((id) => {
       const c = byId.get(id)?.categoryName;

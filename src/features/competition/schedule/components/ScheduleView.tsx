@@ -2,16 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Alert, Badge, Button, Card, CardHeader, Icon, IconButton, LinkButton, PageHeader, SearchInput, Select, FilterBar, FilterItem } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
 import { MATCH_STATUS, useMatches, type MatchDTO } from "@/features/competition/matches";
-import { useClubs } from "@/features/competition/clubs";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { BoardSlot } from "@/api/competition/schedule";
 import { useSchedule, useScheduleBoard, type ScheduleBoard } from "../hooks";
-import { hhmm, isLocked, slotEnd, slotStart, timeAt, dayWarnings, weekday } from "../model";
+import { hhmm, isLocked, queueDepth, slotEnd, slotStart, timeAt, dayWarnings, weekday } from "../model";
 import { AddSlotModal, AssignRoundsModal, AutoAssignModal, DeleteSlotModal, EditDayModal, EditSlotModal, ProtectedSlotModal, PublishModal } from "./ScheduleModals";
 import { QueueItem } from "./QueueItem";
 import { ScheduleTimeline } from "./ScheduleTimeline";
@@ -29,12 +30,11 @@ export function ScheduleView() {
   const { eventId } = useCurrentEvent();
   const { data: matches = [] } = useMatches(eventId);
   const { data: server } = useSchedule(eventId);
-  const { data: clubs = [] } = useClubs();
   const board = useScheduleBoard(eventId, matches);
   const [day, setDay] = useState(1);
   const [f, setF] = useState(NO_FILTER);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [pubResult, setPubResult] = useState<{ ok: boolean; title: string; text: string } | null>(null);
+  const [pubResult, setPubResult] = useState<{ title: string; text: string } | null>(null);
   const b = board.board;
   if (!b || !server) return null;
 
@@ -52,6 +52,8 @@ export function ScheduleView() {
   const pool = matches.filter((m) => m.categoryBracket !== "none" && !placed.has(m.id));
   const poolShown = pool.filter(visible).sort((x, y) => x.categoryOrder - y.categoryOrder || x.roundNumber - y.roundNumber);
   const ready = (m: MatchDTO) => m.red.known && m.blue.known && m.categoryPublished;
+  // Đơn vị lấy từ chính các trận (không gọi thêm danh sách CLB, vốn cần quyền riêng).
+  const units = [...new Map(matches.flatMap((m) => [m.red, m.blue]).filter((s) => s.unitId !== null).map((s) => [s.unitId!, { id: s.unitId!, name: s.unit }])).values()].sort((x, y) => x.name.localeCompare(y.name, "vi"));
   const names = new Map<number, string>();
   matches.forEach((m) => {
     if (m.redAthleteId) names.set(m.redAthleteId, m.red.name);
@@ -109,21 +111,35 @@ export function ScheduleView() {
           <Button variant="ghost" disabled={noChanges} onClick={board.cancel}>
             Hủy thay đổi
           </Button>
-          <Button variant="dark" disabled={noChanges} loading={board.saving} onClick={board.save}>
-            Lưu bảng (nháp)
-          </Button>
-          <Button variant="primary" icon="check" onClick={() => setDialog({ kind: "publish" })}>
-            Chốt lịch
-          </Button>
+          <Access perm={PERMS.SCHEDULES_UPDATE} hide>
+            <Button variant="dark" disabled={noChanges} loading={board.saving} onClick={board.save}>
+              Lưu bảng (nháp)
+            </Button>
+          </Access>
+          <Access perm={PERMS.SCHEDULES_PUBLISH} hide>
+            <Button variant="primary" icon="check" onClick={() => setDialog({ kind: "publish" })}>
+              Chốt lịch
+            </Button>
+          </Access>
         </div>
       </div>
       <div className="fhelp">
-        Lưu bảng chỉ lưu thứ tự xếp sàn; lịch khán giả đổi khi bấm <b>Chốt lịch</b>. Trận đã đấu/đang đấu khóa, chỉ xem.
+        Chỉ thứ tự trận trong sàn là bản nháp, lịch khán giả đổi khi bấm <b>Chốt lịch</b>. Ngày, giờ bắt đầu, số phút và delay của sàn có hiệu lực ngay khi lưu bảng, kể cả với trận đã chốt. Sàn đã có trận đang/đã đấu bị khóa, chỉ đổi được tên.
       </div>
       {pubResult && (
-        <Alert tone={pubResult.ok ? "ok" : "err"} icon="info" action={<LinkButton onClick={() => setPubResult(null)}>Đóng</LinkButton>}>
+        <Alert tone="ok" icon="info" action={<LinkButton onClick={() => setPubResult(null)}>Đóng</LinkButton>}>
           <b>{pubResult.title}</b>
           <div>{pubResult.text}</div>
+        </Alert>
+      )}
+      {board.warnings.length > 0 && (
+        <Alert tone="warn">
+          <b>Cảnh báo sau lần lưu gần nhất</b>
+          <ul>
+            {board.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
         </Alert>
       )}
       {warns.length > 0 && (
@@ -144,7 +160,7 @@ export function ScheduleView() {
           <Select value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })} aria-label="Lọc theo nội dung" options={[{ value: "all", label: "Mọi nội dung" }, ...bracketCats.map((m) => ({ value: m.categoryId, label: m.categoryName }))]} />
         </FilterItem>
         <FilterItem label="Đơn vị" width="lg">
-          <Select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} aria-label="Lọc theo đơn vị" options={[{ value: "all", label: "Mọi đơn vị" }, ...clubs.map((u) => ({ value: String(u.id), label: u.name }))]} />
+          <Select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} aria-label="Lọc theo đơn vị" options={[{ value: "all", label: "Mọi đơn vị" }, ...units.map((u) => ({ value: String(u.id), label: u.name }))]} />
         </FilterItem>
       </FilterBar>
       <div className="board">
@@ -250,15 +266,7 @@ export function ScheduleView() {
           matches={matches}
           onClose={close}
           onPublished={(r, scope) =>
-            setPubResult(
-              r.ok
-                ? { ok: true, title: `Đã chốt lịch ${scope === "all" ? "toàn giải" : `ngày ${day}`}`, text: `Đã chốt ${r.written} trận, đánh lại số ${r.renumbered} trận. Khán giả thấy lịch mới.` }
-                : {
-                    ok: false,
-                    title: "Chốt lịch chưa hoàn tất",
-                    text: `Đã ghi ${r.written} trận nhưng chưa đồng bộ được lịch công khai. Khán giả CHƯA thấy lịch mới — bấm Chốt lịch lần nữa.`,
-                  },
-            )
+            setPubResult({ title: `Đã chốt lịch ${scope === "all" ? "toàn giải" : `ngày ${day}`}`, text: `Đã chốt ${r.written} trận, đánh lại số ${r.renumbered} trận. Khán giả thấy lịch mới.` })
           }
         />
       )}
@@ -280,7 +288,9 @@ function MatColumn({ s, date, byId, visible, noMatch, onClear, board, onDialog }
   const items = s.queue.map((id, i) => ({ m: byId.get(id), i })).filter((x): x is { m: MatchDTO; i: number } => !!x.m);
   const shown = items.filter(({ m }) => visible(m));
   const cur = items.find(({ m }) => m.status === "FIGHTING")?.m;
-  const end = slotEnd(s);
+  // Sàn đã bắt đầu giữ đúng vị trí đã chốt (có thể có chỗ trống), nên giờ lấy theo BE thay vì theo thứ tự trong mảng.
+  const started = items.some(({ m }) => m.slotId === s.slotId && isLocked(m));
+  const end = slotEnd(s, queueDepth(s, byId));
   const num = (k: "matchMin" | "restMin" | "delayMinutes", min: number) => (e: React.ChangeEvent<HTMLInputElement>) =>
     board.ops.setSlot(s.slotId, { [k]: k === "delayMinutes" ? +e.target.value || 0 : Math.max(min, +e.target.value || min) });
 
@@ -347,7 +357,7 @@ function MatColumn({ s, date, byId, visible, noMatch, onClear, board, onDialog }
           <QueueItem
             key={m.id}
             m={m}
-            time={timeAt(s, i)}
+            time={started && m.time ? m.time : timeAt(s, i)}
             actions={
               isLocked(m) ? (
                 <span className={`badge ${m.status === "FIGHTING" ? "b-live live" : ""}`} title="Trận đã/đang đấu — không thể xếp lại">

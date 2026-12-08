@@ -15,7 +15,14 @@ export const boutLabel = (m: Pick<MatchDTO, "bout">, none = "Chưa có số tr�
 /** "Ngày 1 · 15/11" */
 export const dayLabel = (m: Pick<MatchDTO, "day" | "date">) => (m.day && m.date ? `Ngày ${m.day} · ${formatDate(m.date).slice(0, 5)}` : "Chưa xếp ngày");
 
-export const scoreLabel = (m: Pick<MatchDTO, "status" | "scoreRed" | "scoreBlue">) => (m.status === "SCHEDULED" ? "—" : `${m.scoreRed} : ${m.scoreBlue}`);
+/** Short result label shown instead of the score once a match is finished ("SUB", "QĐ"...); null when the type is unknown. */
+export const resultShort = (resultType: string | null) => (resultType ? RESULT_SHORT[resultType] ?? null : null);
+
+/** Score column: "—" before the fight; the short result method once finished (the score is not tracked yet); "a : b" while fighting. */
+export const scoreLabel = (m: Pick<MatchDTO, "status" | "scoreRed" | "scoreBlue" | "resultType">) =>
+  m.status === "SCHEDULED" ? "—" : m.status === "FINISHED" ? resultShort(m.resultType) ?? "—" : `${m.scoreRed} : ${m.scoreBlue}`;
+
+const RESULT_SHORT: Record<string, string> = { KO: "KO", TKO: "TKO", SUBMISSION: "SUB", DECISION: "QĐ", WALKOVER: "BỎ CUỘC" };
 
 export const RESULT_TYPES: { value: string; label: string }[] = [
   { value: "", label: "Không xác định" },
