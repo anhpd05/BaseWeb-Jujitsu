@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, CardBody, CardFooter, EmptyState, FilterBar, FilterItem, FormGrid, Field, IconButton, Input, KeyValue, Modal, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination, type BadgeTone } from "@/components/ui";
+import { Access } from "@/components/layout/Access";
 import { NOW } from "@/lib/clock";
 import { initials } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { RefereeProfileDTO } from "@/api/competition/referees";
 import { useRefereeProfile, useRefereeProfiles, useSaveRefereeProfile } from "../hooks";
 import { CreateCatalogRefereeModal } from "./RefereeModals";
@@ -35,9 +37,11 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
         title={title}
         subtitle="Hồ sơ trọng tài toàn hệ thống: cấp bậc, đơn vị gốc, quốc tịch — khác bản chụp trong từng giải."
         actions={
-          <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
-            Thêm trọng tài
-          </Button>
+          <Access perm={PERMS.REFEREES_CREATE} hide>
+            <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
+              Thêm trọng tài
+            </Button>
+          </Access>
         }
       />
       <SignatureBand
@@ -61,9 +65,11 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
         {all.length === 0 ? (
           <EmptyState title="Chưa có hồ sơ trọng tài">
             Tạo hồ sơ đầu tiên để đưa trọng tài vào giải.
-            <Button variant="primary" onClick={() => setCreating(true)}>
-              Thêm trọng tài
-            </Button>
+            <Access perm={PERMS.REFEREES_CREATE} hide>
+              <Button variant="primary" onClick={() => setCreating(true)}>
+                Thêm trọng tài
+              </Button>
+            </Access>
           </EmptyState>
         ) : rows.length === 0 ? (
           <EmptyState title={`Không có hồ sơ khớp "${q.trim() || level}"`}>
@@ -160,9 +166,11 @@ export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: num
         title={r.name}
         subtitle={<span className="mono">ID {r.id}</span>}
         actions={
-          <Button variant="ghost" icon="edit" onClick={() => setEditing(true)}>
-            Sửa hồ sơ
-          </Button>
+          <Access perm={PERMS.REFEREES_UPDATE} hide>
+            <Button variant="ghost" icon="edit" onClick={() => setEditing(true)}>
+              Sửa hồ sơ
+            </Button>
+          </Access>
         }
       />
       <Card>
@@ -184,7 +192,7 @@ export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: num
 
 function EditProfileModal({ referee: r, onClose }: { referee: RefereeProfileDTO; onClose: () => void }) {
   const save = useSaveRefereeProfile();
-  const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality });
+  const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality, birthYear: r.birthYear ? String(r.birthYear) : "" });
   const invalid = !f.name.trim();
   return (
     <Modal
@@ -199,7 +207,7 @@ function EditProfileModal({ referee: r, onClose }: { referee: RefereeProfileDTO;
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="primary" disabled={invalid} loading={save.isPending} onClick={() => save.mutate({ id: r.id, input: { name: f.name.trim(), level: f.level, nationality: f.nationality } }, { onSuccess: onClose })}>
+          <Button variant="primary" disabled={invalid} loading={save.isPending} onClick={() => save.mutate({ id: r.id, input: { name: f.name.trim(), level: f.level, nationality: f.nationality, birthYear: f.birthYear ? +f.birthYear : null } }, { onSuccess: onClose })}>
             Lưu hồ sơ
           </Button>
         </>
@@ -214,6 +222,9 @@ function EditProfileModal({ referee: r, onClose }: { referee: RefereeProfileDTO;
         </Field>
         <Field label="Quốc tịch">
           <Input value={f.nationality} onChange={(e) => setF({ ...f, nationality: e.target.value })} />
+        </Field>
+        <Field label="Năm sinh">
+          <Input type="number" value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })} />
         </Field>
       </FormGrid>
     </Modal>
