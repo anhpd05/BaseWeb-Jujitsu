@@ -3,13 +3,11 @@ import { announcementRoutes } from "./announcements";
 import { assignmentRoutes } from "./assignments";
 import { bracketRoutes } from "./brackets";
 import { categoryRoutes } from "./categories";
-import { contentRoutes } from "./content";
 import { dashboardRoutes } from "./dashboard";
 import { entryRoutes } from "./entries";
 import { eventRoutes } from "./events";
 import { matchRoutes } from "./matches";
 import { publicRoutes } from "./public";
-import { refereeRoutes } from "./referees";
 import { registrationRoutes } from "./registrations";
 import { resultRoutes } from "./results";
 import { scheduleRoutes } from "./schedule";
@@ -29,9 +27,7 @@ export const competitionRoutes: Route[] = [
   ...scheduleRoutes,
   ...matchRoutes,
   ...resultRoutes,
-  ...refereeRoutes,
   ...assignmentRoutes,
   ...announcementRoutes,
-  ...contentRoutes,
   ...proRoutes,
 ];

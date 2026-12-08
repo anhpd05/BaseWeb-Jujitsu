@@ -1,10 +1,11 @@
 // competition · nội dung (competition_content_db): video gắn tuỳ chọn với giải / trận / VĐV. Video phát bằng player
-// YouTube nhúng, không đi qua hệ thống.
+// YouTube nhúng, không đi qua hệ thống. Hợp đồng BE: BE-Jujitsu/apps/competition/src/features/videos/context.md.
 import { competition } from "@/lib/http";
+import { toLocalDateTime } from "./wire";
 
 /** `eventId` / `athleteId` / `matchId`: optional links to the tournament data. */
 export type Video = {
-  id: number;
+  id: string;
   title: string;
   cat: string;
   active: boolean;
@@ -31,23 +32,65 @@ export type VideoInput = {
   matchId: string | null;
 };
 
-/** A video as the list shows it: the linked match is resolved to "#bout · category". */
+/** A video as the list shows it: the linked match is resolved to "#bout · category" (null until BE has matches). */
 export type VideoDTO = Video & { matchLabel: string | null };
+
+/** Một video như BE trả (snake_case). */
+interface IVideoResponse {
+  id: string;
+  title: string;
+  url: string;
+  category: string;
+  display_order: number;
+  is_featured: boolean;
+  is_active: boolean;
+  view_count: number;
+  event_id: number | null;
+  athlete_id: number | null;
+  match_id: string | null;
+  created_at: string;
+}
 
 const YOUTUBE = /^https:\/\/(www\.)?youtube\.com\/watch\?v=|^https:\/\/youtu\.be\//;
 export const isYoutubeUrl = (u: string) => YOUTUBE.test(u);
 
-export const listVideos = () => competition.get<VideoDTO[]>("/videos");
+// Đổi video BE sang kiểu của màn; ngày xuất bản = ngày đăng (BE chưa có hẹn giờ xuất bản).
+const toVideo = (v: IVideoResponse): VideoDTO => ({
+  id: v.id,
+  title: v.title,
+  cat: v.category,
+  active: v.is_active,
+  featured: v.is_featured,
+  order: v.display_order,
+  publish: toLocalDateTime(v.created_at),
+  created: toLocalDateTime(v.created_at),
+  views: v.view_count,
+  url: v.url,
+  eventId: v.event_id === null ? null : String(v.event_id),
+  athleteId: v.athlete_id,
+  matchId: v.match_id,
+  matchLabel: null,
+});
 
-/** Title / channel / duration from YouTube (simulated in the mock). */
+export const listVideos = () => competition.get<IVideoResponse[]>("/admin/videos").then((rows) => rows.map(toVideo));
+
+/** Tên video và kênh lấy từ YouTube oEmbed (không có thời lượng, lượt xem). */
 export const fetchVideoMetadata = (url: string) =>
-  competition.get<{
-    title: string;
-    channel: string;
-    duration: string;
-    views: number;
-  }>("/videos/metadata", { url });
+  competition.get<{ title: string; channel: string; thumbnail_url: string | null }>("/admin/videos/metadata", { url }).then((m) => ({ title: m.title, channel: m.channel, thumbnailUrl: m.thumbnail_url }));
 
-export const saveVideo = (id: number | null, input: VideoInput) => (id ? competition.patch(`/videos/${id}`, input) : competition.post("/videos", input));
+// Thân gửi BE của form video.
+const toBody = (input: VideoInput) => ({
+  url: input.url,
+  title: input.title,
+  category: input.cat,
+  display_order: input.order,
+  is_featured: input.featured,
+  is_active: input.active,
+  event_id: input.eventId ? Number(input.eventId) : null,
+  athlete_id: input.athleteId,
+  match_id: input.matchId,
+});
 
-export const deleteVideo = (id: number) => competition.del(`/videos/${id}`);
+export const saveVideo = (id: string | null, input: VideoInput) => (id ? competition.patch(`/admin/videos/${id}`, toBody(input)) : competition.post("/admin/videos", toBody(input)));
+
+export const deleteVideo = (id: string) => competition.del(`/admin/videos/${id}`);
