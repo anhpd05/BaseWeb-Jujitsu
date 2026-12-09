@@ -1,4 +1,4 @@
-/* /admin/cmsAdmins, cmsRoles, cmsError, ann · tài khoản, vai trò & quyền, trang lỗi (bản xem trước), thông báo. */
+/* /admin/cmsAdmins, cmsRoles, ann · tài khoản, vai trò & quyền, thông báo. */
 @layer components {
 /* ---------- Tài khoản nội bộ ---------- */
 .as-me{margin-left:8px;vertical-align:1px;}
@@ -33,15 +33,6 @@
   & b{display:block;font-weight:600;}
   & small{display:block;margin-top:3px;font-size:12px;color:var(--muted);}
 }
-
-/* ---------- Trang lỗi: khung xem trước ---------- */
-.as-err{
-  display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:56px 20px 64px;
-  & p{margin:0;}
-}
-.as-err-code{font-family:var(--f-display);font-size:clamp(88px,18vw,140px);line-height:.85;color:var(--red);font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;}
-.as-err-title{font-family:var(--f-display);font-size:clamp(26px,5vw,38px);line-height:1.05;font-weight:800;font-style:italic;color:var(--ink);}
-.as-err-desc{max-width:460px;font-size:14px;line-height:1.5;color:var(--ink2);}
 
 /* ---------- Thông báo ---------- */
 .an-list{list-style:none;margin:0;padding:0;}

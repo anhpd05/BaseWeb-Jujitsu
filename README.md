@@ -67,7 +67,6 @@ src/
 │   ├── clubs/ athletes/ announcements/                # CLB (dữ liệu, không tài khoản), VĐV mọi CLB, thông báo của giải
 │   ├── brackets/ matches/ schedule/ weigh-in/         # sơ đồ, trận, lịch sàn, cân
 │   ├── results/ referees/                             # kết quả, hồ sơ trọng tài + trọng tài của giải + phân công
-│   ├── docs/                 # sitemap bàn giao
 │   ├── public-site/          # lịch + kết quả công khai theo ?eventId
 │   ├── live-scoring/         # vận hành sàn: store realtime (đồng hồ, giám định, điểm), bàn điều khiển, trình chiếu
 │   ├── judge-board/          # giám định: ghép PIN, bảng chấm
@@ -190,9 +189,8 @@ URL không có trong cây `src/app` trả về 404. Vào thẳng URL là vào lu
   còn lại của competition và scoring vẫn dùng dữ liệu mẫu trong `src/mocks`.
   Tài khoản, vai trò, đổi mật khẩu chưa có route ở BE.
 - Chưa có unit test (nên bắt đầu với các file `model.ts` và `filters.ts`, đều là hàm thuần).
-- Luật Jujitsu chưa chốt: engine chấm điểm đang là engine MMA (xem trang Sitemap › "Chưa chốt nghiệp vụ").
+- Luật Jujitsu chưa chốt: engine chấm điểm đang là engine MMA.
 - Quy trình đăng ký khi BTC nhập thay CLB mới giữ `PENDING → CONFIRMED`; ai được chuyển từng trạng thái, có thêm trạng thái hay không còn chưa chốt.
 - **Vé chưa dựng.** Cần thêm ở khu admin: loại vé theo ngày thi đấu (giá, số lượng), đơn vé (hoàn tiền do commerce chạy khi ngày thi đấu bị hủy; admin xử lý tay đơn `REFUND_FAILED`), soát vé QR cho STAFF.
   Thanh toán dùng lại cổng SePay của cửa hàng; cấp vé, hoàn tiền khi hủy ngày thi đấu cần lịch thi đấu bên competition.
-- Màn `cmsError` (trang lỗi mẫu) còn giữ, chưa quyết định bỏ.
 - Ảnh võ sĩ ném ngã (`vo-si-nem-nga-tach-nen.png`) chưa copy vì README thiết kế ghi cần kiểm tra quyền sử dụng.
