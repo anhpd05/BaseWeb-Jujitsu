@@ -1,0 +1,109 @@
+import { useState } from "react";
+import type { Medalist, Podium, Results } from "@/api/competition/results";
+import { Badge, Card, Chips, EmptyState } from "@/components/ui";
+import { type IPodiumGroup, tallyOf, weightOf } from "../results-groups";
+import { MedalIcon } from "./MedalIcon";
+
+const MEDAL = { 1: "HCV", 2: "HCB", 3: "HCĐ" } as const;
+
+/** Chấm huy chương + nhãn (HCV/HCB/HCĐ); chữ vẫn có để không chỉ dựa vào màu. */
+function Dot({ rank }: { rank: 1 | 2 | 3 }) {
+  return (
+    <span className={`rs-dot is-${rank}`}>
+      <i />
+      {MEDAL[rank]}
+    </span>
+  );
+}
+
+// Các dòng bảng của một hạng cân: vàng, bạc, các đồng; hạng cân chỉ in ở dòng đầu.
+function rowsOf(p: Podium): { rank: 1 | 2 | 3; who: Medalist }[] {
+  return [{ rank: 1, who: p.gold }, { rank: 2, who: p.silver }, ...p.bronze.map((who) => ({ rank: 3 as const, who }))];
+}
+
+/** Tab "Chi tiết": bảng từng người nhận huy chương, chip chọn nhóm, bên phải "Tổng sắp đơn vị" của nhóm đang chọn. */
+export function ResultsDetailTab({ groups, unsupported }: { groups: IPodiumGroup[]; unsupported: Results["unsupported"] }) {
+  const [sel, setSel] = useState("all");
+  // Nhóm bị bộ lọc loại mất thì quay về "Tất cả" thay vì hiện bảng rỗng.
+  const key = sel === "all" || groups.some((g) => g.key === sel) ? sel : "all";
+  const shown = key === "all" ? groups : groups.filter((g) => g.key === key);
+  const podiums = shown.flatMap((g) => g.podiums);
+  const tally = tallyOf(podiums);
+  return (
+    <>
+      <Chips value={key} onChange={setSel} options={[{ value: "all", label: "Tất cả" }, ...groups.map((g) => ({ value: g.key, label: g.label }))]} />
+      <div className="rs-split">
+        <Card>
+          <div className="tw">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Hạng cân</th>
+                  <th>Thành tích</th>
+                  <th>Họ và tên</th>
+                  <th>Năm sinh</th>
+                  <th>Đơn vị</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unsupported.map((u) => (
+                  <tr key={u.name}>
+                    <td>
+                      <b>{u.name}</b>
+                    </td>
+                    <td colSpan={4}>
+                      <Badge tone="outline">Chưa hỗ trợ</Badge>
+                      <span className="rs-why">{u.why}</span>
+                    </td>
+                  </tr>
+                ))}
+                {podiums.map((p) =>
+                  rowsOf(p).map(({ rank, who }, i) => (
+                    <tr key={`${p.categoryId}-${rank}-${i}`} className={i === 0 ? "rs-first" : undefined}>
+                      <td>{i === 0 && <b>{weightOf(p)}</b>}</td>
+                      <td>
+                        <Dot rank={rank} />
+                      </td>
+                      <td>
+                        <b>{who.name}</b>
+                      </td>
+                      <td>{who.year || "—"}</td>
+                      <td>{who.unit}</td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+        <Card className="rs-side">
+          <h2 className="rs-side-t">Tổng sắp đơn vị</h2>
+          {tally.length === 0 ? (
+            <EmptyState title="Chưa có huy chương" />
+          ) : (
+            <ol className="rs-side-l">
+              {tally.map((t, i) => (
+                <li key={t.unitId}>
+                  <span className="num">{i + 1}</span>
+                  <b>{t.name}</b>
+                  <span className="rs-th">
+                    <MedalIcon rank={1} width={20} />
+                    {t.gold}
+                  </span>
+                  <span className="rs-th">
+                    <MedalIcon rank={2} width={20} />
+                    {t.silver}
+                  </span>
+                  <span className="rs-th">
+                    <MedalIcon rank={3} width={20} />
+                    {t.bronze}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}
