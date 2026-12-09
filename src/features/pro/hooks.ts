@@ -31,3 +31,5 @@ export const usePublishRanking = () => useProMutation((v: { id: string; label: s
 export const useSetRankPoints = () => useProMutation((v: { id: string; rowId: string; name: string; points: number }) => api.setRankPoints(v.id, v.rowId, v.points), (v) => `Đã đặt ${v.points} điểm cho ${v.name}.`);
 export const useAddRankRow = () => useProMutation((v: { id: string; fighterId: string }) => api.addRankRow(v.id, v.fighterId), () => "Đã thêm võ sĩ vào bảng.");
 export const useRemoveRankRow = () => useProMutation((v: { id: string; rowId: string; name: string }) => api.removeRankRow(v.id, v.rowId), (v) => `Đã gỡ ${v.name} khỏi bảng.`);
+// Tạo bảng xếp hạng rỗng theo mã + tên; mã trùng thì BE trả 409 RANK_TABLE_CODE_EXISTS.
+export const useCreateRanking = () => useProMutation((v: { code: string; label: string }) => api.createRanking(v), (v) => `Đã tạo bảng ${v.label}.`);
