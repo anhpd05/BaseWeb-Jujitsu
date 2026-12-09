@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Alert, Button, Card, EmptyState, FilterBar, FilterItem, PageHeader, Select, SignatureBand, Tabs } from "@/components/ui";
 import { useToast } from "@/store/toast";
-import { MedalAdjustDialog } from "@/features/competition/brackets";
 import { useCategories, useDisciplines } from "@/features/competition/categories";
 import { EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { genderLabel } from "@/lib/format";
@@ -30,7 +29,6 @@ export function ResultsView() {
   const { data: cats = [] } = useCategories(eventId);
   const [tab, setTab] = useState<Tab>("podium");
   const [f, setF] = useState(NO_FILTER);
-  const [medalFor, setMedalFor] = useState<string | null>(null);
 
   if (!r && isError) {
     return (
@@ -89,16 +87,11 @@ export function ResultsView() {
           ["HCĐ đã trao", sum("bronze"), "ink"],
         ]}
       />
+      {/* Chưa có điều chỉnh huy chương ở BE nên chỉ báo, không có nút sửa. */}
       {r.walkovers.length > 0 && (
         <Alert tone="warn">
-          <b>VĐV thắng/thua WO cần rà huy chương.</b>
-          <div className="row rs-wo">
-            {r.walkovers.map((w) => (
-              <Button key={w.categoryId} variant="ghost" size="sm" icon="medal" onClick={() => setMedalFor(w.categoryId)}>
-                {w.category} · {w.count} trận WO
-              </Button>
-            ))}
-          </div>
+          <b>Có trận thắng/thua WO, BTC cần đối chiếu quy chế về huy chương.</b>
+          <div className="rs-wo">{r.walkovers.map((w) => `${w.category} · ${w.count} trận WO`).join(" · ")}</div>
         </Alert>
       )}
       <Tabs<Tab>
@@ -164,10 +157,9 @@ export function ResultsView() {
         </Card>
       )}
 
-      {tab === "podium" && r.podiums.length > 0 && <ResultsPodiumTab groups={groups} walkovers={woByCat} onAdjust={setMedalFor} />}
+      {tab === "podium" && r.podiums.length > 0 && <ResultsPodiumTab groups={groups} walkovers={woByCat} />}
       {tab === "detail" && !noPodiums && <ResultsDetailTab groups={groups} unsupported={r.unsupported} />}
       {tab === "overall" && <ResultsTallyTab tally={tally} />}
-      {medalFor && <MedalAdjustDialog categoryId={medalFor} onClose={() => setMedalFor(null)} />}
     </>
   );
 }
