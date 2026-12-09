@@ -42,9 +42,11 @@ export function ProEventsView() {
   const { data: events, isError, refetch } = useProEvents();
   const { data: leagues = [] } = useLeagues();
   const save = useSaveProEvent();
+  const saveLeague = useSaveLeague();
   const del = useDeleteProEvent();
   const [q, setQ] = useState("");
   const [league, setLeague] = useState("all");
+  const [leagueForm, setLeagueForm] = useState(false);
   const [status, setStatus] = useState<ProEventStatus | "all">("all");
   const [form, setForm] = useState<ProEvent | "new" | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
@@ -68,9 +70,14 @@ export function ProEventsView() {
         title="Event PRO"
         subtitle="Các đêm thi đấu chuyên nghiệp trong ngày. Bấm một event để mở thẻ đấu: xếp thứ tự trận và ghi kết quả."
         actions={
-          <Button variant="primary" size="lg" icon="plus" disabled={!proLeagues.length} onClick={() => setForm("new")}>
-            Tạo event
-          </Button>
+          <>
+            <Button size="lg" icon="plus" onClick={() => setLeagueForm(true)}>
+              Thêm hệ thống giải
+            </Button>
+            <Button variant="primary" size="lg" icon="plus" disabled={!proLeagues.length} onClick={() => setForm("new")}>
+              Tạo event
+            </Button>
+          </>
         }
       />
       <SignatureBand
@@ -175,6 +182,21 @@ export function ProEventsView() {
         )}
       </Card>
       {card && <FightCardModal event={card} onClose={() => setCardId(null)} />}
+      {leagueForm && (
+        <SchemaFormModal
+          eyebrow="Event PRO"
+          title="Thêm hệ thống giải"
+          note="Hệ thống giải gom các event cùng loại; cần có một hệ thống PRO trước khi tạo event."
+          loading={saveLeague.isPending}
+          fields={[
+            { key: "name", label: "Tên hệ thống", required: true },
+            { key: "kind", label: "Loại", type: "select", required: true, value: "PRO_EVENT", options: (Object.keys(LEAGUE_KIND) as LeagueKind[]).map((k) => ({ value: k, label: LEAGUE_KIND[k].label })) },
+            { key: "season", label: "Mùa giải", required: true, value: String(new Date().getFullYear()) },
+          ]}
+          onClose={() => setLeagueForm(false)}
+          onSubmit={(v) => saveLeague.mutate({ id: null, input: { name: str(v.name), kind: str(v.kind) as LeagueKind, season: str(v.season), active: true } }, { onSuccess: () => setLeagueForm(false) })}
+        />
+      )}
       {form && (
         <SchemaFormModal
           eyebrow="Event PRO"
