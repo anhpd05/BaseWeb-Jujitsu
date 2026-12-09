@@ -10,7 +10,7 @@ import { isYoutubeUrl, type Video } from "@/api/competition/content";
 import { useFetchVideoMetadata, useSaveVideo } from "../hooks";
 
 export const VIDEO_CATEGORIES = ["Full fight", "Highlight", "Hướng dẫn", "Phỏng vấn", "Faceoff"];
-type Meta = { channel: string; duration: string; views: number };
+type Meta = { channel: string };
 
 /** Add / edit a CMS video: YouTube link, optional metadata fetch, category, order, flags, links to event / match / athlete. */
 export function VideoFormModal({ video, count, onClose }: { video: Video | null; count: number; onClose: () => void }) {
@@ -41,7 +41,7 @@ export function VideoFormModal({ video, count, onClose }: { video: Video | null;
     fetchMeta.mutate(url, {
       onSuccess: (m) => {
         setTitle((t) => t || m.title);
-        setMeta({ channel: m.channel, duration: m.duration, views: m.views });
+        setMeta({ channel: m.channel });
       },
     });
   };
@@ -99,9 +99,7 @@ export function VideoFormModal({ video, count, onClose }: { video: Video | null;
       {meta && (
         <div className="tray">
           <b>{meta.channel}</b>
-          <span className="m">
-            {meta.duration} · {meta.views.toLocaleString("vi-VN")} lượt xem
-          </span>
+          <span className="m">Kênh YouTube</span>
         </div>
       )}
       <FormGrid>

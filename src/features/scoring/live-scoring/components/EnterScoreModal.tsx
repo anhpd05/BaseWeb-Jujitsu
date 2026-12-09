@@ -1,13 +1,14 @@
 "use client";
 
 import { Alert, Button, Modal } from "@/components/ui";
-import { useMatch } from "@/features/competition/matches";
+import { useQuery } from "@tanstack/react-query";
+import { getVenueMatch } from "@/api/scoring/venue";
 import { useLiveStart } from "../hooks";
 import { useLive } from "../store";
 
 /** Take a match onto the mat: becomes "fighting" and loads a fresh clock. */
 export function EnterScoreModal({ matchId, onClose, onEntered }: { matchId: string; onClose: () => void; onEntered: () => void }) {
-  const { data: m } = useMatch(matchId);
+  const { data: m } = useQuery({ queryKey: ["venue", "match", matchId], queryFn: () => getVenueMatch(matchId) });
   const enter = useLive((s) => s.enterMatch);
   const start = useLiveStart();
   if (!m) return null;

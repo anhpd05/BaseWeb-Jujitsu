@@ -200,5 +200,7 @@ Báo cáo gần nhất: `plans/reports/enhance-ux-ax-261127-1328-toan-du-an.md`.
 - [ ] Không có chữ dev/enum/tên field, nút giả hay dữ liệu bịa trên giao diện.
 - [ ] Control có tên; nút bật/tắt có `aria-pressed`; phần tử bấm được dùng được bằng bàn phím.
 - [ ] Khu/route mới có `loading.tsx` và `error.tsx`; đường dẫn sai rơi vào `not-found.tsx`.
-- [ ] Đã mở thử ở 1440px và 390px.
+- [ ] Đã mở thử ở 1440px, 768px và 375px, cả khi menu trái đang thu gọn (trạng thái thu gọn lưu lại nên vẫn áp ở điện thoại).
+- [ ] Không hiện nút mà BE sẽ từ chối (409) ở trạng thái hiện tại: khóa nút và nói lý do (vd. mở khóa nội dung đã có sơ đồ, bốc lại sơ đồ đã có trận).
+- [ ] Query theo `eventId`/`id` có `enabled` khi id còn rỗng; tab Network không có request 4xx lúc mở màn.
 - [ ] So với màn tương ứng trong `VIMMA-Jujitsu-MMA-Full.html` nếu thiết kế có màn đó.

@@ -8,7 +8,8 @@ import type { BracketDTO } from "@/api/competition/brackets";
 
 function BoxSide({ m, k }: { m: MatchDTO; k: "red" | "blue" }) {
   const s: Side = m[k];
-  const score = m.status === "SCHEDULED" || m.bye ? "" : k === "red" ? m.scoreRed : m.scoreBlue;
+  // Chưa có điểm số (BE trả 0): trận xong thì góc thắng hiện cách thắng (QĐ, KO…) thay cho "0", góc thua để trống.
+  const score = m.status === "SCHEDULED" || m.bye ? "" : m.status === "FINISHED" ? (s.state === "win" ? scoreLabel(m) : "") : k === "red" ? m.scoreRed : m.scoreBlue;
   return (
     <div className={cn("sd", k === "red" ? "r" : "b", s.state)}>
       <span className="cb" />

@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Badge, Button, Card, CardHeader, EmptyState, FilterBar, FilterItem, Icon, IconButton, PageHeader, Select, Table } from "@/components/ui";
 import { bracketBadge, categoryLabels, progressBadge, useCategories, useCategory } from "@/features/competition/categories";
 import { Corner, MATCH_STATUS, MatchDialogs, scoreLabel, useMatchDialogs, useMatches, dayLabel } from "@/features/competition/matches";
 import { medalImage } from "@/lib/dai-hoi-assets";
 import { initials } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import { useBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
 import { KnockoutTree, RoundRobinRounds } from "./BracketTree";
@@ -242,7 +244,9 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
                   <td>
                     <div className="acts dr-row-acts">
                       <IconButton icon="eye" label="Chi tiết" onClick={() => dialogs.open("detail", m)} />
-                      <IconButton icon="edit" label="Sửa kết quả" onClick={() => dialogs.open("edit", m)} />
+                      <Access perm={PERMS.MATCHES_RECORD_RESULT} hide>
+                        <IconButton icon="edit" label="Sửa kết quả" onClick={() => dialogs.open("edit", m)} />
+                      </Access>
                       <IconButton icon="file" label="Truy xuất điểm" onClick={() => dialogs.open("score", m)} />
                     </div>
                   </td>

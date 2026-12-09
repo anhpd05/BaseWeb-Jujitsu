@@ -35,6 +35,8 @@ export const ICONS = {
   sheet: { size: 14, nodes: [["rect",{"x":3,"y":3,"width":18,"height":18,"rx":2}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}],["path",{"d":"M9 3v18"}]] as IconNode[] },
   unlock: { size: 14, nodes: [["rect",{"x":3,"y":11,"width":18,"height":11,"rx":2}],["path",{"d":"M7 11V7a5 5 0 0 1 9.9-1"}]] as IconNode[] },
   lockSm: { size: 14, nodes: [["rect",{"x":3,"y":11,"width":18,"height":11,"rx":2}],["path",{"d":"M7 11V7a5 5 0 0 1 10 0v4"}]] as IconNode[] },
+  panelClose: { size: 16, nodes: [["rect",{"x":3,"y":3,"width":18,"height":18,"rx":2}],["path",{"d":"M9 3v18"}],["path",{"d":"m7 9-2 3 2 3"}]] as IconNode[] },
+  panelOpen: { size: 16, nodes: [["rect",{"x":3,"y":3,"width":18,"height":18,"rx":2}],["path",{"d":"M9 3v18"}],["path",{"d":"m5 9 2 3-2 3"}]] as IconNode[] },
   back: { size: 14, nodes: [["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]] as IconNode[] },
   trash: { size: 14, nodes: [["path",{"d":"M3 6h18"}],["path",{"d":"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"}],["path",{"d":"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"}]] as IconNode[] },
   mail: { size: 14, nodes: [["rect",{"x":2,"y":4,"width":20,"height":16,"rx":2}],["path",{"d":"m22 7-10 6L2 7"}]] as IconNode[] },
@@ -56,6 +58,7 @@ export const ICONS = {
   image: { size: 18, nodes: [["rect",{"x":3,"y":3,"width":18,"height":18,"rx":2}],["circle",{"cx":9,"cy":9,"r":2}],["path",{"d":"m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"}]] as IconNode[] },
   medal: { size: 14, nodes: [["path",{"d":"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"}],["circle",{"cx":12,"cy":17,"r":5}]] as IconNode[] },
   sort: { size: 14, nodes: [["path",{"d":"m3 16 4 4 4-4"}],["path",{"d":"M7 20V4"}],["path",{"d":"m21 8-4-4-4 4"}],["path",{"d":"M17 4v16"}]] as IconNode[] },
+  grip: { size: 14, nodes: [["circle",{"cx":9,"cy":5,"r":1}],["circle",{"cx":9,"cy":12,"r":1}],["circle",{"cx":9,"cy":19,"r":1}],["circle",{"cx":15,"cy":5,"r":1}],["circle",{"cx":15,"cy":12,"r":1}],["circle",{"cx":15,"cy":19,"r":1}]] as IconNode[] },
 };
 
 export type IconName = keyof typeof ICONS;

@@ -7,7 +7,7 @@ import type { MatchDTO, Notice } from "@/api/competition/matches";
 import { useMatch, useRecordResult } from "../hooks";
 import { boutLabel, MATCH_STATUS, RESULT_TYPES, resultTypeOptions } from "../model";
 
-type Win = "RED" | "BLUE" | "DRAW";
+type Win = "RED" | "BLUE";
 
 /** Correct a result in 3 steps: enter → review the diff → saved (with bracket consequences). */
 export function EditResultModal({ matchId, onClose }: { matchId: string; onClose: () => void }) {
@@ -23,7 +23,7 @@ function EditResult({ m, onClose }: { m: MatchDTO; onClose: () => void }) {
   const [f, setF] = useState({ win: (m.winCorner ?? undefined) as Win | undefined, type: m.resultType ?? "", round: m.finishRound ? String(m.finishRound) : "", time: m.finishTime ?? "", desc: m.winMethod ?? "" });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
-  const winLabel = (w: string | null | undefined) => (w === "RED" ? `Đỏ · ${m.red.name}` : w === "BLUE" ? `Xanh · ${m.blue.name}` : w === "DRAW" ? "Hòa" : "—");
+  const winLabel = (w: string | null | undefined) => (w === "RED" ? `Đỏ · ${m.red.name}` : w === "BLUE" ? `Xanh · ${m.blue.name}` : "—");
   const typeLabel = (t: string | null) => RESULT_TYPES.find((x) => x.value === (t ?? ""))?.label ?? "—";
   const diff = [
     ["Góc thắng", winLabel(m.winCorner), winLabel(f.win)],
@@ -35,10 +35,12 @@ function EditResult({ m, onClose }: { m: MatchDTO; onClose: () => void }) {
   ].map(([k, a, z]) => ({ k: String(k), a: String(a), z: String(z) }));
   const changed = diff.some((d) => d.a !== d.z);
 
+  // A result always has a winner: the review step is only reachable once a corner is picked.
   const submit = () =>
     changed &&
+    f.win &&
     save.mutate(
-      { id: m.id, input: { winCorner: f.win ?? null, resultType: f.type || null, finishRound: f.round ? +f.round : null, finishTime: f.time || null, description: f.desc || null } },
+      { id: m.id, input: { winCorner: f.win, resultType: f.type || null, finishRound: f.round ? +f.round : null, finishTime: f.time || null, description: f.desc || null } },
       {
         onSuccess: (n) => {
           setNotices(n);
@@ -70,7 +72,7 @@ function EditResult({ m, onClose }: { m: MatchDTO; onClose: () => void }) {
             </Button>
           )}
           {step === 0 && (
-            <Button variant="dark" onClick={() => setStep(1)}>
+            <Button variant="dark" disabled={!f.win} onClick={() => setStep(1)}>
               {"Xem lại thay đổi "}
               <Icon name="chevron" />
             </Button>
@@ -111,7 +113,6 @@ function EditResult({ m, onClose }: { m: MatchDTO; onClose: () => void }) {
                 options={[
                   { value: "RED", label: "Đỏ thắng" },
                   { value: "BLUE", label: "Xanh thắng" },
-                  { value: "DRAW", label: "Hòa" },
                 ]}
               />
             </div>

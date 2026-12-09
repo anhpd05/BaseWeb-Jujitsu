@@ -81,7 +81,6 @@ const RESULT_TEXT: Record<string, string> = {
   TKO: "TKO",
   SUBMISSION: "Khuất phục (Submission)",
   DECISION: "Thắng điểm (Decision)",
-  DRAW: "Hòa",
   NC: "Không kết quả (NC)",
   WALKOVER: "Bỏ cuộc / xử thắng (W.O)",
 };
@@ -93,7 +92,7 @@ export function resultText(m: Match) {
 
 export function winText(m: Match) {
   if (m.status !== "FINISHED") return "";
-  return m.win_corner === "RED" ? "Đỏ thắng" : m.win_corner === "BLUE" ? "Xanh thắng" : (m.win_corner as string) === "DRAW" ? "Hòa" : "Chưa có góc thắng";
+  return m.win_corner === "RED" ? "Đỏ thắng" : m.win_corner === "BLUE" ? "Xanh thắng" : "Chưa có góc thắng";
 }
 
 export type RrRow = {

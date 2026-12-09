@@ -1,7 +1,8 @@
-// competition · sơ đồ thi đấu (bốc thăm, nháp, công bố, xếp hạng).
+// competition · sơ đồ thi đấu (bốc thăm, nháp, công bố, xếp hạng). Gọi BE thật (/admin/...); đổi snake_case của BE
+// sang DTO camelCase mà các màn đang dùng. Huy chương / bảng xếp hạng chưa có ở BE nên standings, table luôn null.
 import { competition } from "@/lib/http";
 import type { BracketType } from "@/types/domain";
-import type { MatchDTO } from "./matches";
+import { toMatchDto, type IMatchResponse, type MatchDTO } from "./matches";
 
 export type Participant = {
   entryId: number;
@@ -50,25 +51,85 @@ export type MedalAdjustment = {
   override: "" | "NONE" | "WAIVED";
 };
 
-/** null when no bracket exists yet. */
-export const getBracket = (categoryId: string) => competition.get<BracketDTO | null>(`/categories/${categoryId}/bracket`);
+/** Một VĐV trong sơ đồ như BE trả (registration_id là id hồ sơ đăng ký, club là CLB). */
+interface IParticipantResponse {
+  registration_id: number;
+  name: string;
+  year: string;
+  club: string;
+  club_short: string;
+  club_id: number;
+  color: string;
+}
+
+/** Sơ đồ như BE trả; thân rỗng khi hạng mục chưa có sơ đồ. */
+interface IBracketResponse {
+  category_id: number;
+  type: "KO" | "RR";
+  rounds: { label: string; matches: IMatchResponse[] }[];
+  participants: IParticipantResponse[];
+  champion: { name: string; club: string } | null;
+  final_fighting: boolean;
+  same_club_pairs: string[];
+}
+
+/** Thông tin trước khi bốc thăm như BE trả. */
+interface IBracketSetupResponse {
+  participants: IParticipantResponse[];
+  club_count: number;
+  violations: string[];
+}
+
+const toParticipant = (p: IParticipantResponse): Participant => ({
+  entryId: p.registration_id,
+  name: p.name,
+  year: p.year,
+  unit: p.club,
+  unitShort: p.club_short,
+  unitId: p.club_id,
+  color: p.color,
+});
+
+const toBracket = (b: IBracketResponse): BracketDTO => ({
+  categoryId: String(b.category_id),
+  type: b.type,
+  // Mọi trận trong một sơ đồ cùng hạng mục nên khóa sắp xếp hạng mục không dùng tới.
+  rounds: b.rounds.map((r) => ({ label: r.label, matches: r.matches.map((m) => toMatchDto(m, 0)) })),
+  participants: b.participants.map(toParticipant),
+  champion: b.champion ? { name: b.champion.name, unit: b.champion.club } : null,
+  finalFighting: b.final_fighting,
+  standings: null,
+  sameClubPairs: b.same_club_pairs,
+  table: null,
+});
+
+/** null when no bracket exists yet (BE trả thân rỗng, axios đưa ra chuỗi rỗng). */
+export async function getBracket(categoryId: string): Promise<BracketDTO | null> {
+  const b = await competition.get<IBracketResponse | "">(`/admin/categories/${categoryId}/bracket`);
+  return b ? toBracket(b) : null;
+}
 
 /** Approved entries and rule violations before drawing. */
-export const getBracketSetup = (categoryId: string) => competition.get<BracketSetup>(`/categories/${categoryId}/bracket/setup`);
+export async function getBracketSetup(categoryId: string): Promise<BracketSetup> {
+  const s = await competition.get<IBracketSetupResponse>(`/admin/categories/${categoryId}/bracket/setup`);
+  return { participants: s.participants.map(toParticipant), clubCount: s.club_count, violations: s.violations };
+}
 
 /** Draws a draft bracket from the approved entries. */
-export const createBracket = (categoryId: string, input: { type: BracketType; avoidSameClub: boolean }) => competition.post(`/categories/${categoryId}/bracket`, input);
+export const createBracket = (categoryId: string, input: { type: BracketType; avoidSameClub: boolean }) =>
+  competition.post(`/admin/categories/${categoryId}/bracket`, { type: input.type, avoid_same_club: input.avoidSameClub });
 
 /** A published bracket goes back to draft. */
-export const redrawBracket = (categoryId: string) => competition.post(`/categories/${categoryId}/bracket/redraw`);
+export const redrawBracket = (categoryId: string) => competition.post(`/admin/categories/${categoryId}/bracket/redraw`);
 
-export const publishBracket = (categoryId: string) => competition.post(`/categories/${categoryId}/bracket/publish`);
+export const publishBracket = (categoryId: string) => competition.post(`/admin/categories/${categoryId}/bracket/publish`);
 
 /** Manual KO order (entry ids, null = bye). */
-export const saveKnockoutSlots = (categoryId: string, slots: (number | null)[]) => competition.put(`/categories/${categoryId}/bracket/slots`, { slots });
+export const saveKnockoutSlots = (categoryId: string, slots: (number | null)[]) => competition.put(`/admin/categories/${categoryId}/bracket/slots`, { slots });
 
 /** Swaps red/blue of the given round-robin matches. */
-export const swapRoundRobinCorners = (categoryId: string, matchIds: string[]) => competition.put(`/categories/${categoryId}/bracket/corners`, { matchIds });
+export const swapRoundRobinCorners = (categoryId: string, matchIds: string[]) =>
+  competition.put(`/admin/categories/${categoryId}/bracket/corners`, { match_ids: matchIds.map(Number) });
 
 /** BTC eligibility / points / overrides. (Mock: accepted, not applied.) */
 export const saveMedalAdjustments = (categoryId: string, rows: MedalAdjustment[]) => competition.put(`/categories/${categoryId}/medals`, { rows });

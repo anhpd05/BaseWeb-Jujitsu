@@ -5,7 +5,7 @@ import { Alert, Badge, Button, Card, Help, Icon, LinkButton, Modal, SearchInput,
 import { AthleteFormModal, useAthletes } from "@/features/competition/athletes";
 import { ageRange, type CategorySummary } from "@/features/competition/categories";
 import { cn } from "@/lib/cn";
-import { ageAt, formatDate, genderLabel, initials } from "@/lib/format";
+import { ageByYear, formatDate, genderLabel, initials } from "@/lib/format";
 import { useAthleteEntries, useRegisterIndividual } from "../entry-hooks";
 import { STATUS_BADGE } from "../model";
 import { RegistrationStatusBadge } from "./RegistrationStatusBadge";
@@ -35,7 +35,7 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, categorie
   const athRows = athletes.filter((a) => a.isActive && (!aq || a.fullName.toLowerCase().includes(aq))).map((a) => {
     const taken = cat ? entries.find((e) => e.categoryId === cat.id && e.athleteId === a.id && !e.removed) : undefined;
     const wrongGender = !!cat?.gender && cat.gender !== a.gender;
-    const age = ageAt(a.dob, eventStart);
+    const age = ageByYear(a.dob, eventStart);
     const outAge = !!cat && age != null && ((cat.ageMax != null && age > cat.ageMax) || (cat.ageMin != null && age < cat.ageMin));
     return { a, taken, wrongGender, outAge, age, disabled: !cat || !!taken || wrongGender };
   });

@@ -1,7 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useCan } from "@/context/AuthContext";
 import { useApiMutation } from "@/lib/query";
+import { PERMS } from "@/lib/permissions";
 import * as api from "@/api/competition/matches";
 import * as scores from "@/api/scoring/scores";
 
@@ -15,6 +17,7 @@ export const useMatches = (eventId: string, opts: { publishedOnly?: boolean } = 
   useQuery({
     queryKey: matchKeys.byEvent(eventId, !!opts.publishedOnly),
     queryFn: () => api.listMatches(eventId, opts),
+    enabled: eventId !== "",
   });
 
 export const useMatch = (id: string) => useQuery({ queryKey: matchKeys.one(id), queryFn: () => api.getMatch(id) });
@@ -35,4 +38,8 @@ export const useExportScoreHistory = () =>
     invalidate: [],
   });
 
-export const useDays = () => useQuery({ queryKey: ["days"], queryFn: api.listDays });
+// Ngày thi đấu của giải; chờ có eventId (rỗng khi danh sách giải chưa tải xong) và quyền xem ngày.
+export const useDays = (eventId: string) => {
+  const canList = useCan(PERMS.SCHEDULES_DAYS);
+  return useQuery({ queryKey: ["days", eventId], queryFn: () => api.listDays(eventId), enabled: eventId !== "" && canList });
+};
