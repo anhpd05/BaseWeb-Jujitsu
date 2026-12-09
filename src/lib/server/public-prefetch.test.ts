@@ -26,7 +26,7 @@ describe("prefetchPublicPage", () => {
     getJson.mockImplementation(async (path = "") => {
       if (path === "/public/events") return [event];
       if (path === "/public/events/7") return event;
-      if (path.endsWith("/schedule")) return { not_published: false, live_match_ids: [], days: [] };
+      if (path.endsWith("/schedule")) return { event: { id: 7, name: "Giải A", start_time: event.start_time, status: "UPCOMING", schedule_published_at: null }, not_published: true, live_match_ids: [], days: [] };
       if (path.endsWith("/categories")) return [];
       return null;
     });
