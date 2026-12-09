@@ -31,6 +31,14 @@ export function setDeskToken(token: string | null) {
   listeners.forEach((listener) => listener());
 }
 
+/**
+ * Xoá token khi venue từ chối nó, nhưng chỉ khi tab vẫn đang giữ đúng token đó: lời từ chối của token cũ (tab vừa
+ * đăng nhập lại) không được đăng xuất cả bàn.
+ */
+export function clearDeskToken(rejected: string | null | undefined) {
+  if (rejected && getDeskToken() === rejected) setDeskToken(null);
+}
+
 /** Đăng ký nghe token đổi ở tab này và tab khác (cho useSyncExternalStore); trả hàm huỷ. */
 export function subscribeDeskToken(listener: () => void) {
   const onStorage = (event: StorageEvent) => {

@@ -191,6 +191,7 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   COMMAND_INVALID: "Lệnh không hợp lệ.",
   VENUE_ERROR: "Laptop sân gặp lỗi khi ghi dữ liệu. Thử lại.",
   VENUE_TIMEOUT: "Laptop sân không phản hồi. Kiểm tra venue còn chạy rồi thử lại.",
+  STALE_COMMAND: "Đồng hồ vừa đổi hiệp hoặc trận. Xem lại màn hình rồi bấm lại.",
 };
 
 /** Câu hiện cho người dùng theo mã lỗi (lệnh socket của venue không đi qua axios); mã lạ → câu mặc định. */

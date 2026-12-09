@@ -4,7 +4,7 @@ import { io, type Socket } from "socket.io-client";
 import { create } from "zustand";
 import type { OutboxStatus } from "@/api/scoring/venue";
 import { messageForCode } from "@/lib/http/errors";
-import { setDeskToken, VENUE_URL } from "@/lib/venue-mode";
+import { clearDeskToken, VENUE_URL } from "@/lib/venue-mode";
 import { toast } from "@/store/toast";
 import { NO_MATCH, type LiveState } from "./model";
 import { useLive } from "./store";
@@ -35,7 +35,7 @@ let skewMs = 0;
 export const nowMs = () => Date.now() + skewMs;
 
 // Mỗi tab giữ một socket cho mỗi (vai, token): Topbar và bàn điều khiển cùng dùng, không nhận `state` hai lần.
-type Connection = { role: VenueRole; socket: Socket; users: number };
+type Connection = { role: VenueRole; token: string | null; socket: Socket; users: number };
 const connections = new Map<string, Connection>();
 
 /** Nối socket tới origin của venue (đường /socket.io, không theo prefix api/venue); trả hàm nhả. */
@@ -43,7 +43,7 @@ export function connectVenue(role: VenueRole, deskToken: string | null): () => v
   const key = `${role}:${deskToken ?? ""}`;
   let connection = connections.get(key);
   if (!connection) {
-    connection = { role, socket: openSocket(role, deskToken), users: 0 };
+    connection = { role, token: deskToken, socket: openSocket(role, deskToken), users: 0 };
     connections.set(key, connection);
   }
   connection.users++;
@@ -63,8 +63,8 @@ function openSocket(role: VenueRole, deskToken: string | null): Socket {
   socket.on("connect_error", () => setLink("offline"));
   socket.on("auth_error", ({ code }: { code: string }) => {
     setLink("denied");
-    // Token bàn hết hạn: xoá để AuthProvider đưa về /login nhập lại mã bàn.
-    if (code === "DESK_TOKEN_INVALID") setDeskToken(null);
+    // Token bàn hết hạn hoặc đã rời bàn: xoá (nếu tab vẫn giữ đúng token này) để AuthProvider đưa về /login.
+    if (code === "DESK_TOKEN_INVALID") clearDeskToken(deskToken);
   });
   socket.on("state", (event: StateEvent) => {
     skewMs = event.serverNow - Date.now();
@@ -81,19 +81,23 @@ export type TimerEvent = "timer_start" | "timer_pause" | "timer_reset" | "timer_
 type Ack = { ok: true } | { ok: false; code: string };
 
 /**
- * Gửi lệnh đồng hồ qua socket vai desk của tab. Màn hình chỉ đổi khi venue phát `state` mới (không sửa store trước);
- * venue từ chối hoặc không trả lời thì hiện toast.
+ * Gửi lệnh đồng hồ qua socket vai desk của tab, kèm đích {matchId, round} là trận và hiệp đang hiển thị (venue từ chối
+ * nếu đồng hồ đã sang hiệp khác). Mất nối thì báo ngay, không để socket.io gửi bù lúc nối lại. Màn hình chỉ đổi khi
+ * venue phát `state` mới (không sửa store trước); venue từ chối hoặc không trả lời thì hiện toast.
  */
 export async function sendTimerCommand(event: TimerEvent, payload?: { seconds: number }): Promise<void> {
   const desk = [...connections.values()].find((connection) => connection.role === "desk");
   if (!desk) return void toast(messageForCode("DESK_TOKEN_INVALID"), "err");
+  if (!desk.socket.connected) return void toast(messageForCode("VENUE_TIMEOUT"), "err");
+  const { matchId, round } = useLive.getState();
+  if (!matchId) return void toast(messageForCode("NO_MATCH_OPEN"), "err");
   let ack: Ack;
   try {
-    ack = await desk.socket.timeout(ACK_TIMEOUT_MS).emitWithAck(event, payload);
+    ack = await desk.socket.timeout(ACK_TIMEOUT_MS).emitWithAck(event, { matchId: Number(matchId), round, ...payload });
   } catch {
     return void toast(messageForCode("VENUE_TIMEOUT"), "err");
   }
   if (ack.ok) return;
-  if (ack.code === "DESK_TOKEN_INVALID") setDeskToken(null);
+  if (ack.code === "DESK_TOKEN_INVALID") clearDeskToken(desk.token);
   toast(messageForCode(ack.code), "err");
 }

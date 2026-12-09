@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { listOrders } from "@/api/commerce/shop";
 import { logout } from "@/api/identity/auth";
+import { leaveDesk } from "@/api/scoring/venue";
 import { Icon } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useCurrentEvent } from "@/features/competition/events";
@@ -15,7 +16,6 @@ import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { NAV, OPEN_HEADJUDGE_SCREENS, ROLE_INFO } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { isVenueDesk } from "@/lib/venue-desk";
-import { setDeskToken } from "@/lib/venue-mode";
 import { useSidebarStore } from "@/store/sidebar";
 
 const LIVE_LABEL = { LIVE: "Trực tiếp", UPCOMING: "Sắp diễn ra", ENDED: "Đã kết thúc" } as const;
@@ -119,7 +119,7 @@ export function Sidebar({ active }: { active: string }) {
             type="button"
             className="me-btn"
             title={venueDesk ? "Rời bàn" : "Đăng xuất"}
-            onClick={() => (venueDesk ? setDeskToken(null) : void logout())}
+            onClick={() => void (venueDesk ? leaveDesk() : logout())}
           >
             <Icon name="logout" size={14} />
             <span className="l">Thoát</span>

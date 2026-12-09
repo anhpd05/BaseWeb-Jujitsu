@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { logout } from "@/api/identity/auth";
+import { leaveDesk } from "@/api/scoring/venue";
 import { Icon, IconButton } from "@/components/ui";
 import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { ChangePasswordModal } from "@/features/identity/auth";
@@ -13,7 +14,6 @@ import { initials } from "@/lib/format";
 import { firstAllowedScreen, INTERNAL_AREAS, NAV, ROLE_INFO } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { isVenueDesk } from "@/lib/venue-desk";
-import { setDeskToken } from "@/lib/venue-mode";
 import { useSidebarStore } from "@/store/sidebar";
 
 // Thanh trên của khu đang dùng: đường dẫn trang, giải đang làm việc, tìm nhanh màn hình, thông báo và menu tài khoản
@@ -117,7 +117,7 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
                   Đổi mật khẩu
                 </button>
               )}
-              <button type="button" className="tb-mi" onClick={() => (venueDesk ? setDeskToken(null) : void logout())}>
+              <button type="button" className="tb-mi" onClick={() => void (venueDesk ? leaveDesk() : logout())}>
                 <Icon name="logout" />
                 {venueDesk ? "Rời bàn" : "Đăng xuất"}
               </button>

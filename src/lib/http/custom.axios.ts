@@ -6,7 +6,7 @@ import axios, {
   type InternalAxiosRequestConfig,
   type Method,
 } from "axios";
-import { getDeskToken, setDeskToken, VENUE_URL } from "@/lib/venue-mode";
+import { clearDeskToken, getDeskToken, VENUE_URL } from "@/lib/venue-mode";
 import { setSession } from "@/store/session";
 import type {
   IServiceCallOptions,
@@ -318,9 +318,15 @@ venueHttp.interceptors.request.use((config) => {
 });
 venueHttp.interceptors.response.use(undefined, (error: unknown) => {
   const apiError = toApiError(error);
-  if (apiError.code === "DESK_TOKEN_INVALID") setDeskToken(null);
+  if (apiError.code === "DESK_TOKEN_INVALID") clearDeskToken(sentDeskToken(error));
   throw apiError;
 });
+
+// Token bàn mà request bị từ chối đã gửi (để chỉ xoá đúng token đó).
+function sentDeskToken(error: unknown): string | undefined {
+  const sent = error instanceof AxiosError ? error.config?.headers.get("x-desk-token") : undefined;
+  return typeof sent === "string" ? sent : undefined;
+}
 
 // ── Client mà src/api/<service>/*.ts dùng ──
 
