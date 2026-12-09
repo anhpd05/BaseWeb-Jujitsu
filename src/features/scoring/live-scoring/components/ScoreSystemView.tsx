@@ -13,6 +13,7 @@ import { judgeControls } from "../judge-controls";
 import { JUDGE_POSITIONS, judgePoints, medicalUsed, mmss, scoringKey, subRemaining, type Corner, type JudgePos, type ScoreState } from "../model";
 import { roundControls } from "../round-controls";
 import { useLive } from "../store";
+import { Scoreboard1, Scoreboard2 } from "./Displays";
 import { EndMatchModal, JudgeScoresModal, OvertimeModal, ResetAllModal, ScoreEditModal } from "./ScoreSystemModals";
 
 type Dialog =
@@ -295,36 +296,7 @@ export function ScoreSystemView() {
                 <span>{c.roundLabel}</span>
               </div>
             ) : (
-              <div className="ss-board-vs">
-                <div className="is-red">
-                  <span>Đỏ</span>
-                  <b>{c.red.name}</b>
-                  <i>{prevTab === "display1" ? c.votes.red : c.totals.red}</i>
-                  <small>{prevTab === "display1" ? "phiếu" : "tổng điểm"}</small>
-                </div>
-                <div className="ss-board-mid">
-                  <b className={cn(c.low && "is-low")}>{c.clock}</b>
-                  <span>{`${c.roundLabel} · ${c.statusLabel}`}</span>
-                  <table>
-                    <caption className="sr-only">Điểm từng giám định đã duyệt</caption>
-                    <tbody>
-                      {JUDGE_POSITIONS.map((j) => (
-                        <tr key={j}>
-                          <td className="is-red">{c.perJudge[j]?.red ?? "–"}</td>
-                          <th scope="row">{j}</th>
-                          <td className="is-blue">{c.perJudge[j]?.blue ?? "–"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="is-blue">
-                  <span>Xanh</span>
-                  <b>{c.blue.name}</b>
-                  <i>{prevTab === "display1" ? c.votes.blue : c.totals.blue}</i>
-                  <small>{prevTab === "display1" ? "phiếu" : "tổng điểm"}</small>
-                </div>
-              </div>
+              <div className="sb-stage ss-stage">{prevTab === "display1" ? <Scoreboard1 c={c} /> : <Scoreboard2 c={c} />}</div>
             )}
           </div>
         </section>

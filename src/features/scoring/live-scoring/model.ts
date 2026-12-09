@@ -210,5 +210,33 @@ export function tally(l: Pick<LiveState, "rounds">) {
   return { perJudge, votes, totals };
 }
 
+/** Số ô cảnh cáo trên Trình chiếu 2 (cộng dồn cả trận, chặn ở số này). */
+export const WARNING_BOXES = 5;
+
+/** Giá trị lớn nhất mà quá nửa số phiếu ghi bằng hoặc cao hơn: 3 phiếu ra trung vị, 2 phiếu ra số nhỏ hơn, rỗng ra 0. */
+const majority = (v: number[]) => (v.length ? [...v].sort((a, b) => b - a)[Math.floor(v.length / 2)] : 0);
+
+/**
+ * Cảnh cáo cả trận cho Trình chiếu 2, cùng quy tắc màn chiếu MMA; chỉ hiển thị, không đổi điểm. Hiệp có phiếu đã duyệt
+ * lấy số đa số của các phiếu đã duyệt (ghế bị bỏ qua không tính). Hiệp đang chấm theo thời gian thực: mỗi ghế đang ngồi
+ * một phiếu, tính đủ ít nhất 3 ghế (ghế thiếu là 0) để một cú bấm đầu hiệp chưa lên màn. Hiệp khác không tính.
+ */
+export function matchWarnings(l: Pick<LiveState, "rounds" | "judges" | "round" | "ot">) {
+  const live = l.ot ? "OT" : String(l.round);
+  const sum = { red: 0, blue: 0 };
+  for (const [key, R] of Object.entries(l.rounds)) {
+    const approved = JUDGE_POSITIONS.flatMap((j) => (R[j]?.state === "approved" ? [R[j]] : []));
+    let votes: (JudgeScore | undefined)[];
+    if (approved.length) votes = approved;
+    else if (key === live) {
+      votes = l.judges.filter((s) => s.online || s.name).map((s) => R[s.pos]);
+      while (votes.length < 3) votes.push(undefined);
+    } else continue;
+    sum.red += majority(votes.map((x) => x?.red.warn ?? 0));
+    sum.blue += majority(votes.map((x) => x?.blue.warn ?? 0));
+  }
+  return { red: Math.min(sum.red, WARNING_BOXES), blue: Math.min(sum.blue, WARNING_BOXES) };
+}
+
 export const STATUS_LABEL: Record<ClockStatus, string> = { IDLE: "Chờ", RUNNING: "Đang chạy", PAUSED: "Tạm dừng", STOPPED: "Đã dừng" };
 export const STATUS_BADGE: Record<ClockStatus, "live" | "pending" | "outline"> = { IDLE: "outline", RUNNING: "live", PAUSED: "pending", STOPPED: "outline" };
