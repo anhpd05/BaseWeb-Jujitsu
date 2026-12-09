@@ -1,6 +1,6 @@
 "use client";
 
-import { useDroppable } from "@dnd-kit/core";
+import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Badge, Button, Icon, IconButton, LinkButton } from "@/components/ui";
 import type { MatchDTO } from "@/features/competition/matches";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import type { BoardSlot } from "@/api/competition/schedule";
 import { POOL, type ScheduleBoard } from "../hooks";
-import { dndId, hhmm, isLocked, queueDepth, slotEnd, slotStart, timeAt } from "../model";
+import { dndId, hhmm, isLocked, queueDepth, slotEnd, slotStart, timeAt, type DragData } from "../model";
 import { MatchRowHead, SortableMatchRow } from "./SortableMatchRow";
 
 /** Colour class of the n-th mat of a day (6 mat colours, then they repeat). */
@@ -33,6 +33,10 @@ export function MatColumn({ s, color, date, byId, numbers, visible, started, noM
   onDialog: (kind: "edit" | "delete" | "protected" | "rounds") => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: dndId.slot(s.slotId) });
+  // Đang kéo qua một dòng của sàn này cũng tính là đang ở trên sàn: sàn đã bắt đầu thì viền đỏ báo sẽ bị từ chối.
+  const { active, over } = useDndContext();
+  const overData = over?.data.current as DragData | undefined;
+  const hovered = isOver || (!!active && overData?.type === "match" && overData.slotId === s.slotId);
   const items = queued(s, byId);
   const shown = items.filter(({ m }) => visible(m));
   const cur = items.find(({ m }) => m.status === "FIGHTING")?.m;
@@ -40,7 +44,7 @@ export function MatColumn({ s, color, date, byId, numbers, visible, started, noM
   const delay = s.delayMinutes ? ` · delay ${s.delayMinutes > 0 ? "+" : ""}${s.delayMinutes}'` : "";
 
   return (
-    <section ref={setNodeRef} id={`mat-${s.slotId}`} className={cn("sb-col", color, isOver && "over", started && "started")} aria-label={s.name}>
+    <section ref={setNodeRef} id={`mat-${s.slotId}`} className={cn("sb-col", color, hovered && started ? "is-blocked" : isOver && "over", started && "started")} aria-label={s.name}>
       <header className="sb-col-h">
         <div className="sb-col-t">
           <h3 className="nm">{s.name}</h3>
@@ -104,7 +108,7 @@ export function MatChip({ s, color, count, started }: { s: BoardSlot; color: str
     <button
       ref={setNodeRef}
       type="button"
-      className={cn("sb-chip", color, isOver && "over")}
+      className={cn("sb-chip", color, isOver && (started ? "is-blocked" : "over"))}
       onClick={() => document.getElementById(`mat-${s.slotId}`)?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })}
     >
       {started && <Icon name="lockSm" />}

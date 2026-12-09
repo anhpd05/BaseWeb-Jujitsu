@@ -33,6 +33,7 @@
   &:hover{background:var(--hover);}
   &:focus-visible{outline:2px solid var(--focus);outline-offset:1px;}
   &.over{box-shadow:inset 3px 0 0 var(--mc),inset 0 0 0 2px var(--mc);background:var(--raise2);}
+  &.is-blocked{box-shadow:inset 3px 0 0 var(--mc),inset 0 0 0 2px var(--red);cursor:not-allowed;}
 }
 .sb-n{font-size:11.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;}
 /* cột chờ + dải sàn cuộn ngang, cao vừa màn hình, mỗi khối tự cuộn dọc */
@@ -76,6 +77,8 @@
 /* một sàn: nửa dải khi đủ rộng, tối thiểu 620px để bảng trận đọc rõ (dải tự cuộn ngang) */
 .sb-col{flex:0 0 max(620px,calc((100% - 16px) / 2));scroll-snap-align:start;box-shadow:inset 0 3px 0 var(--mc),inset 0 0 0 1px var(--line);
   &.over{box-shadow:inset 0 3px 0 var(--mc),inset 0 0 0 2px var(--mc);}
+  /* sàn đã bắt đầu: viền đỏ khi kéo trận qua, báo trước là thả vào sẽ bị từ chối */
+  &.is-blocked{box-shadow:inset 0 3px 0 var(--mc),inset 0 0 0 2px var(--red);cursor:not-allowed;}
 }
 .sb-col-h{display:flex;flex-direction:column;gap:6px;padding:12px 12px 8px;border-bottom:1px solid var(--line);}
 .sb-col-t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;
