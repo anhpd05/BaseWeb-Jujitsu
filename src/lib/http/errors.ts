@@ -192,6 +192,14 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   VENUE_ERROR: "Laptop sân gặp lỗi khi ghi dữ liệu. Thử lại.",
   VENUE_TIMEOUT: "Laptop sân không phản hồi. Kiểm tra venue còn chạy rồi thử lại.",
   STALE_COMMAND: "Đồng hồ vừa đổi hiệp hoặc trận. Xem lại màn hình rồi bấm lại.",
+  PIN_INVALID: "PIN không đúng, đã dùng hoặc đã hết hạn. Xin trọng tài chính cấp PIN mới.",
+  PENDING_NOT_FOUND: "Yêu cầu ghép đã hết hạn hoặc đã được xử lý.",
+  JUDGE_NOT_SEATED: "Máy này không còn ngồi ghế giám định. Ghép lại bằng PIN mới.",
+  JUDGE_SESSION_INVALID: "Phiên giám định đã hết. Ghép lại bằng PIN mới.",
+  ROUND_STALE: "Hiệp trên máy đã cũ, bấm Làm mới để sang hiệp mới.",
+  SHEET_SUBMITTED: "Phiếu điểm đã gửi, không sửa được. Mở lại phiếu để sửa.",
+  SHEET_APPROVED: "Phiếu điểm hiệp này đã được duyệt, không sửa được.",
+  SHEET_NOT_SUBMITTED: "Phiếu chưa gửi nên không cần mở lại.",
 };
 
 /** Câu hiện cho người dùng theo mã lỗi (lệnh socket của venue không đi qua axios); mã lạ → câu mặc định. */

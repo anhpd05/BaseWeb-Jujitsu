@@ -1,9 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ui";
-import { CRITERIA, technical, useLive, useLiveCore, winningPoints, type Corner } from "@/features/scoring/live-scoring";
+import {
+  CRITERIA,
+  getJudgeSession,
+  judgeControls,
+  technical,
+  useLive,
+  useLiveCore,
+  useVenueSocket,
+  useVenueStatus,
+  winningPoints,
+  type Corner,
+} from "@/features/scoring/live-scoring";
+import { VENUE_MODE } from "@/lib/venue-mode";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 
@@ -34,8 +46,16 @@ const ROSTER = [
  */
 export function JudgeBoardView() {
   const router = useRouter();
+  useVenueSocket("judge");
+  const link = useVenueStatus((s) => s.link);
   const c = useLiveCore();
   const live = useLive();
+  // Chế độ venue: chưa ghép ghế, bàn gỡ ghế hoặc phiên hết hạn → về màn nhập PIN.
+  useEffect(() => {
+    if (!VENUE_MODE || (getJudgeSession() && link !== "denied")) return;
+    useLive.setState({ pair: "idle" });
+    router.replace("/judge/login");
+  }, [link, router]);
   const [asking, setAsking] = useState(false);
   const [pick, setPick] = useState("");
   const J = live.judge;
@@ -58,7 +78,7 @@ export function JudgeBoardView() {
             ? { text: "Đã gửi điểm · Chờ trọng tài chính duyệt", cls: "is-ok" }
             : { text: "Sẵn sàng chấm", cls: "" };
   const resetLabel = moved ? "Làm mới · Chấm hiệp kế" : J.state === "submitted" ? "Mở lại phiếu để sửa" : "Làm mới";
-  const onReset = () => (moved ? live.newRound() : live.reopen());
+  const onReset = () => (moved ? live.newRound() : judgeControls.reopen());
 
   const fighter = (k: Corner) => (
     <div className={cn("jb-pill", k === "red" ? "is-red" : "is-blue")}>
@@ -77,7 +97,7 @@ export function JudgeBoardView() {
         className={cn(d > 0 ? "jb-add" : "jb-sub", k === "red" ? "is-red" : "is-blue")}
         disabled={off}
         aria-label={`${d > 0 ? "Tăng" : "Giảm"} ${label}, ${CORNER_LABEL[k]}`}
-        onClick={() => live.bump(k, key, d)}
+        onClick={() => judgeControls.bump(k, key, d)}
       >
         {d > 0 ? "+" : "−"}
       </button>
@@ -87,7 +107,7 @@ export function JudgeBoardView() {
   const finish = (k: Corner) => (
     <div className={cn("jb-fin", k === "red" ? "is-red" : "is-blue")} role="group" aria-label={`Kết thúc sớm, ${CORNER_LABEL[k]}`}>
       {FINISHES.map((f) => (
-        <button key={f} type="button" className={cn(J[k].fin === f && "is-on")} aria-pressed={J[k].fin === f} disabled={ro} onClick={() => live.setFinish(k, f)}>
+        <button key={f} type="button" className={cn(J[k].fin === f && "is-on")} aria-pressed={J[k].fin === f} disabled={ro} onClick={() => judgeControls.setFinish(k, f)}>
           {f}
         </button>
       ))}
@@ -221,7 +241,7 @@ export function JudgeBoardView() {
             className="jb-send"
             disabled={ro}
             aria-busy={J.state === "sending"}
-            onClick={() => (J.state === "active" ? setAsking(true) : live.sendScores())}
+            onClick={() => (J.state === "active" ? setAsking(true) : judgeControls.sendScores())}
           >
             {J.state === "submitted" ? "Đã gửi" : J.state === "sending" ? "Đang gửi…" : J.state === "error" ? "Gửi lại" : "Gửi"}
           </button>
@@ -244,7 +264,7 @@ export function JudgeBoardView() {
         onClose={() => setAsking(false)}
         onConfirm={() => {
           setAsking(false);
-          live.sendScores();
+          judgeControls.sendScores();
         }}
       />
     </div>

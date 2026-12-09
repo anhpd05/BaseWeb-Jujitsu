@@ -33,7 +33,8 @@ export type Medical = { used: number; on: boolean; t0: number | null };
 export type LogLine = [time: string, actor: string, pos: string, message: string];
 
 export type JudgeSeat = { pos: JudgePos; name: string; online: boolean };
-export type PendingPair = { pos: JudgePos; name: string; at: string };
+/** Yêu cầu ghép ghế chờ duyệt; `token`: pendingToken của venue (backend giả không có). */
+export type PendingPair = { pos: JudgePos; name: string; at: string; token?: string };
 export type PairState = "idle" | "badpin" | "used" | "waiting" | "rejected" | "approved";
 export type ConnState = "online" | "reconnecting" | "offline";
 export type JudgeBoardState = "active" | "sending" | "submitted" | "error";
@@ -130,13 +131,17 @@ export const NO_MATCH: Partial<LiveState> = {
 /** Technical points: 2 × (+2) + takedowns + strikes. */
 export const technical = (s: Stats) => 2 * s.plus2 + s.td + s.str;
 
-/** Winning points derived from the technical gap (10 for the leader, 7–9 for the other), minus penalties. */
+/**
+ * Điểm thắng hiệp theo computeDerived của MMA (venue tính cùng công thức): chênh điểm kỹ thuật 0 → 10-10, ≤10 → 10-9,
+ * ≤20 → 10-8, >20 → 10-7; trừ điểm trừ vào điểm thắng; ra biên ≥ 3 hoặc trừ điểm ≥ 2 thì điểm thắng 0.
+ */
 export function winningPoints(a: Stats, b: Stats) {
   const ta = technical(a);
   const tb = technical(b);
   const d = Math.abs(ta - tb);
-  const lo = d === 0 ? 10 : d <= 3 ? 9 : d <= 6 ? 8 : 7;
-  return { red: Math.max(0, (ta >= tb ? 10 : lo) - a.minus), blue: Math.max(0, (tb >= ta ? 10 : lo) - b.minus) };
+  const lo = d === 0 ? 10 : d <= 10 ? 9 : d <= 20 ? 8 : 7;
+  const score = (s: Stats, base: number) => (s.oob >= 3 || s.minus >= 2 ? 0 : Math.max(0, base - s.minus));
+  return { red: score(a, ta >= tb ? 10 : lo), blue: score(b, ta >= tb ? lo : 10) };
 }
 
 // ---------- clocks ----------

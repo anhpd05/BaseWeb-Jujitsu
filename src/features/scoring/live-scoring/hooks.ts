@@ -8,19 +8,24 @@ import { useDeskToken } from "@/lib/venue-desk";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import * as venue from "@/api/scoring/venue";
 import { mainRemaining, mmss, STATUS_LABEL, tally, type LiveState } from "./model";
-import { connectVenue, nowMs, type VenueRole } from "./socket";
+import { connectVenue, getJudgeSession, nowMs, type VenueRole } from "./socket";
 import { useLive } from "./store";
 
 // Venue chạy trên chính laptop (localhost): gọi kể cả khi trình duyệt báo mất mạng, không để TanStack tạm dừng query.
 const ALWAYS = "always" as const;
 
-/** Chế độ venue: nối socket với vai role (bàn cần token bàn) và nhận trạng thái trận vào useLive. Không bật venue thì thôi. */
+/**
+ * Chế độ venue: nối socket với vai role và nhận trạng thái trận vào useLive. Bàn cần token bàn, giám định cần phiên ghế
+ * (sessionStorage); thiếu thì không nối (màn tự đưa về chỗ đăng nhập). Không bật venue thì thôi.
+ */
 export function useVenueSocket(role: VenueRole) {
-  const token = useDeskToken();
+  const deskToken = useDeskToken();
   useEffect(() => {
-    if (!VENUE_MODE || (role === "desk" && !token)) return;
+    if (!VENUE_MODE) return;
+    const token = role === "desk" ? deskToken : role === "judge" ? getJudgeSession()?.judgeId : null;
+    if ((role === "desk" || role === "judge") && !token) return;
     return connectVenue(role, token ?? null);
-  }, [role, token]);
+  }, [role, deskToken]);
 }
 
 /** Giải và ngày của gói ngày laptop đang giữ (chế độ venue). */
@@ -107,6 +112,9 @@ export function deriveCore(l: LiveState, m: MatchDTO | undefined, now: number) {
     ...tally(l),
   };
 }
+
+/** Bàn tạo PIN cho một máy giám định mới (chế độ venue). */
+export const useCreatePin = () => useApiMutation((_: void) => venue.createPin(), { networkMode: ALWAYS });
 
 /** The head judge takes a match onto the mat (venue → writer → S1a match.start). Caller keeps one openId per attempt. */
 export const useLiveStart = () =>

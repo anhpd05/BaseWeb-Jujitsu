@@ -65,6 +65,9 @@ export const newOpenId = () => `open-${Date.now().toString(36)}-${Math.random().
 export const deskLogin = (code: string) => venueClient.post<{ token: string }>("/desk/login", { code });
 
 /** "Rời bàn": venue thu hồi token, rồi xoá token ở trình duyệt (venue không trả lời vẫn xoá); mọi tab cùng thoát. */
+/** Bàn tạo PIN 6 số (một lần, 5 phút) cho một máy giám định mới; chưa mở trận → 409 NO_MATCH_OPEN. */
+export const createPin = () => venueClient.post<{ pin: string; judgeId: string }>("/pins");
+
 export async function leaveDesk() {
   await venueClient.post("/desk/logout").catch(() => undefined);
   setDeskToken(null);

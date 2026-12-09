@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Alert, ConfirmDialog, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { VENUE_MODE } from "@/lib/venue-mode";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { useToast } from "@/store/toast";
 import { clockControls } from "../clock-controls";
-import { useLiveCore, useVenueSocket } from "../hooks";
+import { useCreatePin, useLiveCore, useVenueSocket } from "../hooks";
+import { judgeControls, JUDGE_SEATS } from "../judge-controls";
 import { JUDGE_POSITIONS, medicalUsed, mmss, subRemaining, winningPoints, type Corner, type JudgePos, type ScoreState } from "../model";
 import { useLive } from "../store";
 import { EndMatchModal, JudgeScoresModal, OvertimeModal, ResetAllModal, ScoreEditModal } from "./ScoreSystemModals";
@@ -51,6 +53,7 @@ export function ScoreSystemView() {
   const [fontSize, setFontSize] = useState("100");
   const [showCountry, setShowCountry] = useState(true);
   const toast = useToast();
+  const createPin = useCreatePin();
   const close = () => setDialog(null);
   // Nút chép nguyên từ bàn điều khiển mma nhưng chưa có nghiệp vụ bên ViMMA: báo rõ thay vì im lặng
   const todo = (what: string) => toast(`${what}: chưa nối chức năng (giữ chỗ theo bàn điều khiển mma).`, "err");
@@ -396,20 +399,31 @@ export function ScoreSystemView() {
                   <span>Chờ duyệt</span>
                   <i className="is-amber">{l.pending.length}</i>
                 </div>
+                {VENUE_MODE && (
+                  <div className="ss-judge">
+                    <button type="button" className="ss-btn is-sm is-ok" disabled={createPin.isPending} onClick={() => createPin.mutate()}>
+                      Tạo PIN
+                    </button>
+                    <div className="ss-judge-t">
+                      <span className="mono">{createPin.data ? `PIN ${createPin.data.pin}` : "Chưa có PIN"}</span>
+                      <small>Đọc cho giám định nhập ở /judge/login; dùng một lần, hết hạn sau 5 phút</small>
+                    </div>
+                  </div>
+                )}
                 {l.pending.length === 0 ? (
                   <p className="ss-empty">Không có yêu cầu chờ duyệt</p>
                 ) : (
                   l.pending.map((p) => (
-                    <div key={p.pos} className="ss-judge">
+                    <div key={p.token ?? p.pos} className="ss-judge">
                       <b className="ss-av">{p.pos}</b>
                       <div className="ss-judge-t">
                         <span>{p.name}</span>
                         <small>{`Ghế mới ${p.pos} · ${p.at}`}</small>
                       </div>
-                      <button type="button" className="ss-btn is-sm is-ok" onClick={() => live.approvePair(p.pos)}>
+                      <button type="button" className="ss-btn is-sm is-ok" onClick={() => judgeControls.approvePair(p)}>
                         Duyệt
                       </button>
-                      <button type="button" className="ss-btn is-sm is-danger" onClick={() => live.rejectPair(p.pos)}>
+                      <button type="button" className="ss-btn is-sm is-danger" onClick={() => judgeControls.rejectPair(p)}>
                         Từ chối
                       </button>
                     </div>
@@ -419,7 +433,7 @@ export function ScoreSystemView() {
               <div className="ss-box">
                 <div className="ss-box-h">
                   <span>Giám định đang chấm</span>
-                  <i className="is-green">{`${seated.length} / ${JUDGE_POSITIONS.length}`}</i>
+                  <i className="is-green">{`${seated.length} / ${JUDGE_SEATS.length}`}</i>
                 </div>
                 {seated.length === 0 ? (
                   <p className="ss-empty">Chưa có giám định nào vào bàn</p>
@@ -564,7 +578,7 @@ export function ScoreSystemView() {
           body={["Máy của giám định bị ngắt khỏi ghế ngay. Phiếu đã duyệt được giữ nguyên; người vào thay phải ghép PIN lại."]}
           onClose={close}
           onConfirm={() => {
-            live.removeJudge(dialog.pos);
+            judgeControls.removeJudge(dialog.pos);
             close();
           }}
         />
