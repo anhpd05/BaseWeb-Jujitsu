@@ -1,5 +1,4 @@
 import type { Route } from "../http";
-import { assignmentRoutes } from "./assignments";
 import { bracketRoutes } from "./brackets";
 import { categoryRoutes } from "./categories";
 import { dashboardRoutes } from "./dashboard";
@@ -24,6 +23,5 @@ export const competitionRoutes: Route[] = [
   ...scheduleRoutes,
   ...matchRoutes,
   ...resultRoutes,
-  ...assignmentRoutes,
   ...proRoutes,
 ];
