@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { publicPageList, SITE_SUMMARY } from "@/lib/seo";
-import { fetchPublicEvents, PUBLIC_REVALIDATE_SECONDS } from "@/lib/server/public-events";
+import { fetchPublicEvents } from "@/lib/server/public-events";
 
 // Trang chủ render ở server, dựng lại mỗi PUBLIC_REVALIDATE_SECONDS (ISR); trước đây chỉ chuyển hướng sang /login.
-export const revalidate = PUBLIC_REVALIDATE_SECONDS;
+export const revalidate = 60; // phải là số cố định: Next không nhận hằng import cho cấu hình segment (khớp PUBLIC_REVALIDATE_SECONDS)
 
 export default async function Home() {
   const events = await fetchPublicEvents();

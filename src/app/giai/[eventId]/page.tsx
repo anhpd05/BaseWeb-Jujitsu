@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { Button, Card, PageHeader } from "@/components/ui";
 import { formatDateTime } from "@/lib/format";
 import { DEFAULT_OPEN_GRAPH, publicPageList } from "@/lib/seo";
-import { fetchPublicEvent, fetchPublicEvents, PUBLIC_REVALIDATE_SECONDS } from "@/lib/server/public-events";
+import { fetchPublicEvent, fetchPublicEvents } from "@/lib/server/public-events";
 
 // Trang giới thiệu một giải: dựng sẵn lúc build cho các giải đang công khai, trang mới sinh khi có người mở, rồi làm mới theo revalidate.
-export const revalidate = PUBLIC_REVALIDATE_SECONDS;
+export const revalidate = 60; // phải là số cố định: Next không nhận hằng import cho cấu hình segment (khớp PUBLIC_REVALIDATE_SECONDS)
 
 type Params = { params: Promise<{ eventId: string }> };
 
