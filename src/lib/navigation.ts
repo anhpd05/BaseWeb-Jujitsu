@@ -87,7 +87,7 @@ export const NAV: Record<Role, NavGroup[]> = {
         item("refCatalog", "Hồ sơ TT", "key", "Hồ sơ trọng tài", PERMS.REFEREES_LIST),
         item("referees", "Trọng tài của giải", "user", "Trọng tài của giải", PERMS.EVENT_REFEREES_LIST),
         item("assign", "Phân công", "check2"),
-        item("standings", "Kết quả", "trophyNav"),
+        item("standings", "Kết quả", "trophyNav", "Kết quả", PERMS.RESULTS_LIST),
       ],
     },
     { group: "Tài liệu", items: [item("sitemap", "Sitemap", "sheet")] },
