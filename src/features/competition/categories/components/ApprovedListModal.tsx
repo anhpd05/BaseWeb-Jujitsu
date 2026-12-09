@@ -4,6 +4,7 @@ import { Button, EmptyState, Modal } from "@/components/ui";
 import { genderLabel, initials } from "@/lib/format";
 import type { CategorySummary } from "@/api/competition/categories";
 import { useApprovedList } from "../hooks";
+import { unlockBlocked } from "../model";
 
 const LIMIT = 50;
 
@@ -22,7 +23,7 @@ export function ApprovedListModal({ category: c, onClose, onToggleLock }: { cate
           <Button variant="ghost" onClick={onClose}>
             Đóng
           </Button>
-          <Button variant="dark" icon="lockSm" onClick={onToggleLock}>
+          <Button variant="dark" icon="lockSm" disabled={!!unlockBlocked(c)} title={unlockBlocked(c) ?? undefined} onClick={onToggleLock}>
             {c.isLocked ? "Mở khóa nội dung" : "Khóa nội dung"}
           </Button>
         </>

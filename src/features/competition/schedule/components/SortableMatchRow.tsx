@@ -58,8 +58,9 @@ export function SortableMatchRow({ m, slotId, no, time, locked, onRemove }: { m:
   const data: DragData = { type: "match", matchId: m.id, slotId };
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver, active } = useSortable({ id: dndId.match(m.id), data, disabled: locked });
   // Trong cùng sàn các dòng tự dịch chỗ; kéo từ nơi khác vào thì vạch ở mép trên báo trận sẽ chen vào trước dòng này.
+  // Dòng khóa (sàn đã bắt đầu) không nhận trận nên không vẽ vạch.
   const from = active?.data.current as DragData | undefined;
-  const dropMark = isOver && !!from && !(from.type === "match" && from.slotId === slotId);
+  const dropMark = !locked && isOver && !!from && !(from.type === "match" && from.slotId === slotId);
   const status = m.status === "FIGHTING" ? "Đang đấu" : m.status === "FINISHED" ? `Xong · ${scoreLabel(m)}` : null;
   // Số khác số đã chốt (hoặc chưa có) là số dự kiến: cố định khi chốt lịch.
   const draftNo = no !== undefined && no !== m.bout;
