@@ -86,7 +86,7 @@ export function commitOutcomes(corners: WeighCorner[]): CommitOutcome[] {
       return {
         ...base,
         kind: "NO_WINNER",
-        text: "Hai góc rớt cân — không có người thắng",
+        text: "Hai góc rớt cân — không tự ghi kết quả, giữ chờ BTC xử lý tay",
       };
     if (r === "FAIL") return { ...base, kind: "WALKOVER", text: "Xanh thắng WO (đỏ rớt cân)" };
     if (b === "FAIL") return { ...base, kind: "WALKOVER", text: "Đỏ thắng WO (xanh rớt cân)" };
@@ -94,13 +94,71 @@ export function commitOutcomes(corners: WeighCorner[]): CommitOutcome[] {
   });
 }
 
+// Hợp đồng BE: BE-Jujitsu/apps/competition/src/features/weigh-in/context.md (route /admin/events/:eventId/weigh-in/..., snake_case).
+type WeighCornerWire = {
+  match_id: number;
+  bout: number | null;
+  round_label: string;
+  corner: "red" | "blue";
+  category_id: number;
+  category_name: string;
+  age_group: string;
+  limit_kg: number | null;
+  match_finished: boolean;
+} & (
+  | { tbd: true; placeholder: string }
+  | { tbd: false; entry_id: number; name: string; unit: string; unit_short: string; gender: Gender; entry: WeighEntry }
+);
+
+type WeighDaySummaryWire = Omit<WeighDaySummary, "savedAt"> & { saved_at: string };
+
+const toSummary = ({ saved_at, ...rest }: WeighDaySummaryWire): WeighDaySummary => ({ ...rest, savedAt: saved_at });
+
+const toCorner = (c: WeighCornerWire): WeighCorner => {
+  const base = {
+    matchId: String(c.match_id),
+    bout: c.bout,
+    roundLabel: c.round_label,
+    corner: c.corner,
+    categoryId: String(c.category_id),
+    categoryName: c.category_name,
+    ageGroup: c.age_group,
+    limitKg: c.limit_kg,
+    matchFinished: c.match_finished,
+  };
+  return c.tbd
+    ? { ...base, tbd: true, placeholder: c.placeholder }
+    : { ...base, tbd: false, entryId: c.entry_id, name: c.name, unit: c.unit, unitShort: c.unit_short, gender: c.gender, entry: c.entry };
+};
+
 /** null when the schedule has not been published (weigh lists come from it). */
-export const listWeighDays = (eventId: string) => competition.get<WeighDaySummary[] | null>(`/events/${eventId}/weigh-in/days`);
+export const listWeighDays = (eventId: string) =>
+  competition.get<WeighDaySummaryWire[] | null>(`/admin/events/${eventId}/weigh-in/days`).then((rows) => rows && rows.map(toSummary));
 
-export const getWeighDay = (day: number) => competition.get<{ summary: WeighDaySummary; corners: WeighCorner[] }>(`/weigh-in/days/${day}`);
+export const getWeighDay = (eventId: string, day: number) =>
+  competition.get<{ summary: WeighDaySummaryWire; corners: WeighCornerWire[] }>(`/admin/events/${eventId}/weigh-in/days/${day}`).then((r) => ({ summary: toSummary(r.summary), corners: r.corners.map(toCorner) }));
 
-/** Autosave of edited rows (key = entry id). */
-export const saveWeighEntries = (day: number, changes: Record<number, Partial<WeighEntry>>) => competition.patch(`/weigh-in/days/${day}/entries`, changes);
+/**
+ * Số cân BTC gõ → kg gửi BE: rỗng là xóa (null), nhận cả dấu phẩy thập phân ("60,5"), làm tròn 2 số lẻ.
+ * Gõ dở hoặc sai (không phải số dương) thì undefined: không gửi, để không xóa nhầm số đã lưu.
+ */
+export function parseKg(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  const kg = Number(trimmed.replace(",", "."));
+  return Number.isFinite(kg) && kg > 0 && kg < 1000 ? Math.round(kg * 100) / 100 : undefined;
+}
+
+/** Autosave of edited rows (key = entry id = registration id). Empty time or kg clears the value. */
+export const saveWeighEntries = (eventId: string, day: number, changes: Record<number, Partial<WeighEntry>>) =>
+  competition.patch(`/admin/events/${eventId}/weigh-in/days/${day}/entries`, {
+    entries: Object.entries(changes).map(([registrationId, c]) => ({
+      registration_id: Number(registrationId),
+      ...(c.time !== undefined && { weigh_time: c.time || null }),
+      ...(c.kg !== undefined && parseKg(c.kg) !== undefined && { weight_kg: parseKg(c.kg) }),
+      ...(c.status !== undefined && { status: c.status }),
+    })),
+  });
 
 /** Locks weighed corners, writes walkovers into matches and brackets. Returns how many matches are still held. */
-export const commitWeighDay = (day: number) => competition.post<number>(`/weigh-in/days/${day}/commit`);
+export const commitWeighDay = (eventId: string, day: number) => competition.post<{ held: number }>(`/admin/events/${eventId}/weigh-in/days/${day}/commit`).then((r) => r.held);
