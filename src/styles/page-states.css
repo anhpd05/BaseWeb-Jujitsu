@@ -19,7 +19,7 @@
   margin:8px 0 0;font:italic 800 clamp(96px,22vw,180px)/.85 var(--f-display);letter-spacing:.02em;color:var(--brand-yellow);
   text-shadow:0 4px 40px color-mix(in srgb,var(--brand-cyan) 35%,transparent);
 }
-.st-title{margin:0;font:italic 800 clamp(30px,5vw,44px)/1.05 var(--f-display);text-transform:uppercase;color:var(--white);}
+.st-title{margin:0;font:italic 800 clamp(30px,5vw,44px)/1.05 var(--f-display);color:var(--white);}
 .st-body{
   display:flex;flex-direction:column;align-items:center;gap:20px;max-width:460px;font-size:15px;line-height:1.55;
   color:color-mix(in srgb,var(--white) 86%,transparent);
