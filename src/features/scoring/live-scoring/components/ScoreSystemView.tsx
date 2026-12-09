@@ -10,7 +10,8 @@ import { useToast } from "@/store/toast";
 import { clockControls } from "../clock-controls";
 import { useCreatePin, useLiveCore, useVenueSocket } from "../hooks";
 import { judgeControls, JUDGE_SEATS } from "../judge-controls";
-import { JUDGE_POSITIONS, medicalUsed, mmss, subRemaining, winningPoints, type Corner, type JudgePos, type ScoreState } from "../model";
+import { JUDGE_POSITIONS, judgePoints, medicalUsed, mmss, scoringKey, subRemaining, type Corner, type JudgePos, type ScoreState } from "../model";
+import { roundControls } from "../round-controls";
 import { useLive } from "../store";
 import { EndMatchModal, JudgeScoresModal, OvertimeModal, ResetAllModal, ScoreEditModal } from "./ScoreSystemModals";
 
@@ -130,7 +131,7 @@ export function ScoreSystemView() {
             {/* Gõ xong bấm Enter hoặc rời ô mới áp dụng (venue: một lệnh, không gửi theo từng phím); key đổi khi đồng hồ
                 đổi để ô hiện lại giá trị mới */}
             <input
-              key={`${l.matchId}:${l.round}:${l.status}:${Math.round(l.rem)}`}
+              key={`${l.matchId}:${l.timerRound ?? l.round}:${l.status}:${Math.round(l.rem)}`}
               className="ss-dur"
               type="number"
               inputMode="numeric"
@@ -209,11 +210,14 @@ export function ScoreSystemView() {
           <div className="ss-r5">
             <span className="ss-lbl">Hiệp:</span>
             <b className="ss-round" aria-label={c.roundLabel}>
-              {l.ot ? "OT" : l.round}
+              {l.ot ? "OT" : (l.timerRound ?? l.round)}
             </b>
-            <button type="button" className="ss-btn is-plus" aria-label="Sang hiệp kế" onClick={() => setDialog({ kind: "nextRound" })}>
-              ⊕
-            </button>
+            {/* Venue: đồng hồ tự sang hiệp khi hết giờ như MMA, không có nút sang hiệp tay */}
+            {!VENUE_MODE && (
+              <button type="button" className="ss-btn is-plus" aria-label="Sang hiệp kế" onClick={() => setDialog({ kind: "nextRound" })}>
+                ⊕
+              </button>
+            )}
             <button type="button" className="ss-btn is-red" aria-label="Lùi một hiệp" onClick={() => todo("Lùi một hiệp")}>
               ⊖
             </button>
@@ -230,8 +234,8 @@ export function ScoreSystemView() {
             <button type="button" className="ss-btn is-danger is-fill" onClick={() => setDialog({ kind: "reset" })}>
               Đặt lại toàn trận
             </button>
-            <button type="button" className="ss-btn is-danger is-fill" onClick={() => setDialog({ kind: "end" })}>
-              Kết thúc trận
+            <button type="button" className="ss-btn is-danger is-fill" disabled={!!l.ended} onClick={() => setDialog({ kind: "end" })}>
+              {l.ended ? "Đã có kết quả" : "Kết thúc trận"}
             </button>
             <button type="button" className="ss-btn" aria-label="Toàn màn hình" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}>
               ⛶
@@ -523,7 +527,7 @@ export function ScoreSystemView() {
                                   –
                                 </td>
                               );
-                            const w = winningPoints(x.red, x.blue);
+                            const w = judgePoints(x);
                             return (
                               <td key={j}>
                                 <button
@@ -539,9 +543,29 @@ export function ScoreSystemView() {
                               </td>
                             );
                           })}
-                          <td>{done ? <span className="ss-done">✓ Xong</span> : sent > 0 ? <span className="ss-wait">{`${sent} chờ duyệt`}</span> : null}</td>
                           <td>
-                            <input type="checkbox" className="ss-chk" aria-label={`Hiện ${name} lên màn chiếu`} checked={!!R.display} onChange={() => live.setRoundDisplay(rn, !R.display)} />
+                            {done ? (
+                              <span className="ss-done">✓ Xong</span>
+                            ) : (
+                              <>
+                                {sent > 0 && <span className="ss-wait">{`${sent} chờ duyệt`}</span>}
+                                {(VENUE_MODE ? rn === scoringKey(l) : sent > 0) && (
+                                  <button type="button" className="ss-btn is-sm is-ok" onClick={() => roundControls.approveRound(rn)}>
+                                    Duyệt hiệp
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </td>
+                          <td>
+                            <input
+                              type="checkbox"
+                              className="ss-chk"
+                              aria-label={`Hiện ${name} lên màn chiếu`}
+                              checked={!!R.display}
+                              disabled={VENUE_MODE && !done}
+                              onChange={() => roundControls.confirmRound(rn, !R.display)}
+                            />
                           </td>
                         </tr>
                       );
@@ -558,7 +582,11 @@ export function ScoreSystemView() {
                   </tbody>
                 </table>
               </div>
-              <p className="ss-note">Bấm ô điểm để duyệt hoặc sửa phiếu từng giám định. Duyệt điểm và bật hiện lên màn chiếu là hai thao tác riêng; hiệp chưa duyệt chưa tính vào tổng.</p>
+              <p className="ss-note">
+                {VENUE_MODE
+                  ? "Bấm “Duyệt hiệp” để duyệt cả hiệp như MMA: ghế đã gửi phiếu được duyệt, ghế chưa gửi bị bỏ qua. Bấm ô điểm đã duyệt để sửa; hiệp duyệt xong mới bật hiện lên màn chiếu được."
+                  : "Bấm ô điểm để duyệt hoặc sửa phiếu từng giám định. Duyệt điểm và bật hiện lên màn chiếu là hai thao tác riêng; hiệp chưa duyệt chưa tính vào tổng."}
+              </p>
             </>
           )}
         </section>

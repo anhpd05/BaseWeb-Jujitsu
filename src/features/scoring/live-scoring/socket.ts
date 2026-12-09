@@ -6,7 +6,7 @@ import type { OutboxStatus } from "@/api/scoring/venue";
 import { messageForCode } from "@/lib/http/errors";
 import { clearDeskToken, VENUE_URL } from "@/lib/venue-mode";
 import { toast } from "@/store/toast";
-import { blankStats, NO_MATCH, type JudgeBoard, type JudgePos, type LiveState } from "./model";
+import { blankStats, NO_MATCH, scoringKey, type JudgeBoard, type JudgePos, type LiveState } from "./model";
 import { settleSent } from "./score-inflight";
 import { useLive } from "./store";
 
@@ -117,6 +117,10 @@ function openSocket(role: VenueRole, token: string | null): Socket {
     clearJudgeSession(token);
     setLink("denied");
   });
+  // Bàn duyệt hiệp khi ghế này chưa gửi phiếu: phiếu hiệp đó không được tính.
+  socket.on("score_round_skipped", ({ round }: { round: number }) =>
+    toast(`Hiệp ${round} đã được duyệt khi bạn chưa gửi phiếu, phiếu của bạn không được tính.`, "err"),
+  );
   return socket;
 }
 
@@ -124,10 +128,10 @@ function clearJudgeSession(judgeId: string | null) {
   if (judgeId && getJudgeSession()?.judgeId === judgeId) setJudgeSession(null);
 }
 
-// Bảng chấm của máy giám định = phiếu ghế mình ở hiệp đang chấm (chưa có phiếu thì toàn 0). Đã gửi / đã duyệt thì
-// khoá bảng ("submitted") như bản backend giả.
+// Bảng chấm của máy giám định = phiếu ghế mình ở hiệp đang chấm (chưa có phiếu thì toàn 0). Đã gửi / đã duyệt / bị
+// bỏ qua thì khoá bảng ("submitted") như bản backend giả.
 function boardOf(view: LiveView, pos: JudgePos, current: JudgeBoard): JudgeBoard {
-  const sheet = view.rounds[view.round]?.[pos];
+  const sheet = view.rounds[scoringKey(view)]?.[pos];
   return {
     ...current,
     pos,
@@ -170,11 +174,11 @@ export async function sendVenue(role: VenueRole, event: string, payload: object,
 export type TimerEvent = "timer_start" | "timer_pause" | "timer_reset" | "timer_adjust" | "timer_set_duration";
 
 /**
- * Lệnh đồng hồ của bàn, kèm đích {matchId, round} là trận và hiệp đang hiển thị (venue từ chối nếu đồng hồ đã sang
- * hiệp khác).
+ * Lệnh đồng hồ của bàn, kèm đích {matchId, round} là trận và hiệp của đồng hồ đang hiển thị (venue từ chối nếu đồng
+ * hồ đã sang hiệp khác). Hiệp đồng hồ có thể đi trước hiệp đang chấm điểm khi bàn chưa duyệt.
  */
 export async function sendTimerCommand(event: TimerEvent, payload?: { seconds: number }): Promise<void> {
-  const { matchId, round } = useLive.getState();
+  const { matchId, round, timerRound } = useLive.getState();
   if (!matchId) return void toast(messageForCode("NO_MATCH_OPEN"), "err");
-  await sendVenue("desk", event, { matchId: Number(matchId), round, ...payload });
+  await sendVenue("desk", event, { matchId: Number(matchId), round: timerRound ?? round, ...payload });
 }

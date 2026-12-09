@@ -182,7 +182,7 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   // Scoring — laptop sân (scoring-venue).
   DESK_CODE_INVALID: "Mã bàn không đúng.",
   DESK_TOKEN_INVALID: "Phiên bàn đã hết hạn. Nhập lại mã bàn.",
-  ANOTHER_MATCH_OPEN: "Laptop đang chấm một trận khác. Kết thúc trận đó trước khi vào trận mới.",
+  ANOTHER_MATCH_OPEN: "Laptop đang chấm dở một trận khác. Ghi kết quả trận đó trước khi vào trận mới.",
   MATCH_NOT_OPENABLE: "Trận đã đấu, là trận Bye hoặc chưa đủ hai VĐV nên không vào chấm được.",
   MATCH_NOT_IN_DAY_PACKAGE: "Trận không có trong gói ngày của laptop. Kéo lại gói ngày rồi thử lại.",
   NO_MATCH_OPEN: "Laptop chưa mở trận nào. Vào chấm một trận trước.",
@@ -201,6 +201,16 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   SHEET_SUBMITTED: "Phiếu điểm đã gửi, không sửa được. Mở lại phiếu để sửa.",
   SHEET_APPROVED: "Phiếu điểm hiệp này đã được duyệt, không sửa được.",
   SHEET_NOT_SUBMITTED: "Phiếu chưa gửi nên không cần mở lại.",
+  MATCH_ENDED: "Trận đã có kết quả, không chấm hay chỉnh đồng hồ được nữa.",
+  ROUND_NOT_CURRENT: "Chỉ duyệt được hiệp đang chấm.",
+  ROUND_APPROVED: "Hiệp này đã duyệt. Muốn đổi điểm thì bấm vào ô điểm để sửa.",
+  ROUND_NOT_APPROVED: "Hiệp này chưa duyệt.",
+  SEAT_NOT_APPROVED: "Ghế này không có điểm được duyệt ở hiệp này.",
+  NO_JUDGES: "Chưa có giám định nào ngồi ghế.",
+  OT_ALREADY_USED: "Trận đã có hiệp phụ, chỉ được tạo một lần.",
+  ROUNDS_NOT_APPROVED: "Duyệt xong hiệp chính cuối rồi mới tạo hiệp phụ.",
+  ROUNDS_APPROVED: "Đã duyệt điểm hiệp nào đó nên không đặt lại toàn trận được.",
+  OT_CONFIRM_REQUIRED: "Trận chưa hòa.",
 };
 
 /** Câu hiện cho người dùng theo mã lỗi (lệnh socket của venue không đi qua axios); mã lạ → câu mặc định. */

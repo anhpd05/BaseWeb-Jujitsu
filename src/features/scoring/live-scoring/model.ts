@@ -24,8 +24,18 @@ export const CRITERIA = [
 const stats = (o: Partial<Stats>): Stats => ({ ...blankStats(), ...o });
 
 export type ScoreState = "scoring" | "sent" | "approved" | "skipped";
-export type JudgeScore = { red: Stats; blue: Stats; state: ScoreState };
+/** `win`: điểm thắng hiệp đã chốt khi duyệt (venue; bàn có thể đã sửa tay). Không có thì tính từ số đếm. */
+export type JudgeScore = { red: Stats; blue: Stats; state: ScoreState; win?: { red: number; blue: number } };
 export type RoundScores = { display?: boolean } & Partial<Record<JudgePos, JudgeScore>>;
+
+/** Kết quả trận venue lưu khi bàn ghi kết quả (tên trường như update_match_result của MMA). */
+export type MatchResult = {
+  win_corner: "RED" | "BLUE";
+  result_type: string | null;
+  finish_round: number | null;
+  finish_time: string | null;
+  win_method_desc: string | null;
+};
 
 export type ClockStatus = "IDLE" | "RUNNING" | "PAUSED" | "STOPPED";
 export type SubTimer = { on: boolean; base: number; t0: number | null; rem: number };
@@ -59,6 +69,13 @@ export type LiveState = {
   judges: JudgeSeat[];
   pending: PendingPair[];
   rounds: Record<string, RoundScores>;
+  /** Số hiệp chính của trận, venue gửi kèm state (backend giả không có). */
+  roundCount?: number;
+  /** Hiệp của đồng hồ (venue): hết giờ thì đồng hồ sang hiệp sau trước khi bàn duyệt; backend giả dùng `round`. */
+  timerRound?: number;
+  /** Trận đã có kết quả (venue): mọi lệnh chấm, đồng hồ bị từ chối. */
+  ended?: boolean;
+  result?: MatchResult | null;
   logs: LogLine[];
   pin: string;
   pinPos: JudgePos;
@@ -117,6 +134,7 @@ export const NO_MATCH: Partial<LiveState> = {
   status: "IDLE",
   t0: null,
   round: 1,
+  timerRound: 1,
   ot: false,
   otUsed: false,
   med: { red: { used: 0, on: false, t0: null }, blue: { used: 0, on: false, t0: null } },
@@ -124,6 +142,8 @@ export const NO_MATCH: Partial<LiveState> = {
   pending: [],
   rounds: { 1: {} },
   logs: [],
+  ended: false,
+  result: null,
 };
 
 // ---------- scoring formulas ----------
@@ -143,6 +163,12 @@ export function winningPoints(a: Stats, b: Stats) {
   const score = (s: Stats, base: number) => (s.oob >= 3 || s.minus >= 2 ? 0 : Math.max(0, base - s.minus));
   return { red: score(a, ta >= tb ? 10 : lo), blue: score(b, ta >= tb ? lo : 10) };
 }
+
+/** Điểm thắng hiệp của một phiếu: điểm đã chốt khi duyệt nếu có, không thì tính từ số đếm. */
+export const judgePoints = (x: JudgeScore) => x.win ?? winningPoints(x.red, x.blue);
+
+/** Khóa hiệp đang chấm trong `rounds`: hiệp phụ là "OT". */
+export const scoringKey = (l: Pick<LiveState, "ot" | "round">) => (l.ot ? "OT" : String(l.round));
 
 // ---------- clocks ----------
 
@@ -168,7 +194,7 @@ export function tally(l: Pick<LiveState, "rounds">) {
     JUDGE_POSITIONS.forEach((j) => {
       const x = R[j];
       if (!x || x.state !== "approved") return;
-      const w = winningPoints(x.red, x.blue);
+      const w = judgePoints(x);
       const p = (perJudge[j] ??= { red: 0, blue: 0 });
       p.red += w.red;
       p.blue += w.blue;

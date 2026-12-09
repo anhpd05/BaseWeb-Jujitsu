@@ -1,13 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MatchDTO, ResultInput } from "@/api/competition/matches";
 import { useApiMutation } from "@/lib/query";
 import { useDeskToken } from "@/lib/venue-desk";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import * as venue from "@/api/scoring/venue";
-import { mainRemaining, mmss, STATUS_LABEL, tally, type LiveState } from "./model";
+import { mainRemaining, medicalUsed, mmss, STATUS_LABEL, subRemaining, tally, type LiveState } from "./model";
 import { connectVenue, getJudgeSession, nowMs, type VenueRole } from "./socket";
 import { useLive } from "./store";
 
@@ -32,16 +32,49 @@ export function useVenueSocket(role: VenueRole) {
 export const useVenueContext = () =>
   useQuery({ queryKey: ["venue", "context"], queryFn: venue.getVenueContext, networkMode: ALWAYS, enabled: VENUE_MODE });
 
-/** Re-render about 4× a second while any clock is running (the clocks themselves are timestamp based); giờ theo laptop sân (nowMs). */
-export function useNow(active = true) {
+/**
+ * Giờ hiện tại theo laptop sân (nowMs) để các màn tính giờ còn lại từ mốc, như đồng hồ mượt của MMA
+ * (mma-be docs/T12/261210-dong-ho-muot-timestamp-raf.md): một vòng requestAnimationFrame chỉ chạy khi có đồng hồ đang
+ * chạy, nên số đổi đúng lúc sang giây (setInterval làm giây đổi lệch tới một nhịp). `shown(now)` là chữ các đồng hồ
+ * đang hiện: chỉ vẽ lại khi chữ đổi, không vẽ 60 lần mỗi giây. Tab ẩn thì rAF dừng; hiện lại thì tính lại ngay.
+ */
+export function useNow(active: boolean, shown: (now: number) => string) {
   const [now, setNow] = useState(nowMs);
+  const shownRef = useRef(shown);
+  useEffect(() => {
+    shownRef.current = shown;
+  });
   useEffect(() => {
     if (!active) return;
-    const id = setInterval(() => setNow(nowMs()), 250);
-    return () => clearInterval(id);
+    let last = "";
+    let frame = 0;
+    const tick = () => {
+      const t = nowMs();
+      const text = shownRef.current(t);
+      if (text !== last) {
+        last = text;
+        setNow(t);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") setNow(nowMs());
+    };
+    frame = requestAnimationFrame(tick);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [active]);
   return now;
 }
+
+// Chữ của mọi đồng hồ trên màn ở thời điểm `now` (đồng hồ hiệp, ném ngã, nghỉ, y tế hai góc).
+const clockText = (l: LiveState, now: number) =>
+  [mainRemaining(l, now), subRemaining(l.td, now), subRemaining(l.brk, now), -medicalUsed(l.med.red, now), -medicalUsed(l.med.blue, now)]
+    .map(Math.ceil)
+    .join();
 
 /**
  * Returns the match on the mat. Chế độ venue: id lấy từ snapshot socket. Backend giả: adopts the match currently
@@ -73,8 +106,23 @@ export function useLiveMatch() {
 export function useLiveCore() {
   const l = useLive();
   const match = useLiveMatch();
-  const now = useNow(l.status === "RUNNING" || l.brk.on || !!l.td.t0 || l.med.red.on || l.med.blue.on);
-  return { l, ...deriveCore(l, match, now) };
+  const now = useNow(l.status === "RUNNING" || l.brk.on || !!l.td.t0 || l.med.red.on || l.med.blue.on, (t) => clockText(l, t));
+  // Vừa dừng (bấm tạm dừng): giờ venue chốt có thể nhỉnh hơn số đang hiện vì lệch đồng hồ; giữ số nhỏ hơn để số không
+  // bật ngược lên (như MMA). Chỉ áp cho đúng trận, hiệp vừa chạy và đúng bản dừng đó; lệnh sau (chỉnh giờ, đặt lại)
+  // hiện đúng số venue gửi.
+  const clockKey = `${l.matchId}:${l.timerRound ?? l.round}`;
+  const lastRun = useRef<{ key: string; shown: number; stoppedRem?: number } | null>(null);
+  const core = deriveCore(l, match, now);
+  const run = lastRun.current;
+  if (l.status === "RUNNING") lastRun.current = { key: clockKey, shown: core.remaining };
+  else if (run?.key === clockKey && (run.stoppedRem ?? l.rem) === l.rem) {
+    run.stoppedRem = l.rem;
+    if (run.shown < core.remaining) {
+      core.remaining = run.shown;
+      core.clock = mmss(run.shown);
+    }
+  } else lastRun.current = null;
+  return { l, ...core };
 }
 
 export function deriveCore(l: LiveState, m: MatchDTO | undefined, now: number) {
@@ -104,7 +152,7 @@ export function deriveCore(l: LiveState, m: MatchDTO | undefined, now: number) {
     category: m?.categoryName ?? "—",
     bout: m ? `#${m.bout}` : "",
     slot: m?.slotName ?? "",
-    roundLabel: l.ot ? "Hiệp phụ (OT)" : `Hiệp ${l.round}`,
+    roundLabel: l.ot ? "Hiệp phụ (OT)" : `Hiệp ${l.timerRound ?? l.round}`,
     remaining: rem,
     clock: mmss(rem),
     statusLabel: STATUS_LABEL[l.status],

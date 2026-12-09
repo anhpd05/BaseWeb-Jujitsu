@@ -2,18 +2,28 @@
 
 import { useState } from "react";
 import { Alert, Badge, Button, Field, FormGrid, Input, KeyValue, Modal, Segmented, Select, Help } from "@/components/ui";
+import { VENUE_MODE } from "@/lib/venue-mode";
 import { useToast } from "@/store/toast";
 import { useEndMatch, useNextInQueue, useLiveCore } from "../hooks";
-import { CRITERIA, mainRemaining, mmss, technical, winningPoints, type JudgePos, type Stats } from "../model";
+import { CRITERIA, judgePoints, mainRemaining, mmss, technical, type JudgePos, type Stats } from "../model";
+import { roundControls } from "../round-controls";
 import { nowMs } from "../socket";
 import { useLive } from "../store";
 
 export const FINISH_LABEL: Record<Stats["fin"], string> = { "": "", KO: "KO", TKO: "TKO", SUB: "Khuất phục" };
 
-/** Hiệp phụ confirmation: a second OT is a forced start. */
+/** Hiệp phụ confirmation. Venue: trận chưa hòa thì venue hỏi lại (OT_CONFIRM_REQUIRED), bấm lần nữa là tạo dù chưa hòa. */
 export function OvertimeModal({ onClose }: { onClose: () => void }) {
   const used = useLive((s) => s.otUsed);
-  const start = useLive((s) => s.startOvertime);
+  const [notDraw, setNotDraw] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const start = async () => {
+    setBusy(true);
+    const code = await roundControls.startOt(notDraw);
+    setBusy(false);
+    if (code === "OT_CONFIRM_REQUIRED") return setNotDraw(true);
+    if (!code) onClose();
+  };
   return (
     <Modal
       open
@@ -27,25 +37,31 @@ export function OvertimeModal({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              start();
-              onClose();
-            }}
-          >
-            {used ? "Vẫn bắt đầu" : "Bắt đầu hiệp phụ"}
+          <Button variant="primary" loading={busy} onClick={start}>
+            {used || notDraw ? "Vẫn bắt đầu" : "Bắt đầu hiệp phụ"}
           </Button>
         </>
       }
     >
-      {!used ? <Help>Đồng hồ hiệp phụ 01:00. Điểm hiệp phụ hiển thị tách khỏi tổng các hiệp thường.</Help> : <Alert tone="warn" icon={null}>Trận đã dùng hiệp phụ — tiếp tục sẽ bắt đầu thêm một hiệp phụ nữa.</Alert>}
+      {notDraw ? (
+        <Alert tone="warn" icon={null}>
+          Trận chưa hòa theo điểm các hiệp đã duyệt. Vẫn bắt đầu hiệp phụ?
+        </Alert>
+      ) : !used ? (
+        <Help>Đồng hồ hiệp phụ 01:00. Điểm hiệp phụ hiển thị tách khỏi tổng các hiệp thường.</Help>
+      ) : (
+        <Alert tone="warn" icon={null}>
+          Trận đã dùng hiệp phụ — tiếp tục sẽ bắt đầu thêm một hiệp phụ nữa.
+        </Alert>
+      )}
     </Modal>
   );
 }
 
 export function ResetAllModal({ onClose }: { onClose: () => void }) {
-  const reset = useLive((s) => s.resetAll);
+  const reset = async () => {
+    if (!(await roundControls.resetAll())) onClose();
+  };
   return (
     <Modal
       open
@@ -59,30 +75,27 @@ export function ResetAllModal({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button
-            variant="danger"
-            fill
-            onClick={() => {
-              reset();
-              onClose();
-            }}
-          >
+          <Button variant="danger" fill onClick={reset}>
             Đặt lại toàn trận
           </Button>
         </>
       }
     >
-      <Alert tone="err">Xóa đồng hồ, hiệp, điểm giám định của trận đang vận hành. Giữ danh sách giám định và log.</Alert>
+      <Alert tone="err">
+        {VENUE_MODE
+          ? "Xóa đồng hồ, hiệp, điểm giám định của trận đang vận hành. Giữ danh sách giám định và log. Chỉ làm được khi chưa duyệt hiệp nào."
+          : "Xóa đồng hồ, hiệp, điểm giám định của trận đang vận hành. Giữ danh sách giám định và log."}
+      </Alert>
     </Modal>
   );
 }
 
-/** Review of one judge's submitted counters; approve or skip. */
+/** Phiếu một giám định. Venue: chỉ xem (bàn duyệt cả hiệp như MMA); backend giả: duyệt hoặc bỏ qua từng ghế. */
 export function JudgeScoresModal({ round, pos, onClose }: { round: string; pos: JudgePos; onClose: () => void }) {
   const x = useLive((s) => s.rounds[round]?.[pos]);
   const setState = useLive((s) => s.setScoreState);
   if (!x) return null;
-  const w = winningPoints(x.red, x.blue);
+  const w = judgePoints(x);
   const rows = CRITERIA;
   const finish = x.red.fin ? `Đỏ ${FINISH_LABEL[x.red.fin]}` : x.blue.fin ? `Xanh ${FINISH_LABEL[x.blue.fin]}` : "Không";
   const done = (st: "approved" | "skipped") => {
@@ -97,14 +110,20 @@ export function JudgeScoresModal({ round, pos, onClose }: { round: string; pos: 
       title={`Điểm của ${pos}`}
       note=""
       actions={
-        <>
-          <Button variant="ghost" onClick={() => done("skipped")}>
-            Bỏ qua
+        VENUE_MODE ? (
+          <Button variant="ghost" onClick={onClose}>
+            Đóng
           </Button>
-          <Button variant="ok" fill onClick={() => done("approved")}>
-            Duyệt điểm
-          </Button>
-        </>
+        ) : (
+          <>
+            <Button variant="ghost" onClick={() => done("skipped")}>
+              Bỏ qua
+            </Button>
+            <Button variant="ok" fill onClick={() => done("approved")}>
+              Duyệt điểm
+            </Button>
+          </>
+        )
       }
     >
       {x.state === "scoring" && <Badge tone="blue">Giám định đang chấm — chưa gửi</Badge>}
@@ -151,15 +170,23 @@ export function JudgeScoresModal({ round, pos, onClose }: { round: string; pos: 
   );
 }
 
-/** Corrects an approved score; the change is only logged (the engine recomputes from counters). */
+/** Sửa điểm thắng hiệp của một ghế đã duyệt. Venue: ghi phiếu, gửi lại điểm hiệp lên cloud; backend giả: chỉ ghi log. */
 export function ScoreEditModal({ round, pos, onClose }: { round: string; pos: JudgePos; onClose: () => void }) {
   const x = useLive((s) => s.rounds[round]?.[pos]);
-  const log = useLive((s) => s.log);
   const toast = useToast();
-  const w = x ? winningPoints(x.red, x.blue) : { red: 0, blue: 0 };
+  const w = x ? judgePoints(x) : { red: 0, blue: 0 };
   const [red, setRed] = useState(String(w.red));
   const [blue, setBlue] = useState(String(w.blue));
-  const ok = /^\d+$/.test(red) && /^\d+$/.test(blue);
+  const [busy, setBusy] = useState(false);
+  const ok = /^\d{1,3}$/.test(red) && /^\d{1,3}$/.test(blue);
+  const save = async () => {
+    setBusy(true);
+    const code = await roundControls.editScore(round, pos, +red, +blue);
+    setBusy(false);
+    if (code) return;
+    onClose();
+    toast("Đã lưu điểm đã duyệt.");
+  };
   return (
     <Modal
       open
@@ -173,15 +200,7 @@ export function ScoreEditModal({ round, pos, onClose }: { round: string; pos: Ju
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button
-            variant="primary"
-            disabled={!ok}
-            onClick={() => {
-              log(`Sửa điểm duyệt ${pos} hiệp ${round} → ${red}–${blue}`);
-              onClose();
-              toast("Đã lưu điểm đã duyệt (ghi log).");
-            }}
-          >
+          <Button variant="primary" disabled={!ok} loading={busy} onClick={save}>
             Lưu
           </Button>
         </>
@@ -195,7 +214,7 @@ export function ScoreEditModal({ round, pos, onClose }: { round: string; pos: Ju
           <Input inputMode="numeric" value={blue} onChange={(e) => setBlue(e.target.value)} />
         </Field>
       </FormGrid>
-      {!ok && <span className="fhelp c-red">Điểm phải là số nguyên không âm.</span>}
+      {!ok && <span className="fhelp c-red">Điểm phải là số nguyên từ 0 đến 999.</span>}
     </Modal>
   );
 }
@@ -207,7 +226,10 @@ const RESULT_TYPES = [
   { value: "WALKOVER", label: "Thắng do đối thủ vắng (WO)" },
 ];
 
-/** Two steps: enter the result, review it, confirm. Confirming advances the winner and loads the next match. */
+/**
+ * Two steps: enter the result, review it, confirm. Venue: gửi update_match_result, trận nằm lại trên sàn để xem kết
+ * quả, bàn vào trận kế ở màn Chọn sàn. Backend giả: confirming advances the winner and loads the next match.
+ */
 export function EndMatchModal({ onClose }: { onClose: () => void }) {
   const core = useLiveCore();
   const { l, match: m } = core;
@@ -215,18 +237,36 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
   const end = useEndMatch();
   const enterMatch = useLive((s) => s.enterMatch);
   const log = useLive((s) => s.log);
+  const toast = useToast();
   const [step, setStep] = useState<0 | 1>(0);
   const [win, setWin] = useState<"RED" | "BLUE" | "">("");
   const [type, setType] = useState("");
-  const [round, setRound] = useState(String(l.round));
+  const [round, setRound] = useState(String(l.timerRound ?? l.round));
   const [time, setTime] = useState(mmss(l.base - mainRemaining(l, nowMs())));
   const [desc, setDesc] = useState("");
+  const [busy, setBusy] = useState(false);
   if (!m) return null;
   const ok = !!win && !!type;
   const nxt = next.data;
 
-  const confirm = () =>
-    win &&
+  const confirmVenue = async (corner: "RED" | "BLUE") => {
+    setBusy(true);
+    const code = await roundControls.updateResult({
+      win_corner: corner,
+      result_type: type,
+      finish_round: +round || null,
+      finish_time: time || null,
+      win_method_desc: desc || null,
+    });
+    setBusy(false);
+    if (code) return;
+    toast(`Đã ghi kết quả trận #${m.bout}.`);
+    onClose();
+  };
+
+  const confirm = () => {
+    if (!win) return;
+    if (VENUE_MODE) return void confirmVenue(win);
     end.mutate(
       { matchId: m.id, input: { winCorner: win, resultType: type, finishRound: +round || null, finishTime: time, description: desc } },
       {
@@ -237,6 +277,7 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
         },
       },
     );
+  };
 
   return (
     <Modal
@@ -262,7 +303,7 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
             Xem lại
           </Button>
         ) : (
-          <Button variant="danger" fill loading={end.isPending} onClick={confirm}>
+          <Button variant="danger" fill loading={end.isPending || busy} onClick={confirm}>
             Xác nhận kết thúc
           </Button>
         )
@@ -307,7 +348,11 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
             ]}
           />
           <Alert tone="info" icon={null}>
-            {nxt ? `Trận kế tiếp của sàn: #${nxt.bout} · ${nxt.categoryName}` : "Hết hàng đợi — sàn sẽ đóng."}
+            {VENUE_MODE
+              ? `Trận nằm lại trên sàn để xem kết quả.${nxt ? ` Trận kế tiếp: #${nxt.bout} · ${nxt.categoryName}, vào chấm ở màn Chọn sàn và trận.` : ""}`
+              : nxt
+                ? `Trận kế tiếp của sàn: #${nxt.bout} · ${nxt.categoryName}`
+                : "Hết hàng đợi — sàn sẽ đóng."}
           </Alert>
         </>
       )}
