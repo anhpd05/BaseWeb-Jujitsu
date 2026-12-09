@@ -2,9 +2,7 @@ import "server-only";
 import { dehydrate, QueryClient, type DehydratedState } from "@tanstack/react-query";
 import { toCategorySummary, type ICategoryResponse } from "@/api/competition/categories";
 import { toEventSummary, type IEventResponse } from "@/api/competition/events";
-import type { MatchDTO } from "@/api/competition/matches";
-import type { PublicResults } from "@/api/competition/public";
-import type { ScheduleState } from "@/api/competition/schedule";
+import type { IPublicScheduleResponse, PublicResults } from "@/api/competition/public";
 import { getJson } from "./public-events";
 
 /** Dữ liệu công khai đổi theo từng giây trận đấu; khớp cache nginx 5 s của BE. */
@@ -40,14 +38,13 @@ export async function prefetchPublicPage(page: Page, eventIdParam: string | null
   if (!eventId) return dehydrate(qc);
 
   const base = `/public/events/${eventId}`;
-  const [schedule, matches, categories, results] = await Promise.all([
-    page === "lich" ? getJson<ScheduleState>(`${base}/schedule`, LIVE_REVALIDATE_SECONDS) : null,
-    page === "lich" ? getJson<MatchDTO[]>(`${base}/matches`, LIVE_REVALIDATE_SECONDS) : null,
-    page !== "kq" ? getJson<ICategoryResponse[]>(`${base}/categories`, LIVE_REVALIDATE_SECONDS) : null,
+  // /lich-thi-dau (màn Viewer) chỉ cần cây lịch; hạng mục chỉ trang bảng đấu dùng.
+  const [schedule, categories, results] = await Promise.all([
+    page === "lich" ? getJson<IPublicScheduleResponse>(`${base}/schedule`, LIVE_REVALIDATE_SECONDS) : null,
+    page === "bd" ? getJson<ICategoryResponse[]>(`${base}/categories`, LIVE_REVALIDATE_SECONDS) : null,
     page === "kq" ? getJson<PublicResults>(`${base}/results`, LIVE_REVALIDATE_SECONDS) : null,
   ]);
   if (schedule) qc.setQueryData(["public", "schedule", eventId], schedule);
-  if (matches) qc.setQueryData(["public", "matches", eventId], matches);
   if (categories) qc.setQueryData(["public", "categories", eventId], categories.map(toCategorySummary));
   if (results) qc.setQueryData(["public", "results", eventId], results);
   return dehydrate(qc);

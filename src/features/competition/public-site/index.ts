@@ -1,5 +1,5 @@
 // Public API of the public-site feature (spectator pages, no login): schedule, brackets and results by ?eventId.
-export { PublicScheduleView } from "./components/PublicScheduleView";
+export { ScheduleViewerClient } from "./schedule-viewer/ScheduleViewerClient";
 export { PublicBracketView } from "./components/PublicBracketView";
 export { PublicResultsView } from "./components/PublicResultsView";
 export { usePublicEvents } from "./hooks";

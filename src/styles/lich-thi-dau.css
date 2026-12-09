@@ -1,0 +1,214 @@
+/* Màn Lịch thi đấu công khai (/lich-thi-dau, features/competition/public-site/schedule-viewer): reset nhỏ thay preflight,
+   nền băng hero và animation. Màu ở src/styles/tokens-dai-hoi.css (.sv-root); bố cục ở class Tailwind trong TSX. */
+
+/* Repo tắt Tailwind preflight, nhưng bố cục Viewer (chép từ MMA) dựa vào nó: bỏ margin mặc định, viền 0 solid để class
+   `border` ra 1px, nút và ô nhập ăn font của gốc. Lớp base đứng trước utilities (khai ở globals.css) nên class Tailwind
+   vẫn đè được các dòng này. */
+@layer base {
+  .sv-root {
+    line-height: 1.5;
+  }
+  .sv-root :where(*, ::before, ::after) {
+    border: 0 solid;
+  }
+  .sv-root :where(h1, h2, p) {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .sv-root :where(button, input, select) {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background-color: transparent;
+    border-radius: 0;
+  }
+  .sv-root :where(img, svg, canvas) {
+    display: block;
+    vertical-align: middle;
+  }
+  .sv-root :where(img) {
+    max-width: 100%;
+    height: auto;
+  }
+  .sv-root ::placeholder {
+    opacity: 1;
+  }
+}
+
+.sv-root :focus-visible {
+  outline: 2px solid var(--sv-focus);
+  outline-offset: 2px;
+}
+
+/* Băng hero: nhiều lớp gradient + lưới kỹ thuật mờ, utility Tailwind không gọn bằng. */
+.sv-hero {
+  background:
+    radial-gradient(900px 420px at 78% -10%, var(--sv-hero-glow), transparent 65%),
+    radial-gradient(700px 360px at 10% 120%, var(--sv-hero-glow-2), transparent 70%),
+    linear-gradient(180deg, var(--sv-hero-1), var(--sv-hero-2) 55%, var(--sv-hero-3));
+}
+.sv-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--sv-hero-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sv-hero-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(180deg, transparent, var(--black) 30%, var(--black) 70%, transparent);
+  pointer-events: none;
+}
+
+@keyframes sv-livepulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+}
+@keyframes sv-livebadge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--sv-live-glow);
+  }
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+.sv-pulse {
+  animation: sv-livepulse 1.1s infinite;
+}
+.sv-badge-pulse {
+  animation: sv-livebadge 1.6s ease-out infinite;
+}
+
+/* Hiện dần một lần khi mở trang, lần lượt theo --i. fill "both" giữ trạng thái đầu trong lúc chờ delay. */
+@keyframes sv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.sv-rise {
+  --sv-i: 0; /* thứ tự hiện, ViewerHero gán inline */
+  animation: sv-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--sv-i) * 70ms);
+}
+
+/* Chữ "thi đấu": trắng → xanh nhạt, thêm vệt sáng vàng quét qua chậm. Vệt nằm ngoài hộp chữ ở hai đầu chu kỳ nên lúc
+   nghỉ không thấy gì. */
+@keyframes sv-shine {
+  0% {
+    background-position:
+      -100% 0,
+      0 0;
+  }
+  35%,
+  100% {
+    background-position:
+      200% 0,
+      0 0;
+  }
+}
+.sv-shine {
+  background-image:
+    linear-gradient(100deg, transparent 15%, var(--sv-title-shine) 50%, transparent 85%),
+    linear-gradient(90deg, var(--white), var(--sv-title-to));
+  background-size:
+    45% 100%,
+    100% 100%;
+  background-repeat: no-repeat;
+  background-position:
+    -100% 0,
+    0 0;
+  animation: sv-shine 7s ease-in-out 1.4s infinite;
+}
+
+/* Số KPI đổi giá trị: lật lên từ dưới. */
+@keyframes sv-tick {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+    filter: blur(3px);
+  }
+}
+.sv-tick {
+  animation: sv-tick 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Khung nổi bật đổi sang trận khác. */
+@keyframes sv-swap {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+.sv-swap {
+  animation: sv-swap 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Dòng trận vừa đổi trạng thái: phủ màu trạng thái + một vệt sáng quét trái → phải rồi tắt. */
+@keyframes sv-flash {
+  0% {
+    background-position:
+      -150% 0,
+      0 0;
+    opacity: 1;
+  }
+  55% {
+    background-position:
+      250% 0,
+      0 0;
+    opacity: 1;
+  }
+  100% {
+    background-position:
+      250% 0,
+      0 0;
+    opacity: 0;
+  }
+}
+.sv-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--sv-flash-tone) 55%, transparent) 50%, transparent 75%)
+      no-repeat,
+    color-mix(in srgb, var(--sv-flash-tone) 20%, transparent);
+  background-size:
+    55% 100%,
+    100% 100%;
+  animation: sv-flash 2.4s ease-out forwards;
+}
+.sv-flash[data-tone="live"] {
+  --sv-flash-tone: var(--sv-live);
+}
+.sv-flash[data-tone="done"] {
+  --sv-flash-tone: var(--sv-green);
+}
+.sv-flash[data-tone="upcoming"] {
+  --sv-flash-tone: var(--sv-cyan);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-pulse,
+  .sv-badge-pulse,
+  .sv-rise,
+  .sv-shine,
+  .sv-tick,
+  .sv-swap {
+    animation: none;
+  }
+  .sv-flash {
+    display: none;
+  }
+}

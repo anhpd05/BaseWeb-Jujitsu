@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Scope, SignatureBand, Switch } from "@/components/ui";
+import { Access } from "@/components/layout/Access";
+import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Scope, SignatureBand, Switch } from "@/components/ui";
 import { useCurrentEvent } from "@/features/competition/events";
 import { pad2, formatDateTime } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { Announcement } from "@/api/competition/announcements";
-import { useAnnouncements, useDeleteAnnouncement, useMoveAnnouncement, useSetAnnouncementVisible } from "../hooks";
-import { ANNOUNCEMENT_TYPES, isImageUrl } from "../model";
+import { useAnnouncements, useDeleteAnnouncement, useMoveAnnouncement, usePushAnnouncement, useSetAnnouncementVisible } from "../hooks";
+import { ANNOUNCEMENT_TYPES, PUSH_STATUS_BADGE, isImageUrl } from "../model";
 import { AnnouncementFormModal } from "./AnnouncementFormModal";
 
 type Dialog = { kind: "new" } | { kind: "edit" | "delete"; item: Announcement; position: number };
@@ -18,12 +20,14 @@ export function AnnouncementsView() {
   const setVisible = useSetAnnouncementVisible();
   const move = useMoveAnnouncement();
   const del = useDeleteAnnouncement();
+  const push = usePushAnnouncement();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
   const hidden = list.filter((n) => !n.isVisible).length;
+  const pushed = list.filter((n) => n.pushStatus === "SENT").length;
 
   return (
-    <>
+    <Access perm={PERMS.ANNOUNCEMENTS_LIST}>
       <PageHeader
         eyebrow={
           <>
@@ -31,11 +35,13 @@ export function AnnouncementsView() {
           </>
         }
         title="Thông báo"
-        subtitle="Soạn thông báo công khai của giải. Thứ tự trong danh sách là thứ tự hiển thị khi công khai; thông báo đang ẩn không công khai."
+        subtitle="Soạn thông báo công khai của giải. Thứ tự trong danh sách là thứ tự hiển thị khi công khai; thông báo đang ẩn không công khai. Thông báo đẩy gửi tới máy của fan đang theo dõi giải trên app."
         actions={
-          <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "new" })}>
-            {" Tạo thông báo"}
-          </Button>
+          <Access perm={PERMS.ANNOUNCEMENTS_CREATE} hide>
+            <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "new" })}>
+              {" Tạo thông báo"}
+            </Button>
+          </Access>
         }
       />
       <SignatureBand
@@ -44,6 +50,7 @@ export function AnnouncementsView() {
           ["Thông báo", list.length, "ink"],
           ["Đang hiển thị", list.length - hidden, "green"],
           ["Đang ẩn", hidden, "amber"],
+          ["Đã gửi đẩy", pushed, "ink"],
         ]}
       />
       {isError && (
@@ -63,20 +70,25 @@ export function AnnouncementsView() {
         {!isPending && !isError && list.length === 0 && (
           <EmptyState title="Chưa có thông báo">
             Tạo thông báo đầu tiên cho giải này.
-            <Button variant="ghost" size="sm" icon="plus" onClick={() => setDialog({ kind: "new" })}>
-              Tạo thông báo
-            </Button>
+            <Access perm={PERMS.ANNOUNCEMENTS_CREATE} hide>
+              <Button variant="ghost" size="sm" icon="plus" onClick={() => setDialog({ kind: "new" })}>
+                Tạo thông báo
+              </Button>
+            </Access>
           </EmptyState>
         )}
         <ol className="an-list">
           {list.map((n, i) => {
             const t = ANNOUNCEMENT_TYPES[n.type];
             const pos = pad2(i + 1);
+            const pushBadge = PUSH_STATUS_BADGE[n.pushStatus];
             return (
               <li key={n.id} className={n.isVisible ? "an-row" : "an-row is-hidden"}>
                 <div className="an-move">
-                  <IconButton icon="up" label={`Chuyển lên: ${n.title}`} size={26} disabled={i === 0} onClick={() => move.mutate({ eventId, id: n.id, dir: -1 })} />
-                  <IconButton icon="down" label={`Chuyển xuống: ${n.title}`} size={26} disabled={i === list.length - 1} onClick={() => move.mutate({ eventId, id: n.id, dir: 1 })} />
+                  <Access perm={PERMS.ANNOUNCEMENTS_UPDATE} hide>
+                    <IconButton icon="up" label={`Chuyển lên: ${n.title}`} size={26} disabled={i === 0} onClick={() => move.mutate({ eventId, id: n.id, position: i })} />
+                    <IconButton icon="down" label={`Chuyển xuống: ${n.title}`} size={26} disabled={i === list.length - 1} onClick={() => move.mutate({ eventId, id: n.id, position: i + 2 })} />
+                  </Access>
                 </div>
                 <span className="an-pos">{pos}</span>
                 <div className="thumb">
@@ -91,12 +103,27 @@ export function AnnouncementsView() {
                   </span>
                   <b className="an-title">{n.title}</b>
                   <p className="an-body">{n.body || "Thông báo chỉ có ảnh — không có nội dung chữ."}</p>
-                  <small className="an-meta">Tạo {formatDateTime(n.createdAt)}</small>
+                  <small className="an-meta">
+                    Tạo {formatDateTime(n.createdAt)}
+                    {n.pushedAt && ` · Gửi đẩy ${formatDateTime(n.pushedAt)}`}
+                  </small>
                 </div>
                 <div className="an-acts">
-                  <Switch on={n.isVisible} label={n.isVisible ? "Đang hiển thị" : "Đang ẩn"} onToggle={() => setVisible.mutate({ id: n.id, visible: !n.isVisible })} />
-                  <IconButton icon="edit" label={`Sửa thông báo: ${n.title}`} onClick={() => setDialog({ kind: "edit", item: n, position: i + 1 })} />
-                  <IconButton icon="trash" label={`Xóa thông báo: ${n.title}`} tone="red" onClick={() => setDialog({ kind: "delete", item: n, position: i + 1 })} />
+                  <Badge tone={pushBadge.tone}>{pushBadge.label}</Badge>
+                  {n.pushStatus !== "SENT" && n.isVisible && (
+                    <Access perm={PERMS.ANNOUNCEMENTS_PUSH} hide>
+                      <Button variant="ghost" size="sm" icon="bell" loading={push.isPending && push.variables === n.id} onClick={() => push.mutate(n.id)}>
+                        {n.pushStatus === "FAILED" ? "Gửi lại" : "Gửi đẩy"}
+                      </Button>
+                    </Access>
+                  )}
+                  <Access perm={PERMS.ANNOUNCEMENTS_UPDATE} hide>
+                    <Switch on={n.isVisible} label={n.isVisible ? "Đang hiển thị" : "Đang ẩn"} onToggle={() => setVisible.mutate({ id: n.id, visible: !n.isVisible })} />
+                    <IconButton icon="edit" label={`Sửa thông báo: ${n.title}`} onClick={() => setDialog({ kind: "edit", item: n, position: i + 1 })} />
+                  </Access>
+                  <Access perm={PERMS.ANNOUNCEMENTS_DELETE} hide>
+                    <IconButton icon="trash" label={`Xóa thông báo: ${n.title}`} tone="red" onClick={() => setDialog({ kind: "delete", item: n, position: i + 1 })} />
+                  </Access>
                 </div>
               </li>
             );
@@ -117,6 +144,6 @@ export function AnnouncementsView() {
           onClose={close}
         />
       )}
-    </>
+    </Access>
   );
 }

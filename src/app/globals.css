@@ -1,4 +1,6 @@
-/* No Tailwind preflight: the design relies on browser defaults (list bullets, line-height…). */
+/* No Tailwind preflight: the design relies on browser defaults (list bullets, line-height…). Layer order: base sits
+   below utilities so a screen's own reset (lich-thi-dau.css) never beats a Tailwind class. */
+@layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "../styles/tokens-dai-hoi.css";
@@ -28,6 +30,7 @@
 @import "../styles/judge.css";
 @import "../styles/public.css";
 @import "../styles/dai-hoi.css";
+@import "../styles/lich-thi-dau.css";
 
 /* Tailwind utilities mapped to the design tokens (bg-paper, text-brand, font-display…). Token reference: docs/design-tokens.md */
 @theme inline {
@@ -47,6 +50,7 @@
   --color-success: var(--green);
   --color-warning: var(--amber);
   --color-gold: var(--gold);
+  --color-white: var(--white);
   --font-display: var(--f-display);
   --font-sans: var(--f-body);
   --font-mono: var(--f-mono);
