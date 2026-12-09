@@ -1,12 +1,14 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Alert, Button, Card, CardFooter, ConfirmDialog, EmptyState, Field, FilterBar, FilterItem, KeyValue, LinkButton, Modal, PageHeader, Pager, PersonCell, SearchInput, Select, SignatureBand, Table, Tabs, Tr, usePagination, WarnChip } from "@/components/ui";
 import { useAthletes, type AthleteDTO } from "@/features/competition/athletes";
 import { useCategories } from "@/features/competition/categories";
 import { useClubs } from "@/features/competition/clubs";
 import { EventStatusBadge, registrationWindow, useCurrentEvent } from "@/features/competition/events";
 import { formatDateTime, genderLabel, initials } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAthleteEntries, useCancelEntry, useClubEntries } from "../entry-hooks";
 import type { AthleteEntryDTO, ClubEntryDTO } from "@/api/competition/entries";
@@ -71,7 +73,7 @@ export function RegisterEntriesView() {
   const alertText = `${removed.length ? `${removed.length} hồ sơ bị BTC gỡ` : ""}${removed.length && rejected.length ? " và " : ""}${rejected.length ? `${rejected.length} hồ sơ bị từ chối/loại` : ""}. Muốn thi lại cần nhập đăng ký lại và xác nhận ở màn Xác nhận đăng ký.`;
 
   return (
-    <>
+    <Access perm={PERMS.REGISTRATIONS_CLUB_LIST}>
       <PageHeader
         back={{ label: "Xác nhận đăng ký", onClick: () => router.push("/btc/approval") }}
         eyebrow={
@@ -84,12 +86,16 @@ export function RegisterEntriesView() {
         subtitle={`${event.name} · Bắt đầu ${formatDateTime(event.startTime)} · ${event.locationName}`}
         actions={
           <>
-            <Button size="lg" variant="ghost" icon="users" disabled={!club || !canReg || !categories.length} onClick={() => setDialog({ kind: "team" })}>
-              {" Đăng ký đội"}
-            </Button>
-            <Button size="lg" variant="primary" icon="plus" disabled={!club || !canReg || !categories.length} onClick={() => setDialog({ kind: "individual" })}>
-              {" Đăng ký cá nhân"}
-            </Button>
+            <Access perm={PERMS.REGISTRATIONS_CREATE_TEAM} hide>
+              <Button size="lg" variant="ghost" icon="users" disabled={!club || !canReg || !categories.length} onClick={() => setDialog({ kind: "team" })}>
+                {" Đăng ký đội"}
+              </Button>
+            </Access>
+            <Access perm={PERMS.REGISTRATIONS_CREATE} hide>
+              <Button size="lg" variant="primary" icon="plus" disabled={!club || !canReg || !categories.length} onClick={() => setDialog({ kind: "individual" })}>
+                {" Đăng ký cá nhân"}
+              </Button>
+            </Access>
           </>
         }
       />
@@ -176,9 +182,11 @@ export function RegisterEntriesView() {
               {entries.length === 0 && (
                 <EmptyState title="Chưa có hồ sơ">
                   {`Chưa có hồ sơ nào của ${club.name}. `}
-                  <Button variant="ghost" icon="plus" disabled={!canReg || !categories.length} onClick={() => setDialog({ kind: "individual" })}>
-                    Đăng ký cá nhân
-                  </Button>
+                  <Access perm={PERMS.REGISTRATIONS_CREATE} hide>
+                    <Button variant="ghost" icon="plus" disabled={!canReg || !categories.length} onClick={() => setDialog({ kind: "individual" })}>
+                      Đăng ký cá nhân
+                    </Button>
+                  </Access>
                 </EmptyState>
               )}
               {entries.length > 0 && rows.length === 0 && (
@@ -260,9 +268,11 @@ export function RegisterEntriesView() {
                               <td>
                                 <div className="acts">
                                   {canReg && !r.removed && r.status === "PENDING" && (
-                                    <Button variant="danger" size="sm" onClick={() => setDialog({ kind: "cancel", entry: r })}>
-                                      Hủy hồ sơ
-                                    </Button>
+                                    <Access perm={PERMS.REGISTRATIONS_CANCEL} hide>
+                                      <Button variant="danger" size="sm" onClick={() => setDialog({ kind: "cancel", entry: r })}>
+                                        Hủy hồ sơ
+                                      </Button>
+                                    </Access>
                                   )}
                                 </div>
                               </td>
@@ -346,7 +356,7 @@ export function RegisterEntriesView() {
           onConfirm={() => cancel.mutate(dialog.entry.id, { onSuccess: close })}
         />
       )}
-    </>
+    </Access>
   );
 }
 

@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Button, EmptyState, FilterBar, FilterItem, Icon, LinkButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Tabs, usePagination } from "@/components/ui";
 import { useCategories, useDisciplines } from "@/features/competition/categories";
 import { useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
+import { PERMS } from "@/lib/permissions";
 import type { RegistrationDTO } from "@/api/competition/registrations";
 import { applyFilters, EMPTY_FILTERS, hasActiveFilters, type RegistrationFilters, type StatusFilter } from "../filters";
 import { useRegistrationActions, useRegistrations } from "../hooks";
@@ -44,19 +46,23 @@ export function ApprovalView() {
   const units = [...new Map(all.map((r) => [r.unit.id, r.unit])).values()];
 
   return (
-    <>
+    <Access perm={PERMS.REGISTRATIONS_LIST}>
       <PageHeader
         eyebrow={`Tổ chức giải${event ? ` · ${event.name}` : ""}`}
         title="Xác nhận đăng ký"
         subtitle="Đội tính 1 hồ sơ. Hồ sơ có cảnh báo cần xem chi tiết trước khi duyệt."
         actions={
           <>
-            <Button variant="ghost" size="lg" icon="plus" href="/btc/register">
-              Nhập đăng ký
-            </Button>
-            <Button variant="primary" size="lg" icon="checkcheck" disabled={!pending.length} onClick={() => setApproveAllOpen(true)}>
-              {`Duyệt tất cả (${pending.length})`}
-            </Button>
+            <Access perm={PERMS.REGISTRATIONS_CLUB_LIST} hide>
+              <Button variant="ghost" size="lg" icon="plus" href="/btc/register">
+                Nhập đăng ký
+              </Button>
+            </Access>
+            <Access perm={PERMS.REGISTRATIONS_APPROVE_ALL} hide>
+              <Button variant="primary" size="lg" icon="checkcheck" disabled={!pending.length} onClick={() => setApproveAllOpen(true)}>
+                {`Duyệt tất cả (${pending.length})`}
+              </Button>
+            </Access>
           </>
         }
       />
@@ -116,9 +122,11 @@ export function ApprovalView() {
         {all.length === 0 && (
           <EmptyState title="Chưa có hồ sơ">
             Giải chưa nhận hồ sơ đăng ký nào.
-            <Button variant="ghost" icon="plus" href="/btc/register">
-              Nhập đăng ký
-            </Button>
+            <Access perm={PERMS.REGISTRATIONS_CLUB_LIST} hide>
+              <Button variant="ghost" icon="plus" href="/btc/register">
+                Nhập đăng ký
+              </Button>
+            </Access>
           </EmptyState>
         )}
         {all.length > 0 && rows.length === 0 && (
@@ -175,6 +183,6 @@ export function ApprovalView() {
 
       <RegistrationDialogs dialog={dialogs.dialog} rows={all} actions={actions} onClose={dialogs.close} order={rows.map((r) => r.id)} onOpen={dialogs.open} />
       {approveAllOpen && <ApproveAllModal eventId={eventId} pending={pending} filtered={hasActiveFilters(filters, tab === "WARN" ? "PENDING" : tab)} actions={actions} onClose={() => setApproveAllOpen(false)} />}
-    </>
+    </Access>
   );
 }
