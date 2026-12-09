@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Alert, Button, Card, CardHeader, ConfirmDialog, EmptyState, PageHeader } from "@/components/ui";
 import { useCategory } from "@/features/competition/categories";
 import { MatchDialogs, useMatchDialogs, useMatches } from "@/features/competition/matches";
+import { PERMS } from "@/lib/permissions";
 import { useBracket, usePublishBracket, useRedrawBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
 import { DrawLoadError } from "./DrawLoadError";
@@ -56,19 +58,23 @@ export function DrawConfirmView({ categoryId }: { categoryId: string }) {
         subtitle={`${b.type === "KO" ? "Loại trực tiếp" : "Vòng tròn"} · ${b.rounds.length} vòng`}
         actions={
           <>
-            <Button variant="ghost" icon="back" onClick={() => router.push(`/btc/draw/${categoryId}/config`)}>
-              Về cấu hình
-            </Button>
-            <Button
-              variant="primary"
-              icon="check"
-              disabled={!b.rounds.length}
-              loading={publish.isPending}
-              loadingText="Đang công khai…"
-              onClick={() => publish.mutate({ categoryId, name: c.name }, { onSuccess: () => router.push(`/btc/draw/${categoryId}`) })}
-            >
-              Xác nhận & công khai
-            </Button>
+            <Access perm={PERMS.BRACKETS_SETUP} hide>
+              <Button variant="ghost" icon="back" onClick={() => router.push(`/btc/draw/${categoryId}/config`)}>
+                Về cấu hình
+              </Button>
+            </Access>
+            <Access perm={PERMS.BRACKETS_PUBLISH} hide>
+              <Button
+                variant="primary"
+                icon="check"
+                disabled={!b.rounds.length}
+                loading={publish.isPending}
+                loadingText="Đang công khai…"
+                onClick={() => publish.mutate({ categoryId, name: c.name }, { onSuccess: () => router.push(`/btc/draw/${categoryId}`) })}
+              >
+                Xác nhận & công khai
+              </Button>
+            </Access>
           </>
         }
       />
@@ -88,12 +94,16 @@ export function DrawConfirmView({ categoryId }: { categoryId: string }) {
           title="Bản nháp sơ đồ"
           actions={
             <div className="dr-acts">
-              <Button variant="ghost" icon="hand" onClick={() => setDialog("manual")}>
-                Xếp tay
-              </Button>
-              <Button variant="ghost" icon="shuffle" onClick={() => setDialog("redraw")}>
-                Bốc thăm lại
-              </Button>
+              <Access perm={b.type === "KO" ? PERMS.BRACKETS_UPDATE_SLOTS : PERMS.BRACKETS_SWAP_CORNERS} hide>
+                <Button variant="ghost" icon="hand" onClick={() => setDialog("manual")}>
+                  Xếp tay
+                </Button>
+              </Access>
+              <Access perm={PERMS.BRACKETS_REDRAW} hide>
+                <Button variant="ghost" icon="shuffle" onClick={() => setDialog("redraw")}>
+                  Bốc thăm lại
+                </Button>
+              </Access>
             </div>
           }
         />

@@ -1,4 +1,4 @@
-import { ageAt, formatDate, formatDateTime, genderLabel, initials, maskId } from "@/lib/format";
+import { ageByYear, formatDate, formatDateTime, genderLabel, initials, maskId } from "@/lib/format";
 import type { BadgeTone } from "@/components/ui";
 import type { RegistrationStatus } from "@/types/domain";
 import type { PersonDTO, RegistrationDTO } from "@/api/competition/registrations";
@@ -23,7 +23,7 @@ function ageRange(min: number | null, max: number | null) {
 /** Data problems BTC should look at before approving. They warn, they never block. */
 export function warningsOf(r: RegistrationDTO): Warning[] {
   const out: Warning[] = [];
-  const age = ageAt(r.athlete.dob, r.eventStart);
+  const age = ageByYear(r.athlete.dob, r.eventStart);
   const { ageMin, ageMax } = r.category;
   if (!r.athlete.dob) out.push({ text: "Thiếu ngày sinh", severe: true });
   else if (age != null && ((ageMax != null && age > ageMax) || (ageMin != null && age < ageMin)))
@@ -42,7 +42,7 @@ export const personView = (p: PersonDTO) => ({
 
 /** Everything a registration row / dialog shows. */
 export function registrationView(r: RegistrationDTO) {
-  const age = ageAt(r.athlete.dob, r.eventStart);
+  const age = ageByYear(r.athlete.dob, r.eventStart);
   const c = r.category;
   return {
     ...personView(r.athlete),

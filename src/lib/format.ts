@@ -17,14 +17,10 @@ export function formatDateTime(iso: string | null | undefined): string {
   return `${formatDate(iso)} ${iso.slice(11, 16)}`;
 }
 
-/** Age on a given day (birthday not reached yet => one year less). */
-export function ageAt(dob: string | null | undefined, at: string): number | null {
+/** Tuổi tính theo năm như BE: năm của ngày `at` trừ năm sinh, không xét đã qua sinh nhật chưa. */
+export function ageByYear(dob: string | null | undefined, at: string): number | null {
   if (!dob) return null;
-  const [by, bm, bd] = dob.slice(0, 10).split("-").map(Number);
-  const [ty, tm, td] = at.slice(0, 10).split("-").map(Number);
-  let age = ty - by;
-  if (tm < bm || (tm === bm && td < bd)) age--;
-  return age;
+  return Number(at.slice(0, 4)) - Number(dob.slice(0, 4));
 }
 
 export const genderLabel = (g: Gender | null | undefined) => (g === "M" ? "Nam" : g === "F" ? "Nữ" : "Hỗn hợp");

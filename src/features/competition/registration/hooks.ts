@@ -10,8 +10,9 @@ export const registrationKeys = {
   byEvent: (eventId: string) => ["registrations", eventId] as const,
 };
 
+/** Disabled until the working event is known (empty id = not loaded yet). */
 export const useRegistrations = (eventId: string) =>
-  useQuery({ queryKey: registrationKeys.byEvent(eventId), queryFn: () => api.listRegistrations(eventId) });
+  useQuery({ queryKey: registrationKeys.byEvent(eventId), queryFn: () => api.listRegistrations(eventId), enabled: eventId !== "" });
 
 /**
  * A registration mutation with the design's feedback: success toast, server message as an error toast,
@@ -26,6 +27,8 @@ function useRegistrationMutation<V, R = void>(fn: (v: V) => Promise<R>, success:
     onError: (e) => toast(e.message, "err"),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: registrationKeys.all });
+      // Category lists show total / approved / pending counted by the BE.
+      qc.invalidateQueries({ queryKey: ["categories"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });

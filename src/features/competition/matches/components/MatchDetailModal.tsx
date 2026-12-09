@@ -1,6 +1,8 @@
 "use client";
 
+import { Access } from "@/components/layout/Access";
 import { Badge, Button, KeyValue, Modal } from "@/components/ui";
+import { PERMS } from "@/lib/permissions";
 import { useMatch } from "../hooks";
 import { boutLabel, dayLabel, MATCH_STATUS, scoreLabel } from "../model";
 import { Corner } from "./Corner";
@@ -29,9 +31,11 @@ export function MatchDetailModal({ matchId, canEdit, onEdit, onScore, onClose }:
               <Button variant="ghost" icon="file" onClick={onScore}>
                 Truy xuất điểm
               </Button>
-              <Button variant="dark" icon="edit" onClick={onEdit}>
-                Sửa kết quả
-              </Button>
+              <Access perm={PERMS.MATCHES_RECORD_RESULT} hide>
+                <Button variant="dark" icon="edit" onClick={onEdit}>
+                  Sửa kết quả
+                </Button>
+              </Access>
             </>
           )}
         </>
@@ -48,7 +52,7 @@ export function MatchDetailModal({ matchId, canEdit, onEdit, onScore, onClose }:
           ["Giờ / ngày", `${m.time ? `${m.time} · ${dayLabel(m)}` : "Chưa chốt giờ"} · ${m.slotName ?? "—"}`],
           ["Trạng thái", <Badge key="s" tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>],
           ["Điểm", scoreLabel(m), "num"],
-          ["Góc thắng", done ? (m.winCorner === "RED" ? "Góc đỏ" : m.winCorner === "BLUE" ? "Góc xanh" : m.winCorner === "DRAW" ? "Hòa" : "Chưa có") : "Chưa có"],
+          ["Góc thắng", done ? (m.winCorner === "RED" ? "Góc đỏ" : m.winCorner === "BLUE" ? "Góc xanh" : "Chưa có") : "Chưa có"],
           ["Phương thức", done ? m.resultText : "Chưa có"],
           ["Mô tả", m.winMethod || "Chưa có"],
           ["Kết thúc", m.finishRound ? `Hiệp ${m.finishRound} · ${m.finishTime || "—"}` : "Chưa có"],

@@ -2,18 +2,28 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Access } from "@/components/layout/Access";
 import { Alert, Badge, Button, Card, CardBody, CardFooter, CardHeader, EmptyState, Help, Modal, PageHeader } from "@/components/ui";
 import { categoryLabels, lockBadge, useCategory } from "@/features/competition/categories";
 import { useMatches } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
 import { initials, pad2 } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { BracketType } from "@/types/domain";
 import { useBracketSetup, useCreateBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
 import { DrawLoadError } from "./DrawLoadError";
 
-/** OPS-02 · Step 1/2: choose the format and draw a draft bracket. */
+/** OPS-02 · Step 1/2: choose the format and draw a draft bracket. Cần quyền xem thông tin trước khi bốc thăm. */
 export function DrawConfigView({ categoryId }: { categoryId: string }) {
+  return (
+    <Access perm={PERMS.BRACKETS_SETUP}>
+      <DrawConfigBody categoryId={categoryId} />
+    </Access>
+  );
+}
+
+function DrawConfigBody({ categoryId }: { categoryId: string }) {
   const router = useRouter();
   const { data: c, isError: cErr, refetch: refetchCategory } = useCategory(categoryId);
   const { data: setup, isError: sErr, refetch: refetchSetup } = useBracketSetup(categoryId);
@@ -113,9 +123,11 @@ export function DrawConfigView({ categoryId }: { categoryId: string }) {
                 <Button variant="ghost" onClick={back}>
                   Hủy
                 </Button>
-                <Button variant="primary" icon="shuffle" disabled={!enough} loading={create.isPending && !violations} loadingText="Đang tạo…" onClick={() => submit(false)}>
-                  Tạo sơ đồ
-                </Button>
+                <Access perm={PERMS.BRACKETS_CREATE} hide>
+                  <Button variant="primary" icon="shuffle" disabled={!enough} loading={create.isPending && !violations} loadingText="Đang tạo…" onClick={() => submit(false)}>
+                    Tạo sơ đồ
+                  </Button>
+                </Access>
               </div>
             </CardFooter>
           </Card>
