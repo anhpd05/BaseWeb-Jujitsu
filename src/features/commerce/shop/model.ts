@@ -14,7 +14,7 @@ export const ORDER_STATUS: Record<OrderStatus, { label: string; tone: BadgeTone 
   DELIVERED: { label: "Đã giao", tone: "navy" },
   COMPLETED: { label: "Hoàn tất", tone: "ok" },
   CANCELLED: { label: "Đã hủy", tone: "neutral" },
-  REFUND_PENDING: { label: "Chờ hoàn tiền", tone: "red" },
+  REFUND_PENDING: { label: "Chờ hoàn tiền", tone: "pending" },
   REFUNDED: { label: "Đã hoàn tiền", tone: "outline" },
 };
 // Trạng thái lạ (BE thêm mới mà web chưa cập nhật) hiện nguyên mã, màu trung tính.
