@@ -10,7 +10,8 @@ export type EventRefereeDTO = {
   level: string;
   nationality: string;
   birthYear: number | null;
-  unitId: number;
+  /** null = trọng tài chưa thuộc đơn vị nào (vẫn thêm được vào giải). */
+  unitId: number | null;
   unitName: string;
   unitShort: string;
   color: string;
@@ -62,7 +63,7 @@ export type SnapshotInput = {
   name: string;
   level: string;
   nationality: string;
-  unitId: number;
+  unitId: number | null;
   neutral: boolean;
 };
 
@@ -87,7 +88,7 @@ interface IEventRefereeResponse {
   level: string;
   nationality: string;
   birth_year: number | null;
-  club_id: number;
+  club_id: number | null;
   club_name: string;
   club_short_name: string;
   club_color: string | null;
@@ -107,7 +108,6 @@ interface IAddResultResponse {
 // Lý do từng hồ sơ không thêm được vào giải (mã lỗi BE → câu hiển thị).
 const ADD_FAILURE_TEXT: Record<string, string> = {
   REFEREE_NOT_FOUND: "Không tìm thấy hồ sơ trọng tài.",
-  REFEREE_NO_CLUB: "Hồ sơ chưa có đơn vị — gán đơn vị gốc trước khi thêm.",
   REFEREE_ALREADY_IN_EVENT: "Trọng tài đã có trong giải này.",
 };
 
@@ -181,8 +181,8 @@ export const updateSnapshot = (id: string, input: SnapshotInput) =>
 /** Takes the catalog's current unit into the snapshot. */
 export const acceptUnitDrift = (id: string) => competition.post(`/admin/event-referees/${id}/accept-unit`);
 
-/** Seats and fixed roles held by an event referee (blocks removal). BE chưa có phân công trận nên chưa ai giữ ghế. */
+/** Ghế và vai cố định đang giữ của một trọng tài giải. BE không có route đếm riêng: luôn trả 0, việc chặn gỡ do BE làm (409 EVENT_REFEREE_HAS_ASSIGNMENTS). */
 export const getAssignments = async (_id: string): Promise<{ count: number; bouts: string[] }> => ({ count: 0, bouts: [] });
 
-/** Gỡ khỏi giải; khi BE có phân công trận thì refused (409) khi trọng tài còn giữ ghế. */
+/** Gỡ khỏi giải; BE từ chối (409 EVENT_REFEREE_HAS_ASSIGNMENTS) khi trọng tài còn giữ ghế hoặc vai cố định. */
 export const removeEventReferee = (id: string) => competition.del(`/admin/event-referees/${id}`);
