@@ -49,11 +49,25 @@ export function DrawConfirmView({ categoryId }: { categoryId: string }) {
       </>
     );
 
+  const published = c.bracket === "published";
+  const catMatches = matches.filter((m) => m.categoryId === c.id);
+  // BE chặn bốc lại (cả KO lẫn vòng tròn) và xếp tay KO (409) khi đã có trận đấu hoặc trận đã xếp sàn; xếp tay KO còn
+  // chỉ làm được trên bản nháp. Đổi góc vòng tròn thì BE kiểm từng trận. Báo trước thay vì để BTC bấm rồi lỗi.
+  // Trận chỉ nằm trong bảng xếp sàn nháp FE không thấy được: trường hợp đó BE trả BRACKET_SCHEDULED và hiện toast.
+  const ko = b.type === "KO";
+  const what = ko ? "bốc thăm lại hay xếp tay" : "bốc thăm lại";
+  const frozen = catMatches.some((m) => m.status === "FINISHED" || m.status === "FIGHTING")
+    ? `Đã có trận đấu nên không ${what} được nữa.`
+    : catMatches.some((m) => m.slotId)
+      ? `Trận của nội dung này đã được xếp sàn: gỡ khỏi lịch rồi mới ${what}.`
+      : null;
+  const notice = frozen ?? (ko && published ? "Sơ đồ đã công khai: muốn đổi cặp thì bốc thăm lại (sơ đồ về bản nháp), rồi xếp tay và công khai lại." : null);
+  const manualOff = ko && (!!frozen || published);
   return (
     <>
       <PageHeader
         back={back}
-        eyebrow="Bước 2/2 · Xác nhận bản nháp"
+        eyebrow={published ? "Sơ đồ đã công khai" : "Bước 2/2 · Xác nhận bản nháp"}
         title={c.name}
         subtitle={`${b.type === "KO" ? "Loại trực tiếp" : "Vòng tròn"} · ${b.rounds.length} vòng`}
         actions={
@@ -63,22 +77,25 @@ export function DrawConfirmView({ categoryId }: { categoryId: string }) {
                 Về cấu hình
               </Button>
             </Access>
-            <Access perm={PERMS.BRACKETS_PUBLISH} hide>
-              <Button
-                variant="primary"
-                icon="check"
-                disabled={!b.rounds.length}
-                loading={publish.isPending}
-                loadingText="Đang công khai…"
-                onClick={() => publish.mutate({ categoryId, name: c.name }, { onSuccess: () => router.push(`/btc/draw/${categoryId}`) })}
-              >
-                Xác nhận & công khai
-              </Button>
-            </Access>
+            {!published && (
+              <Access perm={PERMS.BRACKETS_PUBLISH} hide>
+                <Button
+                  variant="primary"
+                  icon="check"
+                  disabled={!b.rounds.length}
+                  loading={publish.isPending}
+                  loadingText="Đang công khai…"
+                  onClick={() => publish.mutate({ categoryId, name: c.name }, { onSuccess: () => router.push(`/btc/draw/${categoryId}`) })}
+                >
+                  Xác nhận & công khai
+                </Button>
+              </Access>
+            )}
           </>
         }
       />
-      <BracketBand athletes={b.participants.length} matches={matches.filter((m) => m.categoryId === c.id)} />
+      <BracketBand athletes={b.participants.length} matches={catMatches} />
+      {notice && <Alert>{notice}</Alert>}
       {b.sameClubPairs.length > 0 && (
         <Alert tone="warn">
           <b>{b.sameClubPairs.length} cặp cùng đơn vị ở vòng đầu.</b>
@@ -91,16 +108,16 @@ export function DrawConfirmView({ categoryId }: { categoryId: string }) {
       )}
       <Card>
         <CardHeader
-          title="Bản nháp sơ đồ"
+          title={published ? "Sơ đồ đã công khai" : "Bản nháp sơ đồ"}
           actions={
             <div className="dr-acts">
               <Access perm={b.type === "KO" ? PERMS.BRACKETS_UPDATE_SLOTS : PERMS.BRACKETS_SWAP_CORNERS} hide>
-                <Button variant="ghost" icon="hand" onClick={() => setDialog("manual")}>
+                <Button variant="ghost" icon="hand" disabled={manualOff} onClick={() => setDialog("manual")}>
                   Xếp tay
                 </Button>
               </Access>
               <Access perm={PERMS.BRACKETS_REDRAW} hide>
-                <Button variant="ghost" icon="shuffle" onClick={() => setDialog("redraw")}>
+                <Button variant="ghost" icon="shuffle" disabled={!!frozen} onClick={() => setDialog("redraw")}>
                   Bốc thăm lại
                 </Button>
               </Access>

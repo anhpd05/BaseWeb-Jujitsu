@@ -4,11 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect } from "react";
 import { listOrders } from "@/api/commerce/shop";
-import { getDashboardSummary } from "@/api/competition/dashboard";
 import { logout } from "@/api/identity/auth";
 import { Icon } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useCurrentEvent } from "@/features/competition/events";
+import { useRegistrationSummary } from "@/features/competition/registration";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { NAV, ROLE_INFO } from "@/lib/navigation";
@@ -25,11 +25,8 @@ export function Sidebar({ active }: { active: string }) {
   const { collapsed, closedGroups, toggleGroup, hydrate } = useSidebarStore();
   // Nạp trạng thái đã lưu sau khi trang hiện, để lần vẽ đầu giống nhau giữa server và trình duyệt.
   useEffect(() => hydrate(), [hydrate]);
-  const { data: summary } = useQuery({
-    queryKey: ["dashboard", eventId],
-    queryFn: () => getDashboardSummary(eventId),
-    enabled: role === "btc" && !!eventId,
-  });
+  // Số hồ sơ chờ duyệt trên mục menu; tài khoản không có quyền xem hồ sơ thì không gọi.
+  const { data: summary } = useRegistrationSummary(eventId, role === "btc" && hasPermission(user, "REGISTRATIONS_LIST"));
   // Same query key as the shop feature's useOrders, so the list page reuses this fetch. Chỉ gọi khi có quyền xem đơn.
   const { data: orders } = useQuery({ queryKey: ["commerce", "orders"], queryFn: listOrders, enabled: role === "admin" && hasPermission(user, "ORDERS_LIST") });
   const counts: Record<string, number | undefined> = {

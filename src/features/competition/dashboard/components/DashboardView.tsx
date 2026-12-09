@@ -1,28 +1,31 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import { DaiHoiRibbons } from "@/components/patterns";
 import { Icon, type IconName } from "@/components/ui";
 import { stageOf, useCategories } from "@/features/competition/categories";
 import { useCurrentEvent } from "@/features/competition/events";
 import { FightRow, kgOf, useMatches, type MatchDTO } from "@/features/competition/matches";
+import { useRegistrationSummary } from "@/features/competition/registration";
 import { DAI_HOI_IMG, medalImage } from "@/lib/dai-hoi-assets";
 import { formatDate } from "@/lib/format";
-import { getDashboardSummary } from "@/api/competition/dashboard";
+import { hasPermission } from "@/lib/permissions";
 
 type Todo = { tone?: "red"; icon: IconName; title: string; sub: string; href: string };
 
 /** BTC-01 · Tổng quan, theme Đại hội X: hero key visual (trận đang đấu hoặc tên giải), KPI, thẻ đấu trong ngày, việc cần xử lý. */
 export function DashboardView() {
   const router = useRouter();
+  const { user } = useAuth();
   const { event, eventId } = useCurrentEvent();
   const { data: categories = [] } = useCategories(eventId);
   const { data: matches = [] } = useMatches(eventId);
-  const { data: s } = useQuery({ queryKey: ["dashboard", eventId], queryFn: () => getDashboardSummary(eventId) });
+  // Tài khoản không có quyền xem hồ sơ vẫn thấy tổng quan; ô số liệu hồ sơ hiện "—".
+  const { data: s } = useRegistrationSummary(eventId, hasPermission(user, "REGISTRATIONS_LIST"));
 
-  if (!event || !s) return null;
+  if (!event) return null;
 
   const real = matches.filter((m) => !m.bye);
   const live = real.filter((m) => m.status === "FIGHTING");
@@ -44,7 +47,7 @@ export function DashboardView() {
     .slice(0, 8);
 
   const todos: Todo[] = [];
-  if (s.pendingEntries)
+  if (s?.pendingEntries)
     todos.push({ tone: "red", icon: "checkcheck", title: `${s.pendingEntries} hồ sơ chờ duyệt`, sub: s.pendingPeople !== s.pendingEntries ? `Gồm ${s.pendingPeople} người` : "Mỗi hồ sơ là một nội dung", href: "/btc/approval" });
   if (count("nolock")) todos.push({ icon: "lock", title: `${count("nolock")} nội dung chưa khóa`, sub: "Cần khóa trước khi tạo sơ đồ", href: "/btc/lock" });
   if (count("locked")) todos.push({ icon: "bracket", title: `${count("locked")} nội dung chưa có sơ đồ`, sub: "Đã khóa danh sách — tạo sơ đồ", href: "/btc/draw" });
@@ -117,13 +120,13 @@ export function DashboardView() {
       <div className="dash-kpis">
         <button type="button" onClick={() => router.push("/btc/approval")}>
           <b>
-            {s.approvedAthletes}
-            <small>/{s.athletes}</small>
+            {s?.approvedAthletes ?? "—"}
+            {s && <small>/{s.athletes}</small>}
           </b>
           <span>VĐV đã duyệt</span>
         </button>
         <button type="button" onClick={() => router.push("/btc/approval")}>
-          <b className="c-red">{s.pendingEntries}</b>
+          <b className="c-red">{s?.pendingEntries ?? "—"}</b>
           <span>Hồ sơ chờ duyệt</span>
         </button>
         <button type="button" onClick={() => router.push("/btc/matches")}>

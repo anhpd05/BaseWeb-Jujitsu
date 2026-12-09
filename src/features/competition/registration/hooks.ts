@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/store/toast";
 import type { AthleteSnapshot } from "@/types/domain";
 import * as api from "@/api/competition/registrations";
+import { summarizeRegistrations } from "@/api/competition/dashboard";
 
 export const registrationKeys = {
   all: ["registrations"] as const,
@@ -13,6 +14,18 @@ export const registrationKeys = {
 /** Disabled until the working event is known (empty id = not loaded yet). */
 export const useRegistrations = (eventId: string) =>
   useQuery({ queryKey: registrationKeys.byEvent(eventId), queryFn: () => api.listRegistrations(eventId), enabled: eventId !== "" });
+
+/**
+ * Số liệu tổng quan (VĐV đã duyệt, hồ sơ chờ duyệt…) tính từ cùng cache danh sách hồ sơ. `enabled` = false khi tài
+ * khoản không có quyền REGISTRATIONS_LIST, để không gọi route sẽ trả 403.
+ */
+export const useRegistrationSummary = (eventId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: registrationKeys.byEvent(eventId),
+    queryFn: () => api.listRegistrations(eventId),
+    enabled: enabled && eventId !== "",
+    select: summarizeRegistrations,
+  });
 
 /**
  * A registration mutation with the design's feedback: success toast, server message as an error toast,
@@ -29,7 +42,6 @@ function useRegistrationMutation<V, R = void>(fn: (v: V) => Promise<R>, success:
       qc.invalidateQueries({ queryKey: registrationKeys.all });
       // Category lists show total / approved / pending counted by the BE.
       qc.invalidateQueries({ queryKey: ["categories"] });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

@@ -140,7 +140,7 @@ export function ScheduleView() {
         title="Lịch thi đấu"
         subtitle={
           <div className="sc-sub">
-            <span>{board.savedAt ? `Đã lưu nháp lúc ${board.savedAt}` : "Chưa có thay đổi"}</span>
+            {board.savedAt ? <span>Đã lưu nháp lúc {board.savedAt}</span> : board.dirty === 0 && <span>Chưa có thay đổi</span>}
             {board.dirty > 0 && <Badge tone="pending">{board.dirty} thay đổi chưa lưu</Badge>}
             <Badge tone={server.publishedAt ? "teal" : "outline"}>{server.publishedAt ? `Đã chốt lịch lúc ${formatDateTime(server.publishedAt)}` : "Chưa chốt lịch"}</Badge>
           </div>
