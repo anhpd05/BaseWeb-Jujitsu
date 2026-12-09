@@ -1,4 +1,5 @@
 import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import { Eye, LocateFixed, SunMoon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { IScheduleBrand } from "./schedule-brand";
@@ -9,6 +10,20 @@ import { DISPLAY_FONT, MONO_FONT, StatusChip } from "./ViewerMatCard";
 
 // three.js nặng: nạp chunk riêng ở client sau khi trang đã có chữ; SSR bỏ qua vì canvas WebGL không có nghĩa trên server.
 const ViewerHeroFx = dynamic(() => import("./ViewerHeroFx"), { ssr: false });
+
+// Chỉ mount hiệu ứng WebGL khi trình duyệt rảnh (sau hydrate danh sách trận), để không chặn luồng chính lúc mới vào trang.
+function IdleHeroFx() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(() => setReady(true), { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(() => setReady(true), 2000); // Safari chưa có requestIdleCallback
+    return () => clearTimeout(t);
+  }, []);
+  return ready ? <ViewerHeroFx /> : null;
+}
 
 // Hiện dần lần lượt khi mở trang; --sv-i là thứ tự để giãn nhịp.
 const rise = (i: number) => ({ "--sv-i": i }) as React.CSSProperties;
@@ -128,7 +143,7 @@ export default function ViewerHero({
     <header className="sv-hero relative overflow-hidden text-white">
       <div className="h-[5px]" style={{ background: brand.stripe }} />
       <ViewerRibbons />
-      <ViewerHeroFx />
+      <IdleHeroFx />
 
       <div className="relative mx-auto w-full max-w-[1760px] px-3 pb-6 pt-5 sm:px-5 2xl:max-w-[2200px]">
         <div className="flex flex-wrap items-center justify-between gap-4">
