@@ -1,5 +1,5 @@
 import type { Medalist, Podium } from "@/api/competition/results";
-import { Badge, Button, Card, PersonCell, Tag } from "@/components/ui";
+import { Badge, Card, PersonCell, Tag } from "@/components/ui";
 import { initials } from "@/lib/format";
 import { MedalIcon } from "./MedalIcon";
 import { type IPodiumGroup, weightOf } from "../results-groups";
@@ -20,7 +20,7 @@ function MedalCell({ rank, label, who }: { rank: 1 | 2 | 3; label: string; who?:
 }
 
 /** Tab "Bục trao giải": mỗi nhóm một thẻ, mỗi hạng cân một dòng 4 ô (vô địch, hạng nhì, hai đồng); dòng có WO bấm để rà huy chương. */
-export function ResultsPodiumTab({ groups, walkovers, onAdjust }: { groups: IPodiumGroup[]; walkovers: ReadonlyMap<string, number>; onAdjust: (categoryId: string) => void }) {
+export function ResultsPodiumTab({ groups, walkovers }: { groups: IPodiumGroup[]; walkovers: ReadonlyMap<string, number> }) {
   return (
     <>
       {groups.map((g) => (
@@ -43,11 +43,7 @@ export function ResultsPodiumTab({ groups, walkovers, onAdjust }: { groups: IPod
                     </div>
                     <div className="row rs-badges">
                       <Badge tone="ok">Đã kết thúc</Badge>
-                      {wo != null && (
-                        <Button variant="ghost" size="sm" icon="medal" onClick={() => onAdjust(p.categoryId)}>
-                          {wo} trận W.O · rà HC
-                        </Button>
-                      )}
+                      {wo != null && <Badge tone="pending">{wo} trận W.O</Badge>}
                     </div>
                   </div>
                 </div>
