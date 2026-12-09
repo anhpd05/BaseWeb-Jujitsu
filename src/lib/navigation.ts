@@ -47,7 +47,7 @@ export const SITE_URL = (process.env.SITE_URL ?? "https://anhpddev.com").replace
 export const DEMO_ACCOUNT: Partial<Record<Role, string>> = { btc: "btc.admin@vimma.vn", admin: "root@vimma.vn", headjudge: "trongtai.chinh@vimma.vn" };
 
 /** First screen after signing in as a role. */
-export const homeOf = (role: Role) => ({ btc: "/btc/dash", headjudge: "/headjudge/tournaments", judge: "/judge/pairing", admin: "/admin/adDash" })[role];
+export const homeOf = (role: Role) => ({ btc: "/btc/dash", headjudge: "/headjudge/tournaments", judge: "/judge/login", admin: "/admin/adDash" })[role];
 
 export type NavItem = {
   key: string;

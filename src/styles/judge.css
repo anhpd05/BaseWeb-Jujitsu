@@ -1,6 +1,6 @@
-/* /judge/pairing, judgeBoard · màn giám định toàn màn hình trên tablet cạnh sàn.
-   Nút bấm ≥44px; góc Đỏ/Xanh có vạch + nhãn chữ; Gửi điểm (đỏ) là nút primary duy nhất.
-   .jp-* = ghép trận, .jd-* = bảng chấm (.jd-chip dùng chung hai màn). Khung .fs do design.css lo. */
+/* /judge/login (ghép cặp, bố cục như màn paring-score của mma) và judgeBoard · màn giám định trên tablet cạnh sàn.
+   Nút bấm ≥44px; góc Đỏ/Xanh có vạch + nhãn chữ; Gửi (đỏ) là nút primary duy nhất mỗi màn.
+   .jl-* = ghép cặp, .jd-* = bảng chấm. Khung .fs do design.css lo. */
 @layer components {
 
 /* nhãn góc: chữ + màu, đọc được cả khi không phân biệt màu */
@@ -11,54 +11,44 @@
   &.is-blue{background:var(--blue);}
 }
 
-/* ---------- ghép trận ---------- */
-.jp{min-height:100%;display:grid;place-items:center;padding:24px 16px;background:var(--ground);}
-.jp-card{
-  width:min(560px,100%);display:flex;flex-direction:column;gap:20px;padding:32px 28px 28px;
-  background:var(--ribbon) top/100% 4px no-repeat,var(--paper);box-shadow:inset 0 0 0 1px var(--line);
+/* ---------- ghép cặp: thanh tiêu đề → khung PIN + vị trí → dòng trạng thái → nút Gửi ---------- */
+.jl{min-height:100%;width:min(900px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:24px 16px;}
+/* logo Đại hội (chip trắng vì chữ navy) · tiêu đề · icon Jujitsu; trên điện thoại ẩn logo cho tiêu đề đủ chỗ */
+.jl-bar{display:flex;align-items:center;gap:16px;padding:18px 20px 14px;background:var(--ribbon) top/100% 4px no-repeat,var(--panel);box-shadow:inset 0 0 0 1px var(--line);
+  & h1{flex:1;margin:0;text-align:center;font-family:var(--f-display);font-size:20px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);}
 }
-.jp-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
-  & .ttl{flex:1;min-width:180px;display:flex;flex-direction:column;gap:4px;}
+.jl-logo{flex:none;padding:4px 6px;background:var(--white);& img{display:block;width:auto;height:52px;}}
+.jl-icon,.jd-icon{flex:none;display:block;width:64px;height:64px;}
+.jd-icon{width:44px;height:44px;}
+.jl-panel{display:flex;justify-content:center;padding:56px 16px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);
+  &.is-foot{padding:24px 16px;}
 }
-.jp-h1{margin:0;font-family:var(--f-display);font-size:32px;line-height:1;font-weight:800;font-style:italic;text-transform:uppercase;color:var(--ink);}
-.jp-head .btn,.jd-tools .btn{height:44px;}
-
-.jp-match{display:flex;flex-direction:column;gap:10px;padding:14px 16px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);
-  & .bout{font-size:16px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;}
-  & .jp-none{margin:0;font-size:14px;color:var(--ink2);}
+.jl-fields{width:min(750px,100%);display:flex;flex-direction:column;gap:44px;}
+.jl-field{display:flex;flex-direction:column;align-items:center;gap:10px;
+  & .lb{display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--f-display);font-size:17px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);}
+  & small{font-family:var(--f-body);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink2);}
 }
-.jp-corner{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:10px;
-  & .jd-chip{justify-content:center;}
-  & b{display:block;font-size:15px;overflow-wrap:anywhere;}
-  & small{display:block;font-size:12.5px;color:var(--muted);}
+.jl-inp{
+  width:100%;height:52px;padding:0 14px;border:0;outline:none;background:var(--ink);color:var(--on-inv);
+  font-family:var(--f-display);font-size:26px;font-weight:800;letter-spacing:.2em;text-align:center;text-align-last:center;
+  &:focus-visible{box-shadow:inset 0 0 0 3px var(--focus);}
 }
-
-.jp-pin{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;
-  & .d{height:64px;display:grid;place-items:center;background:var(--field);box-shadow:inset 0 0 0 1px var(--fieldLine);
-    font-family:var(--f-display);font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink);}
-  &:focus-within .d.is-cur{box-shadow:inset 0 0 0 3px var(--focus);}
+select.jl-inp{cursor:pointer;color-scheme:light;}
+.jl-meta{
+  --k:var(--line3);margin:0;padding:10px 14px;text-align:center;font-size:14px;line-height:1.45;color:var(--ink2);box-shadow:inset 4px 0 0 var(--k);
+  &.is-ok{--k:var(--green);color:var(--greenTx);}
+  &.is-bad{--k:var(--red);color:var(--redTx);}
+  &.is-wait{--k:var(--amber);color:var(--amberTx);}
 }
-.jp-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:text;}
-
-.jp-seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;
-  & button{
-    min-height:52px;border:0;cursor:pointer;touch-action:manipulation;background:var(--field);color:var(--ink);box-shadow:inset 0 0 0 1px var(--fieldLine);
-    font-family:var(--f-display);font-size:19px;font-weight:800;letter-spacing:.04em;
-    &:hover{background:var(--raise);}
-    &.is-on{background:var(--ink);color:var(--on-inv);box-shadow:none;}
-    &:focus-visible{outline:3px solid var(--focus);outline-offset:2px;}
-  }
+.jl-send{
+  width:min(750px,100%);height:60px;border:0;cursor:pointer;touch-action:manipulation;background:var(--redSolid);color:var(--white);
+  font-family:var(--f-display);font-size:28px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+  &:hover{filter:brightness(1.08);}
+  &:active:not(:disabled){transform:scale(.99);}
+  &:disabled{opacity:.7;cursor:default;}
+  &[aria-busy="true"]{cursor:progress;}
+  &:focus-visible{outline:3px solid var(--focus);outline-offset:2px;}
 }
-
-.jp-status{
-  --k:var(--line3);display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px 12px;padding:12px 14px;background:var(--panel);box-shadow:inset 4px 0 0 var(--k);
-  & p{flex:1 1 200px;margin:0;font-size:14px;line-height:1.45;color:var(--ink2);}
-  & .badge{flex:none;}
-  &.is-ok{--k:var(--green);}
-  &.is-bad{--k:var(--red);}
-  &.is-wait{--k:var(--amber);}
-}
-.jp-send{width:100%;height:56px;font-size:19px;}
 
 /* ---------- bảng chấm ---------- */
 .jd{min-height:100%;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);}
@@ -73,7 +63,7 @@
   & .cat{font-size:14px;color:var(--ink2);overflow-wrap:anywhere;}
 }
 .jd-h1{margin:0;font-family:var(--f-display);font-size:22px;line-height:1.1;font-weight:800;text-transform:uppercase;color:var(--ink);}
-.jd-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.jd-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;& .btn{height:44px;}}
 .jd-alert{padding:12px 18px 0;}
 
 .jd-cols{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 18px;}
@@ -131,10 +121,11 @@
 .jd-sent{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-family:var(--f-display);font-size:18px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--greenTx);}
 
 @media (max-width:640px){
-  .jp-card{padding:28px 16px 20px;}
-  .jp-h1{font-size:28px;}
-  .jp-pin .d{height:56px;font-size:28px;}
-  .jp-seats button{font-size:17px;}
+  .jl-logo{display:none;}
+  .jl-icon{width:48px;height:48px;}
+  .jl-panel{padding:36px 12px;}
+  .jl-fields{gap:32px;}
+  .jl-send{font-size:24px;}
   .jd-head{padding:16px 12px 10px;}
   .jd-alert{padding:10px 12px 0;}
   .jd-cols{grid-template-columns:minmax(0,1fr);padding:12px;}

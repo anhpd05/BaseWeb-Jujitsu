@@ -43,8 +43,8 @@
   --ground:#172a63;
   --paper:#1f3573;
   --ink:#f5f8ff;
-  --muted:#c4cfee;
-  --line:#a0beff2e;
+  --muted:#d3dcf5;
+  --line:#a0beff45;
   --notice-bg:#ffd20017;
   --notice-text:#ffe28f;
   --redTx:#ffa3a8;
@@ -65,11 +65,11 @@
   --tv:color-mix(in srgb, var(--brand-navy-3) 55%, black);
   /* (suy ra) chữ và đường kẻ */
   --ink2:color-mix(in srgb, var(--ink) 50%, var(--muted));
-  --faint:color-mix(in srgb, var(--muted) 85%, var(--ground));
+  --faint:color-mix(in srgb, var(--muted) 90%, var(--ground));
   --ghost:color-mix(in srgb, var(--muted) 70%, var(--ground));
   --fieldLine:color-mix(in srgb, var(--muted) 68%, var(--ground));
-  --line2:#a0beff1a;
-  --line3:#a0beff4d;
+  --line2:#a0beff2b;
+  --line3:#a0beff66;
   --track:color-mix(in srgb, white 14%, transparent);
   /* không có trong bộ nhận diện: chữ trên nền màu, đen tuyệt đối, huy chương bạc / đồng */
   --white:#ffffff;
@@ -80,6 +80,10 @@
   --f-body:var(--font-barlow),'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
   --f-kanji:var(--font-barlow-condensed),'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
   --f-mono:ui-monospace,'SFMono-Regular',Menlo,monospace;
+  /* bo góc: thẻ / khối, nút / ô nhập, nhãn tròn (design.css mục "bo góc") */
+  --r-card:10px;
+  --r-ctl:8px;
+  --r-pill:999px;
   color-scheme:dark;
 }
 
