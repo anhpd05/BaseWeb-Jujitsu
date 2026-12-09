@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { PublicHydrate } from "@/components/layout/PublicHydrate";
 import { PublicBracketView } from "@/features/competition/public-site";
 import { publicPageMetadata } from "@/lib/seo";
+import { prefetchPublicPage } from "@/lib/server/public-prefetch";
 
 export const metadata: Metadata = publicPageMetadata("/bang-dau");
 
-export default function PublicBracketPage() {
+// Render ở server theo ?eventId: HTML đầu đã có dữ liệu giải, client tiếp tục làm mới mỗi 5 giây.
+export default async function PublicBracketPage({ searchParams }: { searchParams: Promise<{ eventId?: string }> }) {
+  const { eventId } = await searchParams;
   return (
-    <Suspense>
+    <PublicHydrate state={await prefetchPublicPage("bd", eventId ?? null)}>
       <PublicBracketView />
-    </Suspense>
+    </PublicHydrate>
   );
 }
