@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { pad2 } from "@/lib/format";
-import { blankStats, initialLive, mainRemaining, subRemaining, type Corner, type JudgePos, type LiveState, type LogLine, type ScoreState, type Stats } from "./model";
+import { VENUE_MODE } from "@/lib/venue-mode";
+import { blankStats, initialLive, mainRemaining, NO_MATCH, subRemaining, type Corner, type JudgePos, type LiveState, type LogLine, type ScoreState, type Stats } from "./model";
 
 // The live state of the mat being run (clock, judges, scores). In production this is the realtime channel
 // (WebSocket / SSE) that every screen subscribes to; here a client store plays the server so the head-judge
@@ -53,7 +54,9 @@ export const useLive = create<LiveState & Actions>((set, get) => {
   const roundScores = (s: LiveState, round: string | number) => s.rounds[round] ?? {};
 
   return {
+    // Chế độ venue: trạng thái trận đến từ socket; trước snapshot đầu tiên để trống.
     ...initialLive(),
+    ...(VENUE_MODE && NO_MATCH),
     patch,
     log,
     adopt: (matchId, bout) =>

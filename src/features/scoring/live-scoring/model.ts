@@ -110,6 +110,21 @@ export function initialLive(): LiveState {
   };
 }
 
+/** Chế độ venue, chưa có trận từ laptop: phần dùng chung để trống, không hiện dữ liệu mẫu của initialLive(). */
+export const NO_MATCH: Partial<LiveState> = {
+  matchId: null,
+  status: "IDLE",
+  t0: null,
+  round: 1,
+  ot: false,
+  otUsed: false,
+  med: { red: { used: 0, on: false, t0: null }, blue: { used: 0, on: false, t0: null } },
+  judges: [],
+  pending: [],
+  rounds: { 1: {} },
+  logs: [],
+};
+
 // ---------- scoring formulas ----------
 
 /** Technical points: 2 × (+2) + takedowns + strikes. */

@@ -3,8 +3,11 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
+import { VENUE_MODE } from "@/lib/venue-mode";
 import { useLiveCore, useVenueSocket } from "../hooks";
 import { JUDGE_POSITIONS, winningPoints, type LiveState } from "../model";
+import { useVenueStatus } from "../socket";
+import { useLive } from "../store";
 
 /** What the brand bar prints about the match on the mat. */
 export interface BoutInfo {
@@ -46,6 +49,10 @@ export function DisplayFrame({
 }) {
   const router = useRouter();
   const where = [c.slot, c.bout && `Trận ${c.bout}`].filter(Boolean).join(" · ");
+  const matchId = useLive((s) => s.matchId);
+  const link = useVenueStatus((s) => s.link);
+  // Chế độ venue: chưa nối laptop hoặc laptop chưa mở trận thì báo, không chiếu bảng điểm trống.
+  const waiting = !VENUE_MODE ? null : link !== "online" ? "Đang chờ kết nối laptop sân" : matchId ? null : "Chưa mở trận";
   return (
     <div className="fs">
       <div className={`dsp${tone === "ground" ? " is-ground" : ""}`}>
@@ -64,7 +71,13 @@ export function DisplayFrame({
             Thoát
           </button>
         </header>
-        {children}
+        {waiting ? (
+          <div className="dsp3">
+            <div className="dsp3-round">{waiting}</div>
+          </div>
+        ) : (
+          children
+        )}
       </div>
     </div>
   );

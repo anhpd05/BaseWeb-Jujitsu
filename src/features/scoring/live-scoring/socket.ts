@@ -4,7 +4,7 @@ import { io } from "socket.io-client";
 import { create } from "zustand";
 import type { OutboxStatus } from "@/api/scoring/venue";
 import { setDeskToken, VENUE_URL } from "@/lib/venue-mode";
-import type { LiveState } from "./model";
+import { NO_MATCH, type LiveState } from "./model";
 import { useLive } from "./store";
 
 // Kênh realtime với laptop sân (chế độ venue): venue giữ trạng thái trận, mỗi tab chỉ nhận sự kiện `state` rồi ghi vào
@@ -23,20 +23,6 @@ export const useVenueStatus = create<{ link: VenueLink; outbox: OutboxStatus }>(
   link: "connecting",
   outbox: { pending: 0, error: null },
 }));
-
-// Chưa mở trận: phần dùng chung về trống, không giữ dữ liệu mẫu của initialLive().
-const NO_MATCH: Partial<LiveState> = {
-  matchId: null,
-  status: "IDLE",
-  t0: null,
-  round: 1,
-  ot: false,
-  otUsed: false,
-  judges: [],
-  pending: [],
-  rounds: { 1: {} },
-  logs: [],
-};
 
 /** Nối socket tới origin của venue (đường /socket.io, không theo prefix api/venue); trả hàm ngắt. */
 export function connectVenue(role: VenueRole, deskToken: string | null): () => void {

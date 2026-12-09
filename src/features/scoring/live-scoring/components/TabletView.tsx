@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Badge } from "@/components/ui";
-import { useLiveCore } from "../hooks";
+import { useLiveCore, useVenueSocket } from "../hooks";
 import { medicalUsed, mmss, STATUS_BADGE, subRemaining } from "../model";
 import { useLive } from "../store";
 import { DisplayFrame } from "./Displays";
@@ -10,6 +10,7 @@ import { OvertimeModal, ResetAllModal } from "./ScoreSystemModals";
 
 /** Tablet clock control used next to the mat: big buttons for the timer operations. */
 export function TabletView() {
+  useVenueSocket("display");
   const c = useLiveCore();
   const { l, now } = c;
   const live = useLive();
