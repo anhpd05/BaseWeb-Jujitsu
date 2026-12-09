@@ -15,8 +15,9 @@ export function TabletView() {
   const c = useLiveCore();
   const { l, now } = c;
   const live = useLive();
-  const [dialog, setDialog] = useState<"reset" | null>(null);
-  const ot = useOvertime();
+  // Hộp Đặt lại toàn trận giữ trận lúc mở; laptop sang trận khác thì hộp tự ẩn
+  const [resetFor, setResetFor] = useState<string | null>(null);
+  const ot = useOvertime(l.matchId);
 
   return (
     <DisplayFrame title="Tablet đồng hồ" c={c} tone="ground" aside={<Badge tone={STATUS_BADGE[l.status]}>{c.statusLabel}</Badge>}>
@@ -70,13 +71,13 @@ export function TabletView() {
             Y tế Xanh
             {l.med.blue.on && <small>{mmss(medicalUsed(l.med.blue, now))}</small>}
           </button>
-          <button type="button" className="dsp-btn is-warn" onClick={() => setDialog("reset")}>
+          <button type="button" className="dsp-btn is-warn" onClick={() => setResetFor(l.matchId)}>
             Đặt lại toàn trận
           </button>
         </div>
       </div>
       {ot.modal}
-      {dialog === "reset" && <ResetAllModal onClose={() => setDialog(null)} />}
+      {resetFor && resetFor === l.matchId && <ResetAllModal matchId={resetFor} onClose={() => setResetFor(null)} />}
     </DisplayFrame>
   );
 }

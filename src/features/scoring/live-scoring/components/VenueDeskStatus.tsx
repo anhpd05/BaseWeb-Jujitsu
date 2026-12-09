@@ -26,11 +26,13 @@ export function VenueDeskStatus() {
 
 /**
  * Số lệnh chờ lên cloud. Cloud từ chối một lệnh thì hàng dừng: badge đỏ kèm lý do (di chuột để xem) và nút "Gửi lại"
- * để venue gửi lại lệnh đầu hàng sau khi đã xử lý phía cloud. `buttonClass`: kiểu nút của màn đặt badge.
+ * để venue gửi lại lệnh đầu hàng sau khi đã xử lý phía cloud. Chưa nhận trạng thái từ laptop hoặc mất nối thì không
+ * biết hàng lệnh: badge ghi "chưa rõ", không báo đã đồng bộ. `buttonClass`: kiểu nút của màn đặt badge.
  */
 export function OutboxBadge({ buttonClass = "btn sm" }: { buttonClass?: string }) {
   const { outbox } = useVenueStatus();
   const retry = useRetryOutbox();
+  if (!outbox) return <Badge tone="neutral">Chưa rõ đồng bộ cloud</Badge>;
   return (
     <>
       <span title={outbox.error ?? undefined}>

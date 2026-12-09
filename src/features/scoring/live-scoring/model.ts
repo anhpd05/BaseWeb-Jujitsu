@@ -25,8 +25,14 @@ export const CRITERIA = [
 const stats = (o: Partial<Stats>): Stats => ({ ...blankStats(), ...o });
 
 export type ScoreState = "scoring" | "sent" | "approved" | "skipped";
-/** `win`: điểm thắng hiệp đã chốt khi duyệt (venue; bàn có thể đã sửa tay). Không có thì tính từ số đếm. */
-export type JudgeScore = { red: Stats; blue: Stats; state: ScoreState; win?: { red: number; blue: number } };
+/**
+ * `win`: điểm thắng hiệp đã chốt khi duyệt (venue; bàn có thể đã sửa tay). Không có thì tính từ số đếm.
+ * `resubmit`: phiếu đang sửa lại sau khi đã nộp (venue); bàn duyệt hiệp lúc này thì bản hiện tại được tính.
+ */
+export type JudgeScore = { red: Stats; blue: Stats; state: ScoreState; win?: { red: number; blue: number }; resubmit?: true };
+
+/** Phiếu được tính khi bàn duyệt hiệp (luật approveRound của venue): đã gửi, hoặc đã nộp rồi mở lại để sửa. */
+export const countsOnApprove = (x: JudgeScore | undefined) => !!x && (x.state === "sent" || (x.state === "scoring" && !!x.resubmit));
 export type RoundScores = { display?: boolean } & Partial<Record<JudgePos, JudgeScore>>;
 
 /** Kết quả trận venue lưu khi bàn ghi kết quả (tên trường như update_match_result của MMA). */
@@ -161,6 +167,9 @@ export function winningPoints(a: Stats, b: Stats) {
   const score = (s: Stats, base: number) => (s.oob >= 3 || s.minus >= 2 ? 0 : Math.max(0, base - s.minus));
   return { red: score(a, ta >= tb ? 10 : lo), blue: score(b, ta >= tb ? lo : 10) };
 }
+
+/** Lý do điểm thắng của một góc về 0 theo luật trên (như cột Comment của MMA), không bị phạt thì "". */
+export const zeroReason = (s: Stats) => (s.oob >= 3 ? "ra biên 3 lần" : s.minus >= 2 ? "trừ điểm 2 lần" : "");
 
 /** Điểm thắng hiệp của một phiếu: điểm đã chốt khi duyệt nếu có, không thì tính từ số đếm. */
 export const judgePoints = (x: JudgeScore) => x.win ?? winningPoints(x.red, x.blue);

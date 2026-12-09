@@ -25,9 +25,10 @@ type StateEvent = { state: LiveView | null; serverNow: number; outbox: OutboxSta
 /** online: đang nối venue; offline: mất nối (venue tắt), socket tự nối lại; denied: venue từ chối (phiên hết hạn). */
 export type VenueLink = "connecting" | "online" | "offline" | "denied";
 
-export const useVenueStatus = create<{ link: VenueLink; outbox: OutboxStatus }>(() => ({
+/** `outbox`: tình trạng hàng lệnh lên cloud theo `state` gần nhất của kết nối hiện tại; null khi chưa nhận hoặc mất nối. */
+export const useVenueStatus = create<{ link: VenueLink; outbox: OutboxStatus | null }>(() => ({
   link: "connecting",
-  outbox: { pending: 0, error: null },
+  outbox: null,
 }));
 
 // Giờ laptop − giờ máy này (ms), đo lại mỗi lần nhận `state`. Đồng hồ lưu mốc theo giờ laptop nên mọi màn tính giờ
@@ -79,8 +80,9 @@ export function connectVenue(role: VenueRole, token: string | null): () => void 
 
 function openSocket(role: VenueRole, token: string | null): Socket {
   const socket = io(new URL(VENUE_URL).origin, { auth: { role, token }, transports: ["websocket"] });
+  // Mất nối hay chưa nhận `state` của lần nối này thì không biết hàng lệnh lên cloud: badge hiện "chưa rõ".
   const setLink = (link: VenueLink) => {
-    useVenueStatus.setState({ link });
+    useVenueStatus.setState(link === "online" ? { link } : { link, outbox: null });
     if (role === "judge") useLive.setState((s) => ({ judge: { ...s.judge, conn: link === "online" ? "online" : "offline" } }));
   };
   socket.on("connect", () => setLink("online"));

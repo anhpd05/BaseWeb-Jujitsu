@@ -10,18 +10,24 @@ import { useToast } from "@/store/toast";
 import { clockControls } from "../clock-controls";
 import { useCreatePin, useLiveCore, useVenueSocket } from "../hooks";
 import { judgeControls } from "../judge-controls";
-import { JUDGE_POSITIONS, judgePoints, medicalUsed, mmss, subRemaining, type Corner, type JudgePos, type ScoreState } from "../model";
+import { countsOnApprove, JUDGE_POSITIONS, judgePoints, medicalUsed, mmss, subRemaining, type Corner, type JudgePos, type ScoreState } from "../model";
 import { roundControls } from "../round-controls";
 import { useLive } from "../store";
 import { Scoreboard1, Scoreboard2 } from "./Displays";
 import { EndMatchModal, JudgeScoresModal, ResetAllModal, roundName, ScoreEditModal, useOvertime, WalkoverModal } from "./ScoreSystemModals";
 import { OutboxBadge } from "./VenueDeskStatus";
 
-type Dialog =
+// Hộp thoại của bàn, kèm trận lúc mở: laptop sang trận khác thì hộp tự ẩn, nút trong hộp gửi đúng trận đó (venue từ
+// chối nếu đã đổi trận) chứ không ghi sang trận mới.
+type Dialog = { matchId: string } & (
   | { kind: "reset" | "end" | "nextRound" }
   | { kind: "scores"; round: string }
   | { kind: "edit"; round: string; pos: JudgePos }
-  | { kind: "remove"; pos: JudgePos };
+  | { kind: "remove"; pos: JudgePos }
+);
+type DialogInput = Dialog extends infer D ? (D extends Dialog ? Omit<D, "matchId"> : never) : never;
+/** Hiệp của một trận (popup tự mở, hàng đang chọn của bảng chốt điểm). */
+type MatchRound = { matchId: string; round: string };
 type SetTab = "judges" | "logs" | "round";
 type PrevTab = "display1" | "display2" | "display3";
 
@@ -51,29 +57,31 @@ export function ScoreSystemView() {
   const live = useLive();
   const [setTab, setSetTab] = useState<SetTab>("judges");
   const [prevTab, setPrevTab] = useState<PrevTab>("display1");
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [dialog, setDialogState] = useState<Dialog | null>(null);
   const [maxRounds, setMaxRounds] = useState("2");
   const [labelMode, setLabelMode] = useState("fixed");
   const [fontSize, setFontSize] = useState("100");
   const [showCountry, setShowCountry] = useState(true);
   const toast = useToast();
   const createPin = useCreatePin();
-  const close = () => setDialog(null);
+  // Mở hộp thoại cho trận màn đang hiện.
+  const setDialog = (d: DialogInput) => l.matchId && setDialogState({ ...d, matchId: l.matchId } as Dialog);
+  const close = () => setDialogState(null);
   // Hàng đang chọn của bảng chốt điểm (null: hiệp mới nhất), popup Điểm giám định mở theo hàng này như MMA
-  const [selRound, setSelRound] = useState<string | null>(null);
+  const [selRound, setSelRound] = useState<MatchRound | null>(null);
+  // Hiệp vừa có giám định gửi phiếu, chờ bàn xem (GlobalJudgePopup của MMA): popup tự mở khi bàn không đang mở hộp khác
+  const [notice, setNotice] = useState<MatchRound | null>(null);
   // Trận W.O đã đóng popup (popup tự hiện lại khi sang trận W.O khác)
   const [woClosed, setWoClosed] = useState<string | null>(null);
-  const ot = useOvertime();
-  // Giám định vừa gửi phiếu: tự mở Điểm giám định của hiệp đó như GlobalJudgePopup của MMA; không đè hộp thoại khác
-  // đang mở (ví dụ đang ghi kết quả trận).
+  const ot = useOvertime(l.matchId);
   useEffect(
     () =>
       useLive.subscribe((s, prev) => {
-        if (s.matchId !== prev.matchId) return;
+        if (!s.matchId || s.matchId !== prev.matchId) return;
         for (const [key, R] of Object.entries(s.rounds))
           if (JUDGE_POSITIONS.some((j) => R[j]?.state === "sent" && prev.rounds[key]?.[j]?.state !== "sent")) {
-            setSelRound(key);
-            setDialog((d) => (d && d.kind !== "scores" ? d : { kind: "scores", round: key }));
+            setSelRound({ matchId: s.matchId, round: key });
+            setNotice({ matchId: s.matchId, round: key });
             return;
           }
       }),
@@ -97,10 +105,20 @@ export function ScoreSystemView() {
   const running = l.status === "RUNNING";
   // Trận đã xử W.O từ trước (kết quả đã ghi): popup W.O tự hiện, đóng rồi thì nút Kết thúc trận mở lại
   const walkover = c.match.resultType === "WALKOVER";
+  const woShown = walkover && woClosed !== c.match.id;
   const rounds = Object.keys(l.rounds);
-  // Hàng của bảng chốt điểm: hiệp đã có giám định gửi phiếu, như RoundEndTab của MMA
-  const rows = rounds.filter((rn) => JUDGE_POSITIONS.some((j) => l.rounds[rn][j] && l.rounds[rn][j]!.state !== "scoring"));
-  const sel = selRound && rows.includes(selRound) ? selRound : rows.at(-1);
+  // Hàng của bảng chốt điểm: hiệp đã có giám định gửi phiếu (kể cả phiếu đang sửa lại sau khi nộp), như RoundEndTab
+  const rows = rounds.filter((rn) => JUDGE_POSITIONS.some((j) => countsOnApprove(l.rounds[rn][j]) || l.rounds[rn][j]?.state === "approved"));
+  const sel = selRound?.matchId === l.matchId && rows.includes(selRound.round) ? selRound.round : rows.at(-1);
+  // Hộp thoại của trận đang hiện; hộp mở từ trận trước thì bỏ.
+  const open = dialog?.matchId === l.matchId ? dialog : null;
+  // Popup tự mở: hiệp vừa có phiếu, của trận này, còn phiếu chờ duyệt, và bàn không đang mở hộp nào khác.
+  const waiting = notice?.matchId === l.matchId && JUDGE_POSITIONS.some((j) => countsOnApprove(l.rounds[notice.round]?.[j])) ? notice.round : null;
+  const scoresRound = open?.kind === "scores" ? open.round : !open && !ot.modal && !woShown ? waiting : null;
+  const closeScores = () => {
+    setNotice(null);
+    close();
+  };
   const medRem = (k: Corner) => Math.max(0, Math.ceil(MEDICAL_MAX - medicalUsed(l.med[k], now)));
   const tdLeft = mmss(subRemaining(l.td, now));
   const brkLeft = mmss(subRemaining(l.brk, now));
@@ -175,7 +193,12 @@ export function ScoreSystemView() {
                 }
               }}
               onBlur={(e) => {
-                const v = Math.min(ROUND_SECONDS_MAX, Math.max(1, Math.floor(+e.currentTarget.value) || 1));
+                // Như MMA: ô trống hoặc số sai thì trả lại thời lượng cũ, không gửi lệnh
+                const v = Math.floor(+e.currentTarget.value);
+                if (!e.currentTarget.value.trim() || !Number.isFinite(v) || v < 1 || v > ROUND_SECONDS_MAX) {
+                  e.currentTarget.value = String(l.base);
+                  return;
+                }
                 if (v !== l.base) clockControls.setDuration(v);
               }}
             />
@@ -549,9 +572,9 @@ export function ScoreSystemView() {
                     {rows.map((rn) => {
                       const R = l.rounds[rn];
                       const name = roundName(rn);
-                      const sent = JUDGE_POSITIONS.filter((j) => R[j]?.state === "sent").length;
+                      const sent = JUDGE_POSITIONS.filter((j) => countsOnApprove(R[j])).length;
                       const done = JUDGE_POSITIONS.some((j) => R[j]?.state === "approved" || R[j]?.state === "skipped");
-                      const pick = () => setSelRound(rn);
+                      const pick = () => l.matchId && setSelRound({ matchId: l.matchId, round: rn });
                       return (
                         <tr key={rn} className={cn(rn === sel && "is-sel")}>
                           <th scope="row">
@@ -561,8 +584,9 @@ export function ScoreSystemView() {
                           </th>
                           {JUDGE_POSITIONS.map((j) => {
                             const x = R[j];
-                            // Ô ghi xanh:đỏ như MMA; chỉ phiếu đã gửi hoặc đã duyệt mới có điểm, ghế đang chấm hoặc bị bỏ qua là "-"
-                            const shown = x && (x.state === "sent" || x.state === "approved") ? judgePoints(x) : null;
+                            // Ô ghi xanh:đỏ như MMA; phiếu được tính khi duyệt (đã gửi, đang sửa lại sau khi nộp) hoặc đã duyệt mới
+                            // có điểm, ghế đang chấm lần đầu hoặc bị bỏ qua là "-"
+                            const shown = x && (countsOnApprove(x) || x.state === "approved") ? judgePoints(x) : null;
                             const editable = x?.state === "approved";
                             return (
                               <td key={j}>
@@ -589,7 +613,7 @@ export function ScoreSystemView() {
                               disabled={VENUE_MODE && !done}
                               onChange={() => {
                                 pick();
-                                roundControls.confirmRound(rn, !R.display);
+                                if (l.matchId) roundControls.confirmRound(l.matchId, rn, !R.display);
                               }}
                             />
                           </td>
@@ -616,27 +640,27 @@ export function ScoreSystemView() {
         </section>
       </main>
 
-      {dialog?.kind === "reset" && <ResetAllModal onClose={close} />}
-      {dialog?.kind === "end" && <EndMatchModal onClose={close} />}
-      {dialog?.kind === "scores" && <JudgeScoresModal round={dialog.round} onClose={close} />}
-      {dialog?.kind === "edit" && <ScoreEditModal round={dialog.round} pos={dialog.pos} onClose={close} />}
-      {walkover && woClosed !== c.match.id && <WalkoverModal onClose={() => setWoClosed(c.match!.id)} />}
+      {open?.kind === "reset" && <ResetAllModal matchId={open.matchId} onClose={close} />}
+      {open?.kind === "end" && <EndMatchModal matchId={open.matchId} onClose={close} />}
+      {scoresRound && l.matchId && <JudgeScoresModal key={`${l.matchId}:${scoresRound}`} matchId={l.matchId} round={scoresRound} onClose={closeScores} />}
+      {open?.kind === "edit" && <ScoreEditModal matchId={open.matchId} round={open.round} pos={open.pos} onClose={close} />}
+      {woShown && <WalkoverModal onClose={() => setWoClosed(c.match!.id)} />}
       {ot.modal}
-      {dialog?.kind === "remove" && (
+      {open?.kind === "remove" && (
         <ConfirmDialog
           danger
-          eyebrow={`Giám định ${dialog.pos}`}
+          eyebrow={`Giám định ${open.pos}`}
           title="Gỡ giám định khỏi trận?"
           confirmLabel="Gỡ giám định"
           body={["Máy của giám định bị ngắt khỏi ghế ngay. Phiếu đã duyệt được giữ nguyên; người vào thay phải ghép PIN lại."]}
           onClose={close}
           onConfirm={() => {
-            judgeControls.removeJudge(dialog.pos);
+            judgeControls.removeJudge(open.pos);
             close();
           }}
         />
       )}
-      {dialog?.kind === "nextRound" && (
+      {open?.kind === "nextRound" && (
         <ConfirmDialog
           eyebrow="Chuyển hiệp"
           title={`Sang hiệp ${l.round + 1}?`}
