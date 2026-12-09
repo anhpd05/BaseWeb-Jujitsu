@@ -11,7 +11,9 @@ export const categoryKeys = {
   disciplines: ["disciplines"] as const,
 };
 
-export const useCategories = (eventId: string) => useQuery({ queryKey: categoryKeys.byEvent(eventId), queryFn: () => listCategories(eventId) });
+// Hạng mục của một giải; chưa có giải (eventId rỗng lúc trang mới mở) thì chưa gọi API để khỏi nhận 400.
+export const useCategories = (eventId: string) =>
+  useQuery({ queryKey: categoryKeys.byEvent(eventId), queryFn: () => listCategories(eventId), enabled: eventId !== "" });
 
 export const useDisciplines = () => useQuery({ queryKey: categoryKeys.disciplines, queryFn: listDisciplines });
 

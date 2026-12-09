@@ -55,6 +55,8 @@ function DrawConfigBody({ categoryId }: { categoryId: string }) {
     { value: "DOUBLE", label: "Loại kép", desc: "Chưa hỗ trợ", disabled: true },
   ];
   const back = () => router.push(`/btc/draw?cat=${encodeURIComponent(categoryId)}`);
+  // Sơ đồ đã công khai thì BE không cho bốc lại từ đây (409); bản nháp thì bốc lại sẽ thay bản nháp đang có.
+  const published = c.bracket === "published";
 
   const submit = (force: boolean) => {
     if (!enough) return;
@@ -71,7 +73,31 @@ function DrawConfigBody({ categoryId }: { categoryId: string }) {
         subtitle={`${categoryLabels(c).meta} · ${setup.clubCount} đơn vị`}
         actions={<Badge tone={lockBadge(c).tone}>{lockBadge(c).label}</Badge>}
       />
-      <BracketBand athletes={c.approved} matches={matches.filter((m) => m.categoryId === c.id)} />
+      <BracketBand athletes={n} matches={matches.filter((m) => m.categoryId === c.id)} />
+      {published ? (
+        <Alert
+          action={
+            <Button size="sm" variant="ghost" href={`/btc/draw/${categoryId}/confirm`}>
+              Mở sơ đồ
+            </Button>
+          }
+        >
+          Sơ đồ của nội dung này đã công khai nên không tạo lại ở đây được. Muốn bốc lại: mở sơ đồ và dùng “Bốc thăm lại” (chỉ
+          làm được khi chưa có trận đấu và chưa xếp sàn).
+        </Alert>
+      ) : (
+        c.bracket === "draft" && (
+          <Alert
+            action={
+              <Button size="sm" variant="ghost" href={`/btc/draw/${categoryId}/confirm`}>
+                Xem bản nháp
+              </Button>
+            }
+          >
+            Nội dung đã có bản nháp. Tạo sơ đồ lần nữa sẽ thay bản nháp đang có.
+          </Alert>
+        )
+      )}
       <div className="split">
         <Card>
           <CardHeader title="VĐV tham gia" count={`${n} VĐV đã duyệt`} />
@@ -124,7 +150,7 @@ function DrawConfigBody({ categoryId }: { categoryId: string }) {
                   Hủy
                 </Button>
                 <Access perm={PERMS.BRACKETS_CREATE} hide>
-                  <Button variant="primary" icon="shuffle" disabled={!enough} loading={create.isPending && !violations} loadingText="Đang tạo…" onClick={() => submit(false)}>
+                  <Button variant="primary" icon="shuffle" disabled={!enough || published} loading={create.isPending && !violations} loadingText="Đang tạo…" onClick={() => submit(false)}>
                     Tạo sơ đồ
                   </Button>
                 </Access>

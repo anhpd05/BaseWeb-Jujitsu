@@ -29,7 +29,7 @@ import { cn } from "@/lib/cn";
 import { PERMS } from "@/lib/permissions";
 import type { CategorySummary } from "@/api/competition/categories";
 import { useCategories } from "../hooks";
-import { categoryLabels, lockBadge } from "../model";
+import { categoryLabels, lockBadge, unlockBlocked } from "../model";
 import { ApprovedListModal } from "./ApprovedListModal";
 import { CategoryTiles } from "./CategoryTiles";
 import { LockConfirmModal } from "./LockConfirmModal";
@@ -75,13 +75,24 @@ export function LockView() {
   const clearTarget = () => router.replace(pathname);
   const dialogCat = dialog && cats.find((c) => c.id === dialog.id);
 
-  const toggleButton = (c: CategorySummary, small?: boolean) => (
-    <Access perm={c.isLocked ? PERMS.CATEGORIES_UNLOCK : PERMS.CATEGORIES_LOCK} hide>
-      <Button variant={c.isLocked ? "ghost" : "dark"} size={small ? "sm" : "md"} icon={c.isLocked ? "unlock" : "lockSm"} onClick={() => setDialog({ kind: "lock", id: c.id })}>
-        {c.isLocked ? "Mở khóa" : "Khóa"}
-      </Button>
-    </Access>
-  );
+  // Nội dung đã có sơ đồ (nháp hay công khai) thì BE không cho mở khóa: sơ đồ dựng từ danh sách đã khóa.
+  const toggleButton = (c: CategorySummary, small?: boolean) => {
+    const blocked = unlockBlocked(c);
+    return (
+      <Access perm={c.isLocked ? PERMS.CATEGORIES_UNLOCK : PERMS.CATEGORIES_LOCK} hide>
+        <Button
+          variant={c.isLocked ? "ghost" : "dark"}
+          size={small ? "sm" : "md"}
+          icon={c.isLocked ? "unlock" : "lockSm"}
+          disabled={!!blocked}
+          title={blocked ?? undefined}
+          onClick={() => setDialog({ kind: "lock", id: c.id })}
+        >
+          {c.isLocked ? "Mở khóa" : "Khóa"}
+        </Button>
+      </Access>
+    );
+  };
 
   return (
     <Access perm={PERMS.CATEGORIES_LIST}>
@@ -239,7 +250,7 @@ export function LockView() {
               </tbody>
             </Table>
             <CardFooter>
-              <span>Mở khóa cho phép sửa đăng ký lại; kiểm tra sơ đồ nếu đã tạo.</span>
+              <span>Mở khóa cho phép sửa đăng ký lại. Nội dung đã có sơ đồ thì không mở khóa được, vì sơ đồ dựng từ danh sách đã khóa.</span>
               <Pager p={page} always />
             </CardFooter>
           </>
