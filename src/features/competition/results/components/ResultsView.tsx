@@ -25,7 +25,7 @@ export function ResultsView() {
   const router = useRouter();
   const toast = useToast();
   const { event, eventId } = useCurrentEvent();
-  const { data: r, isError, refetch } = useQuery({ queryKey: ["results", eventId], queryFn: () => getResults(eventId) });
+  const { data: r, isError, refetch } = useQuery({ queryKey: ["results", eventId], queryFn: () => getResults(eventId), enabled: !!eventId });
   const { data: discs = [] } = useDisciplines();
   const { data: cats = [] } = useCategories(eventId);
   const [tab, setTab] = useState<Tab>("podium");
