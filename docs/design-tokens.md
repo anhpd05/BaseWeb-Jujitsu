@@ -170,14 +170,59 @@ viền ô nhập khi focus dùng `--focus` = cyan `--state-focus` (7,5:1).
 
 | Ảnh | File | Nguồn PDF | Đã dùng ở | Nên dùng ở |
 |---|---|---|---|---|
-| `DAI_HOI_IMG.logo` | `logo.png` 520×286 | tr. 2 | `/login` | Header màn công khai (cần chip trắng trên nền tối) |
-| `DAI_HOI_IMG.emblem` | `emblem.png` 180×204 | tr. 2 | Sidebar khu `btc` (chip trắng) | Favicon / chân trang, chỗ hẹp không đủ logo đầy đủ |
+| `DAI_HOI_IMG.logo` | `logo.png` 520×286 | tr. 2 | `/login`, băng hero `/lich-thi-dau` (md+, chip trắng) | Header màn công khai (cần chip trắng trên nền tối) |
+| `DAI_HOI_IMG.emblem` | `emblem.png` 180×204 | tr. 2 | Sidebar khu `btc` (chip trắng), băng hero `/lich-thi-dau` trên điện thoại | Favicon / chân trang, chỗ hẹp không đủ logo đầy đủ |
 | `DAI_HOI_IMG.jujitsu` | `icon-jujitsu.png` 293×293 | tr. 26 | `/login`, hero Dashboard BTC | Header `/lich-thi-dau`, `/bang-dau`, `/ket-qua`; ảnh `og:image` |
 | `medalImage(1 \| 2 \| 3, "front")` | `huy-chuong/{vang,bac,dong}-truoc.png` 459×409 | tr. 29–31 | Vàng: ô KPI "Nội dung có vô địch" Dashboard BTC; bục, cột Vàng/Bạc/Đồng và hạng 1–3 Tổng sắp ở Kết quả BTC (`MedalIcon`) | Ô `.mrow` hạng 1–3 ở `/ket-qua` (`PublicResultsView`) |
 | `medalImage(rank, "back")` | `huy-chuong/{vang,bac,dong}-sau.png` 409×434 | tr. 29–31 | Trạng thái rỗng "Chưa có kết quả" ở Kết quả BTC | Trạng thái rỗng "Chưa có huy chương" ở `/ket-qua` |
 
 Huy chương có nền trong suốt, mặt trước có dải màu chìa ra ngoài đĩa (không bo tròn bằng CSS). Kích thước gốc khoảng
 410px: hiện nhỏ hơn thì đặt `width`/`height`, đừng phóng to quá 1x. Làm xong màn nào thì cập nhật cột "Đã dùng ở".
+
+## Lịch thi đấu công khai (`--sv-*`)
+
+Màn `/lich-thi-dau` (`src/features/competition/public-site/schedule-viewer/`) theo bố cục màn Viewer của MMA: băng hero navy
+có dải lụa, thẻ sàn 7 cột, nền xanh / nền trắng do người xem chọn. Token khai trong khối `.sv-root` cuối
+`tokens-dai-hoi.css`; khi nền trắng, gốc Viewer gắn thêm `.theme-dai-hoi-light` nên các token trỏ về vai trò (`--ground`,
+`--ink`…) tự đổi theo. Góc vuông, font `--f-display` / `--f-body` / `--f-mono` như phần còn lại của web; riêng màn này giữ
+bóng đổ và gradient của MMA. Reset thay preflight và animation ở `src/styles/lich-thi-dau.css`.
+
+| Token Viewer | Trỏ về / giá trị | Dùng cho |
+|---|---|---|
+| `--sv-live`, `--sv-live-2`, `--sv-focus` | `--state-live`, `--brand-orange`, `--state-focus` | Trận đang diễn ra, vạch live, vòng focus |
+| `--sv-green`, `--sv-cyan`, `--sv-yellow` | `--brand-green`, `--brand-cyan`, `--brand-yellow` | KPI, giờ bắt đầu sàn, chữ "VS" |
+| `--sv-hero-1/2/3` | `--brand-navy-1/2/3` | Nền băng hero, tab ngày đang chọn |
+| `--sv-spectrum` | gradient 6 màu `--brand-*` chuyển mềm | Vạch đầu hero, dưới tab ngày, chân trang |
+| `--sv-page`, `--sv-surface`, `--sv-surface-hover` | `--ground`, `--paper`, `--hover` | Nền trang, thẻ sàn, hover dòng trận |
+| `--sv-surface-2` | mới: `#263d7f` / sáng `#f4f7fd` | Hàng tiêu đề bảng trận |
+| `--sv-line`, `--sv-line-strong` | `--line`, `--line3` | Kẻ dòng; viền ô lọc, tab ngày |
+| `--sv-text`, `--sv-muted`, `--sv-faint` | `--ink`, `--muted`, `--faint` | Chữ |
+| `--sv-red-corner`, `--sv-blue-corner`, `--sv-on-corner` | `--redTx`, `--blueTx`, `--on-inv` | Tên VĐV góc đỏ / xanh, chữ trên nhãn "Thắng" |
+| `--sv-notice-bg`, `--sv-notice-text`, `--sv-notice-line` | `--notice-bg`, `--notice-text`, mới (vàng 32% / `#f1d36a`) | Ô "Thời gian chỉ mang tính dự kiến" |
+| `--sv-up-text`, `--sv-up-bg`, `--sv-up-line` | `--tealTx`, `--tealBg`, mới (cyan 38% / `#a6dcf6`) | Nhãn "Sắp tới", thẻ lứa tuổi |
+| `--sv-chip`, `--sv-chip-line` | mới (trắng 7% / 14%; sáng `#f0f4fc` / `#d6e0f3`) | Nhãn "Đã xong", thẻ vòng, hạng cân, ô tiến độ trống |
+| `--sv-live-row`, `--sv-shadow` | mới, pha từ `--state-live` / `--ink` | Nền dòng trận live, bóng thẻ sàn |
+| `--sv-live-pill-*`, `--sv-done-pill-line`, `--sv-live-glow` | pha từ `--state-live`, `--brand-green` | Nhãn "Đang thi đấu" / "Hoàn thành" của sàn, nhịp sáng nhãn live |
+| `--sv-live-solid` | suy ra: `--state-live` 80% + đen | Nền có chữ trắng của trạng thái live (nhãn "Đang diễn ra", nút "Tự cuộn" khi bật): 5:1, đỏ live gốc chỉ 3,6:1 |
+| `--sv-hero-glow*`, `--sv-hero-grid`, `--sv-title-*` | mới (giá trị MMA) | Quầng sáng, lưới, chữ "thi đấu" của băng hero |
+| `--sv-hero-red`, `--sv-hero-blue`, `--sv-hero-blue-bar` | mới (giá trị MMA) | Nhãn góc, vạch góc trong khung trận nổi bật (luôn trên navy) |
+| `--sv-glass*`, `--sv-logo-shadow`, `--sv-clock-ring` | mới (navy `#030e3c` pha trong suốt) | Nút, ô đồng hồ, ô KPI trên băng hero |
+| `--sv-next-*`, `--sv-spot-bg`, `--sv-spot-shadow` | mới (giá trị MMA) | Nhãn "Trận kế tiếp", nền khung trận nổi bật |
+| `--sv-rb-*` | mới (giá trị MMA) | Màu dải lụa SVG; vệt sáng three.js đọc giá trị lúc chạy |
+| `--sv-mat`, `--sv-mat-ink` | `--mat-1..6` theo thứ tự sàn (gán inline); `#0b1a45` | Ô "SÀN", vạch đầu thẻ, ô tiến độ đã xong; chữ trên ô "SÀN" màu sáng (sàn xanh dương `--mat-2` giữ chữ trắng), khai ở `schedule-brand.ts` |
+
+Tailwind `white` (`text-white`, `border-white/25`) ánh xạ về `--white` trong `@theme inline` của `globals.css`.
+
+Breakpoint của Viewer:
+
+- **Dưới `sm` (640px):** tab ngày chia đều bề ngang (vừa 3 ngày ở 320px), 4 ô KPI một hàng, ô ghi chú chữ 14px.
+- **Dưới `lg` (1024px):** trận là khối dọc; từ `sm` xếp 2 cột trong thẻ sàn. Bảng 7 cột cần khoảng 784px nên chỉ hiện
+  từ `lg`.
+- **Từ `md`:** thanh ngày và bộ lọc dính đầu trang. Nhãn "Nội dung" / "Hạng cân" chỉ hiện từ `xl` để thanh lọc gọn một
+  hàng ở tablet.
+
+Tab ngày xếp mới nhất trước (Ngày 3, 2, 1) và mở mặc định ngày mới nhất. Kiểm mỗi lần sửa: ảnh 375 / 768 / 1440px, cả
+nền xanh và nền trắng.
 
 ## Thêm token mới
 

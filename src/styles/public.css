@@ -1,5 +1,6 @@
-/* /lich-thi-dau, /ket-qua, /bang-dau · trang công khai cho khán giả, ưu tiên điện thoại 375px. Khung .pub, .pub-hero, .pub-wrap,
-   .syncbox, .kq-sum, .matcols nằm ở design.css/dai-hoi.css; file này thêm thanh đầu gọn cho mobile, thẻ trận, bảng, huy chương. */
+/* /ket-qua, /bang-dau · trang công khai cho khán giả, ưu tiên điện thoại 375px (/lich-thi-dau có CSS riêng ở lich-thi-dau.css).
+   Khung .pub, .pub-hero, .pub-wrap, .syncbox, .kq-sum nằm ở design.css/dai-hoi.css; file này thêm thanh đầu gọn cho mobile,
+   góc đấu, bảng, huy chương. */
 @layer components {
 /* ---------- thanh đầu: logo · trang · chọn giải · lối thoát ---------- */
 .pub-tools{display:flex;align-items:center;gap:8px;justify-self:end;}
@@ -48,39 +49,9 @@
   .pb-body{padding-top:16px;padding-bottom:28px;}
 }
 
-/* ---------- lịch: thanh ngày + cách xem, thẻ trận ---------- */
-.pb-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;}
-.pb-view{min-width:min(100%,240px);}
+/* ---------- bộ lọc ---------- */
 .pub .filters .chip{min-height:40px;}
-.pub .matcols{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));}
-.pub .matcol-h h2{margin:0;font-family:var(--f-display);text-transform:uppercase;font-size:24px;font-weight:800;font-style:italic;line-height:1.1;}
-.pb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px;}
-.pb-foot{text-align:center;margin:0;padding-top:6px;}
-@media (max-width:640px){
-  .pb-view{width:100%;}
-}
-.pb-mc{
-  display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px 14px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);
-  & p{margin:0;}
-  & .pb-mc-h{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;}
-  & .pb-mc-h .badge{margin-left:auto;}
-  & .pb-mc-t{font-family:var(--f-display);font-size:24px;line-height:1;font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;}
-  & .pb-mc-no{font-size:12.5px;color:var(--muted);}
-  & .pb-mc-meta{font-size:12.5px;line-height:1.35;color:var(--muted);}
-  & .pb-mc-res{display:flex;align-items:baseline;gap:10px;padding-top:8px;border-top:1px solid var(--line);}
-  & .pb-mc-res span{font-family:var(--f-display);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
-  & .pb-mc-res b{font-family:var(--f-display);font-size:22px;font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;}
-  &.is-live{background:var(--redBg);box-shadow:inset 0 0 0 1px var(--red),inset 0 3px 0 var(--red);}
-  &.is-live .pb-mc-t{color:var(--redTx);}
-  &.is-done .pb-mc-t,&.is-done .pb-corner-n{color:var(--muted);}
-}
-/* một góc đấu: vạch màu, tên, đơn vị · năm sinh, dấu "Thắng" */
-.pb-corner{
-  position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;padding-left:12px;min-width:0;
-  &::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--red);}
-  &.is-blue::before{background:var(--blueLine);}
-  & .badge{grid-column:2;grid-row:1/3;}
-}
+
 .pb-corner-n{font-size:15px;font-weight:700;line-height:1.25;color:var(--ink);overflow-wrap:anywhere;}
 .pb-corner-m{font-size:12.5px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere;}
 

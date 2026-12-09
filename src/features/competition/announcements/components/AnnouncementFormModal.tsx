@@ -17,18 +17,32 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
 }) {
   const toast = useToast();
   const save = useSaveAnnouncement();
-  const [f, setF] = useState({ type: n?.type ?? ("GENERAL" as AnnouncementType), order: String(position), title: n?.title ?? "", visible: n?.isVisible ?? true, body: n?.body ?? "", image: n?.image ?? null });
+  const [f, setF] = useState({
+    type: n?.type ?? ("GENERAL" as AnnouncementType),
+    order: String(position),
+    title: n?.title ?? "",
+    visible: n?.isVisible ?? true,
+    body: n?.body ?? "",
+    image: n?.image ?? null,
+    // Chỉ khi tạo mới; sửa thông báo không gửi đẩy lại (dùng nút Gửi đẩy ở danh sách).
+    sendPush: false,
+  });
   const [tried, setTried] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const errs: string[] = [];
   if (!f.title.trim()) errs.push("Nhập tiêu đề.");
   if (!f.body.trim() && !f.image) errs.push("Cần ít nhất nội dung chữ hoặc một ảnh.");
+  if (f.sendPush && !f.visible) errs.push("Thông báo đang lưu ẩn thì không gửi đẩy được. Bật Hiển thị hoặc bỏ chọn gửi đẩy.");
 
   const submit = () => {
     if (errs.length) return setTried(true);
     save.mutate(
-      { eventId, id: n?.id ?? null, input: { type: f.type, title: f.title, body: f.body, image: f.image, isVisible: f.visible, position: +f.order || 1 } },
+      {
+        eventId,
+        id: n?.id ?? null,
+        input: { type: f.type, title: f.title, body: f.body, image: f.image, isVisible: f.visible, position: +f.order || 1, sendPush: !n && f.sendPush },
+      },
       { onSuccess: onClose },
     );
   };
@@ -100,6 +114,15 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
           <Field label="Hiển thị" full as="div">
             <Switch on={f.visible} label={f.visible ? "Hiển thị ngay" : "Lưu ẩn"} onToggle={() => set("visible", !f.visible)} />
           </Field>
+          {!n && (
+            <Field label="Thông báo đẩy" full as="div">
+              <Switch
+                on={f.sendPush}
+                label={f.sendPush ? "Gửi tới máy của fan đang theo dõi giải" : "Không gửi"}
+                onToggle={() => set("sendPush", !f.sendPush)}
+              />
+            </Field>
+          )}
         </FormGrid>
       </div>
       <div className="field">
