@@ -3,20 +3,22 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useApiMutation } from "@/lib/query";
+import { useToast } from "@/store/toast";
 import * as api from "@/api/competition/weigh-in";
 
-export const weighKeys = { days: (eventId: string) => ["weigh", "days", eventId] as const, day: (day: number) => ["weigh", "day", day] as const };
+export const weighKeys = { days: (eventId: string) => ["weigh", "days", eventId] as const, day: (eventId: string, day: number) => ["weigh", "day", eventId, day] as const };
 
 export const useWeighDays = (eventId: string) => useQuery({ queryKey: weighKeys.days(eventId), queryFn: () => api.listWeighDays(eventId) });
 
-export const useWeighDay = (day: number) => useQuery({ queryKey: weighKeys.day(day), queryFn: () => api.getWeighDay(day) });
+export const useWeighDay = (eventId: string, day: number) => useQuery({ queryKey: weighKeys.day(eventId, day), queryFn: () => api.getWeighDay(eventId, day), enabled: !!eventId });
 
 /**
  * Local edits of weigh rows with autosave: changes show immediately, and are sent 700 ms after the last edit.
  * `entry(regId, server)` returns the row as the operator sees it.
  */
-export function useWeighAutosave(day: number) {
+export function useWeighAutosave(eventId: string, day: number) {
   const qc = useQueryClient();
+  const toast = useToast();
   const [edits, setEdits] = useState<Record<number, Partial<api.WeighEntry>>>({});
   const [saving, setSaving] = useState(false);
   const pending = useRef<Record<number, Partial<api.WeighEntry>>>({});
@@ -27,14 +29,20 @@ export function useWeighAutosave(day: number) {
   const flush = async () => {
     const batch = pending.current;
     pending.current = {};
-    await api.saveWeighEntries(day, batch);
-    await qc.invalidateQueries({ queryKey: ["weigh"] });
-    setEdits((e) => {
-      const n = { ...e };
-      Object.keys(batch).forEach((k) => delete n[+k]);
-      return n;
-    });
-    setSaving(false);
+    // Lỗi lưu (vd. dòng vừa bị chốt) vẫn phải tắt "Đang lưu…", nếu không nút Chốt cân bị khóa mãi.
+    try {
+      await api.saveWeighEntries(eventId, day, batch);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Không lưu được số cân.", "err");
+    } finally {
+      await qc.invalidateQueries({ queryKey: ["weigh"] });
+      setEdits((e) => {
+        const n = { ...e };
+        Object.keys(batch).forEach((k) => delete n[+k]);
+        return n;
+      });
+      setSaving(false);
+    }
   };
 
   return {
@@ -51,6 +59,6 @@ export function useWeighAutosave(day: number) {
 }
 
 export const useCommitWeighDay = () =>
-  useApiMutation((day: number) => api.commitWeighDay(day), {
-    success: (day, held) => (held ? `Đã chốt một phần — ${held} trận còn chờ cân tiếp.` : `Đã chốt cân ngày ${day}. Kết quả WO đã ghi vào trận/sơ đồ.`),
+  useApiMutation((v: { eventId: string; day: number }) => api.commitWeighDay(v.eventId, v.day), {
+    success: ({ day }, held) => (held ? `Đã chốt một phần — ${held} trận còn chờ cân tiếp.` : `Đã chốt cân ngày ${day}. Kết quả WO đã ghi vào trận/sơ đồ.`),
   });

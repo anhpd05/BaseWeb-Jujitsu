@@ -3,8 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Alert, Badge, Button, Card, EmptyState, FilterBar, FilterItem, Gauge, Icon, IconButton, LinkButton, PageHeader, SearchInput, Segmented, Select, SignatureBand } from "@/components/ui";
+import { Access } from "@/components/layout/Access";
+import { useCan } from "@/context/AuthContext";
+import { useCurrentEvent } from "@/features/competition/events";
 import { weekday } from "@/features/competition/schedule";
 import { cn } from "@/lib/cn";
+import { PERMS } from "@/lib/permissions";
 import { formatDate, genderLabel, initials, pad2 } from "@/lib/format";
 import type { WeighCorner, WeighEntry } from "@/api/competition/weigh-in";
 import { useWeighAutosave, useWeighDay } from "../hooks";
@@ -21,8 +25,10 @@ const kgNum = (s: string) => parseFloat(s.replace(",", "."));
 /** Weigh-in of one day. Layout A = table by category, B = weighing-station cards. Edits autosave. */
 export function WeighDayView({ day }: { day: number }) {
   const router = useRouter();
-  const { data } = useWeighDay(day);
-  const auto = useWeighAutosave(day);
+  const { eventId } = useCurrentEvent();
+  const { data } = useWeighDay(eventId, day);
+  const auto = useWeighAutosave(eventId, day);
+  const canSave = useCan(PERMS.WEIGH_IN_SAVE);
   const [layout, setLayout] = useState<"A" | "B">("A");
   const [q, setQ] = useState("");
   const [st, setSt] = useState<StatusFilter>("all");
@@ -36,7 +42,7 @@ export function WeighDayView({ day }: { day: number }) {
   const rows: Row[] = corners.map((c) => {
     if (c.tbd) return c;
     const e = auto.entry(c.entryId, c.entry);
-    return { ...c, e, locked: e.committed || c.matchFinished || d.committed };
+    return { ...c, e, locked: !canSave || e.committed || c.matchFinished || d.committed };
   });
   const query = q.trim().toLowerCase();
   const filtered = !!query || st !== "all" || g !== "all" || age !== "all";
@@ -88,9 +94,12 @@ export function WeighDayView({ day }: { day: number }) {
               Đã chốt cân
             </span>
           ) : (
-            <Button variant="primary" size="lg" icon="lockSm" onClick={() => setCommitting(true)}>
-              Chốt cân
-            </Button>
+            <Access perm={PERMS.WEIGH_IN_COMMIT} hide>
+              {/* Chờ tự lưu xong mới cho chốt: BE chốt theo dữ liệu đã lưu, không theo thay đổi còn trên màn. */}
+              <Button variant="primary" size="lg" icon="lockSm" disabled={auto.saving} title={auto.saving ? "Đang lưu số cân, chờ lưu xong" : undefined} onClick={() => setCommitting(true)}>
+                {auto.saving ? "Đang lưu…" : "Chốt cân"}
+              </Button>
+            </Access>
           )
         }
       />
@@ -288,7 +297,7 @@ export function WeighDayView({ day }: { day: number }) {
           ))}
         </div>
       )}
-      {committing && <WeighCommitModal day={day} corners={rows.map((r) => (r.tbd ? r : { ...r, entry: r.e! }))} stats={s} onClose={() => setCommitting(false)} />}
+      {committing && <WeighCommitModal eventId={eventId} day={day} corners={rows.map((r) => (r.tbd ? r : { ...r, entry: r.e! }))} stats={s} onClose={() => setCommitting(false)} />}
     </>
   );
 }

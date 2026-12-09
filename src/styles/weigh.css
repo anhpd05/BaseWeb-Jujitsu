@@ -38,7 +38,7 @@
   & .btn{height:44px;}
 }
 
-.wg-kpis{grid-template-columns:repeat(4,1fr);}
+.wg-kpis{grid-template-columns:repeat(3,1fr);}
 @media (max-width:640px){.wg-kpis{grid-template-columns:repeat(2,1fr);}}
 .wg-none{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
 .wg-small{font-size:12.5px;}
