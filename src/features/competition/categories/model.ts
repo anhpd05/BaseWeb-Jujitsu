@@ -33,6 +33,10 @@ export const lockBadge = (c: Pick<CategorySummary, "isLocked">): { label: string
 export const bracketBadge = (c: Pick<CategorySummary, "bracket">): { label: string; tone: BadgeTone } =>
   ({ none: { label: "Chưa có sơ đồ", tone: "outline" as BadgeTone }, draft: { label: "Bản nháp", tone: "pending" as BadgeTone }, published: { label: "Đã công khai", tone: "teal" as BadgeTone } })[c.bracket];
 
+/** Câu lý do khi nội dung đã khóa mà có sơ đồ (nháp hay công khai): BE không cho mở khóa (409 CATEGORY_HAS_BRACKET). */
+export const unlockBlocked = (c: Pick<CategorySummary, "isLocked" | "bracket">): string | null =>
+  c.isLocked && c.bracket !== "none" ? "Đã có sơ đồ nên không mở khóa được: sơ đồ dựng từ danh sách đã khóa." : null;
+
 export const progressBadge = (c: Pick<CategorySummary, "progress">): { label: string; tone: BadgeTone } | null =>
   c.progress === "live" ? { label: "Đang thi đấu", tone: "live" } : c.progress === "finished" ? { label: "Kết thúc", tone: "neutral" } : null;
 

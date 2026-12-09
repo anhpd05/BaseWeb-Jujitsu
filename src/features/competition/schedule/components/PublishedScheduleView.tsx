@@ -7,6 +7,7 @@ import { useCurrentEvent } from "@/features/competition/events";
 import { MATCH_STATUS, useMatches, type MatchDTO } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
+import type { BoardSlot } from "@/api/competition/schedule";
 import { useSchedule } from "../hooks";
 import { timeAt } from "../model";
 import { QueueItem } from "./QueueItem";
@@ -25,7 +26,13 @@ export function PublishedScheduleView() {
 
   const byId = new Map(matches.map((m) => [m.id, m]));
   const published = !!event.schedulePublishedAt;
-  const daySlots = s.slots.filter((x) => x.day === day);
+  // GET lịch trả hàng đợi NHÁP; hàng đợi đã chốt là các trận có slotId của sàn, theo queuePosition.
+  const publishedQueue = (slotId: string) =>
+    matches
+      .filter((m) => m.slotId === slotId)
+      .sort((a, b) => (a.queuePosition ?? Infinity) - (b.queuePosition ?? Infinity))
+      .map((m) => m.id);
+  const daySlots: BoardSlot[] = s.slots.filter((x) => x.day === day).map((x) => ({ ...x, queue: publishedQueue(x.slotId) }));
   const query = q.trim().toLowerCase();
   const show = (m: MatchDTO) => !query || [m.red, m.blue].some((x) => x.known && x.name.toLowerCase().includes(query));
 
@@ -105,7 +112,7 @@ export function PublishedScheduleView() {
                       </div>
                     )}
                     {items.map(({ m, i }) => (
-                      <QueueItem key={m.id} m={m} time={timeAt(col, i)} fullUnit actions={<Badge tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>} />
+                      <QueueItem key={m.id} m={m} time={m.time ?? timeAt(col, i)} fullUnit actions={<Badge tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>} />
                     ))}
                   </Card>
                 );

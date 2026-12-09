@@ -58,6 +58,7 @@ export const ICONS = {
   image: { size: 18, nodes: [["rect",{"x":3,"y":3,"width":18,"height":18,"rx":2}],["circle",{"cx":9,"cy":9,"r":2}],["path",{"d":"m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"}]] as IconNode[] },
   medal: { size: 14, nodes: [["path",{"d":"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"}],["circle",{"cx":12,"cy":17,"r":5}]] as IconNode[] },
   sort: { size: 14, nodes: [["path",{"d":"m3 16 4 4 4-4"}],["path",{"d":"M7 20V4"}],["path",{"d":"m21 8-4-4-4 4"}],["path",{"d":"M17 4v16"}]] as IconNode[] },
+  grip: { size: 14, nodes: [["circle",{"cx":9,"cy":5,"r":1}],["circle",{"cx":9,"cy":12,"r":1}],["circle",{"cx":9,"cy":19,"r":1}],["circle",{"cx":15,"cy":5,"r":1}],["circle",{"cx":15,"cy":12,"r":1}],["circle",{"cx":15,"cy":19,"r":1}]] as IconNode[] },
 };
 
 export type IconName = keyof typeof ICONS;

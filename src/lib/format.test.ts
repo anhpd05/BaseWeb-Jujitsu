@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageAt, formatDate, formatDateTime, genderLabel, pad2 } from "./format";
+import { ageByYear, formatDate, formatDateTime, genderLabel, pad2 } from "./format";
 
 describe("format", () => {
   it("pads numbers to two digits", () => {
@@ -14,10 +14,10 @@ describe("format", () => {
     expect(formatDateTime(undefined)).toBe("—");
   });
 
-  it("computes age and takes the birthday into account", () => {
-    expect(ageAt("2000-11-15", "2026-11-14")).toBe(25);
-    expect(ageAt("2000-11-14", "2026-11-14")).toBe(26);
-    expect(ageAt(null, "2026-11-14")).toBeNull();
+  it("computes age by year like the backend (birthday ignored)", () => {
+    expect(ageByYear("2000-11-15", "2026-11-14")).toBe(26);
+    expect(ageByYear("2000-01-01", "2026-11-14")).toBe(26);
+    expect(ageByYear(null, "2026-11-14")).toBeNull();
   });
 
   it("labels genders", () => {

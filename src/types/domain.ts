@@ -129,7 +129,7 @@ export interface Match {
   bye?: boolean;
   rr?: boolean;
   status: MatchStatus;
-  win_corner: Corner | "DRAW" | null;
+  win_corner: Corner | null;
   result_type: string | null;
   win_method_desc: string | null;
   finish_round: number | null;

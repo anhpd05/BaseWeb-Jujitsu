@@ -8,7 +8,7 @@ import { useCurrentEvent } from "@/features/competition/events";
 import { PERMS } from "@/lib/permissions";
 import type { CategorySummary, DisciplineSummary } from "@/api/competition/categories";
 import { useCategories, useDeleteCategory, useDeleteDiscipline, useDisciplines, useSetDisciplineActive, useToggleRegistration } from "../hooks";
-import { ageRange, categoryLabels, lockBadge } from "../model";
+import { ageRange, categoryLabels, lockBadge, unlockBlocked } from "../model";
 import { CategoryEditModal } from "./CategoryEditModal";
 import { CategoryTiles } from "./CategoryTiles";
 import { CategoryWizardModal } from "./CategoryWizardModal";
@@ -155,6 +155,8 @@ export function WeightsView() {
                                   variant="ghost"
                                   size="sm"
                                   icon={c.isLocked ? "unlock" : "lockSm"}
+                                  disabled={!!unlockBlocked(c)}
+                                  title={unlockBlocked(c) ?? undefined}
                                   onClick={() => toggleReg.mutate({ id: c.id, name: c.name, locked: !c.isLocked })}
                                 >
                                   {c.isLocked ? "Mở đăng ký" : "Khóa đăng ký"}

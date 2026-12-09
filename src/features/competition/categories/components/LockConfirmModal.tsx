@@ -3,12 +3,13 @@
 import { Alert, Button, Modal } from "@/components/ui";
 import type { CategorySummary } from "@/api/competition/categories";
 import { useSetLocked } from "../hooks";
-import { bracketBadge } from "../model";
+import { bracketBadge, unlockBlocked } from "../model";
 
 /** Lock or unlock a category's entry list. `onLocked` lets a caller continue (e.g. to bracket setup). */
 export function LockConfirmModal({ category: c, onClose, onLocked }: { category: CategorySummary; onClose: () => void; onLocked?: () => void }) {
   const setLocked = useSetLocked();
   const locking = !c.isLocked;
+  const blocked = unlockBlocked(c);
   return (
     <Modal
       open
@@ -25,6 +26,7 @@ export function LockConfirmModal({ category: c, onClose, onLocked }: { category:
             variant={locking ? "danger" : "dark"}
             fill={locking}
             loading={setLocked.isPending}
+            disabled={!!blocked}
             onClick={() =>
               setLocked.mutate(
                 { id: c.id, name: c.name, locked: locking },
@@ -50,11 +52,13 @@ export function LockConfirmModal({ category: c, onClose, onLocked }: { category:
           Ngừng thêm/sửa đăng ký vào nội dung này cho đến khi BTC mở khóa. Sau khi khóa có thể cấu hình sơ đồ.
           {c.pending ? " Còn hồ sơ chờ duyệt — nên xử lý trước khi chốt." : ""}
         </Alert>
+      ) : blocked ? (
+        <Alert tone="err" icon="unlock">
+          {`${blocked} Nội dung đang ở trạng thái: ${bracketBadge(c).label}${c.progress === "live" ? ", đang thi đấu" : c.progress === "finished" ? ", đã kết thúc" : ""}.`}
+        </Alert>
       ) : (
         <Alert tone="warn" icon="unlock">
-          {c.bracket === "none"
-            ? "Có thể thêm/sửa đăng ký lại. Nội dung chưa có sơ đồ nên chưa ảnh hưởng đến thi đấu."
-            : `Nội dung đã có sơ đồ (${bracketBadge(c).label}${c.progress === "live" ? ", đang thi đấu" : c.progress === "finished" ? ", đã kết thúc" : ""}). Sửa đăng ký sau khi mở khóa có thể làm sơ đồ lệch danh sách — kiểm tra lại trước khi công khai.`}
+          Có thể thêm/sửa đăng ký lại. Nội dung chưa có sơ đồ nên chưa ảnh hưởng đến thi đấu.
         </Alert>
       )}
     </Modal>
