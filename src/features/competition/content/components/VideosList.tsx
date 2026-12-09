@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import dynamic from "next/dynamic";
+import { useMemo, useState } from "react";
 import {
   AdminList,
   ConfirmActionDialog,
@@ -10,9 +11,13 @@ import { useAthletes } from "@/features/competition/athletes";
 import { useCan } from "@/context/AuthContext";
 import { useEvents } from "@/features/competition/events";
 import { formatDate } from "@/lib/format";
+import { isNonEmptyString } from "@/lib/guards";
 import { PERMS } from "@/lib/permissions";
 import { useDeleteVideo, useVideos } from "../hooks";
-import { VIDEO_CATEGORIES, VideoFormModal } from "./VideoFormModal";
+import { VIDEO_CATEGORIES } from "../video-categories";
+
+// Form chỉ tải khi mở lần đầu.
+const VideoFormModal = dynamic(() => import("./VideoFormModal").then((m) => m.VideoFormModal), { ssr: false });
 
 /** Nội dung · Video */
 export function VideosList() {
@@ -30,12 +35,16 @@ export function VideosList() {
   const [dialog, setDialog] = useState<{ id: string | null } | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const key = q.trim().toLowerCase();
-  const rows = all.filter(
-    (v) =>
-      (!key || v.title.toLowerCase().includes(key)) &&
-      (cat === "all" || v.cat === cat) &&
-      (st === "all" || String(v.active) === st) &&
-      (ft === "all" || String(v.featured) === ft),
+  const rows = useMemo(
+    () =>
+      all.filter(
+        (v) =>
+          (!key || v.title.toLowerCase().includes(key)) &&
+          (cat === "all" || v.cat === cat) &&
+          (st === "all" || String(v.active) === st) &&
+          (ft === "all" || String(v.featured) === ft),
+      ),
+    [all, key, cat, st, ft],
   );
   return (
     <>
@@ -116,7 +125,7 @@ export function VideosList() {
             ? athletes.find((a) => a.id === v.athleteId)?.fullName
             : null;
           // Gắn với: giải, trận, VĐV — hiện mục nào có, không bắt buộc phải có giải.
-          const links = [event, v.matchLabel && `Trận ${v.matchLabel}`, athlete].filter((x): x is string => !!x);
+          const links = [event, v.matchLabel && `Trận ${v.matchLabel}`, athlete].filter(isNonEmptyString);
           return {
             key: v.id,
             cells: [
