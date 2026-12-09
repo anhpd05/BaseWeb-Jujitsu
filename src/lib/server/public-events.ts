@@ -9,11 +9,12 @@ export const PUBLIC_REVALIDATE_SECONDS = 60;
 
 const base = () => (process.env.NEXT_PUBLIC_API_URL || process.env.DEV_API_PROXY_TARGET || "").replace(/\/+$/, "");
 
-async function getJson<T>(path: string): Promise<T | null> {
+/** GET một đường dẫn công khai của competition; null khi lỗi/404/chưa cấu hình BE. `revalidate` tính bằng giây. */
+export async function getJson<T>(path: string, revalidate = PUBLIC_REVALIDATE_SECONDS): Promise<T | null> {
   const origin = base();
   if (!origin) return null;
   try {
-    const res = await fetch(`${origin}/api/competition${path}`, { next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
+    const res = await fetch(`${origin}/api/competition${path}`, { next: { revalidate } });
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null; // BE chưa lên: trang hiện trạng thái trống thay vì làm hỏng build/render
