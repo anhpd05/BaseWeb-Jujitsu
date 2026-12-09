@@ -9,23 +9,21 @@ import { getSession } from "@/store/session";
 import { useToast } from "@/store/toast";
 import { login, restoreSession } from "@/api/identity/auth";
 import { PUBLIC_PAGES, usePublicEvents, withEvent } from "@/features/competition/public-site";
-import { formatDate } from "@/lib/format";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
-import { areaAllows, AREA_ROLES, DEMO_ACCOUNT, firstAllowedScreen, homeOf, type Role } from "@/lib/navigation";
-import { DaiHoiRibbons } from "@/components/patterns";
+import { areaAllows, AREA_ROLES, DEMO_ACCOUNT, firstAllowedScreen, type Role } from "@/lib/navigation";
 import { claimAutoReturn } from "../auto-return";
+import { LoginHero } from "./LoginHero";
 
+// Chỉ các khu cần tài khoản nội bộ; giám định vào bằng PIN ở màn riêng /judge/login.
 const ROLES: { value: Role; label: string; icon: IconName }[] = [
   { value: "btc", label: "Ban tổ chức", icon: "users" },
   { value: "headjudge", label: "Trọng tài chính", icon: "swords" },
-  { value: "judge", label: "Giám định", icon: "flag" },
   { value: "admin", label: "Admin CMS", icon: "sheet" },
 ];
 
 const NOTE: Partial<Record<Role, string>> = {
   btc: "Ban tổ chức nhập hồ sơ CLB, VĐV và đăng ký thi đấu thay CLB — CLB/HLV/VĐV không có tài khoản.",
   admin: "Thương mại, nội dung và tài khoản nội bộ. Cùng tài khoản nội bộ với Ban tổ chức, chuyển khu ở thanh bên.",
-  judge: "Giám định vào bằng PIN do trọng tài chính cấp — không cần mật khẩu.",
   headjudge: "Vận hành sàn dùng engine chấm MMA hiện tại — luật Jujitsu chưa chốt.",
 };
 
@@ -54,7 +52,7 @@ const KEY_MISMATCH =
 const isInArea = (path: string | null, area: Role) => !!path && (path === `/${area}` || path.startsWith(`/${area}/`));
 
 // /login: đăng nhập tài khoản nội bộ qua identity (POST /api/identity/admin/auth/login → access token + cookie refresh).
-// Ô vai trò chọn khu sẽ vào; giám định không có tài khoản nên vào thẳng màn ghép PIN của laptop sân.
+// Ô vai trò chọn khu sẽ vào; giám định không có tài khoản nên có lối sang màn /judge/login (PIN).
 export function LoginView() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -75,7 +73,6 @@ export function LoginView() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const rolesRef = useRef<HTMLDivElement>(null);
   const ev = events[0];
-  const needsAccount = !!AREA_ROLES[role];
 
   // Lỗi đăng nhập (nhập thiếu, sai thông tin, bị khóa, mất mạng) hiện bằng toast thả xuống ở đầu trang; lỗi của một ô
   // thì đưa con trỏ về ô đó để sửa ngay.
@@ -137,8 +134,6 @@ export function LoginView() {
   }, [next, nextArea, reason, router, toast]);
 
   const submit = async () => {
-    const allowed = AREA_ROLES[role];
-    if (!allowed) return router.push(homeOf(role));
     setBusy(true);
     try {
       // Mock identity cho phép để trống email để vào bằng tài khoản demo của khu; identity thật bắt buộc nhập.
@@ -167,50 +162,7 @@ export function LoginView() {
   return (
     <div className="app theme-dai-hoi">
       <main className="login" aria-labelledby="login-title">
-        <section className="login-hero" aria-label="Đại hội Thể thao toàn quốc lần thứ X - 2026, môn Jujitsu">
-          <DaiHoiRibbons className="login-ribbons" />
-          <div className="login-brand">
-            <b>VIMMA</b>
-            <i aria-hidden="true" />
-            <span>Hệ thống thi đấu Jujitsu</span>
-          </div>
-          <div className="login-body">
-            <div>
-              <span className="login-live">
-                {ev && <i className="dot-live" aria-hidden="true" />}
-                {ev ? "Giải đang diễn ra" : "Quản lý giải đấu"}
-              </span>
-              <p className="login-title">
-                <span className="login-t1">Đại hội</span>
-                <span className="login-t2">Thể thao toàn quốc</span>
-                <span className="login-t3">Lần thứ X - 2026</span>
-              </p>
-              <p className="login-ev">
-                {ev ? (
-                  <>
-                    <b>{ev.name}</b>
-                    <i aria-hidden="true" />
-                    <span>{formatDate(ev.startTime)}</span>
-                    <i aria-hidden="true" />
-                    <span>{ev.locationName}</span>
-                  </>
-                ) : (
-                  "Quản lý giải, đăng ký VĐV, sơ đồ, lịch sàn và kết quả cho giải Jujitsu."
-                )}
-              </p>
-            </div>
-            <figure className="login-badge">
-              <div className="login-badge-disc">
-                {/* eslint-disable-next-line @next/next/no-img-element -- static brand icon (293px PNG), no resize needed */}
-                <img {...DAI_HOI_IMG.jujitsu} fetchPriority="high" />
-              </div>
-              <figcaption>
-                <strong>Jujitsu</strong>
-                <small>Môn thi đấu tại Đại hội X</small>
-              </figcaption>
-            </figure>
-          </div>
-        </section>
+        <LoginHero />
 
         <section className="login-form" aria-labelledby="login-title">
           <div className="login-card">
@@ -256,8 +208,7 @@ export function LoginView() {
                   spellCheck={false}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={!needsAccount ? "Không cần tài khoản" : DEMO_ACCOUNT[role] && !REAL_IDENTITY ? `${DEMO_ACCOUNT[role]} (tài khoản demo)` : "Email tài khoản nội bộ"}
-                  disabled={!needsAccount}
+                  placeholder={DEMO_ACCOUNT[role] && !REAL_IDENTITY ? `${DEMO_ACCOUNT[role]} (tài khoản demo)` : "Email tài khoản nội bộ"}
                 />
               </label>
               <div className="field">
@@ -279,7 +230,6 @@ export function LoginView() {
                     // Caps Lock bật là lý do sai mật khẩu hay gặp nhất: báo ngay dưới ô (keyup thấy cả lúc vừa bấm Caps Lock).
                     onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
                     aria-describedby={capsLock ? "login-caps" : undefined}
-                    disabled={!needsAccount}
                   />
                   <button
                     type="button"
@@ -288,12 +238,11 @@ export function LoginView() {
                     aria-pressed={showPassword}
                     aria-controls="login-password"
                     onClick={() => setShowPassword((v) => !v)}
-                    disabled={!needsAccount}
                   >
                     <Icon name={showPassword ? "eyeOff" : "eye"} size={20} />
                   </button>
                 </div>
-                {capsLock && needsAccount && (
+                {capsLock && (
                   <span className="login-caps" id="login-caps">
                     Caps Lock đang bật.
                   </span>
@@ -312,7 +261,7 @@ export function LoginView() {
                   </>
                 ) : (
                   <>
-                    {needsAccount ? "Vào sàn đấu" : "Ghép PIN giám định"}
+                    Vào sàn đấu
                     <Icon name="chevron" size={18} />
                   </>
                 )}
@@ -331,6 +280,9 @@ export function LoginView() {
                 </Button>
                 <Button variant="ghost" icon="trophySm" href={withEvent(PUBLIC_PAGES.kq.path, ev?.id)}>
                   Kết quả
+                </Button>
+                <Button variant="ghost" icon="flag" href="/judge/login" className="is-wide">
+                  Giám định: vào bằng PIN
                 </Button>
               </nav>
             </div>

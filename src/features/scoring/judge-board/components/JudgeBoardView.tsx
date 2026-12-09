@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Alert, Badge, Button, ConfirmDialog, Icon } from "@/components/ui";
 import { CRITERIA, technical, useLive, useLiveCore, winningPoints, type Corner } from "@/features/scoring/live-scoring";
 import { cn } from "@/lib/cn";
+import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 
 type Counter = "oob" | "minus" | "plus2" | "td" | "str";
 
@@ -112,10 +113,12 @@ export function JudgeBoardView() {
             </div>
           </div>
           <div className="jd-tools">
+            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh của bộ nhận diện */}
+            <img className="jd-icon" {...DAI_HOI_IMG.jujitsu} />
             <span role="status">
               <Badge tone={conn.tone}>{conn.label}</Badge>
             </span>
-            <Button variant="ghost" aria-label="Thoát về màn ghép trận" onClick={() => router.push("/judge/pairing")}>
+            <Button variant="ghost" aria-label="Thoát về màn đăng nhập giám định" onClick={() => router.push("/judge/login")}>
               Thoát
             </Button>
           </div>
