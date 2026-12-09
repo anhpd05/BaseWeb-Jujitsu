@@ -9,7 +9,7 @@ import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { useToast } from "@/store/toast";
 import { clockControls } from "../clock-controls";
 import { useCreatePin, useLiveCore, useVenueSocket } from "../hooks";
-import { judgeControls, JUDGE_SEATS } from "../judge-controls";
+import { judgeControls } from "../judge-controls";
 import { JUDGE_POSITIONS, judgePoints, medicalUsed, mmss, scoringKey, subRemaining, type Corner, type JudgePos, type ScoreState } from "../model";
 import { roundControls } from "../round-controls";
 import { useLive } from "../store";
@@ -163,7 +163,7 @@ export function ScoreSystemView() {
             </div>
           </div>
 
-          {/* J1+…J5+ / J1−…J5−: đỏ bên trái (J5→J1), xanh bên phải (J1→J5) như mma */}
+          {/* J1+…J3+ / J1−…J3−: đỏ bên trái (J3→J1), xanh bên phải (J1→J3) như mma */}
           {([1, -1] as const).map((d) => (
             <div key={d} className="ss-points">
               {[...JUDGE_POSITIONS].reverse().map((j) => (
@@ -437,7 +437,7 @@ export function ScoreSystemView() {
               <div className="ss-box">
                 <div className="ss-box-h">
                   <span>Giám định đang chấm</span>
-                  <i className="is-green">{`${seated.length} / ${JUDGE_SEATS.length}`}</i>
+                  <i className="is-green">{`${seated.length} / ${JUDGE_POSITIONS.length}`}</i>
                 </div>
                 {seated.length === 0 ? (
                   <p className="ss-empty">Chưa có giám định nào vào bàn</p>

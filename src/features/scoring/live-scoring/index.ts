@@ -7,6 +7,6 @@ export { Display1, Display2, Display3, Observer } from "./components/Displays";
 export { TabletView } from "./components/TabletView";
 export { useLive } from "./store";
 export { useLiveCore, useVenueSocket } from "./hooks";
-export { judgeControls, JUDGE_SEATS } from "./judge-controls";
+export { judgeControls } from "./judge-controls";
 export { getJudgeSession, useVenueStatus } from "./socket";
 export { CRITERIA, JUDGE_POSITIONS, technical, winningPoints, type Corner, type JudgePos } from "./model";

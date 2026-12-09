@@ -189,7 +189,7 @@
 }
 .ss-round{min-width:56px;font:800 26px var(--f-display);color:var(--goldHi);}
 
-.ss-points{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto repeat(5,minmax(0,1fr));gap:4px;
+.ss-points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto repeat(3,minmax(0,1fr));gap:4px;
   & .ss-btn{min-height:40px;padding:0 4px;font-size:15px;}
   & .ss-lbl{align-self:center;padding:0 6px;font-size:17px;}
 }
@@ -311,7 +311,7 @@
   .ss-where{display:none;}
   .ss-r1-acts{grid-template-columns:repeat(2,minmax(0,1fr));}
   .ss-r3,.ss-boxes,.ss-names{grid-template-columns:minmax(0,1fr);}
-  .ss-points{grid-template-columns:repeat(5,minmax(0,1fr));& .ss-lbl{grid-column:1/-1;text-align:center;}}
+  .ss-points{grid-template-columns:repeat(3,minmax(0,1fr));& .ss-lbl{grid-column:1/-1;text-align:center;}}
   .ss-r6{grid-template-columns:repeat(2,minmax(0,1fr));}
   .ss-med{grid-template-columns:minmax(0,1fr);& .ss-lbl{order:-1;text-align:center;}}
   .ss-board-vs{grid-template-columns:repeat(2,minmax(0,1fr));}

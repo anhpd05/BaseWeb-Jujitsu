@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { judgeControls, JUDGE_SEATS, useLive, useLiveCore, useVenueSocket, type JudgePos } from "@/features/scoring/live-scoring";
+import { judgeControls, JUDGE_POSITIONS, useLive, useLiveCore, useVenueSocket, type JudgePos } from "@/features/scoring/live-scoring";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 
@@ -67,7 +67,7 @@ export function JudgeLoginView() {
             <label className="jl-field">
               <span className="lb">Giám định</span>
               <select className="jl-inp" value={pinPos} onChange={(e) => patch({ pinPos: e.target.value as JudgePos, pair: "idle" })}>
-                {JUDGE_SEATS.map((j) => (
+                {JUDGE_POSITIONS.map((j) => (
                   <option key={j} value={j}>
                     {j}
                   </option>

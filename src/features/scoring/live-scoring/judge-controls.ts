@@ -1,7 +1,7 @@
 "use client";
 
 import { VENUE_MODE } from "@/lib/venue-mode";
-import { JUDGE_POSITIONS, type Corner, type JudgePos, type PendingPair, type Stats } from "./model";
+import { type Corner, type JudgePos, type PendingPair, type Stats } from "./model";
 import { baseValue, flushSent, SCORE_FIELD, trackSent } from "./score-inflight";
 import { sendVenue } from "./socket";
 import { requestPairing, useLive } from "./store";
@@ -54,6 +54,3 @@ export const judgeControls = {
   removeJudge: (pos: JudgePos) =>
     VENUE_MODE ? void sendVenue("desk", "remove_judge", { position: seatNumber(pos) }) : useLive.getState().removeJudge(pos),
 };
-
-/** Ghế máy giám định chọn được: venue có 3 ghế (J1–J3, như JUDGE_SEAT_COUNT của venue); backend giả có 5. */
-export const JUDGE_SEATS: JudgePos[] = VENUE_MODE ? JUDGE_POSITIONS.slice(0, 3) : JUDGE_POSITIONS;

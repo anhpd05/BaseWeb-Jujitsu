@@ -3,8 +3,9 @@ import { pad2 } from "@/lib/format";
 // Live scoring model. The rules here are the MMA engine the legacy system uses; Jujitsu rules are not decided yet.
 
 export type Corner = "red" | "blue";
-export type JudgePos = "J1" | "J2" | "J3" | "J4" | "J5";
-export const JUDGE_POSITIONS: JudgePos[] = ["J1", "J2", "J3", "J4", "J5"];
+/** Ba ghế giám định mỗi sàn (như JUDGE_SEAT_COUNT của venue). */
+export type JudgePos = "J1" | "J2" | "J3";
+export const JUDGE_POSITIONS: JudgePos[] = ["J1", "J2", "J3"];
 
 /** One judge's raw counters for one corner. */
 /** `warn` (cảnh cáo) chỉ ghi nhận để in phiếu như mma, không đổi điểm. */
@@ -101,10 +102,8 @@ export function initialLive(): LiveState {
       { pos: "J1", name: "Trần Văn Khải", online: true },
       { pos: "J2", name: "Lê Minh Châu", online: true },
       { pos: "J3", name: "Nguyễn Thị Thu", online: true },
-      { pos: "J4", name: "", online: false },
-      { pos: "J5", name: "", online: false },
     ],
-    pending: [{ pos: "J4", name: "Phạm Quốc Hưng", at: "09:31" }],
+    pending: [],
     rounds: {
       1: {
         display: true,
@@ -114,7 +113,6 @@ export function initialLive(): LiveState {
       },
     },
     logs: [
-      ["09:31:04", "Hệ thống", "J4", "Yêu cầu ghép PIN ở vị trí J4"],
       ["09:29:40", "Trọng tài chính", "—", "Bắt đầu hiệp 1"],
       ["09:28:12", "Trọng tài chính", "—", "Vào chấm trận"],
       ["09:28:02", "J1", "J1", "Đã ghép thành công"],
