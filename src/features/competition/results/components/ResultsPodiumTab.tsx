@@ -7,10 +7,10 @@ import { type IPodiumGroup, weightOf } from "../results-groups";
 /** Một ô huy chương: tên viết tắt, họ tên, đơn vị; rỗng thì gạch ngang. */
 function MedalCell({ rank, label, who }: { rank: 1 | 2 | 3; label: string; who?: Medalist }) {
   return (
-    <div className="rs-mc">
+    <div className={`rs-mc is-${rank}`}>
       <div className="rs-mc-l">
         <span className="rs-th">
-          <MedalIcon rank={rank} width={40} />
+          <MedalIcon rank={rank} width={rank === 1 ? 56 : 44} />
           {label}
         </span>
       </div>
