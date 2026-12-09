@@ -11,7 +11,6 @@ import { publicRoutes } from "./public";
 import { registrationRoutes } from "./registrations";
 import { resultRoutes } from "./results";
 import { scheduleRoutes } from "./schedule";
-import { weighRoutes } from "./weigh-in";
 import { proRoutes } from "./pro";
 
 /** Every route of the competition service, as mounted under /api/competition on the gateway. */
@@ -22,7 +21,6 @@ export const competitionRoutes: Route[] = [
   ...categoryRoutes,
   ...registrationRoutes,
   ...entryRoutes,
-  ...weighRoutes,
   ...bracketRoutes,
   ...scheduleRoutes,
   ...matchRoutes,
