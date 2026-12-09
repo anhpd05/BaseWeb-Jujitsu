@@ -9,6 +9,7 @@ import { medalImage } from "@/lib/dai-hoi-assets";
 import type { League, LeagueKind, ProEvent, ProEventStatus, ProFighter } from "@/api/competition/pro";
 import {
   useAddRankRow,
+  useCreateRanking,
   useDeleteFighter,
   useDeleteLeague,
   useDeleteProEvent,
@@ -396,6 +397,28 @@ export function RankingView() {
   const [editRow, setEditRow] = useState<{ rowId: string; name: string; points: number } | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<{ rowId: string; name: string } | null>(null);
+  const create = useCreateRanking();
+  const [creating, setCreating] = useState(false);
+  const createButton = (
+    <Button icon="plus" size="lg" variant={tables?.length ? "default" : "primary"} onClick={() => setCreating(true)}>
+      Thêm bảng
+    </Button>
+  );
+  const createModal = creating && (
+    <SchemaFormModal
+      eyebrow="Xếp hạng"
+      title="Thêm bảng xếp hạng"
+      note="Bảng mới chưa có võ sĩ; thêm võ sĩ sau khi tạo."
+      submitLabel="Tạo bảng"
+      loading={create.isPending}
+      fields={[
+        { key: "code", label: "Mã bảng", required: true, hint: "Chữ hoa, không dấu, vd. NWM66." },
+        { key: "label", label: "Tên bảng", required: true, hint: "Vd. Ne-Waza Nam 66kg." },
+      ]}
+      onClose={() => setCreating(false)}
+      onSubmit={(v) => create.mutate({ code: str(v.code).trim().toUpperCase(), label: str(v.label).trim() }, { onSuccess: () => setCreating(false) })}
+    />
+  );
 
   if (!tables) return isError ? <LoadFailed eyebrow="Xếp hạng" title="Xếp hạng" what="bảng xếp hạng" onRetry={() => refetch()} /> : null;
 
@@ -405,12 +428,11 @@ export function RankingView() {
         <PageHeader eyebrow="Xếp hạng" title="Xếp hạng" subtitle="Bảng xếp hạng võ sĩ PRO theo hạng cân, cập nhật sau mỗi event." />
         <Card>
           <EmptyState title="Chưa có bảng xếp hạng">
-            Bảng xếp hạng được lập theo hạng cân từ hồ sơ võ sĩ PRO.
-            <Button variant="primary" href="/admin/adFighters">
-              Mở Võ sĩ PRO
-            </Button>
+            Tạo một bảng cho mỗi hạng cân, rồi thêm võ sĩ PRO vào bảng.
+            {createButton}
           </EmptyState>
         </Card>
+        {createModal}
       </>
     );
   }
@@ -427,6 +449,7 @@ export function RankingView() {
         subtitle="Bảng xếp hạng võ sĩ PRO theo hạng cân, cập nhật sau mỗi event. Có thể dùng làm hạt giống cho giải."
         actions={
           <>
+            {createButton}
             <Button icon="refresh" size="lg" loading={recalc.isPending} onClick={() => recalc.mutate({ id: t.id, label: t.label })}>
               Tính lại điểm
             </Button>
@@ -575,6 +598,7 @@ export function RankingView() {
           onClose={() => setRemoving(null)}
         />
       )}
+      {createModal}
     </>
   );
 }
