@@ -5,10 +5,10 @@ import { commitOutcomes, type WeighCorner, type WeighDayStats } from "@/api/comp
 import { useCommitWeighDay } from "../hooks";
 
 const TONE: Record<string, BadgeTone> = { HELD: "pending", NO_WINNER: "red", WALKOVER: "ink" };
-const KIND: Record<string, string> = { HELD: "Giữ chờ", NO_WINNER: "Không người thắng", WALKOVER: "Thắng WO" };
+const KIND: Record<string, string> = { HELD: "Giữ chờ", NO_WINNER: "Giữ chờ · hai góc rớt", WALKOVER: "Thắng WO" };
 
 /** Preview of what committing the day does (walkovers, no-winner, held matches) before confirming. */
-export function WeighCommitModal({ day, corners, stats, onClose }: { day: number; corners: WeighCorner[]; stats: WeighDayStats; onClose: () => void }) {
+export function WeighCommitModal({ eventId, day, corners, stats, onClose }: { eventId: string; day: number; corners: WeighCorner[]; stats: WeighDayStats; onClose: () => void }) {
   const commit = useCommitWeighDay();
   const outcomes = commitOutcomes(corners);
   const count = (k: string) => outcomes.filter((o) => o.kind === k).length;
@@ -26,7 +26,7 @@ export function WeighCommitModal({ day, corners, stats, onClose }: { day: number
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="primary" icon="lockSm" loading={commit.isPending} onClick={() => commit.mutate(day, { onSuccess: onClose })}>
+          <Button variant="primary" icon="lockSm" loading={commit.isPending} onClick={() => commit.mutate({ eventId, day }, { onSuccess: onClose })}>
             Chốt cân ngày {day}
           </Button>
         </>
@@ -37,8 +37,7 @@ export function WeighCommitModal({ day, corners, stats, onClose }: { day: number
           [
             ["Rớt cân", stats.failed, "c-red"],
             ["Thắng WO", count("WALKOVER"), ""],
-            ["Không người thắng", count("NO_WINNER"), ""],
-            ["Giữ chờ", count("HELD"), ""],
+            ["Giữ chờ", count("HELD") + count("NO_WINNER"), ""],
           ] as const
         ).map(([l, v, c]) => (
           <div key={l} className="kpi">
