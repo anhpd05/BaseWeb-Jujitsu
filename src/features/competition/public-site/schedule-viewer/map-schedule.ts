@@ -25,7 +25,8 @@ function toStatus(m: IPublicScheduleMatch, live: Set<number>): ViewerStatus {
 // (Ngày 3, 2, 1) nên tab đầu, cũng là tab mở mặc định, là ngày mới nhất.
 export function mapPublicSchedule(payload: IPublicScheduleResponse): IMappedSchedule {
   const live = new Set(payload.live_match_ids);
-  const days: IViewerDay[] = payload.days.toSorted((a, b) => b.day - a.day).map((d) => ({
+  // Chép mảng trước khi sắp: payload nằm trong cache TanStack Query. Không dùng toSorted (Firefox < 115 không có).
+  const days: IViewerDay[] = [...payload.days].sort((a, b) => b.day - a.day).map((d) => ({
     label: `Ngày ${d.day}`,
     // "2026-11-22" → "22/11/2026"
     date: d.date.split("-").reverse().join("/"),
