@@ -64,9 +64,9 @@ function RevenueSpark({ orders }: { orders: Order[] }) {
       </header>
       <ul>
         {days.map((d, i) => (
-          <li key={i} className={vals[i] === max && vals[i] > 0 ? "is-top" : undefined}>
-            <span className="v">{vals[i] ? short(vals[i]) : "—"}</span>
-            <i style={{ height: `${Math.max(3, (vals[i] / max) * 100)}%` }} />
+          <li key={i} className={vals[i] === max && vals[i] > 0 ? "is-top" : vals[i] === 0 ? "is-zero" : undefined}>
+            {vals[i] > 0 && <span className="v">{short(vals[i])}</span>}
+            <i style={{ height: vals[i] > 0 ? Math.max(6, Math.round((vals[i] / max) * 80)) : 2 }} />
             <span className="d">{`${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`}</span>
           </li>
         ))}

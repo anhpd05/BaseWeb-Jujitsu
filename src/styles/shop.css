@@ -70,12 +70,13 @@
 .sh-spark header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px;}
 .sh-spark header b{font-family:var(--f-display);font-size:16px;font-weight:700;}
 .sh-spark header span{font-family:var(--f-display);font-size:20px;font-weight:800;color:var(--greenTx);font-variant-numeric:tabular-nums;}
-.sh-spark ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:end;height:112px;}
-.sh-spark li{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:4px;height:100%;min-width:0;}
-.sh-spark i{align-self:end;width:100%;max-width:56px;background:var(--blue);}
+.sh-spark ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;}
+.sh-spark li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0;height:116px;}
+.sh-spark i{display:block;width:100%;max-width:56px;background:var(--blueLine);}
+.sh-spark li.is-zero i{background:var(--line3);}
 .sh-spark li.is-top i{background:var(--gold);}
 .sh-spark .v{font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink);}
-.sh-spark .d{font-size:11px;color:var(--muted);}
+.sh-spark .d{margin-top:2px;padding-top:6px;width:100%;text-align:center;border-top:1px solid var(--line);font-size:11px;color:var(--muted);}
 
 /* khung chờ khi tải danh sách */
 .sh-skel{display:flex;flex-direction:column;gap:12px;padding:18px;}
