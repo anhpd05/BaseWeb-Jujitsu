@@ -84,7 +84,7 @@ export function ProductNewView() {
         }
       />
       {tried && count > 0 && <Alert tone="err">Còn {count} ô chưa hợp lệ — xem các ô báo đỏ bên dưới.</Alert>}
-      <div className="ad-new">
+      <div className="adm-new">
         <div className="stack">
           <Card>
             <div className="card-h">
@@ -95,7 +95,7 @@ export function ProductNewView() {
                 <Input value={name} invalid={!!show(nameErr)} aria-invalid={!!show(nameErr)} onChange={(e) => setName(e.target.value)} />
               </Field>
               <Field label="Mô tả" full>
-                <Textarea className="ad-textarea" value={desc} onChange={(e) => setDesc(e.target.value)} />
+                <Textarea className="adm-textarea" value={desc} onChange={(e) => setDesc(e.target.value)} />
               </Field>
               <Field label="Giá mặc định" hint="đồng" required error={show(priceErr)}>
                 <Input type="number" min={0} inputMode="numeric" value={price} invalid={!!show(priceErr)} aria-invalid={!!show(priceErr)} onChange={(e) => setPrice(e.target.value)} />
@@ -118,10 +118,10 @@ export function ProductNewView() {
                 Thêm ảnh
               </Button>
             </div>
-            <div className="card-b ad-rows">
+            <div className="card-b adm-rows">
               {images.length === 0 && <span className="cs">Chưa có ảnh thêm. Bấm “Thêm ảnh” để dán link (tối đa {MAX_PRODUCT_IMAGES} ảnh).</span>}
               {images.map((u, i) => (
-                <div key={i} className="ad-spec">
+                <div key={i} className="adm-spec">
                   <Field label={`Ảnh ${i + 1}`} error={show(galleryErrs[i])}>
                     <Input value={u} invalid={!!show(galleryErrs[i])} aria-invalid={!!show(galleryErrs[i])} onChange={(e) => setImages(images.map((x, j) => (j === i ? e.target.value : x)))} placeholder="https://…" />
                   </Field>
@@ -137,10 +137,10 @@ export function ProductNewView() {
                 Thêm dòng
               </Button>
             </div>
-            <div className="card-b ad-rows">
+            <div className="card-b adm-rows">
               {specs.length === 0 && <span className="cs">Chưa có thông số. Bấm “Thêm dòng” nếu cần.</span>}
               {specs.map((s, i) => (
-                <div key={i} className="ad-spec">
+                <div key={i} className="adm-spec">
                   <Field label="Tên thông số" error={show(specErrs[i])}>
                     <Input value={s[0]} invalid={!!show(specErrs[i])} aria-invalid={!!show(specErrs[i])} onChange={(e) => setSpecs(specs.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} placeholder="Ví dụ: Chất liệu" />
                   </Field>
@@ -159,11 +159,11 @@ export function ProductNewView() {
                 Thêm biến thể
               </Button>
             </div>
-            <div className="card-b ad-rows">
+            <div className="card-b adm-rows">
               {variants.map((v, i) => {
                 const e = variantErrs[i];
                 return (
-                  <div key={i} className="ad-var">
+                  <div key={i} className="adm-var">
                     <Field label={`Biến thể ${i + 1}`} required error={show(e.name)}>
                       <Input value={v.name} invalid={!!show(e.name)} aria-invalid={!!show(e.name)} onChange={(x) => setV(i, "name", x.target.value)} placeholder="Ví dụ: M" />
                     </Field>
@@ -183,7 +183,7 @@ export function ProductNewView() {
             </div>
           </Card>
         </div>
-        <Card className="ad-sum">
+        <Card className="adm-sum">
           <div className="card-h">
             <span className="h3">Tóm tắt</span>
           </div>
@@ -192,8 +192,8 @@ export function ProductNewView() {
               // eslint-disable-next-line @next/next/no-img-element -- link ảnh do BTC dán, domain bất kỳ nên không dùng next/image
               <img src={imageUrl.trim()} alt="" style={{ width: "100%", maxHeight: 180, objectFit: "cover" }} />
             )}
-            <b className="ad-sum-name">{name.trim() || "Tên sản phẩm"}</b>
-            <span className="ad-sum-price">{!blank(price) && Number.isFinite(Number(price)) ? money(+price) : "—"}</span>
+            <b className="adm-sum-name">{name.trim() || "Tên sản phẩm"}</b>
+            <span className="adm-sum-price">{!blank(price) && Number.isFinite(Number(price)) ? money(+price) : "—"}</span>
             <span className="cs">{variants.length} biến thể</span>
             <span className="cs">Tổng tồn {totalQty.toLocaleString("vi-VN")}</span>
           </div>

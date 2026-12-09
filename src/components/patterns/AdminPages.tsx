@@ -59,14 +59,14 @@ function Cell({ cell, right }: { cell: AdminCell | string; right: boolean }) {
   const badges = !c.badge ? [] : Array.isArray(c.badge) ? c.badge : [c.badge];
   return (
     <td className={right ? "r" : undefined}>
-      {c.t != null && c.t !== "" && <div className={cn("ad-t", c.mono && "mono", c.num && "num")}>{c.t}</div>}
+      {c.t != null && c.t !== "" && <div className={cn("adm-t", c.mono && "mono", c.num && "num")}>{c.t}</div>}
       {subs.map((x, i) => (
-        <small key={i} className="ad-s">
+        <small key={i} className="adm-s">
           {x}
         </small>
       ))}
       {badges.length > 0 && (
-        <div className="ad-b">
+        <div className="adm-b">
           {badges.map((b) => (
             <Badge key={b.label} tone={b.tone}>
               {b.label}
@@ -90,7 +90,7 @@ function DataTable({ cols, rows, minWidth, className }: { cols: AdminCol[]; rows
   const heads = cols.map(colOf);
   const hasActions = rows.some((r) => r.onDelete);
   return (
-    <Table minWidth={minWidth} className={cn("ad-tbl", className)}>
+    <Table minWidth={minWidth} className={cn("adm-tbl", className)}>
       <thead>
         <tr>
           {heads.map((h) => (
@@ -254,7 +254,7 @@ export function AdminList({
       />
       {stats && !loading && !error && <SignatureBand kind={bandKind} stats={stats} />}
       {extra && !loading && !error && extra}
-      {showBar && (tabs ? <div className="ad-bar">{tabs}{bar}</div> : bar)}
+      {showBar && (tabs ? <div className="adm-bar">{tabs}{bar}</div> : bar)}
       {error ? (
         <Alert
           tone="err"
@@ -296,7 +296,7 @@ export function AdminList({
           ) : (
             <>
               {grid ? <CardGrid rows={page.rows} /> : <DataTable cols={cols} rows={page.rows} minWidth={minWidth} className={tableClass} />}
-              <CardFooter className="ad-foot">
+              <CardFooter className="adm-foot">
                 <Pager p={page} always />
               </CardFooter>
             </>
@@ -354,7 +354,7 @@ export function AdminDetail({
         ))}
       />
       {stats && <SignatureBand kind={bandKind} stats={stats} />}
-      <div className="ad-sections">
+      <div className="adm-sections">
         {sections.map((s) => (
           <Card key={s.title}>
             <div className="card-h">
@@ -371,7 +371,7 @@ export function AdminDetail({
           <div className="card-h">
             <span className="h3">{t.title}</span>
           </div>
-          {t.filterTabs && <div className="ad-tabs">{t.filterTabs}</div>}
+          {t.filterTabs && <div className="adm-tabs">{t.filterTabs}</div>}
           {t.rows.length === 0 ? (
             <EmptyState title={t.emptyText ?? "Chưa có dữ liệu"}>
               {t.emptyAction && (
