@@ -7,7 +7,7 @@ import { useApiMutation } from "@/lib/query";
 import { useDeskToken } from "@/lib/venue-desk";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import * as venue from "@/api/scoring/venue";
-import { mainRemaining, medicalUsed, mmss, STATUS_LABEL, subRemaining, tally, type LiveState } from "./model";
+import { mainRemaining, medicalUsed, mmss, scoringKey, STATUS_LABEL, subRemaining, tally, type LiveState } from "./model";
 import { connectVenue, getJudgeSession, nowMs, type VenueRole } from "./socket";
 import { useLive } from "./store";
 
@@ -107,15 +107,15 @@ export function useLiveCore() {
   const l = useLive();
   const match = useLiveMatch();
   const now = useNow(l.status === "RUNNING" || l.brk.on || !!l.td.t0 || l.med.red.on || l.med.blue.on, (t) => clockText(l, t));
-  // Vừa dừng (bấm tạm dừng): giờ venue chốt có thể nhỉnh hơn số đang hiện vì lệch đồng hồ; giữ số nhỏ hơn để số không
-  // bật ngược lên (như MMA). Chỉ áp cho đúng trận, hiệp vừa chạy và đúng bản dừng đó; lệnh sau (chỉnh giờ, đặt lại)
+  // Vừa bấm tạm dừng: giờ venue chốt có thể nhỉnh hơn số đang hiện vì lệch đồng hồ; giữ số nhỏ hơn để số không bật
+  // ngược lên (như MMA). Chỉ áp cho RUNNING → PAUSED của đúng trận, hiệp và bản dừng đó; đặt lại, chỉnh giờ, hết giờ
   // hiện đúng số venue gửi.
   const clockKey = `${l.matchId}:${l.timerRound ?? l.round}`;
   const lastRun = useRef<{ key: string; shown: number; stoppedRem?: number } | null>(null);
   const core = deriveCore(l, match, now);
   const run = lastRun.current;
   if (l.status === "RUNNING") lastRun.current = { key: clockKey, shown: core.remaining };
-  else if (run?.key === clockKey && (run.stoppedRem ?? l.rem) === l.rem) {
+  else if (l.status === "PAUSED" && run?.key === clockKey && (run.stoppedRem ?? l.rem) === l.rem) {
     run.stoppedRem = l.rem;
     if (run.shown < core.remaining) {
       core.remaining = run.shown;
@@ -152,7 +152,11 @@ export function deriveCore(l: LiveState, m: MatchDTO | undefined, now: number) {
     category: m?.categoryName ?? "—",
     bout: m ? `#${m.bout}` : "",
     slot: m?.slotName ?? "",
+    /** Hiệp của đồng hồ (venue: có thể đi trước hiệp đang chấm khi bàn chưa duyệt). */
     roundLabel: l.ot ? "Hiệp phụ (OT)" : `Hiệp ${l.timerRound ?? l.round}`,
+    /** Hiệp giám định đang chấm và khóa của nó trong `rounds`. */
+    scoringLabel: l.ot ? "Hiệp phụ (OT)" : `Hiệp ${l.round}`,
+    scoringKey: scoringKey(l),
     remaining: rem,
     clock: mmss(rem),
     statusLabel: STATUS_LABEL[l.status],

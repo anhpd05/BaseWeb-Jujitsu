@@ -59,13 +59,14 @@ export function JudgeBoardView() {
   const [asking, setAsking] = useState(false);
   const [pick, setPick] = useState("");
   const J = live.judge;
-  // Cùng khóa hiệp với sendScores/reopen của store
-  const mine = c.l.rounds[c.l.round]?.[J.pos];
+  // Cùng khóa hiệp với sendScores/reopen (hiệp đang chấm; hiệp phụ là "OT")
+  const mine = c.l.rounds[c.scoringKey]?.[J.pos];
   const seat = c.l.judges.find((j) => j.pos === J.pos);
   const ro = J.state === "submitted" || J.state === "sending";
   const w = winningPoints(J.red, J.blue);
 
-  // Đã gửi mà phiếu không còn ở trạng thái chờ duyệt (đã duyệt, bỏ qua hoặc đã sang hiệp mới) thì Làm mới để chấm hiệp kế
+  // Đã gửi mà phiếu không còn ở trạng thái chờ duyệt (đã duyệt, bỏ qua hoặc đã sang hiệp mới) thì Làm mới để chấm hiệp
+  // kế. Venue tự đưa máy sang hiệp kế khi bàn duyệt; còn ở đây là hiệp cuối đã chốt, không còn gì để chấm.
   const moved = J.state === "submitted" && mine?.state !== "sent";
   const banner =
     J.state === "sending"
@@ -73,12 +74,12 @@ export function JudgeBoardView() {
       : J.state === "error"
         ? { text: `Chưa gửi được · ${CONN[J.conn]} · Bấm Gửi lại`, cls: "is-bad" }
         : moved
-          ? { text: "Hiệp đã chốt · Bấm Làm mới để chấm hiệp kế", cls: "is-bad" }
+          ? { text: VENUE_MODE ? "Hiệp đã chốt · Chờ trọng tài chính" : "Hiệp đã chốt · Bấm Làm mới để chấm hiệp kế", cls: "is-bad" }
           : J.state === "submitted"
             ? { text: "Đã gửi điểm · Chờ trọng tài chính duyệt", cls: "is-ok" }
             : { text: "Sẵn sàng chấm", cls: "" };
-  const resetLabel = moved ? "Làm mới · Chấm hiệp kế" : J.state === "submitted" ? "Mở lại phiếu để sửa" : "Làm mới";
-  const onReset = () => (moved ? live.newRound() : judgeControls.reopen());
+  const resetLabel = moved ? (VENUE_MODE ? "Hiệp đã chốt" : "Làm mới · Chấm hiệp kế") : J.state === "submitted" ? "Mở lại phiếu để sửa" : "Làm mới";
+  const onReset = () => (moved ? !VENUE_MODE && live.newRound() : judgeControls.reopen());
 
   const fighter = (k: Corner) => (
     <div className={cn("jb-pill", k === "red" ? "is-red" : "is-blue")}>
@@ -186,7 +187,7 @@ export function JudgeBoardView() {
             <span>vs.</span>
             {fighter("blue")}
           </div>
-          <h2 className="jb-round">{c.roundLabel}</h2>
+          <h2 className="jb-round">{c.scoringLabel}</h2>
 
           <div className="jb-rows">
             {CRITERIA.map(([label, key]) => (
@@ -257,7 +258,7 @@ export function JudgeBoardView() {
 
       <ConfirmDialog
         open={asking}
-        eyebrow={`Giám định ${J.pos} · ${c.roundLabel}`}
+        eyebrow={`Giám định ${J.pos} · ${c.scoringLabel}`}
         title="Gửi điểm hiệp này?"
         body={[line("blue"), line("red"), "Sau khi gửi, điểm bị khóa. Muốn sửa thì bấm Mở lại phiếu trước khi trọng tài chính duyệt."]}
         confirmLabel="Gửi điểm"

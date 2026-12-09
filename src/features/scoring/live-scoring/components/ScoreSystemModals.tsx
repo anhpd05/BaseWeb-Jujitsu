@@ -245,13 +245,15 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
   const [time, setTime] = useState(mmss(l.base - mainRemaining(l, nowMs())));
   const [desc, setDesc] = useState("");
   const [busy, setBusy] = useState(false);
+  // Trận lúc mở hộp thoại: laptop đổi trận giữa chừng thì venue từ chối, không ghi kết quả sang trận mới.
+  const [target] = useState(() => l.matchId);
   if (!m) return null;
   const ok = !!win && !!type;
   const nxt = next.data;
 
   const confirmVenue = async (corner: "RED" | "BLUE") => {
     setBusy(true);
-    const code = await roundControls.updateResult({
+    const code = await roundControls.updateResult(target ?? m.id, {
       win_corner: corner,
       result_type: type,
       finish_round: +round || null,
