@@ -144,32 +144,40 @@ function boardOf(view: LiveView, pos: JudgePos, current: JudgeBoard): JudgeBoard
 // Venue không trả lời trong khoảng này (venue tắt, mất nối) thì báo lỗi; lệnh không tự gửi lại.
 const ACK_TIMEOUT_MS = 5000;
 
-type Ack = { ok: true } | { ok: false; code: string };
+/** Ack của venue; lệnh bị từ chối có thể kèm dữ liệu (ví dụ số phiếu khi start_ot báo OT_CONFIRM_REQUIRED). */
+export type VenueAck = { ok: true } | ({ ok: false; code: string } & Record<string, unknown>);
 
 /**
  * Gửi một lệnh qua socket vai `role` của tab, chờ ack. Mất nối thì báo ngay, không để socket.io gửi bù lúc nối lại.
- * Màn hình chỉ đổi khi venue phát `state` mới (không sửa store trước). Trả mã lỗi (null = thành công) để màn gọi
- * tự xử lý; `quiet` không hiện toast cho các mã đó.
+ * Màn hình chỉ đổi khi venue phát `state` mới (không sửa store trước). Trả nguyên ack để màn gọi tự xử lý; `quiet`
+ * không hiện toast cho các mã đó.
  */
-export async function sendVenue(role: VenueRole, event: string, payload: object, quiet: string[] = []): Promise<string | null> {
+export async function sendVenueAck(role: VenueRole, event: string, payload: object, quiet: string[] = []): Promise<VenueAck> {
   const connection = [...connections.values()].find((c) => c.role === role);
-  const fail = (code: string) => {
+  const fail = (code: string): VenueAck => {
     if (!quiet.includes(code)) toast(messageForCode(code), "err");
-    return code;
+    return { ok: false, code };
   };
   if (!connection) return fail(role === "judge" ? "JUDGE_SESSION_INVALID" : "DESK_TOKEN_INVALID");
   if (!connection.socket.connected) return fail("VENUE_TIMEOUT");
-  let ack: Ack;
+  let ack: VenueAck;
   try {
     ack = await connection.socket.timeout(ACK_TIMEOUT_MS).emitWithAck(event, payload);
   } catch {
     return fail("VENUE_TIMEOUT");
   }
-  if (ack.ok) return null;
+  if (ack.ok) return ack;
   if (ack.code === "DESK_TOKEN_INVALID") clearDeskToken(connection.token);
   if (ack.code === "JUDGE_SESSION_INVALID") clearJudgeSession(connection.token);
-  return fail(ack.code);
+  if (!quiet.includes(ack.code)) toast(messageForCode(ack.code), "err");
+  return ack;
 }
+
+/** Như sendVenueAck nhưng chỉ trả mã lỗi (null = thành công). */
+export const sendVenue = async (role: VenueRole, event: string, payload: object, quiet: string[] = []): Promise<string | null> => {
+  const ack = await sendVenueAck(role, event, payload, quiet);
+  return ack.ok ? null : ack.code;
+};
 
 export type TimerEvent = "timer_start" | "timer_pause" | "timer_reset" | "timer_adjust" | "timer_set_duration";
 

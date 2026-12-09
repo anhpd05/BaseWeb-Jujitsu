@@ -284,6 +284,35 @@
 .ss-chk{width:24px;height:24px;margin:0;cursor:pointer;accent-color:var(--amber);}
 .ss-links{display:flex;flex-wrap:wrap;gap:6px;}
 .ss-note{margin:0;font-size:12.5px;color:var(--muted);}
+/* Bảng chốt điểm kiểu RoundEndTab của MMA: thanh nút trên bảng, hàng đang chọn, nhãn hiệp bấm để chọn */
+.ss-rnav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;}
+.ss-rounds tr.is-sel :is(th,td){background:var(--blueBg);}
+.ss-rlabel{min-width:48px;min-height:36px;padding:2px 8px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;
+  &:focus-visible{outline:3px solid var(--focus);outline-offset:2px;}
+}
+/* Popup Điểm giám định (JudgeScoresPopup), bước xác nhận Kết thúc trận (EndMatchPopup) */
+.ss-js-title{display:inline-flex;align-items:center;gap:10px;}
+.ss-js{
+  & th,& td{padding:10px 12px;}
+  & tbody th{font:800 16px var(--f-display);}
+  & .num{font:800 17px var(--f-display);font-variant-numeric:tabular-nums;}
+  & tr.is-skipped :is(th,td){color:var(--muted);}
+}
+.ss-js-note{display:inline-block;padding:2px 8px;background:var(--greenBg);color:var(--greenTx);font:700 12px var(--f-display);}
+/* Ô chọn góc thắng tô màu theo góc như EndMatchPopup của MMA */
+.ss-win-red{background:var(--redBg);} .ss-win-blue{background:var(--blueBg);}
+.ss-endc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.ss-endc-c{display:flex;flex-direction:column;gap:2px;padding:8px 10px;
+  & small{font:700 12px var(--f-display);}
+  & b{overflow-wrap:anywhere;}
+  &.is-red{background:var(--redBg);box-shadow:inset 0 0 0 1px var(--red);} &.is-red small{color:var(--redTx);}
+  &.is-blue{background:var(--blueBg);box-shadow:inset 0 0 0 1px var(--blue);} &.is-blue small{color:var(--blueTx);}
+}
+.ss-endw{margin:10px 0 4px;padding:10px 12px;text-align:center;font:800 16px var(--f-display);
+  &.is-red{background:var(--redBg);color:var(--redTx);box-shadow:inset 0 0 0 1px var(--red);}
+  &.is-blue{background:var(--blueBg);color:var(--blueTx);box-shadow:inset 0 0 0 1px var(--blue);}
+}
+.ss-endd{margin:0 0 10px;text-align:center;font-size:13px;color:var(--muted);}
 
 @media (min-width:1100px){
   .ss{height:100%;}

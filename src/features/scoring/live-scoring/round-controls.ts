@@ -2,7 +2,7 @@
 
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { JUDGE_POSITIONS, type JudgePos, type LiveState, type MatchResult } from "./model";
-import { sendVenue } from "./socket";
+import { sendVenue, sendVenueAck } from "./socket";
 import { useLive } from "./store";
 
 // Nút hiệp và trận của bàn điều khiển: duyệt hiệp, sửa điểm đã duyệt, bật màn chiếu, hiệp phụ, đặt lại toàn trận, ghi
@@ -16,6 +16,9 @@ const roundNumber = (key: string, l: Pick<LiveState, "roundCount">) => (key === 
 /** Lệnh bàn kèm trận màn đang hiện: venue từ chối (STALE_COMMAND) nếu laptop đã sang trận khác. */
 const sendDesk = (event: string, payload: object, quiet?: string[]) =>
   sendVenue("desk", event, { matchId: Number(useLive.getState().matchId), ...payload }, quiet);
+
+/** Kết quả hiện tại venue gửi kèm OT_CONFIRM_REQUIRED (tallyVerdict của MMA trên các hiệp đã duyệt). */
+export type OtVerdict = { verdict: "RED" | "BLUE" | "DRAW"; redVotes: number; blueVotes: number; drawVotes: number };
 
 export const roundControls = {
   /** Duyệt cả hiệp như MMA: ghế đã gửi được duyệt, ghế chưa gửi bị bỏ qua. */
@@ -39,11 +42,20 @@ export const roundControls = {
     l.log(`Sửa điểm ${pos} hiệp ${key}: ${red}-${blue}`);
     return Promise.resolve(null);
   },
-  /** Tạo hiệp phụ; `force` khi bàn đã xác nhận trận chưa hòa. Venue trả OT_CONFIRM_REQUIRED (không hiện toast) để hỏi lại. */
-  startOt: (force: boolean) => {
-    if (VENUE_MODE) return sendDesk("start_ot", { force }, ["OT_CONFIRM_REQUIRED"]);
-    useLive.getState().startOvertime();
-    return Promise.resolve(null);
+  /**
+   * Tạo hiệp phụ; `force` khi bàn đã xác nhận trận chưa hòa. Trả null khi đã tạo, kết quả hiện tại khi venue hỏi lại vì
+   * trận chưa hòa (OT_CONFIRM_REQUIRED, không hiện toast), mã lỗi khi bị từ chối.
+   */
+  startOt: async (force: boolean): Promise<OtVerdict | string | null> => {
+    if (!VENUE_MODE) {
+      useLive.getState().startOvertime();
+      return null;
+    }
+    const ack = await sendVenueAck("desk", "start_ot", { matchId: Number(useLive.getState().matchId), force }, ["OT_CONFIRM_REQUIRED"]);
+    if (ack.ok) return null;
+    if (ack.code !== "OT_CONFIRM_REQUIRED") return ack.code;
+    const { verdict, redVotes, blueVotes, drawVotes } = ack as unknown as OtVerdict;
+    return { verdict, redVotes, blueVotes, drawVotes };
   },
   resetAll: () => {
     if (VENUE_MODE) return sendDesk("reset_all", {});

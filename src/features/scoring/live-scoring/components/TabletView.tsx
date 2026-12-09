@@ -7,7 +7,7 @@ import { useLiveCore, useVenueSocket } from "../hooks";
 import { medicalUsed, mmss, STATUS_BADGE, subRemaining } from "../model";
 import { useLive } from "../store";
 import { DisplayFrame } from "./Displays";
-import { OvertimeModal, ResetAllModal } from "./ScoreSystemModals";
+import { ResetAllModal, useOvertime } from "./ScoreSystemModals";
 
 /** Tablet clock control used next to the mat: big buttons for the timer operations. */
 export function TabletView() {
@@ -15,7 +15,8 @@ export function TabletView() {
   const c = useLiveCore();
   const { l, now } = c;
   const live = useLive();
-  const [dialog, setDialog] = useState<"ot" | "reset" | null>(null);
+  const [dialog, setDialog] = useState<"reset" | null>(null);
+  const ot = useOvertime();
 
   return (
     <DisplayFrame title="Tablet đồng hồ" c={c} tone="ground" aside={<Badge tone={STATUS_BADGE[l.status]}>{c.statusLabel}</Badge>}>
@@ -56,8 +57,8 @@ export function TabletView() {
             Takedown
             <small>{l.td.on ? mmss(subRemaining(l.td, now)) : "20 giây"}</small>
           </button>
-          <button type="button" className="dsp-btn" onClick={() => setDialog("ot")}>
-            Hiệp phụ
+          <button type="button" className="dsp-btn" disabled={l.otUsed || ot.busy} onClick={ot.start}>
+            {l.otUsed ? "Hiệp phụ ✓" : "Hiệp phụ"}
           </button>
         </div>
         <div className="dsp-tb-group" role="group" aria-label="Y tế và đặt lại">
@@ -74,7 +75,7 @@ export function TabletView() {
           </button>
         </div>
       </div>
-      {dialog === "ot" && <OvertimeModal onClose={() => setDialog(null)} />}
+      {ot.modal}
       {dialog === "reset" && <ResetAllModal onClose={() => setDialog(null)} />}
     </DisplayFrame>
   );
