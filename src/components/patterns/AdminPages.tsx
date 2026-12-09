@@ -43,6 +43,10 @@ export type AdminRow = {
   /** Click / Enter on the row. */
   onClick?: () => void;
   onDelete?: () => void;
+  /** Class của <tr> (vd. `is-attn` làm nổi hàng cần xử lý). */
+  className?: string;
+  /** Nội dung thẻ khi danh sách ở chế độ lưới (`grid`). */
+  card?: ReactNode;
   /** Accessible name of the delete button, e.g. `Xóa video “Tên”`. */
   deleteLabel?: string;
 };
@@ -55,14 +59,14 @@ function Cell({ cell, right }: { cell: AdminCell | string; right: boolean }) {
   const badges = !c.badge ? [] : Array.isArray(c.badge) ? c.badge : [c.badge];
   return (
     <td className={right ? "r" : undefined}>
-      {c.t != null && c.t !== "" && <div className={cn("ad-t", c.mono && "mono", c.num && "num")}>{c.t}</div>}
+      {c.t != null && c.t !== "" && <div className={cn("adm-t", c.mono && "mono", c.num && "num")}>{c.t}</div>}
       {subs.map((x, i) => (
-        <small key={i} className="ad-s">
+        <small key={i} className="adm-s">
           {x}
         </small>
       ))}
       {badges.length > 0 && (
-        <div className="ad-b">
+        <div className="adm-b">
           {badges.map((b) => (
             <Badge key={b.label} tone={b.tone}>
               {b.label}
@@ -82,11 +86,11 @@ const onRowKey = (e: KeyboardEvent, run: () => void) => {
 };
 
 /** Table of the admin pages: clickable rows (mouse + Enter/Space), right-aligned columns, optional delete column. */
-function DataTable({ cols, rows, minWidth }: { cols: AdminCol[]; rows: AdminRow[]; minWidth: number }) {
+function DataTable({ cols, rows, minWidth, className }: { cols: AdminCol[]; rows: AdminRow[]; minWidth: number; className?: string }) {
   const heads = cols.map(colOf);
   const hasActions = rows.some((r) => r.onDelete);
   return (
-    <Table minWidth={minWidth} className="ad-tbl">
+    <Table minWidth={minWidth} className={cn("adm-tbl", className)}>
       <thead>
         <tr>
           {heads.map((h) => (
@@ -105,7 +109,7 @@ function DataTable({ cols, rows, minWidth }: { cols: AdminCol[]; rows: AdminRow[
         {rows.map((r) => (
           <tr
             key={r.key}
-            className={cn("hov", r.onClick && "clk")}
+            className={cn("hov", r.onClick && "clk", r.className)}
             tabIndex={r.onClick ? 0 : undefined}
             onClick={r.onClick}
             onKeyDown={r.onClick ? (e) => onRowKey(e, r.onClick!) : undefined}
@@ -133,6 +137,19 @@ export type AdminFilter = {
   options: [string, string][];
 };
 
+/** Lưới thẻ thay cho bảng: mỗi thẻ bấm/Enter như một dòng. */
+function CardGrid({ rows }: { rows: AdminRow[] }) {
+  return (
+    <ul className="sh-grid">
+      {rows.map((r) => (
+        <li key={r.key} className={cn("sh-card", r.onClick && "clk")} tabIndex={r.onClick ? 0 : undefined} onClick={r.onClick} onKeyDown={r.onClick ? (e) => onRowKey(e, r.onClick!) : undefined}>
+          {r.card}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Generic admin list: header → stats band → tabs / filters → table card with pager. */
 export function AdminList({
   eyebrow,
@@ -158,6 +175,9 @@ export function AdminList({
   pageSize = 10,
   resetKey,
   minWidth = 900,
+  grid,
+  tableClass,
+  extra,
 }: {
   eyebrow: string;
   title: string;
@@ -188,6 +208,12 @@ export function AdminList({
   /** Page goes back to 1 when this changes (the filter values). */
   resetKey?: unknown;
   minWidth?: number;
+  /** Hiện lưới thẻ (`row.card`) thay cho bảng. */
+  grid?: boolean;
+  /** Class thêm cho <table> (khoảng cách dòng, kiểu riêng của màn). */
+  tableClass?: string;
+  /** Khối thêm dưới dải số liệu (biểu đồ nhỏ…); ẩn khi đang tải hoặc lỗi. */
+  extra?: ReactNode;
 }) {
   const page = usePagination(rows, pageSize, resetKey);
   const showBar = !!(tabs || search || filters?.length);
@@ -227,7 +253,8 @@ export function AdminList({
         }
       />
       {stats && !loading && !error && <SignatureBand kind={bandKind} stats={stats} />}
-      {showBar && (tabs ? <div className="ad-bar">{tabs}{bar}</div> : bar)}
+      {extra && !loading && !error && extra}
+      {showBar && (tabs ? <div className="adm-bar">{tabs}{bar}</div> : bar)}
       {error ? (
         <Alert
           tone="err"
@@ -242,8 +269,11 @@ export function AdminList({
       ) : (
         <Card>
           {loading ? (
-            <div className="empty" role="status">
-              Đang tải…
+            <div className="sh-skel" role="status">
+              <span className="sr-only">Đang tải…</span>
+              {Array.from({ length: 6 }, (_, i) => (
+                <i key={i} aria-hidden />
+              ))}
             </div>
           ) : rows.length === 0 ? (
             filtered ? (
@@ -265,8 +295,8 @@ export function AdminList({
             )
           ) : (
             <>
-              <DataTable cols={cols} rows={page.rows} minWidth={minWidth} />
-              <CardFooter className="ad-foot">
+              {grid ? <CardGrid rows={page.rows} /> : <DataTable cols={cols} rows={page.rows} minWidth={minWidth} className={tableClass} />}
+              <CardFooter className="adm-foot">
                 <Pager p={page} always />
               </CardFooter>
             </>
@@ -324,7 +354,7 @@ export function AdminDetail({
         ))}
       />
       {stats && <SignatureBand kind={bandKind} stats={stats} />}
-      <div className="ad-sections">
+      <div className="adm-sections">
         {sections.map((s) => (
           <Card key={s.title}>
             <div className="card-h">
@@ -341,7 +371,7 @@ export function AdminDetail({
           <div className="card-h">
             <span className="h3">{t.title}</span>
           </div>
-          {t.filterTabs && <div className="ad-tabs">{t.filterTabs}</div>}
+          {t.filterTabs && <div className="adm-tabs">{t.filterTabs}</div>}
           {t.rows.length === 0 ? (
             <EmptyState title={t.emptyText ?? "Chưa có dữ liệu"}>
               {t.emptyAction && (

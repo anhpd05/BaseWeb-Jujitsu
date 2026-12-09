@@ -236,7 +236,9 @@ export function MatchesView() {
                 <Access perm={PERMS.MATCHES_RECORD_RESULT} hide>
                   <IconButton icon="edit" label="Sửa kết quả" onClick={() => dialogs.open("edit", m)} />
                 </Access>
-                <IconButton icon="file" label="Truy xuất điểm" onClick={() => dialogs.open("score", m)} />
+                <Access perm={PERMS.MATCH_SCORES_VIEW} hide>
+                  <IconButton icon="file" label="Truy xuất điểm" onClick={() => dialogs.open("score", m)} />
+                </Access>
               </>
             }
           />

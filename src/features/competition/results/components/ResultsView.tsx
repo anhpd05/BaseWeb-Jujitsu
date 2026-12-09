@@ -11,6 +11,10 @@ import { EventStatusBadge, useCurrentEvent } from "@/features/competition/events
 import { genderLabel } from "@/lib/format";
 import { getResults } from "@/api/competition/results";
 import { MedalIcon } from "./MedalIcon";
+import { groupPodiums } from "../results-groups";
+import { ResultsDetailTab } from "./ResultsDetailTab";
+import { ResultsPodiumTab } from "./ResultsPodiumTab";
+import { ResultsTallyTab } from "./ResultsTallyTab";
 
 type Tab = "podium" | "detail" | "overall";
 
@@ -21,7 +25,7 @@ export function ResultsView() {
   const router = useRouter();
   const toast = useToast();
   const { event, eventId } = useCurrentEvent();
-  const { data: r, isError, refetch } = useQuery({ queryKey: ["results", eventId], queryFn: () => getResults(eventId) });
+  const { data: r, isError, refetch } = useQuery({ queryKey: ["results", eventId], queryFn: () => getResults(eventId), enabled: !!eventId });
   const { data: discs = [] } = useDisciplines();
   const { data: cats = [] } = useCategories(eventId);
   const [tab, setTab] = useState<Tab>("podium");
@@ -43,9 +47,11 @@ export function ResultsView() {
   if (!r || !event) return null;
 
   const podiums = r.podiums.filter((p) => (f.disc === "all" || String(p.disciplineId) === f.disc) && (f.g === "all" || String(p.gender) === f.g) && (f.age === "all" || p.ageGroup === f.age));
-  const tally = r.tally.map((t, i) => ({ ...t, rank: i + 1 }));
+  const tally = r.tally;
+  // Bộ lọc chỉ áp cho tab Chi tiết; tab Bục luôn hiện đủ nội dung.
+  const groups = groupPodiums(tab === "detail" ? podiums : r.podiums);
+  const woByCat = new Map(r.walkovers.map((w) => [w.categoryId, w.count]));
   const sum = (k: "gold" | "silver" | "bronze") => r.tally.reduce((n, t) => n + t[k], 0);
-  const meta = (p: (typeof podiums)[number]) => `${p.disciplineName} · ${genderLabel(p.gender)} · ${p.ageGroup}`;
   const filtered = f.disc !== "all" || f.g !== "all" || f.age !== "all";
   const filterText = [
     f.disc !== "all" && `Loại hình: ${discs.find((d) => String(d.id) === f.disc)?.name ?? f.disc}`,
@@ -99,12 +105,12 @@ export function ResultsView() {
         value={tab}
         onChange={setTab}
         items={[
-          { value: "podium", label: "Bục trao giải", count: podiums.length },
+          { value: "podium", label: "Bục trao giải", count: r.podiums.length },
           { value: "detail", label: "Chi tiết", count: podiums.length },
-          { value: "overall", label: "Bảng tổng sắp", count: tally.length },
+          { value: "overall", label: "Bảng HCV", count: tally.length },
         ]}
       />
-      {tab !== "overall" && (
+      {tab === "detail" && (
         <FilterBar>
           <FilterItem label="Loại hình">
             <Select aria-label="Loại hình" value={f.disc} onChange={(e) => setF({ ...f, disc: e.target.value })} options={[{ value: "all", label: "Mọi loại hình" }, ...discs.map((d) => ({ value: String(d.id), label: d.name }))]} />
@@ -135,7 +141,7 @@ export function ResultsView() {
         </FilterBar>
       )}
 
-      {tab !== "overall" && noPodiums && (
+      {tab !== "overall" && (tab === "detail" ? noPodiums : r.podiums.length === 0) && (
         <Card>
           {r.podiums.length === 0 ? (
             <div className="rs-empty">
@@ -158,179 +164,9 @@ export function ResultsView() {
         </Card>
       )}
 
-      {tab === "podium" && podiums.length > 0 && (
-        <div className="grid-cards rs-grid">
-          {podiums.map((p) => (
-            <div key={p.categoryId} className="card rs-card">
-              <div>
-                <div className="rs-card-t">{p.name}</div>
-                <div className="rs-card-m">
-                  {meta(p)}
-                  {p.roundRobin && " · vòng tròn"}
-                </div>
-              </div>
-              <div className="rs-podium">
-                <div className="p is-silver">
-                  <MedalIcon rank={2} width={64} />
-                  <div className="n">{p.silver.name}</div>
-                  <div className="u">{p.silver.unit}</div>
-                  <div className="blk">2</div>
-                </div>
-                <div className="p is-gold">
-                  <MedalIcon rank={1} width={80} />
-                  <div className="n">{p.gold.name}</div>
-                  <div className="u">{p.gold.unit}</div>
-                  <div className="blk">1</div>
-                </div>
-                <div className="p is-bronze">
-                  <MedalIcon rank={3} width={64} />
-                  <div className="n">{p.bronze[0]?.name ?? "—"}</div>
-                  <div className="u">{p.bronze[0]?.unit ?? ""}</div>
-                  {p.bronze[1] && (
-                    <>
-                      <div className="n">{p.bronze[1].name}</div>
-                      <div className="u">{p.bronze[1].unit}</div>
-                    </>
-                  )}
-                  <div className="blk">3</div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {tab === "detail" && !noPodiums && (
-        <Card>
-          <div className="tw">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>Nội dung</th>
-                  <th>
-                    <span className="rs-th">
-                      <MedalIcon rank={1} width={28} />
-                      Vàng
-                    </span>
-                  </th>
-                  <th>
-                    <span className="rs-th">
-                      <MedalIcon rank={2} width={28} />
-                      Bạc
-                    </span>
-                  </th>
-                  <th>
-                    <span className="rs-th">
-                      <MedalIcon rank={3} width={28} />
-                      Đồng
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.unsupported.map((u) => (
-                  <tr key={u.name}>
-                    <td>
-                      <b>{u.name}</b>
-                    </td>
-                    <td colSpan={3}>
-                      <span className="badge b-line">Chưa hỗ trợ</span>
-                      <span className="rs-why">{u.why}</span>
-                    </td>
-                  </tr>
-                ))}
-                {podiums.map((p) => (
-                  <tr key={p.categoryId}>
-                    <td className="rs-cell">
-                      <b>{p.name}</b>
-                      <small>{meta(p)}</small>
-                    </td>
-                    <td className="rs-cell">
-                      <b>{p.gold.name}</b>
-                      <small>{p.gold.unit}</small>
-                    </td>
-                    <td className="rs-cell">
-                      {p.silver.name}
-                      <small>{p.silver.unit}</small>
-                    </td>
-                    <td className="rs-cell">
-                      {p.bronze.length === 0
-                        ? "—"
-                        : p.bronze.map((b) => (
-                            <div key={b.name}>
-                              {b.name}
-                              <small>{b.unit}</small>
-                            </div>
-                          ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-
-      {tab === "overall" &&
-        (tally.length === 0 ? (
-          <Card>
-            <EmptyState title="Chưa có đơn vị nào có huy chương">Bảng tổng sắp hiện khi có nội dung đấu xong.</EmptyState>
-          </Card>
-        ) : (
-          <Card>
-            <div className="tw">
-              <table className="tbl inv">
-                <thead>
-                  <tr>
-                    <th className="rs-rk">Hạng</th>
-                    <th>Đơn vị</th>
-                    <th className="r">
-                      <span className="rs-th">
-                        <MedalIcon rank={1} width={28} />
-                        Vàng
-                      </span>
-                    </th>
-                    <th className="r">
-                      <span className="rs-th">
-                        <MedalIcon rank={2} width={28} />
-                        Bạc
-                      </span>
-                    </th>
-                    <th className="r">
-                      <span className="rs-th">
-                        <MedalIcon rank={3} width={28} />
-                        Đồng
-                      </span>
-                    </th>
-                    <th className="r">Tổng</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tally.map((t) => (
-                    <tr key={t.unitId}>
-                      <td>
-                        <span className="rs-rank">
-                          <b className="num">{t.rank}</b>
-                          {t.rank <= 3 && <MedalIcon rank={t.rank as 1 | 2 | 3} width={36} />}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="rs-unit">
-                          <span className="rs-sw" style={{ background: t.color }} />
-                          <b>{t.name}</b>
-                        </div>
-                      </td>
-                      <td className="r num">{t.gold}</td>
-                      <td className="r num">{t.silver}</td>
-                      <td className="r num">{t.bronze}</td>
-                      <td className="r num c-muted">{t.total}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        ))}
+      {tab === "podium" && r.podiums.length > 0 && <ResultsPodiumTab groups={groups} walkovers={woByCat} onAdjust={setMedalFor} />}
+      {tab === "detail" && !noPodiums && <ResultsDetailTab groups={groups} unsupported={r.unsupported} />}
+      {tab === "overall" && <ResultsTallyTab tally={tally} />}
       {medalFor && <MedalAdjustDialog categoryId={medalFor} onClose={() => setMedalFor(null)} />}
     </>
   );
