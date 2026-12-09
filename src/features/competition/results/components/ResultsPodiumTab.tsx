@@ -1,0 +1,59 @@
+import type { Medalist, Podium } from "@/api/competition/results";
+import { Badge, Button, Card, PersonCell, Tag } from "@/components/ui";
+import { initials } from "@/lib/format";
+import { type IPodiumGroup, weightOf } from "../results-groups";
+
+/** Một ô huy chương: tên viết tắt, họ tên, đơn vị; rỗng thì gạch ngang. */
+function MedalCell({ label, who }: { label: string; who?: Medalist }) {
+  return (
+    <div className="rs-mc">
+      <div className="rs-mc-l">{label}</div>
+      {who ? <PersonCell initials={initials(who.name)} name={who.name} meta={who.unit} size={32} /> : <span className="c-muted">—</span>}
+    </div>
+  );
+}
+
+/** Tab "Bục trao giải": mỗi nhóm một thẻ, mỗi hạng cân một dòng 4 ô (vô địch, hạng nhì, hai đồng); dòng có WO bấm để rà huy chương. */
+export function ResultsPodiumTab({ groups, walkovers, onAdjust }: { groups: IPodiumGroup[]; walkovers: ReadonlyMap<string, number>; onAdjust: (categoryId: string) => void }) {
+  return (
+    <>
+      {groups.map((g) => (
+        <Card key={g.key} className="rs-group">
+          <div className="rs-group-h">
+            <h2>{g.label}</h2>
+            <span>{g.podiums.length} hạng cân</span>
+          </div>
+          {g.podiums.map((p: Podium) => {
+            const wo = walkovers.get(p.categoryId);
+            return (
+              <div key={p.categoryId} className="rs-row">
+                <div className="rs-row-c">
+                  <Tag>{weightOf(p)}</Tag>
+                  <div>
+                    <div className="rs-card-t">{p.name}</div>
+                    <div className="rs-card-m">
+                      {p.ageGroup}
+                      {p.roundRobin && " · vòng tròn"}
+                    </div>
+                    <div className="row rs-badges">
+                      <Badge tone="ok">Đã kết thúc</Badge>
+                      {wo != null && (
+                        <Button variant="ghost" size="sm" icon="medal" onClick={() => onAdjust(p.categoryId)}>
+                          {wo} trận W.O · rà HC
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <MedalCell label="Vô địch" who={p.gold} />
+                <MedalCell label="Hạng nhì" who={p.silver} />
+                <MedalCell label="Đồng hạng 3" who={p.bronze[0]} />
+                <MedalCell label="Đồng hạng 3" who={p.bronze[1]} />
+              </div>
+            );
+          })}
+        </Card>
+      ))}
+    </>
+  );
+}
