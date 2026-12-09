@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, Badge, Button, Field, FormGrid, Help, Input, KeyValue, Label, Modal, Segmented, Select } from "@/components/ui";
 import { MATCH_STATUS, type MatchDTO } from "@/features/competition/matches";
 import { formatDate } from "@/lib/format";
+import { isDefined } from "@/lib/guards";
 import type { Board, BoardSlot } from "@/api/competition/schedule";
 import type { ScheduleBoard } from "../hooks";
 import { isLocked, roundDistance, weekday } from "../model";
@@ -265,7 +266,8 @@ export function AssignRoundsModal({ board, slot, matches, onDone, onClose }: { b
             ...new Set(
               g.matchIds
                 .map((id) => b.slots.find((s) => s.queue.includes(id)))
-                .filter((s): s is BoardSlot => !!s && s.slotId !== slot.slotId)
+                .filter(isDefined)
+                .filter((s) => s.slotId !== slot.slotId)
                 .map((s) => `${s.name} (N${s.day})`),
             ),
           ].join(", ");

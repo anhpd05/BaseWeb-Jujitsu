@@ -1,19 +1,26 @@
 "use client";
 
-import { useState } from "react";
-import { AdminList, ConfirmActionDialog, SchemaFormModal, type ConfirmAction } from "@/components/patterns";
+import dynamic from "next/dynamic";
+import { useCallback, useMemo, useState } from "react";
+import { AdminList, ConfirmActionDialog, type ConfirmAction } from "@/components/patterns";
+import { withAccess } from "@/components/layout/withAccess";
 import type { IMission, MissionAction, MissionPeriod, MissionTracking } from "@/api/identity/missions";
 import { useCan } from "@/context/AuthContext";
 import { PERMS } from "@/lib/permissions";
 import { useDeleteMission, useMissions, useSaveMission } from "../hooks";
 import { ACTION_LABEL, PERIOD_LABEL, TRACKING_LABEL } from "../model";
 
+// Form chỉ tải khi mở lần đầu: không đưa vào bundle của màn danh sách.
+const SchemaFormModal = dynamic(() => import("@/components/patterns/SchemaFormModal").then((m) => m.SchemaFormModal), { ssr: false });
+
 const str = (v: string | boolean | null | undefined) => (typeof v === "string" ? v : "");
 const int = (v: string | boolean | null | undefined) => Math.max(0, Math.floor(Number(v) || 0));
 const options = <K extends string>(labels: Record<K, string>) => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
 
-/** Nội dung · Nhiệm vụ — nhiệm vụ ngày/tuần mà app fan hiển thị, kèm số Xu thưởng. */
-export function MissionsList() {
+/** Nội dung · Nhiệm vụ — nhiệm vụ ngày/tuần mà app fan hiển thị, kèm số Xu thưởng. Cần quyền MISSIONS_LIST (HOC withAccess). */
+export const MissionsList = withAccess(MissionsListView, PERMS.MISSIONS_LIST);
+
+function MissionsListView() {
   const { data: all = [], isLoading, isError, refetch } = useMissions();
   const save = useSaveMission();
   const del = useDeleteMission();
@@ -25,8 +32,12 @@ export function MissionsList() {
   const [form, setForm] = useState<{ mission: IMission | null } | null>(null);
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
   const key = q.trim().toLowerCase();
-  const rows = all.filter((m) => (!key || m.title.toLowerCase().includes(key) || m.code.toLowerCase().includes(key)) && (period === "all" || m.period === period));
-  const daily = all.filter((m) => m.is_active && m.period === "DAILY");
+  const rows = useMemo(
+    () => all.filter((m) => (!key || m.title.toLowerCase().includes(key) || m.code.toLowerCase().includes(key)) && (period === "all" || m.period === period)),
+    [all, key, period],
+  );
+  const dailyReward = useMemo(() => all.filter((m) => m.is_active && m.period === "DAILY").reduce((sum, m) => sum + m.reward, 0), [all]);
+  const closeForm = useCallback(() => setForm(null), []);
   const editing = form?.mission ?? null;
 
   return (
@@ -59,7 +70,7 @@ export function MissionsList() {
           ["Đang bật", all.filter((m) => m.is_active).length, "green"],
           ["Hằng ngày", all.filter((m) => m.period === "DAILY").length, "ink"],
           ["Hằng tuần", all.filter((m) => m.period === "WEEKLY").length, "ink"],
-          ["Xu tối đa mỗi ngày", daily.reduce((sum, m) => sum + m.reward, 0), "gold"],
+          ["Xu tối đa mỗi ngày", dailyReward, "gold"],
         ]}
         cols={["Nhiệm vụ", "Kỳ", "Việc phải làm", "Trạng thái", { label: "Số lần", r: true }, { label: "Xu thưởng", r: true }]}
         minWidth={860}
@@ -107,7 +118,7 @@ export function MissionsList() {
             { key: "display_order", label: "Thứ tự hiển thị", type: "number", min: 0, value: editing?.display_order ?? all.length + 1 },
             { key: "is_active", label: "Đang bật", type: "switch", value: editing?.is_active ?? true },
           ]}
-          onClose={() => setForm(null)}
+          onClose={closeForm}
           onSubmit={(v) =>
             save.mutate(
               {

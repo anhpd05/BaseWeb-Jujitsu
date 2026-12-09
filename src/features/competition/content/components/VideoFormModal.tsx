@@ -8,8 +8,8 @@ import { useEvents } from "@/features/competition/events";
 import { useMatches } from "@/features/competition/matches";
 import { isYoutubeUrl, type Video } from "@/api/competition/content";
 import { useFetchVideoMetadata, useSaveVideo } from "../hooks";
+import { VIDEO_CATEGORIES } from "../video-categories";
 
-export const VIDEO_CATEGORIES = ["Full fight", "Highlight", "Hướng dẫn", "Phỏng vấn", "Faceoff"];
 type Meta = { channel: string };
 
 /** Add / edit a CMS video: YouTube link, optional metadata fetch, category, order, flags, links to event / match / athlete. */
