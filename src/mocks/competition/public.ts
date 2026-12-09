@@ -3,12 +3,10 @@ import type { PublicMedalist, PublicCategoryResult, PublicResults } from "@/api/
 import { getCompetitionDb } from "./store";
 import { getBracket } from "./brackets";
 import { ageGroupOf, medalsOf, personOf } from "./engine";
-import { listMatches } from "./matches";
-import { getSchedule } from "./schedule";
 import type { Gender, MockData, Registration } from "@/types/domain";
 
 // Spectator-facing data: no login, scoped by the ?eventId the link carries.
-// Danh sách giải, chi tiết giải và hạng mục công khai đã chạy trên BE thật; ở đây chỉ còn lịch, trận, sơ đồ, kết quả.
+// Danh sách giải, chi tiết giải, hạng mục và lịch công khai đã chạy trên BE thật; ở đây chỉ còn sơ đồ, kết quả.
 
 const genderWord = (g: Gender | null) => (g === "M" ? "Nam" : g === "F" ? "Nữ" : "Hỗn hợp");
 
@@ -87,15 +85,6 @@ const pub = { public: true };
 const visible = (id: string) => getCompetitionDb().events.some((e) => e.id === id && !e.hiddenFromPublic);
 
 export const publicRoutes = [
-  route(
-    "GET /public/events/:id/schedule",
-    async ({ params }) => {
-      const s = await getSchedule(params.id);
-      return visible(params.id) && s.publishedAt ? s : { ...s, slots: [], publishedAt: null };
-    },
-    pub,
-  ),
-  route("GET /public/events/:id/matches", async ({ params }) => (visible(params.id) ? listMatches(params.id, { publishedOnly: true }) : []), pub),
   route(
     "GET /public/categories/:id/bracket",
     async ({ params }) => {

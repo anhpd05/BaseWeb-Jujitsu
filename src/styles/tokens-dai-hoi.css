@@ -160,3 +160,95 @@
   --goldHi:var(--gold);
   color-scheme:light;
 }
+
+/* Màn Lịch thi đấu công khai (Viewer, features/competition/public-site/schedule-viewer), bố cục theo màn của MMA. Gốc
+   .sv-root mang thêm class theme-dai-hoi-light khi nền trắng, nên --sv-* trỏ về token vai trò (--ground, --ink…) tự theo
+   theme; chỉ màu repo chưa có mới thêm giá trị MMA. Bảng ánh xạ: docs/design-tokens.md mục "Lịch thi đấu công khai". */
+.sv-root {
+  /* màu thương hiệu, giống nhau ở hai nền */
+  --sv-live:var(--state-live);
+  --sv-live-2:var(--brand-orange);
+  --sv-focus:var(--state-focus);
+  --sv-green:var(--brand-green);
+  --sv-cyan:var(--brand-cyan);
+  --sv-yellow:var(--brand-yellow);
+  --sv-hero-1:var(--brand-navy-1);
+  --sv-hero-2:var(--brand-navy-2);
+  --sv-hero-3:var(--brand-navy-3);
+  /* vạch 6 màu chuyển mềm: đầu băng hero, dưới tab ngày đang chọn, chân trang */
+  --sv-spectrum:linear-gradient(90deg,var(--brand-red),var(--brand-orange) 20%,var(--brand-yellow) 40%,var(--brand-green) 60%,var(--brand-cyan) 80%,var(--brand-blue));
+  /* vai trò theo nền xanh / trắng */
+  --sv-page:var(--ground);
+  --sv-surface:var(--paper);
+  --sv-surface-hover:var(--hover);
+  --sv-line:var(--line);
+  --sv-line-strong:var(--line3);
+  --sv-text:var(--ink);
+  --sv-muted:var(--muted);
+  --sv-faint:var(--faint);
+  --sv-red-corner:var(--redTx);
+  --sv-blue-corner:var(--blueTx);
+  --sv-on-corner:var(--on-inv);
+  --sv-notice-bg:var(--notice-bg);
+  --sv-notice-text:var(--notice-text);
+  --sv-up-text:var(--tealTx);
+  --sv-up-bg:var(--tealBg);
+  /* thẻ sàn: nhãn "Đang thi đấu" / "Hoàn thành" */
+  --sv-live-pill-line:color-mix(in srgb,var(--state-live) 45%,transparent);
+  --sv-live-pill-bg:color-mix(in srgb,var(--state-live) 14%,transparent);
+  --sv-done-pill-line:color-mix(in srgb,var(--brand-green) 40%,transparent);
+  --sv-live-glow:color-mix(in srgb,var(--state-live) 55%,transparent);
+  /* (suy ra) nền đỏ live có chữ trắng (nhãn "Đang diễn ra", nút tự cuộn khi bật): đỏ live 3,6:1 với chữ trắng, pha đen đạt 5:1 */
+  --sv-live-solid:color-mix(in srgb,var(--state-live) 80%,black);
+  /* băng hero (luôn navy ở cả hai nền): quầng sáng, lưới, chữ "thi đấu", nhãn góc, khung kính, khung trận nổi bật */
+  --sv-hero-glow:color-mix(in srgb,#5096ff 55%,transparent);
+  --sv-hero-glow-2:color-mix(in srgb,var(--brand-cyan) 18%,transparent);
+  --sv-hero-grid:color-mix(in srgb,var(--white) 6%,transparent);
+  --sv-title-to:#bfe9ff;
+  --sv-title-shine:#ffe95c;
+  --sv-title-shadow:0 6px 30px color-mix(in srgb,#00145a 45%,transparent);
+  --sv-hero-red:#ff8a90;
+  --sv-hero-blue:#8fd3ff;
+  --sv-hero-blue-bar:#2fa8ff;
+  --sv-glass-btn:color-mix(in srgb,#030e3c 45%,transparent);
+  --sv-glass-btn-hover:color-mix(in srgb,#030e3c 65%,transparent);
+  --sv-glass:color-mix(in srgb,#030e3c 55%,transparent);
+  --sv-glass-md:color-mix(in srgb,#030e3c 32%,transparent);
+  --sv-logo-shadow:0 10px 28px -14px color-mix(in srgb,var(--black) 60%,transparent);
+  --sv-clock-ring:color-mix(in srgb,var(--brand-green) 25%,transparent);
+  --sv-next-line:color-mix(in srgb,var(--brand-cyan) 50%,transparent);
+  --sv-next-bg:color-mix(in srgb,var(--brand-cyan) 15%,transparent);
+  --sv-next-text:#9feaff;
+  --sv-spot-bg:linear-gradient(160deg,color-mix(in srgb,#041248 82%,transparent),color-mix(in srgb,#041248 60%,transparent));
+  --sv-spot-shadow:0 24px 60px -28px color-mix(in srgb,var(--black) 80%,transparent);
+  /* dải lụa (SVG + vệt sáng three.js đọc giá trị lúc chạy): màu dải chưa có trong bảng gốc */
+  --sv-rb-red:#ff1f1f;
+  --sv-rb-amber:#ffb000;
+  --sv-rb-yellow:#ffe600;
+  --sv-rb-yellow-hi:#ffe95c;
+  --sv-rb-green-hi:#7cf05a;
+  --sv-rb-cyan-hi:#9ff0ff;
+  --sv-rb-streak:#bff4ff;
+  /* màu sàn của thẻ sàn: ViewerMatCard gán inline theo thứ tự sàn (--mat-1..6) */
+  --sv-mat:var(--mat-1);
+  /* chữ trên ô "SÀN" màu sáng (đỏ, xanh lá, cam, xanh lơ, vàng): navy đậm, ≥4,5:1; sàn xanh dương giữ chữ trắng */
+  --sv-mat-ink:#0b1a45;
+}
+.sv-root[data-theme="dark"] {
+  --sv-surface-2:#263d7f;
+  --sv-chip:color-mix(in srgb,var(--white) 7%,transparent);
+  --sv-chip-line:color-mix(in srgb,var(--white) 14%,transparent);
+  --sv-notice-line:color-mix(in srgb,var(--brand-yellow) 32%,transparent);
+  --sv-up-line:color-mix(in srgb,var(--brand-cyan) 38%,transparent);
+  --sv-live-row:linear-gradient(90deg,color-mix(in srgb,var(--state-live) 22%,transparent),color-mix(in srgb,var(--brand-orange) 6%,transparent) 55%,transparent);
+  --sv-shadow:0 1px 0 color-mix(in srgb,var(--white) 5%,transparent) inset,0 18px 40px -24px color-mix(in srgb,var(--black) 70%,transparent);
+}
+.sv-root[data-theme="light"] {
+  --sv-surface-2:#f4f7fd;
+  --sv-chip:#f0f4fc;
+  --sv-chip-line:#d6e0f3;
+  --sv-notice-line:#f1d36a;
+  --sv-up-line:#a6dcf6;
+  --sv-live-row:linear-gradient(90deg,color-mix(in srgb,var(--state-live) 13%,transparent),color-mix(in srgb,var(--brand-orange) 4%,transparent) 55%,transparent);
+  --sv-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent),0 16px 34px -22px color-mix(in srgb,var(--ink) 28%,transparent);
+}

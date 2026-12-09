@@ -43,17 +43,13 @@ export function useResolvedPublicEvent(eventId: string | null): ResolvedPublicEv
     retry: () => void (isDefault ? eventsQuery.refetch() : foundQuery.refetch()),
   };
 }
+// Lịch công khai của giải (cây ngày → sàn → trận); tự làm mới 5 giây khi tab đang hiện, lỗi nhịp sau thì giữ dữ liệu cũ.
 export const usePublicSchedule = (eventId: string) =>
   useQuery({
     queryKey: ["public", "schedule", eventId],
     queryFn: () => api.getPublicSchedule(eventId),
     enabled: !!eventId,
-  });
-export const usePublicMatches = (eventId: string) =>
-  useQuery({
-    queryKey: ["public", "matches", eventId],
-    queryFn: () => api.listPublicMatches(eventId),
-    enabled: !!eventId,
+    refetchInterval: 5000,
   });
 export const usePublicCategories = (eventId: string) =>
   useQuery({
