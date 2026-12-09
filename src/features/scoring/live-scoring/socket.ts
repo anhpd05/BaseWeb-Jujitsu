@@ -33,7 +33,7 @@ export function connectVenue(role: VenueRole, deskToken: string | null): () => v
   socket.on("connect_error", () => setLink("offline"));
   socket.on("auth_error", ({ code }: { code: string }) => {
     setLink("denied");
-    // Token bàn hết hạn: xoá để DeskGate hiện lại màn nhập mã.
+    // Token bàn hết hạn: xoá để AuthProvider đưa về /login nhập lại mã bàn.
     if (code === "DESK_TOKEN_INVALID") setDeskToken(null);
   });
   socket.on("state", (event: StateEvent) => {

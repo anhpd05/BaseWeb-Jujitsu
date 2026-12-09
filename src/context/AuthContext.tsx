@@ -10,6 +10,7 @@ import { StateFrame } from "@/components/layout/PageStates";
 import type { ApiError } from "@/lib/http";
 import { areaAllows, AREA_ROLES, ROLE_INFO, type Role } from "@/lib/navigation";
 import { hasPermission, isSuperAdmin, type PermCode } from "@/lib/permissions";
+import { DESK_USER, isVenueDesk, useDeskToken } from "@/lib/venue-desk";
 import { useSession, useSessionEndedByUser } from "@/store/session";
 import type { IAuthContextValue } from "@/types/identity.auth";
 
@@ -17,39 +18,53 @@ const AuthContext = createContext<IAuthContextValue<Role> | null>(null);
 
 // Bọc khung một khu nội bộ (AppLayout): khôi phục phiên sau F5, chặn tài khoản không có vai trò của khu, rồi cấp
 // { area, user } cho mọi màn bên trong qua useAuth(). Gateway vẫn kiểm quyền mỗi request; đây chỉ để không vẽ trang
-// mà mọi request sẽ bị từ chối.
+// mà mọi request sẽ bị từ chối. Khu trọng tài chính trên laptop sân (chế độ venue): phiên là token bàn do /login cấp
+// bằng mã bàn, không hỏi identity để mất Internet vẫn vào được.
 export function AuthProvider({ area, children }: { area: Role; children: ReactNode }) {
   const session = useSession();
   const endedByUser = useSessionEndedByUser();
   const router = useRouter();
   const queryClient = useQueryClient();
   const pathname = usePathname();
-  const allowed = AREA_ROLES[area];
+  const venueDesk = isVenueDesk(area);
+  const deskToken = useDeskToken();
+  // Khu cần tài khoản cloud (identity).
+  const cloud = !!AREA_ROLES[area] && !venueDesk;
   const [restoreError, setRestoreError] = useState<ApiError | null>(null);
   // Giữ cùng một object khi khu và phiên không đổi, để các màn đọc useAuth() không vẽ lại vô cớ.
-  const value = useMemo(() => ({ area, user: session?.user ?? null }), [area, session]);
+  const value = useMemo(
+    () => ({ area, user: venueDesk ? (deskToken ? DESK_USER : null) : (session?.user ?? null) }),
+    [area, session, venueDesk, deskToken],
+  );
 
   // Vừa F5 hoặc mở tab mới thì phiên chưa biết: hỏi identity (GET /admin/me, tự làm mới token nếu cần).
   useEffect(() => {
-    if (allowed) void restoreSession().then(setRestoreError);
-  }, [allowed]);
+    if (cloud) void restoreSession().then(setRestoreError);
+  }, [cloud]);
 
   // Mất phiên: xóa dữ liệu đã tải của tài khoản cũ rồi về /login. Bấm Thoát thì về /login trơn; hết hạn hoặc bị thu hồi
   // thì giữ trang đang mở (cả query ?eventId=...) trong next để đăng nhập xong quay lại đúng màn.
   useEffect(() => {
-    if (!allowed || session !== null) return;
+    if (!cloud || session !== null) return;
     queryClient.clear();
     // Effect chỉ chạy ở trình duyệt nên có window.
     router.replace(endedByUser ? "/login" : `/login?next=${encodeURIComponent(pathname + window.location.search)}`);
-  }, [allowed, session, endedByUser, pathname, router, queryClient]);
+  }, [cloud, session, endedByUser, pathname, router, queryClient]);
+
+  // Bàn trên laptop sân chưa có token (chưa nhập mã, rời bàn, token hết hạn): về /login, giữ màn đang mở trong next.
+  // undefined là chưa đọc sessionStorage nên chưa chuyển.
+  useEffect(() => {
+    if (venueDesk && deskToken === null) router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
+  }, [venueDesk, deskToken, pathname, router]);
 
   // Đã vào được khu với phiên hợp lệ: lần tự quay lại từ /login (nếu có) đã thành công, xóa mốc chống lặp.
   useEffect(() => {
-    if (allowed && session && areaAllows(area, session.user.roles)) clearAutoReturn();
-  }, [allowed, area, session]);
+    if (cloud && session && areaAllows(area, session.user.roles)) clearAutoReturn();
+  }, [cloud, area, session]);
 
+  if (venueDesk) return deskToken ? <AuthContext.Provider value={value}>{children}</AuthContext.Provider> : null;
   // Khu không cần tài khoản (giám định vào bằng PIN): không chặn, user là null.
-  if (!allowed) return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  if (!cloud) return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
   // Lỗi hạ tầng lúc khôi phục (identity tạm lỗi, mất mạng) không phải đăng xuất: cho thử lại, không đẩy về /login.
   if (session === undefined && restoreError)
     return (

@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import type { MatchDTO, ResultInput } from "@/api/competition/matches";
 import { useApiMutation } from "@/lib/query";
-import { getDeskToken, subscribeDeskToken, VENUE_MODE } from "@/lib/venue-mode";
+import { useDeskToken } from "@/lib/venue-desk";
+import { VENUE_MODE } from "@/lib/venue-mode";
 import * as venue from "@/api/scoring/venue";
 import { mainRemaining, mmss, STATUS_LABEL, tally, type LiveState } from "./model";
 import { connectVenue, type VenueRole } from "./socket";
@@ -13,15 +14,12 @@ import { useLive } from "./store";
 // Venue chạy trên chính laptop (localhost): gọi kể cả khi trình duyệt báo mất mạng, không để TanStack tạm dừng query.
 const ALWAYS = "always" as const;
 
-/** Token phiên bàn của tab (sessionStorage); server render và lần hydrate đầu là null. */
-export const useDeskToken = () => useSyncExternalStore(subscribeDeskToken, getDeskToken, () => null);
-
 /** Chế độ venue: nối socket với vai role (bàn cần token bàn) và nhận trạng thái trận vào useLive. Không bật venue thì thôi. */
 export function useVenueSocket(role: VenueRole) {
   const token = useDeskToken();
   useEffect(() => {
     if (!VENUE_MODE || (role === "desk" && !token)) return;
-    return connectVenue(role, token);
+    return connectVenue(role, token ?? null);
   }, [role, token]);
 }
 

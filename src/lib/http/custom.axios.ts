@@ -310,7 +310,7 @@ gatewayHttp.interceptors.response.use(undefined, async (error: unknown) => {
 });
 
 // Laptop sân: gắn token bàn trọng tài chính (nếu tab đã nhập mã bàn); venue trả 401 DESK_TOKEN_INVALID thì xoá token để
-// màn nhập mã bàn hiện lại. Lỗi nào cũng đổi sang ApiError.
+// AuthProvider đưa về /login nhập lại mã bàn. Lỗi nào cũng đổi sang ApiError.
 venueHttp.interceptors.request.use((config) => {
   const deskToken = getDeskToken();
   if (deskToken) config.headers.set("x-desk-token", deskToken);

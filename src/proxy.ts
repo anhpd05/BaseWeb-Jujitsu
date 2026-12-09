@@ -98,7 +98,7 @@ export async function proxy(request: NextRequest) {
   // matcher bên dưới chỉ cho /btc, /admin, /headjudge vào đây nên đoạn đầu đường dẫn luôn là tên khu.
   const [, area, screen] = request.nextUrl.pathname.split("/") as [string, Role, string | undefined];
   if (area === "headjudge" && screen && OPEN_HEADJUDGE_SCREENS.includes(screen)) return NextResponse.next();
-  // Chế độ venue: màn bàn trọng tài chính dùng mã bàn của laptop (DeskGate), không cần tài khoản cloud.
+  // Chế độ venue: màn bàn trọng tài chính dùng mã bàn của laptop (AuthProvider kiểm token bàn), không cần tài khoản cloud.
   if (VENUE_MODE && area === "headjudge" && screen && VENUE_DESK_SCREENS.includes(screen)) return NextResponse.next();
   const allowed = AREA_ROLES[area];
   if (!allowed) return NextResponse.next();
