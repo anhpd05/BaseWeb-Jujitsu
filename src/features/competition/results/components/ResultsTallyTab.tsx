@@ -26,16 +26,16 @@ export function ResultsTallyTab({ tally }: { tally: MedalTallyRow[] }) {
             <tr>
               <th className="rs-rk">#</th>
               <th>CLB / đơn vị</th>
-              <th className="r">Vàng</th>
-              <th className="r">Bạc</th>
-              <th className="r">Đồng</th>
+              <th className="r"><span className="rs-th"><MedalIcon rank={1} width={28} />Vàng</span></th>
+              <th className="r"><span className="rs-th"><MedalIcon rank={2} width={28} />Bạc</span></th>
+              <th className="r"><span className="rs-th"><MedalIcon rank={3} width={28} />Đồng</span></th>
               <th className="r">Tổng</th>
               <th>Tỉ lệ</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((t) => (
-              <tr key={t.unitId}>
+              <tr key={t.unitId} className={t.rank <= 3 ? `rs-top is-${t.rank}` : undefined}>
                 <td>
                   <span className="rs-rank">
                     <b className="num">{t.rank}</b>
@@ -58,7 +58,7 @@ export function ResultsTallyTab({ tally }: { tally: MedalTallyRow[] }) {
                 </td>
                 <td>
                   <div className="rs-share">
-                    <Progress value={t.share} width={96} />
+                    <Progress value={t.share} width={140} />
                     <span className="num">{t.share}%</span>
                   </div>
                 </td>
@@ -66,7 +66,7 @@ export function ResultsTallyTab({ tally }: { tally: MedalTallyRow[] }) {
             ))}
           </tbody>
           <tfoot>
-            <tr>
+            <tr className="rs-sum">
               <td />
               <td>
                 <b>Tổng cộng</b>
