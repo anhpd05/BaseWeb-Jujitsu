@@ -1,0 +1,96 @@
+/* /admin/cmsProducts, /admin/cmsOrders · lưới thẻ sản phẩm, thanh tồn kho, avatar khách, số đếm tab theo màu, hàng đơn nổi bật. */
+@layer components {
+.sh-tbl td{padding-block:14px;}
+
+/* ô sản phẩm: ảnh vuông to + tên */
+.sh-prod{display:flex;align-items:center;gap:14px;min-width:0;}
+.sh-img{display:flex;align-items:center;justify-content:center;width:64px;height:64px;flex:none;object-fit:cover;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);}
+.sh-name{font-family:var(--f-display);font-size:17px;font-weight:700;line-height:1.15;overflow-wrap:anywhere;}
+.sh-sub{display:block;margin-top:3px;font-size:12px;color:var(--muted);}
+
+/* giá nổi bật + giá gạch */
+.sh-price{font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--goldHi);}
+.sh-was{display:block;margin-top:4px;font-size:12px;color:var(--muted);text-decoration:line-through;font-variant-numeric:tabular-nums;}
+
+/* tồn kho: số + thanh; đỏ khi sắp hết, vàng khi có biến thể hết hàng */
+.sh-stock{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:96px;font-variant-numeric:tabular-nums;}
+.sh-stock b{font-family:var(--f-display);font-size:18px;font-weight:800;line-height:1;}
+.sh-bar{display:block;width:100%;height:6px;background:var(--track);}
+.sh-bar i{display:block;height:100%;background:var(--green);}
+.sh-stock.is-warn .sh-bar i{background:var(--amber);}
+.sh-stock.is-short .sh-bar i{background:var(--red);}
+.sh-stock.is-short b{color:var(--redTx);}
+.sh-note{font-size:12px;color:var(--amberTx);}
+.sh-stock.is-short .sh-note{color:var(--redTx);}
+
+/* lưới thẻ sản phẩm */
+.sh-grid{list-style:none;margin:0;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:16px;}
+.sh-card{position:relative;display:flex;flex-direction:column;min-width:0;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);transition:transform .15s,box-shadow .15s;}
+.sh-card.clk{cursor:pointer;}
+.sh-card:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px var(--line3),0 10px 26px color-mix(in srgb,var(--black) 35%,transparent);}
+.sh-card:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+.sh-pic{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;width:100%;object-fit:cover;background:var(--field);color:var(--muted);}
+.sh-card:has(.sh-body.is-off) .sh-pic{filter:grayscale(1);opacity:.55;}
+.sh-badges{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:4px;}
+.sh-badges .badge{background:var(--ground);box-shadow:inset 0 0 0 1px var(--line3);}
+.sh-body{display:flex;flex-direction:column;gap:8px;flex:1;padding:14px;}
+.sh-body .sh-stock{align-items:stretch;min-width:0;}
+.sh-body .sh-price{font-size:24px;}
+.sh-price-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;}
+.sh-price-row .sh-was{margin:0;}
+.sh-meta{display:flex;gap:14px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line2);font-size:12px;color:var(--muted);}
+
+/* chuyển lưới / bảng */
+.sh-views{display:flex;gap:4px;}
+.sh-views .btn[aria-pressed="true"]{background:var(--white);color:var(--on-inv);}
+
+/* đơn hàng */
+.sh-code{font-family:var(--f-mono);font-size:12px;letter-spacing:.02em;color:var(--blueTx);}
+.sh-total{font-family:var(--f-display);font-size:20px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+.sh-total.is-void{color:var(--muted);font-weight:700;}
+.sh-st{display:flex;flex-direction:column;align-items:flex-start;gap:4px;}
+.sh-st small{font-size:12px;font-weight:400;color:var(--muted);}
+.sh-tbl tr.is-attn td{background:var(--amberBg);}
+.sh-tbl tr.is-attn td:first-child{box-shadow:inset 4px 0 0 var(--amber);}
+.sh-tbl tr.is-refund td{background:var(--redBg);}
+.sh-tbl tr.is-refund td:first-child{box-shadow:inset 4px 0 0 var(--red);}
+.tab .n[data-tone="ok"]{color:var(--greenTx);}
+.tab .n[data-tone="blue"]{color:var(--blueTx);}
+.tab .n[data-tone="amber"]{color:var(--amberTx);}
+.tab .n[data-tone="red"]{color:var(--redTx);}
+.tab .n[data-tone="grey"]{color:var(--muted);}
+
+/* ảnh thứ hai hiện khi rê chuột / focus thẻ */
+.sh-frame{position:relative;display:block;overflow:hidden;}
+.sh-alt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;background:var(--field);}
+.sh-card:is(:hover,:focus-visible) .sh-alt{opacity:1;}
+
+/* biểu đồ cột doanh thu 7 ngày */
+.sh-spark{padding:14px 18px 12px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);}
+.sh-spark header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px;}
+.sh-spark header b{font-family:var(--f-display);font-size:16px;font-weight:700;}
+.sh-spark header span{font-family:var(--f-display);font-size:20px;font-weight:800;color:var(--greenTx);font-variant-numeric:tabular-nums;}
+.sh-spark ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;}
+.sh-spark li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0;height:116px;}
+.sh-spark i{display:block;width:100%;max-width:56px;background:var(--blueLine);}
+.sh-spark li.is-zero i{background:var(--line3);}
+.sh-spark li.is-top i{background:var(--gold);}
+.sh-spark .v{font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink);}
+.sh-spark .d{margin-top:2px;padding-top:6px;width:100%;text-align:center;border-top:1px solid var(--line);font-size:11px;color:var(--muted);}
+
+/* khung chờ khi tải danh sách */
+.sh-skel{display:flex;flex-direction:column;gap:12px;padding:18px;}
+.sh-skel i{display:block;height:44px;background:linear-gradient(90deg,var(--raise) 25%,var(--raise2) 50%,var(--raise) 75%);background-size:200% 100%;animation:sh-shimmer 1.4s linear infinite;}
+@keyframes sh-shimmer{to{background-position:-200% 0;}}
+@media (prefers-reduced-motion:reduce){.sh-skel i{animation:none;}}
+
+@media (max-width:560px){
+  .sh-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px;}
+  .sh-body{padding:10px;gap:6px;}
+  .sh-name{font-size:15px;}
+  .sh-body .sh-price{font-size:20px;}
+  .sh-meta{gap:10px;}
+  .sh-spark{padding:12px;}
+  .sh-spark ul{gap:4px;}
+}
+}

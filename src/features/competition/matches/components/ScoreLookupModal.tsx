@@ -8,7 +8,7 @@ import { useScoreLookup } from "../hooks";
 export function ScoreLookupModal({ eventId, initialBout, onClose }: { eventId: string; initialBout: string; onClose: () => void }) {
   const [bout, setBout] = useState(initialBout);
   const q = bout.replace("#", "").trim();
-  const { data } = useScoreLookup(eventId, q);
+  const { data, isError } = useScoreLookup(eventId, q);
 
   return (
     <Modal
@@ -33,6 +33,7 @@ export function ScoreLookupModal({ eventId, initialBout, onClose }: { eventId: s
       {!q && (
         <EmptyState title="Trận chưa có số">Nhập số trận đã chốt để tra điểm. Trận chưa có số không tra được.</EmptyState>
       )}
+      {q && isError && <Alert tone="err">Không tải được phiếu điểm.</Alert>}
       {q && data?.state === "notfound" && <Alert tone="err">Không tìm thấy trận #{q} trong giải đang chọn.</Alert>}
       {q && data?.state === "nopoints" && (
         <Alert tone="info">
@@ -52,38 +53,42 @@ export function ScoreLookupModal({ eventId, initialBout, onClose }: { eventId: s
                 {data.match.blue}
               </div>
             </div>
-            <Badge tone={data.source === "live" ? "live" : "teal"}>source: {data.source === "live" ? "redis · trận đang diễn ra" : "archive · trận đã lưu trữ"}</Badge>
+            <Badge tone={data.source === "live" ? "live" : "teal"}>source: {data.source === "live" ? "live · trận đang diễn ra" : "archive · trận đã có kết quả"}</Badge>
           </div>
-          <div className="lbl">Hiệp 1 · điểm theo giám định</div>
-          <div className="jgrid">
-            {data.judges.map((j) => (
-              <div key={j.judge} className="jbox">
-                <div className="row sb">
-                  <span className="hd">{j.judge}</span>
-                  <Badge tone={j.approved ? "ok" : "pending"}>{j.approved ? "Đã duyệt" : "Chưa duyệt"}</Badge>
-                </div>
-                <div className="sc" style={{ fontWeight: 700 }}>
-                  <span className="c-red">Đỏ</span>
-                  <span className="c-blue">Xanh</span>
-                </div>
-                {(
-                  [
-                    ["Kỹ thuật", "tech"],
-                    ["Winning", "win"],
-                    ["Phạt", "pen"],
-                    ["Kết thúc", "fin"],
-                  ] as const
-                ).map(([label, k]) => (
-                  <div key={k} className="sc">
-                    <span>
-                      {label} {j.red[k]}
-                    </span>
-                    <span>{j.blue[k]}</span>
+          {data.rounds.map((r) => (
+            <div key={r.round}>
+              <div className="lbl">Hiệp {r.round} · điểm theo giám định</div>
+              <div className="jgrid">
+                {r.judges.map((j) => (
+                  <div key={j.judge} className="jbox">
+                    <div className="row sb">
+                      <span className="hd">{j.judge}</span>
+                      <Badge tone={j.approved ? "ok" : "pending"}>{j.approved ? "Đã duyệt" : "Chưa duyệt"}</Badge>
+                    </div>
+                    <div className="sc" style={{ fontWeight: 700 }}>
+                      <span className="c-red">Đỏ</span>
+                      <span className="c-blue">Xanh</span>
+                    </div>
+                    {(
+                      [
+                        ["Kỹ thuật", "tech"],
+                        ["Winning", "win"],
+                        ["Phạt", "pen"],
+                        ["Kết thúc", "fin"],
+                      ] as const
+                    ).map(([label, k]) => (
+                      <div key={k} className="sc">
+                        <span>
+                          {label} {j.red[k]}
+                        </span>
+                        <span>{j.blue[k]}</span>
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </>
       )}
     </Modal>

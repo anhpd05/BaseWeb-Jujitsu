@@ -1,20 +1,20 @@
 /* /admin/adDash, adLeague, adEvents, adFighters, adRanking · Tổng quan hệ thống và nhánh PRO.
-   Tổng quan dùng lại .dash-* và .todo của dashboard.css (.ad-*). Bảng dùng ô tên hai dòng (.pr-two); bảng xếp hạng .pr-*;
+   Tổng quan dùng lại .dash-* và .todo của dashboard.css (.adm-*). Bảng dùng ô tên hai dòng (.pr-two); bảng xếp hạng .pr-*;
    thẻ võ sĩ .pf-* giữ ảnh nền võ sĩ; thẻ đấu trong modal .pr-bout*. */
 @layer components {
 /* ---------- Tổng quan ---------- */
-.ad-alert{padding:16px 24px 0;}
-.ad-act{
+.adm-alert{padding:16px 24px 0;}
+.adm-act{
   display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px;min-height:44px;padding:12px 24px;border-top:1px solid var(--line);color:var(--ink);
   &:hover{background:var(--hover);color:var(--ink);}
   & b{display:block;font-weight:600;font-size:14px;}
   & small{display:block;margin-top:3px;font-size:12px;color:var(--muted);}
 }
-.ad-act-t{
+.adm-act-t{
   & b{font:800 17px/1 var(--f-display);font-variant-numeric:tabular-nums;}
   & small{margin-top:4px;font-variant-numeric:tabular-nums;}
 }
-.ad-clear{margin:0;padding:16px 14px;font-size:13.5px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);}
+.adm-clear{margin:0;padding:16px 14px;font-size:13.5px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);}
 
 /* ---------- Bảng ---------- */
 .pr-cell{display:flex;align-items:center;gap:12px;min-width:0;}
@@ -117,7 +117,7 @@
   .pr-split{grid-template-columns:minmax(0,1fr);}
 }
 @media (max-width:900px){
-  .ad-alert{padding-inline:16px;}
-  .ad-act{padding-inline:16px;}
+  .adm-alert{padding-inline:16px;}
+  .adm-act{padding-inline:16px;}
 }
 }

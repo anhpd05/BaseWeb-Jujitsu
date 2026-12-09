@@ -6,14 +6,14 @@ import { SITE_URL } from "@/lib/navigation";
 import { DEFAULT_OPEN_GRAPH, WEBSITE_JSON_LD } from "@/lib/seo";
 
 const barlow = Barlow({
-  subsets: ["latin", "latin-ext", "vietnamese"],
+  subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-barlow",
   display: "swap",
 });
 
 const barlowCondensed = Barlow_Condensed({
-  subsets: ["latin", "latin-ext", "vietnamese"],
+  subsets: ["latin", "vietnamese"],
   weight: ["600", "700", "800"],
   style: ["normal", "italic"],
   variable: "--font-barlow-condensed",

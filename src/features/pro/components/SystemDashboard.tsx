@@ -71,14 +71,14 @@ export function SystemDashboard() {
 
   return (
     <div className="dash">
-      <section className="dash-hero" aria-labelledby="ad-title">
+      <section className="dash-hero" aria-labelledby="adm-title">
         <DaiHoiRibbons className="dash-ribbons" />
         <div className="dash-hero-in">
           <span className="dash-eyebrow">
             {live.length > 0 && <i />}
             {focus ? (live.length ? "Event PRO đang diễn ra" : "Event PRO kế tiếp") : "Admin CMS"}
           </span>
-          <h1 className="dash-title" id="ad-title">
+          <h1 className="dash-title" id="adm-title">
             Tổng quan hệ thống
           </h1>
           {focus ? (
@@ -125,7 +125,7 @@ export function SystemDashboard() {
       </div>
 
       {failed.length > 0 && (
-        <div className="ad-alert">
+        <div className="adm-alert">
           <Alert
             tone="err"
             action={
@@ -140,16 +140,16 @@ export function SystemDashboard() {
       )}
 
       <div className="dash-body">
-        <section className="dash-main" aria-labelledby="ad-activity">
+        <section className="dash-main" aria-labelledby="adm-activity">
           <div className="dash-sh">
-            <h2 className="dash-h2" id="ad-activity">
+            <h2 className="dash-h2" id="adm-activity">
               Hoạt động gần đây
             </h2>
           </div>
           {activity.length ? (
             activity.map((a) => (
-              <Link key={`${a.at}-${a.title}`} href={a.href} className="ad-act">
-                <span className="ad-act-t">
+              <Link key={`${a.at}-${a.title}`} href={a.href} className="adm-act">
+                <span className="adm-act-t">
                   <b>{formatDate(a.at).slice(0, 5)}</b>
                   {a.at.length > 10 && <small>{formatDateTime(a.at).slice(-5)}</small>}
                 </span>
@@ -169,8 +169,8 @@ export function SystemDashboard() {
             </div>
           )}
         </section>
-        <aside className="dash-side" aria-labelledby="ad-todo">
-          <h2 className="dash-h2" id="ad-todo">
+        <aside className="dash-side" aria-labelledby="adm-todo">
+          <h2 className="dash-h2" id="adm-todo">
             Cần xử lý
           </h2>
           {todos.length ? (
@@ -187,7 +187,7 @@ export function SystemDashboard() {
               </Link>
             ))
           ) : (
-            <p className="ad-clear">Không có việc nào cần xử lý lúc này.</p>
+            <p className="adm-clear">Không có việc nào cần xử lý lúc này.</p>
           )}
         </aside>
       </div>

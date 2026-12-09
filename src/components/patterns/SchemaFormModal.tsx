@@ -93,7 +93,7 @@ export function SchemaFormModal({
               {(!f.type || f.type === "text" || f.type === "number" || f.type === "email" || f.type === "password" || f.type === "datetime-local") && (
                 <Input type={f.type ?? "text"} min={f.min} invalid={tried && !!errs[f.key]} aria-invalid={tried && !!errs[f.key]} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />
               )}
-              {f.type === "textarea" && <Textarea className="ad-textarea" value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />}
+              {f.type === "textarea" && <Textarea className="adm-textarea" value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />}
               {f.type === "select" && (
                 <Select
                   aria-label={f.label}

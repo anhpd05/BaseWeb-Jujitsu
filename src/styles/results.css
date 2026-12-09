@@ -22,7 +22,10 @@
 }
 
 /* bảng */
-.rs-wo{margin-top:6px;gap:6px;}
+.rs-wo{
+  margin-top:6px;gap:6px;
+  & .btn{max-width:100%;height:auto;min-height:32px;white-space:normal;text-align:left;}
+}
 .rs-cell{
   & small{display:block;margin-top:2px;font-size:11px;font-weight:400;color:var(--muted);}
   & div + div{margin-top:6px;}
@@ -33,6 +36,67 @@
 .rs-rank{display:flex;align-items:center;gap:8px;min-height:32px;}
 .rs-unit{display:flex;align-items:center;gap:10px;}
 .rs-sw{display:block;width:12px;height:12px;flex:none;}
+
+/* nhóm bục: mỗi hạng cân một dòng, cột đầu là hạng cân, 4 ô huy chương */
+.rs-group{margin-bottom:16px;}
+.rs-group-h{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:2px solid var(--ink);
+  & h2{margin:0;font-family:var(--f-display);font-size:18px;font-weight:800;text-transform:uppercase;}
+  & span{font-size:12px;font-weight:700;color:var(--muted);}
+}
+.rs-row{
+  display:grid;grid-template-columns:minmax(200px,1.1fr) repeat(4,minmax(0,1fr));gap:12px;padding:16px;border-bottom:1px solid var(--line);align-items:start;
+  &:last-child{border-bottom:0;}
+}
+.rs-row-c{display:flex;gap:10px;align-items:flex-start;min-width:0;}
+.rs-badges{margin-top:6px;gap:6px;flex-wrap:wrap;}
+.rs-mc{
+  min-width:0;padding:10px 12px 12px;border-top:3px solid var(--line);background:color-mix(in srgb,var(--raise) 55%,transparent);
+  &.is-1{border-top-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);}
+  &.is-2{border-top-color:var(--silver);}
+  &.is-3{border-top-color:var(--bronze);}
+  & .who{align-items:flex-start;}
+  & .who .n{font-family:var(--f-display);font-size:15px;font-weight:700;line-height:1.2;}
+  &.is-1 .who .n{font-size:17px;font-weight:800;}
+  & .who .m{margin-top:2px;}
+}
+.rs-mc-l{margin-bottom:8px;font-family:var(--f-display);font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;}
+@media (max-width:900px){
+  .rs-row{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .rs-row-c{grid-column:1 / -1;}
+}
+
+/* chi tiết: bảng + khung tổng sắp bên phải */
+.rs-split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;margin-top:12px;align-items:start;}
+@media (max-width:900px){.rs-split{grid-template-columns:minmax(0,1fr);}}
+.rs-first td{border-top:2px solid var(--line);}
+.rs-kg{font-family:var(--f-display);font-size:18px;font-weight:800;}
+.rs-tr.is-1 td{background:color-mix(in srgb,var(--gold) 12%,transparent);}
+.rs-tr.is-1 td b{font-size:15px;}
+.rs-tr.is-2 td:nth-child(2),.rs-tr.is-3 td:nth-child(2){font-weight:700;}
+.rs-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
+  & i{display:block;width:10px;height:10px;background:var(--gold);}
+  &.is-2 i{background:var(--silver);}
+  &.is-3 i{background:var(--bronze);}
+}
+.rs-side{padding:0 16px 8px;}
+.rs-side-t{margin:0 -16px;padding:12px 16px;border-bottom:2px solid var(--ink);font-family:var(--f-display);font-size:16px;font-weight:800;text-transform:uppercase;}
+.rs-side-l{
+  margin:0;padding:0;list-style:none;
+  & li{display:grid;grid-template-columns:20px minmax(0,1fr) repeat(3,auto);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;}
+  & li:last-child{border-bottom:0;}
+}
+
+/* bảng HCV */
+.rs-tally-t{margin:0;padding:12px 16px;border-bottom:2px solid var(--ink);font-family:var(--f-display);font-size:18px;font-weight:800;text-transform:uppercase;}
+.rs-top td{padding-top:14px;padding-bottom:14px;}
+.rs-top.is-1 td{background:color-mix(in srgb,var(--gold) 12%,transparent);}
+.rs-top.is-2 td{background:color-mix(in srgb,var(--silver) 10%,transparent);}
+.rs-top.is-3 td{background:color-mix(in srgb,var(--bronze) 12%,transparent);}
+.rs-top .rs-unit b{font-size:15px;}
+.rs-sum td{border-top:2px solid var(--ink);font-family:var(--f-display);font-size:15px;text-transform:uppercase;}
+.rs-av{width:28px;height:28px;font-size:11px;}
+.rs-share{display:flex;align-items:center;gap:8px;}
 
 /* rỗng: huy chương mặt sau treo trên chữ */
 .rs-empty{
