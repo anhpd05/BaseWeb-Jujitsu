@@ -6,8 +6,9 @@ import * as api from "@/api/competition/announcements";
 
 export const announcementKeys = { byEvent: (eventId: string) => ["announcements", eventId] as const };
 
-// Thông báo của giải đang chọn theo thứ tự hiển thị (cả thông báo ẩn).
-export const useAnnouncements = (eventId: string) => useQuery({ queryKey: announcementKeys.byEvent(eventId), queryFn: () => api.listAnnouncements(eventId) });
+// Thông báo của giải đang chọn theo thứ tự hiển thị (cả thông báo ẩn); chưa chọn giải thì không gọi.
+export const useAnnouncements = (eventId: string) =>
+  useQuery({ queryKey: announcementKeys.byEvent(eventId), queryFn: () => api.listAnnouncements(eventId), enabled: eventId !== "" });
 
 // Câu báo sau khi lưu: tạo mới có chọn gửi đẩy thì nói rõ đã gửi hay gửi lỗi.
 function savedMessage(id: string | null, saved: api.Announcement, sendPush?: boolean) {
