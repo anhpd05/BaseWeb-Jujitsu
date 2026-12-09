@@ -69,6 +69,8 @@
     color:var(--ink);font-size:14px;font-weight:600;text-align:left;cursor:pointer;transition:background .18s;}
   & button:hover{background:var(--raise);}
   & button[aria-checked="true"]{background:var(--brand-navy-1);color:var(--white);box-shadow:inset 3px 0 0 var(--brand-yellow);}
+  /* số vai trò lẻ: ô cuối kéo hết hàng, không để trống một nửa */
+  & button:last-child:nth-child(odd){grid-column:1/-1;}
   & svg{flex:none;}
 }
 .login-pw{position:relative;& .inp{padding-right:50px;}}
@@ -93,6 +95,7 @@
 .login-links{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
   & .btn{height:44px;padding:0 8px;font:600 13px var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink);}
+  & .btn.is-wide{grid-column:1/-1;}
 }
 /* Tablet: xếp chồng, hero thành băng ngang, thẻ chồng lên mép dưới hero */
 @media (max-width:1023px){
