@@ -22,21 +22,15 @@ describe("prefetchPublicPage", () => {
     expect(keys(await prefetchPublicPage("kq", null))).toEqual(["public/events", "public/results/7"]);
   });
 
-  it("seeds the named event and its schedule data for /lich-thi-dau", async () => {
+  it("seeds the named event and its schedule tree (only) for /lich-thi-dau", async () => {
     getJson.mockImplementation(async (path = "") => {
       if (path === "/public/events") return [event];
       if (path === "/public/events/7") return event;
-      if (path.endsWith("/schedule")) return { slots: [] };
-      if (path.endsWith("/matches") || path.endsWith("/categories")) return [];
+      if (path.endsWith("/schedule")) return { event: { id: 7, name: "Giải A", start_time: event.start_time, status: "UPCOMING", schedule_published_at: null }, not_published: true, live_match_ids: [], days: [] };
+      if (path.endsWith("/categories")) return [];
       return null;
     });
-    expect(keys(await prefetchPublicPage("lich", "7"))).toEqual([
-      "public/categories/7",
-      "public/event/7",
-      "public/events",
-      "public/matches/7",
-      "public/schedule/7",
-    ]);
+    expect(keys(await prefetchPublicPage("lich", "7"))).toEqual(["public/event/7", "public/events", "public/schedule/7"]);
   });
 
   it("does not seed an unknown or hidden event (client shows 'not found')", async () => {

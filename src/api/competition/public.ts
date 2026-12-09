@@ -4,8 +4,6 @@ import { ApiError, competition } from "@/lib/http";
 import type { BracketDTO } from "./brackets";
 import { toCategorySummary, type CategorySummary, type ICategoryResponse } from "./categories";
 import { toEventSummary, type EventSummary, type IEventResponse } from "./events";
-import type { MatchDTO } from "./matches";
-import type { ScheduleState } from "./schedule";
 
 export type PublicEvent = {
   id: string;
@@ -71,11 +69,62 @@ export async function getPublicEvent(eventId: string): Promise<PublicEvent | nul
   }
 }
 
-/** The published schedule (empty board until BTC publishes). */
-export const getPublicSchedule = (eventId: string) => competition.get<ScheduleState>(`/public/events/${eventId}/schedule`, undefined, pub);
+// Một góc của trận trong lịch công khai: tên, năm sinh, mã ngắn đơn vị.
+export interface IPublicScheduleSide {
+  name: string;
+  year: string;
+  club_short: string;
+}
 
-/** Matches of published brackets only. */
-export const listPublicMatches = (eventId: string) => competition.get<MatchDTO[]>(`/public/events/${eventId}/matches`, undefined, pub);
+// Một trận trong lịch công khai; góc chưa có người thì `red`/`blue` null và `*_feeder_bout` là số trận nguồn.
+export interface IPublicScheduleMatch {
+  id: number;
+  bout: number | null;
+  round_label: string;
+  category_name: string;
+  discipline: string;
+  gender: "M" | "F" | null;
+  weight_class: string | null;
+  age_group: string | null;
+  status: "SCHEDULED" | "FIGHTING" | "FINISHED";
+  /** Giờ bắt đầu dự kiến `HH:MM`. */
+  time: string;
+  win_corner: "RED" | "BLUE" | "DRAW" | null;
+  result_type: string | null;
+  red: IPublicScheduleSide | null;
+  blue: IPublicScheduleSide | null;
+  red_feeder_bout: number | null;
+  blue_feeder_bout: number | null;
+}
+
+// Một sàn trong một ngày, trận theo thứ tự hàng chờ; giờ `HH:MM`.
+export interface IPublicScheduleSlot {
+  id: number;
+  name: string;
+  start_time: string;
+  end_time: string;
+  match_minutes: number;
+  matches: IPublicScheduleMatch[];
+}
+
+// Một ngày thi đấu (`date` dạng `YYYY-MM-DD`).
+export interface IPublicScheduleDay {
+  day: number;
+  date: string;
+  slots: IPublicScheduleSlot[];
+}
+
+// Response GET /public/events/:id/schedule: cây ngày → sàn → trận đã công bố; chưa công bố thì `days` rỗng.
+export interface IPublicScheduleResponse {
+  event: { id: number; name: string; start_time: string; status: string; schedule_published_at: string | null };
+  not_published: boolean;
+  live_match_ids: number[];
+  days: IPublicScheduleDay[];
+}
+
+// Lịch đã công bố của giải công khai; giải ẩn hoặc không có thì BE trả 404 (ApiError kind "notFound").
+export const getPublicSchedule = (eventId: string) =>
+  competition.get<IPublicScheduleResponse>(`/public/events/${eventId}/schedule`, undefined, pub);
 
 /** Hạng mục của giải đang hiện, đã sắp; giải ẩn hoặc không có thì 404. */
 export const listPublicCategories = (eventId: string): Promise<CategorySummary[]> =>

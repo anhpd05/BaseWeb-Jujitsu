@@ -180,7 +180,7 @@ và xóa cookie) thì báo cần đăng nhập lại.
 |---|---|
 | `/login` | Đăng nhập (chọn vai trò, không cần mật khẩu) |
 | `/btc/<màn>`, `/admin/<màn>`, `/headjudge/<màn>`, `/judge/<màn>` | Các vai trò (khóa màn lấy từ `NAV` trong `src/lib/navigation.ts`) |
-| `/lich-thi-dau?eventId=…`, `/bang-dau?eventId=…&cat=…`, `/ket-qua?eventId=…` | Trang công khai. Lịch không có `eventId` hiển thị dữ liệu demo; bảng đấu (chỉ sơ đồ đã công bố) và kết quả bắt buộc có `eventId`. Giải bật “ẩn khỏi trang công khai” không hiện ở bảng đấu/kết quả |
+| `/lich-thi-dau?eventId=…`, `/bang-dau?eventId=…&cat=…`, `/ket-qua?eventId=…` | Trang công khai. Lịch không có `eventId` lấy giải công khai đầu tiên, tự làm mới 5 giây, luôn gọi BE thật; bảng đấu (chỉ sơ đồ đã công bố) và kết quả bắt buộc có `eventId`. Giải bật “ẩn khỏi trang công khai” không hiện ở cả ba trang |
 
 URL không có trong cây `src/app` trả về 404. Vào thẳng URL là vào luôn màn đó, chưa có đăng nhập thật.
 
