@@ -109,7 +109,6 @@ const ADD_FAILURE_TEXT: Record<string, string> = {
   REFEREE_NOT_FOUND: "Không tìm thấy hồ sơ trọng tài.",
   REFEREE_NO_CLUB: "Hồ sơ chưa có đơn vị — gán đơn vị gốc trước khi thêm.",
   REFEREE_ALREADY_IN_EVENT: "Trọng tài đã có trong giải này.",
-  REFEREE_BUSY_ELSEWHERE: "Hồ sơ đang ở một giải chưa kết thúc khác — chưa thêm được.",
 };
 
 // Đổi hồ sơ BE sang kiểu của màn.
