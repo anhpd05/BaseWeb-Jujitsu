@@ -1,12 +1,33 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { MatchDTO, ResultInput } from "@/api/competition/matches";
 import { useApiMutation } from "@/lib/query";
+import { getDeskToken, subscribeDeskToken, VENUE_MODE } from "@/lib/venue-mode";
 import * as venue from "@/api/scoring/venue";
 import { mainRemaining, mmss, STATUS_LABEL, tally, type LiveState } from "./model";
+import { connectVenue, type VenueRole } from "./socket";
 import { useLive } from "./store";
+
+// Venue chạy trên chính laptop (localhost): gọi kể cả khi trình duyệt báo mất mạng, không để TanStack tạm dừng query.
+const ALWAYS = "always" as const;
+
+/** Token phiên bàn của tab (sessionStorage); server render và lần hydrate đầu là null. */
+export const useDeskToken = () => useSyncExternalStore(subscribeDeskToken, getDeskToken, () => null);
+
+/** Chế độ venue: nối socket với vai role (bàn cần token bàn) và nhận trạng thái trận vào useLive. Không bật venue thì thôi. */
+export function useVenueSocket(role: VenueRole) {
+  const token = useDeskToken();
+  useEffect(() => {
+    if (!VENUE_MODE || (role === "desk" && !token)) return;
+    return connectVenue(role, token);
+  }, [role, token]);
+}
+
+/** Giải và ngày của gói ngày laptop đang giữ (chế độ venue). */
+export const useVenueContext = () =>
+  useQuery({ queryKey: ["venue", "context"], queryFn: venue.getVenueContext, networkMode: ALWAYS, enabled: VENUE_MODE });
 
 /** Re-render about 4× a second while any clock is running (the clocks themselves are timestamp based). */
 export function useNow(active = true) {
@@ -19,14 +40,17 @@ export function useNow(active = true) {
   return now;
 }
 
-/** Adopts the match currently fighting on the mat (from the venue laptop) on first use, then returns it. */
+/**
+ * Returns the match on the mat. Chế độ venue: id lấy từ snapshot socket. Backend giả: adopts the match currently
+ * fighting on the mat on first use.
+ */
 export function useLiveMatch() {
   const matchId = useLive((s) => s.matchId);
   const adopt = useLive((s) => s.adopt);
   const { data: current } = useQuery({
     queryKey: ["venue", "current"],
     queryFn: venue.getCurrentMatchId,
-    enabled: !matchId,
+    enabled: !matchId && !VENUE_MODE,
     staleTime: Infinity,
   });
   const id = matchId ?? current ?? null;
@@ -34,6 +58,7 @@ export function useLiveMatch() {
     queryKey: ["venue", "match", id],
     queryFn: () => venue.getVenueMatch(id!),
     enabled: !!id,
+    networkMode: ALWAYS,
   });
   useEffect(() => {
     if (!matchId && current && match) adopt(current, match.bout);
@@ -85,15 +110,19 @@ export function deriveCore(l: LiveState, m: MatchDTO | undefined, now: number) {
   };
 }
 
-/** The head judge takes a match onto the mat (venue → writer → S1a match.start). Same openId on retry. */
+/** The head judge takes a match onto the mat (venue → writer → S1a match.start). Caller keeps one openId per attempt. */
 export const useLiveStart = () =>
-  useApiMutation((v: { matchId: string; bout: number | null }) => venue.openMatch(v.matchId, venue.newOpenId()), { invalidate: [["matches"], ["venue"]] });
+  useApiMutation((v: { matchId: string; openId: string }) => venue.openMatch(v.matchId, v.openId), {
+    invalidate: [["matches"], ["venue"]],
+    networkMode: ALWAYS,
+  });
 
 export const useMatCards = (eventId: string, day: number) =>
   useQuery({
     queryKey: ["venue", "mats", eventId, day],
     queryFn: () => venue.listMatCards(eventId, day),
     enabled: !!eventId,
+    networkMode: ALWAYS,
   });
 
 /**
@@ -103,6 +132,7 @@ export const useMatCards = (eventId: string, day: number) =>
 export const useEndMatch = () =>
   useApiMutation(async (v: { matchId: string; input: ResultInput }) => (await venue.finishMatch(v.matchId, v.input)).next, {
     success: (_, next) => (next ? `Đã kết thúc trận. Chuyển sang trận #${next.bout}.` : "Đã kết thúc trận. Hết hàng đợi."),
+    networkMode: ALWAYS,
   });
 
 export const useNextInQueue = (matchId: string | null) =>
@@ -110,4 +140,5 @@ export const useNextInQueue = (matchId: string | null) =>
     queryKey: ["venue", "next", matchId],
     queryFn: () => venue.getNextInQueue(matchId!),
     enabled: !!matchId,
+    networkMode: ALWAYS,
   });

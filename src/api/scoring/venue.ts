@@ -59,3 +59,13 @@ export const finishMatch = (id: string, result: ResultInput) => venueClient.post
 
 /** Stable id for one opening of a match. */
 export const newOpenId = () => `open-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Head-judge desk login with the laptop's desk code; the token goes in `x-desk-token` (venueClient adds it). */
+export const deskLogin = (code: string) => venueClient.post<{ token: string }>("/desk/login", { code });
+
+/** Event and day of the day package the laptop holds, or null before `pull`. */
+export type VenueContext = { eventId: string; eventName: string; day: number; date: string; publishedAt: string | null };
+export const getVenueContext = () => venueClient.get<VenueContext | null>("/context");
+
+/** Commands queued for the cloud writer (badge on the desk). `error`: the 4xx that stopped the queue. */
+export type OutboxStatus = { pending: number; error: string | null };

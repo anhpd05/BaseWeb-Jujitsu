@@ -179,6 +179,12 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   ORDER_PAYMENT_EXPIRED: "Đơn đã quá hạn thanh toán.",
   CANCEL_REASON_REQUIRED: "Nhập lý do hủy đơn.",
   REFUND_NOTE_REQUIRED: "Nhập mã giao dịch chuyển khoản hoàn tiền.",
+  // Scoring — laptop sân (scoring-venue).
+  DESK_CODE_INVALID: "Mã bàn không đúng.",
+  DESK_TOKEN_INVALID: "Phiên bàn đã hết hạn. Nhập lại mã bàn.",
+  ANOTHER_MATCH_OPEN: "Laptop đang chấm một trận khác. Kết thúc trận đó trước khi vào trận mới.",
+  MATCH_NOT_OPENABLE: "Trận đã đấu, là trận Bye hoặc chưa đủ hai VĐV nên không vào chấm được.",
+  MATCH_NOT_IN_DAY_PACKAGE: "Trận không có trong gói ngày của laptop. Kéo lại gói ngày rồi thử lại.",
 };
 
 // Chuỗi viết hoa có gạch dưới như "INVALID_CREDENTIALS" là mã lỗi, không phải câu cho người đọc.

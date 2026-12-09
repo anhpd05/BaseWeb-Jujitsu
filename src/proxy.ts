@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, errors as joseErrors, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { NextResponse, type NextRequest } from "next/server";
 import { areaAllows, AREA_ROLES, OPEN_HEADJUDGE_SCREENS, type Role } from "@/lib/navigation";
+import { VENUE_DESK_SCREENS, VENUE_MODE } from "@/lib/venue-mode";
 import { verifyAccessToken as verifyMockAccessToken } from "@/mocks/identity/tokens";
 import type { AccessTokenCheck, LoginRedirectReason } from "@/types/identity.auth";
 
@@ -97,6 +98,8 @@ export async function proxy(request: NextRequest) {
   // matcher bên dưới chỉ cho /btc, /admin, /headjudge vào đây nên đoạn đầu đường dẫn luôn là tên khu.
   const [, area, screen] = request.nextUrl.pathname.split("/") as [string, Role, string | undefined];
   if (area === "headjudge" && screen && OPEN_HEADJUDGE_SCREENS.includes(screen)) return NextResponse.next();
+  // Chế độ venue: màn bàn trọng tài chính dùng mã bàn của laptop (DeskGate), không cần tài khoản cloud.
+  if (VENUE_MODE && area === "headjudge" && screen && VENUE_DESK_SCREENS.includes(screen)) return NextResponse.next();
   const allowed = AREA_ROLES[area];
   if (!allowed) return NextResponse.next();
 

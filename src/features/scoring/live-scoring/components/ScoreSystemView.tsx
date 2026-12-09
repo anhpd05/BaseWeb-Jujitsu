@@ -6,7 +6,7 @@ import { Alert, ConfirmDialog, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { useToast } from "@/store/toast";
-import { useLiveCore } from "../hooks";
+import { useLiveCore, useVenueSocket } from "../hooks";
 import { JUDGE_POSITIONS, medicalUsed, mmss, subRemaining, winningPoints, type Corner, type JudgePos, type ScoreState } from "../model";
 import { useLive } from "../store";
 import { EndMatchModal, JudgeScoresModal, OvertimeModal, ResetAllModal, ScoreEditModal } from "./ScoreSystemModals";
@@ -36,6 +36,7 @@ const DISPLAYS = [
  * đồng hồ · xem trước màn chiếu · thông tin trận · giám định / nhật ký / chốt điểm hiệp.
  */
 export function ScoreSystemView() {
+  useVenueSocket("desk");
   const c = useLiveCore();
   const { l, now } = c;
   const live = useLive();

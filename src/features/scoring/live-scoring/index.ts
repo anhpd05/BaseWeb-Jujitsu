@@ -1,5 +1,7 @@
 // Public API of the live-scoring feature (vận hành sàn & chấm điểm trực tiếp).
 export { TournamentsView } from "./components/TournamentsView";
+export { DeskGate } from "./components/DeskGate";
+export { VenueDeskShell } from "./components/VenueDeskShell";
 export { ScoreSystemView } from "./components/ScoreSystemView";
 export { HeadJudgeView } from "./components/HeadJudgeView";
 export { Display1, Display2, Display3, Observer } from "./components/Displays";

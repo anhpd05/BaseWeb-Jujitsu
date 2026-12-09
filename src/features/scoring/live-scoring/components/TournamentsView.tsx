@@ -2,18 +2,61 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, CardBody, ConfirmDialog, EmptyState, Icon, PageHeader, Select, Tabs } from "@/components/ui";
+import { Button, Card, ConfirmDialog, EmptyState, PageHeader, Select, Tabs } from "@/components/ui";
 import { EventStatusBadge, useCurrentEvent, useEndEvent, useEvents } from "@/features/competition/events";
 import { Access } from "@/components/layout/Access";
 import { PERMS } from "@/lib/permissions";
+import { VENUE_MODE } from "@/lib/venue-mode";
 import { useDays } from "@/features/competition/matches";
-import { TimelineBand } from "@/features/competition/schedule";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { useMatCards } from "../hooks";
+import { useMatCards, useVenueContext } from "../hooks";
 import { EnterScoreModal } from "./EnterScoreModal";
+import { MatCardsGrid, MatsTimeline } from "./MatCardsGrid";
 
-/** HJ-01 · Chọn giải & sàn: pick the event, competition day and mat to run. Only the schedule BTC published is accepted. */
+/**
+ * HJ-01 · Chọn giải & sàn: pick the event, competition day and mat to run. Only the schedule BTC published is accepted.
+ * Chế độ venue: giải và ngày là của gói ngày trên laptop, không hỏi cloud (mất Internet vẫn mở được).
+ */
 export function TournamentsView() {
+  return VENUE_MODE ? <VenueTournaments /> : <CloudTournaments />;
+}
+
+const enterScoring = "/headjudge/scoreSystem";
+
+function VenueTournaments() {
+  const router = useRouter();
+  const { data: context, isPending } = useVenueContext();
+  const { data: mats = [] } = useMatCards(context?.eventId ?? "", context?.day ?? 1);
+  const [entering, setEntering] = useState<string | null>(null);
+  if (!context)
+    return isPending ? null : (
+      <>
+        <PageHeader eyebrow="Vận hành · Laptop sân" title="Chọn sàn" subtitle="Laptop chưa có gói ngày thi đấu." />
+        <Card>
+          <EmptyState title="Chưa có gói ngày">
+            Lúc còn Internet, kéo gói ngày bằng lệnh pull của scoring-venue rồi khởi động lại venue; các sàn của ngày hiện ở đây.
+          </EmptyState>
+        </Card>
+      </>
+    );
+
+  return (
+    <>
+      <PageHeader eyebrow="Vận hành · Laptop sân" title="Chọn sàn" subtitle={`${context.eventName} · Ngày ${context.day} · ${formatDate(context.date)}`} />
+      {mats.length > 0 && <MatsTimeline mats={mats} />}
+      {mats.length === 0 ? (
+        <Card>
+          <EmptyState title="Ngày này chưa có sàn nào">Gói ngày trên laptop không có sàn. Kéo lại gói ngày nếu Ban tổ chức vừa công bố lại lịch.</EmptyState>
+        </Card>
+      ) : (
+        <MatCardsGrid mats={mats} onEnter={setEntering} />
+      )}
+      {entering && <EnterScoreModal matchId={entering} onClose={() => setEntering(null)} onEntered={() => router.push(enterScoring)} />}
+    </>
+  );
+}
+
+function CloudTournaments() {
   const router = useRouter();
   const { data: allEvents = [], isPending } = useEvents();
   const { event: current } = useCurrentEvent();
@@ -56,17 +99,7 @@ export function TournamentsView() {
           </div>
         }
       />
-      {published && mats.length > 0 && (
-        <TimelineBand
-          rows={mats.map((m) => ({ n: m.timeline.count, done: m.timeline.started }))}
-          stats={[
-            ["Sàn trong ngày", mats.length, "blue"],
-            ["Trận trong ngày", mats.reduce((n, m) => n + m.total, 0), "ink"],
-            ["Đã đấu", mats.reduce((n, m) => n + m.done, 0), "green"],
-            ["Đang chấm", mats.filter((m) => m.live).length, "red"],
-          ]}
-        />
-      )}
+      {published && mats.length > 0 && <MatsTimeline mats={mats} />}
 
       {!published && (
         <Card>
@@ -84,60 +117,7 @@ export function TournamentsView() {
               <EmptyState title="Ngày này chưa có sàn nào">Chọn ngày thi đấu khác ở thanh trên.</EmptyState>
             </Card>
           ) : (
-            <div className="hj-mats">
-              {mats.map((m) => (
-                <Card key={m.slotId} className="hj-mat">
-                  <div className="hj-mat-h">
-                    <div className="hj-mat-t">
-                      <h2 className="h2">{m.name}</h2>
-                      <span className="mono">{m.timeRange}</span>
-                    </div>
-                    <div className="hj-mat-meta">
-                      <span>
-                        <b>{m.total}</b> trận
-                      </span>
-                      <span>
-                        <b>{m.done}</b> đã đấu
-                      </span>
-                      <span>
-                        <b>{m.waiting}</b> chờ
-                      </span>
-                    </div>
-                    <div className="hj-bar" role="img" aria-label={`Đã đấu ${m.done} trên ${m.total} trận`}>
-                      <i style={{ width: `${Math.round((m.done / Math.max(1, m.total)) * 100)}%` }} />
-                    </div>
-                  </div>
-                  <CardBody className="hj-mat-b">
-                    <div className="hj-mat-s">
-                      <span className="lbl">{m.live ? `Đang chấm · Trận #${m.next?.bout}` : m.next ? `Trận kế tiếp · #${m.next.bout}` : "Hết hàng đợi"}</span>
-                      {m.live && <Badge tone="live">Đang chấm</Badge>}
-                    </div>
-                    {!m.next && <div className="hj-mat-done">Sàn đã đấu xong, không còn trận trong hàng đợi.</div>}
-                    {m.next && (
-                      <>
-                        <div className="hj-corners">
-                          <div className="hj-corner is-red">
-                            <small>Góc đỏ</small>
-                            <b>{m.next.red.name}</b>
-                            <span>{m.next.red.unit}</span>
-                          </div>
-                          <div className="hj-corner is-blue">
-                            <small>Góc xanh</small>
-                            <b>{m.next.blue.name}</b>
-                            <span>{m.next.blue.unit}</span>
-                          </div>
-                        </div>
-                        <div className="hj-mat-c">{`${m.next.category} · ${m.next.round}`}</div>
-                        <Button variant="primary" size="lg" onClick={() => setEntering(m.next!.id)}>
-                          <Icon name="swords" />
-                          Vào chấm
-                        </Button>
-                      </>
-                    )}
-                  </CardBody>
-                </Card>
-              ))}
-            </div>
+            <MatCardsGrid mats={mats} onEnter={setEntering} />
           )}
         </>
       )}
@@ -156,7 +136,7 @@ export function TournamentsView() {
         </Access>
       )}
 
-      {entering && <EnterScoreModal matchId={entering} onClose={() => setEntering(null)} onEntered={() => router.push("/headjudge/scoreSystem")} />}
+      {entering && <EnterScoreModal matchId={entering} onClose={() => setEntering(null)} onEntered={() => router.push(enterScoring)} />}
       {ending && (
         <ConfirmDialog
           title="Kết thúc giải"

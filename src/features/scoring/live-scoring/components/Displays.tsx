@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
-import { useLiveCore } from "../hooks";
+import { useLiveCore, useVenueSocket } from "../hooks";
 import { JUDGE_POSITIONS, winningPoints, type LiveState } from "../model";
 
 /** What the brand bar prints about the match on the mat. */
@@ -84,6 +84,7 @@ const unitOf = (u: string) => (u ? <small>{u}</small> : null);
 
 /** Display 1: votes per corner, clock and per-judge totals. */
 export function Display1() {
+  useVenueSocket("display");
   const c = useLiveCore();
   return (
     <DisplayFrame title="Trình chiếu 1" c={c} aside={<ClockAside c={c} withClock={false} />}>
@@ -208,6 +209,7 @@ function ScoreGrid({ c, onlyShown }: { c: ScoreSource; onlyShown: boolean }) {
 
 /** Display 2: round-by-round approved scores. */
 export function Display2() {
+  useVenueSocket("display");
   const c = useLiveCore();
   return (
     <DisplayFrame title="Trình chiếu 2" c={c} aside={<ClockAside c={c} withClock />}>
@@ -218,6 +220,7 @@ export function Display2() {
 
 /** Display 3: just the clock. */
 export function Display3() {
+  useVenueSocket("display");
   const c = useLiveCore();
   return (
     <DisplayFrame title="Đồng hồ thi đấu" c={c}>
@@ -231,6 +234,7 @@ export function Display3() {
 
 /** Score observer: every approved score of the running match, whether or not the round is shown to the audience. */
 export function Observer() {
+  useVenueSocket("display");
   const c = useLiveCore();
   return (
     <DisplayFrame title="Quan sát điểm" c={c} aside={<ClockAside c={c} withClock />}>
