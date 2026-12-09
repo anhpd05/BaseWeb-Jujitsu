@@ -86,7 +86,7 @@ export const NAV: Record<Role, NavGroup[]> = {
         item("matches", "Trận đấu", "swords", "Trận đấu", PERMS.MATCHES_LIST),
         item("refCatalog", "Hồ sơ TT", "key", "Hồ sơ trọng tài", PERMS.REFEREES_LIST),
         item("referees", "Trọng tài của giải", "user", "Trọng tài của giải", PERMS.EVENT_REFEREES_LIST),
-        item("assign", "Phân công", "check2"),
+        item("assign", "Phân công", "check2", undefined, PERMS.REFEREE_ASSIGNMENTS_VIEW),
         item("standings", "Kết quả", "trophyNav"),
       ],
     },
