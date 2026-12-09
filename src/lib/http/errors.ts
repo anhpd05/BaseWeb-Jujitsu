@@ -195,6 +195,7 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   PIN_INVALID: "PIN không đúng, đã dùng hoặc đã hết hạn. Xin trọng tài chính cấp PIN mới.",
   PENDING_NOT_FOUND: "Yêu cầu ghép đã hết hạn hoặc đã được xử lý.",
   JUDGE_NOT_SEATED: "Máy này không còn ngồi ghế giám định. Ghép lại bằng PIN mới.",
+  SEAT_TAKEN: "Ghế này đang có giám định. Gỡ người đang ngồi trước rồi duyệt lại.",
   JUDGE_SESSION_INVALID: "Phiên giám định đã hết. Ghép lại bằng PIN mới.",
   ROUND_STALE: "Hiệp trên máy đã cũ, bấm Làm mới để sang hiệp mới.",
   SHEET_SUBMITTED: "Phiếu điểm đã gửi, không sửa được. Mở lại phiếu để sửa.",

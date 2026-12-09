@@ -2,6 +2,7 @@
 
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { JUDGE_POSITIONS, type Corner, type JudgePos, type PendingPair, type Stats } from "./model";
+import { baseValue, flushSent, SCORE_FIELD, trackSent } from "./score-inflight";
 import { sendVenue } from "./socket";
 import { requestPairing, useLive } from "./store";
 
@@ -9,16 +10,6 @@ import { requestPairing, useLive } from "./store";
 // màn hình đổi khi venue phát `state` mới. Backend giả: sửa store của tab như trước.
 
 type Counter = Exclude<keyof Stats, "fin">;
-
-// Tên trường phiếu của MMA cho từng tiêu chí FE.
-const SCORE_FIELD: Record<Counter, string> = {
-  oob: "out_of_bound",
-  minus: "minus_point",
-  warn: "warning",
-  plus2: "plus_2point",
-  td: "takedown",
-  str: "striking",
-};
 
 const seatNumber = (pos: JudgePos) => Number(pos.slice(1));
 
@@ -31,11 +22,13 @@ export const judgeControls = {
     const code = await sendVenue("pending", "submit_pin", { pincode: pin, position: seatNumber(pinPos) }, ["PIN_INVALID"]);
     patch({ pair: code === "PIN_INVALID" ? "used" : code ? "idle" : "waiting" });
   },
-  /** +1 / −1 một tiêu chí; venue nhận giá trị tuyệt đối như score_update của MMA. */
+  /** +1 / −1 một tiêu chí; venue nhận giá trị tuyệt đối như score_update của MMA, tính từ số vừa gửi nếu còn chờ. */
   bump: (corner: Corner, key: Counter, d: 1 | -1) => {
     const { judge, round, bump } = useLive.getState();
     if (!VENUE_MODE) return bump(corner, key, d);
-    void sendVenue("judge", "score_update", { round, [`${corner}_${SCORE_FIELD[key]}`]: Math.max(0, judge[corner][key] + d) });
+    const field = `${corner}_${SCORE_FIELD[key]}`;
+    const value = Math.max(0, baseValue(field, judge[corner][key]) + d);
+    trackSent(field, value, sendVenue("judge", "score_update", { round, [field]: value }));
   },
   /** Chọn / bỏ chọn kết thúc sớm (KO, TKO, SUB) cho một góc. */
   setFinish: (corner: Corner, finish: "KO" | "TKO" | "SUB") => {
@@ -43,9 +36,12 @@ export const judgeControls = {
     if (!VENUE_MODE) return setFinish(corner, finish);
     void sendVenue("judge", "score_update", { round, [`${corner}_finish_type`]: judge[corner].fin === finish ? "" : finish });
   },
-  sendScores: () => {
+  /** Nộp phiếu; chế độ venue chờ các lần bấm đang gửi xong để phiếu nộp đủ điểm. */
+  sendScores: async () => {
     const { round, sendScores } = useLive.getState();
-    return VENUE_MODE ? void sendVenue("judge", "score_submit", { round }) : sendScores();
+    if (!VENUE_MODE) return sendScores();
+    await flushSent();
+    await sendVenue("judge", "score_submit", { round });
   },
   reopen: () => {
     const { round, reopen } = useLive.getState();

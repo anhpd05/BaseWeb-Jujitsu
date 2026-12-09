@@ -7,6 +7,7 @@ import { messageForCode } from "@/lib/http/errors";
 import { clearDeskToken, VENUE_URL } from "@/lib/venue-mode";
 import { toast } from "@/store/toast";
 import { blankStats, NO_MATCH, type JudgeBoard, type JudgePos, type LiveState } from "./model";
+import { settleSent } from "./score-inflight";
 import { useLive } from "./store";
 
 // Kênh realtime với laptop sân (chế độ venue): venue giữ trạng thái trận, mỗi tab nhận sự kiện `state` rồi ghi vào
@@ -93,11 +94,16 @@ function openSocket(role: VenueRole, token: string | null): Socket {
   });
   socket.on("state", (event: StateEvent) => {
     skewMs = event.serverNow - Date.now();
-    const session = role === "judge" ? getJudgeSession() : null;
-    useLive.setState((s) =>
-      event.state ? { ...event.state, ...(session && { judge: boardOf(event.state, session.pos, s.judge) }) } : NO_MATCH,
-    );
     useVenueStatus.setState({ outbox: event.outbox });
+    const session = role === "judge" ? getJudgeSession() : null;
+    const view = event.state;
+    if (!view) return void useLive.setState(NO_MATCH);
+    useLive.setState((s) => {
+      if (!session) return view;
+      const judge = boardOf(view, session.pos, s.judge);
+      settleSent(judge);
+      return { ...view, judge };
+    });
   });
   // Máy chờ duyệt: bàn duyệt thì lưu phiên ghế rồi vào bảng chấm, từ chối thì nhập PIN mới.
   socket.on("pin_approved", ({ judgeId, position }: { judgeId: string; position: number }) => {
