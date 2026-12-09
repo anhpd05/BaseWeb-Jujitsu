@@ -37,7 +37,7 @@ export function RefereesView() {
   );
   const page = usePagination(rows, +f.size, JSON.stringify(f));
   const dist = [...new Map(all.map((r) => [r.unitId, r])).values()]
-    .map((r) => ({ unitId: r.unitId, short: clubs.find((u) => u.id === r.unitId)?.shortName ?? "—", full: clubs.find((u) => u.id === r.unitId)?.name ?? "—", color: r.color, n: all.filter((x) => x.unitId === r.unitId).length }))
+    .map((r) => ({ unitId: r.unitId, short: clubs.find((u) => u.id === r.unitId)?.shortName ?? "—", full: r.unitId === null ? "Không đơn vị" : (clubs.find((u) => u.id === r.unitId)?.name ?? "—"), color: r.color, n: all.filter((x) => x.unitId === r.unitId).length }))
     .sort((a, b) => b.n - a.n);
   const neutral = all.filter((r) => r.neutral).length;
   const hasFilter = !!q || f.unit !== "all" || f.neutral !== "all";

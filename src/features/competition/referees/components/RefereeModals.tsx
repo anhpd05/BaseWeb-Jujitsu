@@ -35,7 +35,7 @@ export function RefereePickerModal({ eventId, onAdded, onClose }: { eventId: str
   const list = catalog.filter((c) => (!query || `${c.name} ${c.level} ${c.unitName ?? ""}`.toLowerCase().includes(query)) && (unit === "all" || String(c.unitId) === unit));
   const fi = Math.min(focus, Math.max(0, list.length - 1));
   const toggle = (c: CatalogRefereeDTO) => {
-    if (c.inEvent || !c.unitId) return;
+    if (c.inEvent) return;
     setSel((s) => (s.some((x) => x.id === c.id) ? s.filter((x) => x.id !== c.id) : [...s, { id: c.id, neutral: false, note: "" }]));
   };
   const upd = (id: number, patch: Partial<Pick>) => setSel((s) => s.map((x) => (x.id === id ? { ...x, ...patch } : x)));
@@ -118,11 +118,9 @@ export function RefereePickerModal({ eventId, onAdded, onClose }: { eventId: str
                 ? { l: "Đã trong giải", tone: "outline" as const }
                 : isSel
                   ? { l: "Đã chọn", tone: "ink" as const }
-                  : !c.unitId
-                    ? { l: "Chưa có đơn vị", tone: "red" as const }
-                    : { l: "Có thể thêm", tone: "ok" as const };
+                  : { l: "Có thể thêm", tone: "ok" as const };
               return (
-                <div key={c.id} className={cn("rp-row", isSel && "on", (c.inEvent || !c.unitId) && "dis", i === fi && "focus")} onClick={() => toggle(c)}>
+                <div key={c.id} className={cn("rp-row", isSel && "on", c.inEvent && "dis", i === fi && "focus")} onClick={() => toggle(c)}>
                   <span className="ck" />
                   <div className="grow">
                     <b>{c.name}</b>
@@ -157,7 +155,7 @@ export function RefereePickerModal({ eventId, onAdded, onClose }: { eventId: str
               </button>
             )}
           </div>
-          {sel.length === 0 && <div className="fhelp">Chưa chọn ai. Hồ sơ “Chưa có đơn vị” cần gán đơn vị gốc trước.</div>}
+          {sel.length === 0 && <div className="fhelp">Chưa chọn ai. Hồ sơ “Chưa có đơn vị” vẫn thêm được; gán đơn vị gốc sau cũng được.</div>}
           {sel.map((s) => {
             const c = byId.get(s.id)!;
             return (
@@ -297,8 +295,8 @@ export function CreateCatalogRefereeModal({ onClose }: { onClose: () => void }) 
 export function EditRefereeModal({ referee: r, onClose }: { referee: EventRefereeDTO; onClose: () => void }) {
   const { data: clubs = [] } = useClubs();
   const save = useUpdateRefSnapshot();
-  const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality, unitId: String(r.unitId), neutral: r.neutral });
-  const changed = f.name !== r.name || f.level !== r.level || f.nationality !== r.nationality || f.unitId !== String(r.unitId) || f.neutral !== r.neutral;
+  const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality, unitId: r.unitId === null ? "" : String(r.unitId), neutral: r.neutral });
+  const changed = f.name !== r.name || f.level !== r.level || f.nationality !== r.nationality || f.unitId !== (r.unitId === null ? "" : String(r.unitId)) || f.neutral !== r.neutral;
   return (
     <Modal
       open
@@ -313,7 +311,7 @@ export function EditRefereeModal({ referee: r, onClose }: { referee: EventRefere
             variant="primary"
             disabled={!changed}
             loading={save.isPending}
-            onClick={() => save.mutate({ id: r.id, input: { name: f.name, level: f.level, nationality: f.nationality, unitId: +f.unitId, neutral: f.neutral } }, { onSuccess: onClose })}
+            onClick={() => save.mutate({ id: r.id, input: { name: f.name, level: f.level, nationality: f.nationality, unitId: f.unitId ? +f.unitId : null, neutral: f.neutral } }, { onSuccess: onClose })}
           >
             {changed ? "Lưu bản chụp giải" : "Không có thay đổi"}
           </Button>
@@ -334,7 +332,7 @@ export function EditRefereeModal({ referee: r, onClose }: { referee: EventRefere
           <Input value={f.nationality} onChange={(e) => setF({ ...f, nationality: e.target.value })} />
         </Field>
         <Field label="Đơn vị trong giải" as="div">
-          <Select value={f.unitId} onChange={(e) => setF({ ...f, unitId: e.target.value })} options={clubs.map((u) => ({ value: String(u.id), label: u.name }))} />
+          <Select value={f.unitId} onChange={(e) => setF({ ...f, unitId: e.target.value })} options={[{ value: "", label: "— Không đơn vị —" }, ...clubs.map((u) => ({ value: String(u.id), label: u.name }))]} />
         </Field>
         <Field label="Trung lập" as="div">
           <button type="button" className={cn("chip", f.neutral && "on")} onClick={() => setF({ ...f, neutral: !f.neutral })}>
