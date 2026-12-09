@@ -57,11 +57,13 @@ export const isRealTarget = (target: Target) => REAL_TARGETS.has(target);
 
 // Đường dẫn đã bỏ mock, luôn đi BE thật bất kể NEXT_PUBLIC_REAL_SERVICES: CLB, VĐV, giải, loại hình, hạng mục của
 // competition (/admin/...) và các route công khai giải, hạng mục, lịch thi đấu (BE-Jujitsu/Docs/api-competition.md); sản
-// phẩm, đơn hàng của commerce (/admin/..., BE-Jujitsu/Docs/api-commerce.md). Trừ /admin/pro: DB chung chưa chạy migration
+// phẩm, đơn hàng của commerce (/admin/..., BE-Jujitsu/Docs/api-commerce.md); tra phiếu điểm của scoring (/admin/...,
+// BE-Jujitsu/Docs/api-scoring.md). Trừ /admin/pro: DB chung chưa chạy migration
 // nhánh PRO nên vẫn mock; bật BE thật bằng NEXT_PUBLIC_REAL_SERVICES=competition/admin/pro.
 const ALWAYS_REAL_PATHS: Record<string, RegExp> = {
   competition: /^\/(admin(?!\/pro(\/|$))(\/|$)|public\/events(\/\d+(\/categories|\/schedule)?)?$)/,
   commerce: /^\/admin(\/|$)/,
+  scoring: /^\/admin(\/|$)/,
 };
 
 // Cho biết một request đi mạng thật không: đường dẫn đã bỏ mock, cả đích là thật, hoặc đường dẫn (tính từ

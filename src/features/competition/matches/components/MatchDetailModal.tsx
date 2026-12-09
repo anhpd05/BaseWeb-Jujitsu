@@ -28,9 +28,11 @@ export function MatchDetailModal({ matchId, canEdit, onEdit, onScore, onClose }:
           </Button>
           {canEdit && (
             <>
-              <Button variant="ghost" icon="file" onClick={onScore}>
-                Truy xuất điểm
-              </Button>
+              <Access perm={PERMS.MATCH_SCORES_VIEW} hide>
+                <Button variant="ghost" icon="file" onClick={onScore}>
+                  Truy xuất điểm
+                </Button>
+              </Access>
               <Access perm={PERMS.MATCHES_RECORD_RESULT} hide>
                 <Button variant="dark" icon="edit" onClick={onEdit}>
                   Sửa kết quả
