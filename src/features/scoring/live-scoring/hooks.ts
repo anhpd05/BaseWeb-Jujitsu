@@ -168,6 +168,9 @@ export function deriveCore(l: LiveState, m: MatchDTO | undefined, now: number) {
 /** Bàn tạo PIN cho một máy giám định mới (chế độ venue). */
 export const useCreatePin = () => useApiMutation((_: void) => venue.createPin(), { networkMode: ALWAYS });
 
+/** Bàn bấm "Gửi lại" khi hàng lệnh lên cloud bị dừng (chế độ venue); badge đổi theo `state` venue phát sau đó. */
+export const useRetryOutbox = () => useApiMutation((_: void) => venue.retryOutbox(), { networkMode: ALWAYS });
+
 /** The head judge takes a match onto the mat (venue → writer → S1a match.start). Caller keeps one openId per attempt. */
 export const useLiveStart = () =>
   useApiMutation((v: { matchId: string; openId: string }) => venue.openMatch(v.matchId, v.openId), {

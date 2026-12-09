@@ -79,3 +79,5 @@ export const getVenueContext = () => venueClient.get<VenueContext | null>("/cont
 
 /** Commands queued for the cloud writer (badge on the desk). `error`: the 4xx that stopped the queue. */
 export type OutboxStatus = { pending: number; error: string | null };
+/** Bàn bấm "Gửi lại" khi hàng bị dừng: venue bỏ lỗi và gửi lại lệnh đầu hàng ngay. */
+export const retryOutbox = () => venueClient.post<OutboxStatus>("/outbox/retry");

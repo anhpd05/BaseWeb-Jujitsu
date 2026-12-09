@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui";
-import { useVenueContext, useVenueSocket } from "../hooks";
+import { useRetryOutbox, useVenueContext, useVenueSocket } from "../hooks";
 import { useVenueStatus } from "../socket";
 
 /**
@@ -10,7 +10,7 @@ import { useVenueStatus } from "../socket";
  */
 export function VenueDeskStatus() {
   const { data: context } = useVenueContext();
-  const { link, outbox } = useVenueStatus();
+  const { link } = useVenueStatus();
   useVenueSocket("desk");
 
   return (
@@ -19,9 +19,30 @@ export function VenueDeskStatus() {
         <span className="nm">{context ? `${context.eventName} · Ngày ${context.day}` : "Laptop chưa có gói ngày"}</span>
       </span>
       <Badge tone={link === "online" ? "ok" : "red"}>{link === "online" ? "Đã nối laptop" : "Mất nối laptop"}</Badge>
-      <Badge tone={outbox.error ? "red" : outbox.pending > 0 ? "pending" : "outline"}>
-        {outbox.error ? "Lệnh lên cloud bị dừng" : `Chờ lên cloud: ${outbox.pending}`}
-      </Badge>
+      <OutboxBadge />
+    </>
+  );
+}
+
+/**
+ * Số lệnh chờ lên cloud. Cloud từ chối một lệnh thì hàng dừng: badge đỏ kèm lý do (di chuột để xem) và nút "Gửi lại"
+ * để venue gửi lại lệnh đầu hàng sau khi đã xử lý phía cloud. `buttonClass`: kiểu nút của màn đặt badge.
+ */
+export function OutboxBadge({ buttonClass = "btn sm" }: { buttonClass?: string }) {
+  const { outbox } = useVenueStatus();
+  const retry = useRetryOutbox();
+  return (
+    <>
+      <span title={outbox.error ?? undefined}>
+        <Badge tone={outbox.error ? "red" : outbox.pending > 0 ? "pending" : "outline"}>
+          {outbox.error ? `Lệnh lên cloud bị dừng · ${outbox.pending} lệnh chờ` : outbox.pending > 0 ? `Chờ lên cloud: ${outbox.pending}` : "Đã đồng bộ cloud"}
+        </Badge>
+      </span>
+      {outbox.error && (
+        <button type="button" className={buttonClass} disabled={retry.isPending} title={outbox.error} onClick={() => retry.mutate()}>
+          Gửi lại
+        </button>
+      )}
     </>
   );
 }

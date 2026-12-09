@@ -15,6 +15,7 @@ import { roundControls } from "../round-controls";
 import { useLive } from "../store";
 import { Scoreboard1, Scoreboard2 } from "./Displays";
 import { EndMatchModal, JudgeScoresModal, ResetAllModal, roundName, ScoreEditModal, useOvertime, WalkoverModal } from "./ScoreSystemModals";
+import { OutboxBadge } from "./VenueDeskStatus";
 
 type Dialog =
   | { kind: "reset" | "end" | "nextRound" }
@@ -669,6 +670,8 @@ function Shell({ c, children }: { c: ReturnType<typeof useLiveCore>; children: R
           </h1>
           {where && <p className="ss-where">{where}</p>}
           <nav className="ss-nav" aria-label="Màn trọng tài chính">
+            {/* Bàn chấm toàn màn hình không có Topbar: hiện số lệnh chờ lên cloud và nút Gửi lại ngay trên thanh này */}
+            {VENUE_MODE && <OutboxBadge buttonClass="ss-btn is-sm" />}
             <Link className="ss-btn is-sm" href="/headjudge/headJudge">
               Giám sát
             </Link>
