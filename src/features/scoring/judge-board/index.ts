@@ -1,3 +1,3 @@
-// Public API of the judge-board feature (giám định: pairing with a match and the scoring tablet).
-export { PairingView } from "./components/PairingView";
+// Public API of the judge-board feature (giám định: đăng nhập bằng PIN và bảng chấm trên tablet).
+export { JudgeLoginView } from "./components/JudgeLoginView";
 export { JudgeBoardView } from "./components/JudgeBoardView";

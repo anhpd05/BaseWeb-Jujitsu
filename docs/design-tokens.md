@@ -170,9 +170,9 @@ viền ô nhập khi focus dùng `--focus` = cyan `--state-focus` (7,5:1).
 
 | Ảnh | File | Nguồn PDF | Đã dùng ở | Nên dùng ở |
 |---|---|---|---|---|
-| `DAI_HOI_IMG.logo` | `logo.png` 520×286 | tr. 2 | `/login`, băng hero `/lich-thi-dau` (md+, chip trắng) | Header màn công khai (cần chip trắng trên nền tối) |
+| `DAI_HOI_IMG.logo` | `logo.png` 520×286 | tr. 2 | `/login`, `/judge/login` (chip trắng, ẩn trên điện thoại), băng hero `/lich-thi-dau` (md+, chip trắng) | Header màn công khai (cần chip trắng trên nền tối) |
 | `DAI_HOI_IMG.emblem` | `emblem.png` 180×204 | tr. 2 | Sidebar khu `btc` (chip trắng), băng hero `/lich-thi-dau` trên điện thoại | Favicon / chân trang, chỗ hẹp không đủ logo đầy đủ |
-| `DAI_HOI_IMG.jujitsu` | `icon-jujitsu.png` 293×293 | tr. 26 | `/login`, hero Dashboard BTC | Header `/lich-thi-dau`, `/bang-dau`, `/ket-qua`; ảnh `og:image` |
+| `DAI_HOI_IMG.jujitsu` | `icon-jujitsu.png` 293×293 | tr. 26 | `/login`, hero Dashboard BTC, thanh tiêu đề `/judge/login`, đầu bảng chấm `/judge/judgeBoard` | Header `/lich-thi-dau`, `/bang-dau`, `/ket-qua`; ảnh `og:image` |
 | `medalImage(1 \| 2 \| 3, "front")` | `huy-chuong/{vang,bac,dong}-truoc.png` 459×409 | tr. 29–31 | Vàng: ô KPI "Nội dung có vô địch" Dashboard BTC; bục, cột Vàng/Bạc/Đồng và hạng 1–3 Tổng sắp ở Kết quả BTC (`MedalIcon`) | Ô `.mrow` hạng 1–3 ở `/ket-qua` (`PublicResultsView`) |
 | `medalImage(rank, "back")` | `huy-chuong/{vang,bac,dong}-sau.png` 409×434 | tr. 29–31 | Trạng thái rỗng "Chưa có kết quả" ở Kết quả BTC | Trạng thái rỗng "Chưa có huy chương" ở `/ket-qua` |
 

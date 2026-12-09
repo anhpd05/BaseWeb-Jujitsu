@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { PairingView } from "@/features/scoring/judge-board";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Ghép trận · Giám định" };
-
+// Màn ghép PIN cũ đã chuyển thành màn đăng nhập riêng của giám định; giữ đường dẫn cũ cho link đã chia sẻ.
 export default function Page() {
-  return <PairingView />;
+  redirect("/judge/login");
 }
