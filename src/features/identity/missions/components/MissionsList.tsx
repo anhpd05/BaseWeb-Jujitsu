@@ -1,0 +1,136 @@
+"use client";
+
+import { useState } from "react";
+import { AdminList, ConfirmActionDialog, SchemaFormModal, type ConfirmAction } from "@/components/patterns";
+import type { IMission, MissionAction, MissionPeriod, MissionTracking } from "@/api/identity/missions";
+import { useCan } from "@/context/AuthContext";
+import { PERMS } from "@/lib/permissions";
+import { useDeleteMission, useMissions, useSaveMission } from "../hooks";
+import { ACTION_LABEL, PERIOD_LABEL, TRACKING_LABEL } from "../model";
+
+const str = (v: string | boolean | null | undefined) => (typeof v === "string" ? v : "");
+const int = (v: string | boolean | null | undefined) => Math.max(0, Math.floor(Number(v) || 0));
+const options = <K extends string>(labels: Record<K, string>) => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
+
+/** Nội dung · Nhiệm vụ — nhiệm vụ ngày/tuần mà app fan hiển thị, kèm số Xu thưởng. */
+export function MissionsList() {
+  const { data: all = [], isLoading, isError, refetch } = useMissions();
+  const save = useSaveMission();
+  const del = useDeleteMission();
+  const canCreate = useCan(PERMS.MISSIONS_CREATE);
+  const canUpdate = useCan(PERMS.MISSIONS_UPDATE);
+  const canDelete = useCan(PERMS.MISSIONS_DELETE);
+  const [q, setQ] = useState("");
+  const [period, setPeriod] = useState("all");
+  const [form, setForm] = useState<{ mission: IMission | null } | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
+  const key = q.trim().toLowerCase();
+  const rows = all.filter((m) => (!key || m.title.toLowerCase().includes(key) || m.code.toLowerCase().includes(key)) && (period === "all" || m.period === period));
+  const daily = all.filter((m) => m.is_active && m.period === "DAILY");
+  const editing = form?.mission ?? null;
+
+  return (
+    <>
+      <AdminList
+        eyebrow="Nội dung · Nhiệm vụ"
+        title="Nhiệm vụ & Xu"
+        subtitle="Nhiệm vụ ngày và tuần trên app fan. Xu thưởng chỉ để hiển thị, không đổi được quà hay tiền."
+        addLabel="Thêm nhiệm vụ"
+        onAdd={canCreate ? () => setForm({ mission: null }) : undefined}
+        search={{ value: q, onChange: setQ, label: "Tìm nhiệm vụ", placeholder: "Tên hoặc mã nhiệm vụ" }}
+        filters={[
+          {
+            label: "Kỳ",
+            value: period,
+            set: setPeriod,
+            options: [["all", "Mọi kỳ"], ...(Object.keys(PERIOD_LABEL) as MissionPeriod[]).map((p) => [p, PERIOD_LABEL[p]] as [string, string])],
+          },
+        ]}
+        filtered={!!key || period !== "all"}
+        onReset={() => {
+          setQ("");
+          setPeriod("all");
+        }}
+        resetKey={`${key}|${period}`}
+        loading={isLoading}
+        error={isError}
+        onRetry={() => refetch()}
+        stats={[
+          ["Đang bật", all.filter((m) => m.is_active).length, "green"],
+          ["Hằng ngày", all.filter((m) => m.period === "DAILY").length, "ink"],
+          ["Hằng tuần", all.filter((m) => m.period === "WEEKLY").length, "ink"],
+          ["Xu tối đa mỗi ngày", daily.reduce((sum, m) => sum + m.reward, 0), "gold"],
+        ]}
+        cols={["Nhiệm vụ", "Kỳ", "Việc phải làm", "Trạng thái", { label: "Số lần", r: true }, { label: "Xu thưởng", r: true }]}
+        minWidth={860}
+        rows={rows.map((m) => ({
+          key: m.id,
+          cells: [
+            { t: m.title, s: m.code },
+            PERIOD_LABEL[m.period],
+            { t: ACTION_LABEL[m.action], s: TRACKING_LABEL[m.tracking] },
+            { badge: m.is_active ? { label: "Đang bật", tone: "ok" } : { label: "Đang tắt", tone: "neutral" } },
+            { t: String(m.target), num: true },
+            { t: m.reward.toLocaleString("vi-VN"), num: true },
+          ],
+          onClick: canUpdate ? () => setForm({ mission: m }) : undefined,
+          deleteLabel: `Xóa nhiệm vụ “${m.title}”`,
+          onDelete: canDelete
+            ? () =>
+                setConfirm({
+                  title: "Xóa nhiệm vụ",
+                  eyebrow: m.title,
+                  body: "Nhiệm vụ biến mất khỏi app. Nhiệm vụ đã có fan nhận thưởng thì không xóa được, hãy tắt.",
+                  ok: "Xóa nhiệm vụ",
+                  run: () => del.mutate({ id: m.id, title: m.title }),
+                })
+            : undefined,
+        }))}
+        emptyTitle="Chưa có nhiệm vụ"
+        emptyHint="Thêm nhiệm vụ đầu tiên để app fan hiển thị."
+      />
+      {form && (
+        <SchemaFormModal
+          eyebrow="Nhiệm vụ"
+          title={editing ? `Sửa ${editing.title}` : "Thêm nhiệm vụ"}
+          note={editing ? "Mã nhiệm vụ không đổi được sau khi tạo." : "App gọi nhiệm vụ theo mã."}
+          loading={save.isPending}
+          fields={[
+            ...(editing ? [] : [{ key: "code", label: "Mã", required: true, hint: "Chữ hoa, số, gạch dưới, vd. WATCH_VIDEO_3." }]),
+            { key: "title", label: "Tên nhiệm vụ", required: true, value: editing?.title },
+            { key: "period", label: "Kỳ", type: "select", required: true, value: editing?.period ?? "DAILY", options: options(PERIOD_LABEL) },
+            { key: "action", label: "Việc phải làm", type: "select", required: true, value: editing?.action ?? "WATCH_VIDEO", options: options(ACTION_LABEL) },
+            { key: "tracking", label: "Cách cộng tiến độ", type: "select", required: true, value: editing?.tracking ?? "CLIENT", options: options(TRACKING_LABEL) },
+            { key: "target", label: "Số lần phải làm", type: "number", required: true, min: 1, value: editing?.target ?? 1 },
+            { key: "reward", label: "Xu thưởng", type: "number", required: true, min: 1, value: editing?.reward ?? 10 },
+            { key: "icon", label: "Icon", required: true, value: editing?.icon ?? "star", hint: "Vd. play-circle." },
+            { key: "display_order", label: "Thứ tự hiển thị", type: "number", min: 0, value: editing?.display_order ?? all.length + 1 },
+            { key: "is_active", label: "Đang bật", type: "switch", value: editing?.is_active ?? true },
+          ]}
+          onClose={() => setForm(null)}
+          onSubmit={(v) =>
+            save.mutate(
+              {
+                id: editing?.id ?? null,
+                input: {
+                  code: editing?.code ?? str(v.code).trim().toUpperCase(),
+                  title: str(v.title).trim(),
+                  icon: str(v.icon).trim(),
+                  period: str(v.period) as MissionPeriod,
+                  action: str(v.action) as MissionAction,
+                  tracking: str(v.tracking) as MissionTracking,
+                  target: int(v.target),
+                  reward: int(v.reward),
+                  display_order: int(v.display_order),
+                  is_active: v.is_active === true,
+                },
+              },
+              { onSuccess: () => setForm(null) },
+            )
+          }
+        />
+      )}
+      <ConfirmActionDialog c={confirm} onClose={() => setConfirm(null)} />
+    </>
+  );
+}

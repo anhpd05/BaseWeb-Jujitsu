@@ -3,6 +3,7 @@ import type { IAdminAccount, IRole } from "@/api/identity/accounts";
 import { PERMS, type PermCode } from "@/lib/permissions";
 import { HttpError, MockResponse, route, type Caller, type Route } from "../http";
 import { getIdentityStore, persistIdentityStore, type IMockAdmin, type IMockRole } from "./store";
+import { missionRoutes } from "./missions";
 import { ACCESS_TTL_MS, REFRESH_TTL_MS, signAccessToken } from "./tokens";
 
 // identity giả sau gateway, theo hợp đồng admin của BE: đăng nhập trả access token trong body; refresh token nằm trong
@@ -344,4 +345,5 @@ export const identityRoutes: Route[] = [
   route("GET /admin/admins", ({ caller }) => (requirePermission(caller, PERMS.ADMINS_LIST), getIdentityStore().admins.map(adminView))),
   route("POST /admin/admins", ({ caller, body }) => (requireSuperAdmin(caller), createAdmin(body))),
   route("PATCH /admin/admins/:id", ({ caller, params, body }) => updateAdmin(requireSuperAdmin(caller), params.id, body)),
+  ...missionRoutes,
 ];
