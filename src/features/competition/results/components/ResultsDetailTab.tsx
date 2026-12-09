@@ -59,8 +59,8 @@ export function ResultsDetailTab({ groups, unsupported }: { groups: IPodiumGroup
                 ))}
                 {podiums.map((p) =>
                   rowsOf(p).map(({ rank, who }, i) => (
-                    <tr key={`${p.categoryId}-${rank}-${i}`} className={i === 0 ? "rs-first" : undefined}>
-                      <td>{i === 0 && <b>{weightOf(p)}</b>}</td>
+                    <tr key={`${p.categoryId}-${rank}-${i}`} className={`rs-tr is-${rank}${i === 0 ? " rs-first" : ""}`}>
+                      <td>{i === 0 && <b className="rs-kg">{weightOf(p)}</b>}</td>
                       <td>
                         <Dot rank={rank} />
                       </td>
