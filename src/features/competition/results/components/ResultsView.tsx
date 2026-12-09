@@ -48,7 +48,8 @@ export function ResultsView() {
 
   const podiums = r.podiums.filter((p) => (f.disc === "all" || String(p.disciplineId) === f.disc) && (f.g === "all" || String(p.gender) === f.g) && (f.age === "all" || p.ageGroup === f.age));
   const tally = r.tally;
-  const groups = groupPodiums(podiums);
+  // Bộ lọc chỉ áp cho tab Chi tiết; tab Bục luôn hiện đủ nội dung.
+  const groups = groupPodiums(tab === "detail" ? podiums : r.podiums);
   const woByCat = new Map(r.walkovers.map((w) => [w.categoryId, w.count]));
   const sum = (k: "gold" | "silver" | "bronze") => r.tally.reduce((n, t) => n + t[k], 0);
   const filtered = f.disc !== "all" || f.g !== "all" || f.age !== "all";
@@ -104,12 +105,12 @@ export function ResultsView() {
         value={tab}
         onChange={setTab}
         items={[
-          { value: "podium", label: "Bục trao giải", count: podiums.length },
+          { value: "podium", label: "Bục trao giải", count: r.podiums.length },
           { value: "detail", label: "Chi tiết", count: podiums.length },
           { value: "overall", label: "Bảng HCV", count: tally.length },
         ]}
       />
-      {tab !== "overall" && (
+      {tab === "detail" && (
         <FilterBar>
           <FilterItem label="Loại hình">
             <Select aria-label="Loại hình" value={f.disc} onChange={(e) => setF({ ...f, disc: e.target.value })} options={[{ value: "all", label: "Mọi loại hình" }, ...discs.map((d) => ({ value: String(d.id), label: d.name }))]} />
@@ -140,7 +141,7 @@ export function ResultsView() {
         </FilterBar>
       )}
 
-      {tab !== "overall" && noPodiums && (
+      {tab !== "overall" && (tab === "detail" ? noPodiums : r.podiums.length === 0) && (
         <Card>
           {r.podiums.length === 0 ? (
             <div className="rs-empty">
@@ -163,7 +164,7 @@ export function ResultsView() {
         </Card>
       )}
 
-      {tab === "podium" && podiums.length > 0 && <ResultsPodiumTab groups={groups} walkovers={woByCat} onAdjust={setMedalFor} />}
+      {tab === "podium" && r.podiums.length > 0 && <ResultsPodiumTab groups={groups} walkovers={woByCat} onAdjust={setMedalFor} />}
       {tab === "detail" && !noPodiums && <ResultsDetailTab groups={groups} unsupported={r.unsupported} />}
       {tab === "overall" && <ResultsTallyTab tally={tally} />}
       {medalFor && <MedalAdjustDialog categoryId={medalFor} onClose={() => setMedalFor(null)} />}
