@@ -1,6 +1,7 @@
 import type { Medalist, Podium } from "@/api/competition/results";
 import { Badge, Button, Card, PersonCell, Tag } from "@/components/ui";
 import { initials } from "@/lib/format";
+import { MedalIcon } from "./MedalIcon";
 import { type IPodiumGroup, weightOf } from "../results-groups";
 
 /** Một ô huy chương: tên viết tắt, họ tên, đơn vị; rỗng thì gạch ngang. */
@@ -8,8 +9,8 @@ function MedalCell({ rank, label, who }: { rank: 1 | 2 | 3; label: string; who?:
   return (
     <div className="rs-mc">
       <div className="rs-mc-l">
-        <span className={`rs-dot is-${rank}`}>
-          <i />
+        <span className="rs-th">
+          <MedalIcon rank={rank} width={40} />
           {label}
         </span>
       </div>

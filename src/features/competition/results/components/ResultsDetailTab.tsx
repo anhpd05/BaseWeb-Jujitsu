@@ -2,14 +2,15 @@ import { useState } from "react";
 import type { Medalist, Podium, Results } from "@/api/competition/results";
 import { Badge, Card, Chips, EmptyState } from "@/components/ui";
 import { type IPodiumGroup, tallyOf, weightOf } from "../results-groups";
+import { MedalIcon } from "./MedalIcon";
 
 const MEDAL = { 1: "HCV", 2: "HCB", 3: "HCĐ" } as const;
 
 /** Chấm huy chương + nhãn (HCV/HCB/HCĐ); chữ vẫn có để không chỉ dựa vào màu. */
 function Dot({ rank }: { rank: 1 | 2 | 3 }) {
   return (
-    <span className={`rs-dot is-${rank}`}>
-      <i />
+    <span className="rs-th">
+      <MedalIcon rank={rank} width={40} />
       {MEDAL[rank]}
     </span>
   );
@@ -85,16 +86,16 @@ export function ResultsDetailTab({ groups, unsupported }: { groups: IPodiumGroup
                 <li key={t.unitId}>
                   <span className="num">{i + 1}</span>
                   <b>{t.name}</b>
-                  <span className="rs-dot is-1">
-                    <i />
+                  <span className="rs-th">
+                    <MedalIcon rank={1} width={32} />
                     {t.gold}
                   </span>
-                  <span className="rs-dot is-2">
-                    <i />
+                  <span className="rs-th">
+                    <MedalIcon rank={2} width={32} />
                     {t.silver}
                   </span>
-                  <span className="rs-dot is-3">
-                    <i />
+                  <span className="rs-th">
+                    <MedalIcon rank={3} width={32} />
                     {t.bronze}
                   </span>
                 </li>
