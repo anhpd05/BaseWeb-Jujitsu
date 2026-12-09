@@ -18,7 +18,7 @@ import { useLive } from "./store";
 /** desk: bàn, Tablet; judge: máy giám định đã ghép ghế; pending: máy giám định đang nhập PIN; display: màn chiếu. */
 export type VenueRole = "desk" | "display" | "pending" | "judge";
 
-/** Trận venue ghép từ các khóa Redis (toLiveView ở BE); roundCount là số hiệp chính của trận. */
+/** Trận venue ghép từ các khóa Redis (toMatchView ở BE, features/matches); roundCount là số hiệp chính của trận. */
 type LiveView = Omit<LiveState, "step" | "judge" | "pin" | "pinPos" | "pair"> & { roundCount: number };
 type StateEvent = { state: LiveView | null; serverNow: number; outbox: OutboxStatus };
 
