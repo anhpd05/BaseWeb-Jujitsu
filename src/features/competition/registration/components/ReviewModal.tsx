@@ -1,6 +1,8 @@
 "use client";
 
+import { Access } from "@/components/layout/Access";
 import { Alert, Badge, Button, DocumentPreview, Help, IconButton, KeyValue, Modal } from "@/components/ui";
+import { PERMS } from "@/lib/permissions";
 import type { RegistrationDTO } from "@/api/competition/registrations";
 import type { RegistrationActions } from "../hooks";
 import { registrationView } from "../model";
@@ -46,7 +48,11 @@ export function ReviewModal({ registration: r, actions, onClose, nav, onDone, on
               <IconButton icon="chevron" label="Hồ sơ sau" onClick={nav.next} disabled={!nav.next} />
             </>
           )}
-          {onOpen && <IconButton icon="trash" label="Gỡ hồ sơ khỏi giải" tone="red" onClick={() => onOpen("remove")} />}
+          {onOpen && (
+            <Access perm={PERMS.REGISTRATIONS_DELETE} hide>
+              <IconButton icon="trash" label="Gỡ hồ sơ khỏi giải" tone="red" onClick={() => onOpen("remove")} />
+            </Access>
+          )}
         </div>
       }
       note=""
@@ -54,28 +60,38 @@ export function ReviewModal({ registration: r, actions, onClose, nav, onDone, on
         <>
           {r.status === "PENDING" && (
             <>
-              <Button variant="danger" loading={actions.reject.isPending} loadingText="Đang từ chối…" disabled={busy} onClick={() => actions.reject.mutate(target, done)}>
-                Từ chối
-              </Button>
-              <Button variant="primary" icon="check" loading={actions.approve.isPending} loadingText="Đang duyệt…" disabled={busy} onClick={() => actions.approve.mutate(target, done)}>
-                Duyệt
-              </Button>
+              <Access perm={PERMS.REGISTRATIONS_REJECT} hide>
+                <Button variant="danger" loading={actions.reject.isPending} loadingText="Đang từ chối…" disabled={busy} onClick={() => actions.reject.mutate(target, done)}>
+                  Từ chối
+                </Button>
+              </Access>
+              <Access perm={PERMS.REGISTRATIONS_APPROVE} hide>
+                <Button variant="primary" icon="check" loading={actions.approve.isPending} loadingText="Đang duyệt…" disabled={busy} onClick={() => actions.approve.mutate(target, done)}>
+                  Duyệt
+                </Button>
+              </Access>
             </>
           )}
           {r.status === "CONFIRMED" && onOpen && (
             <>
-              <Button variant="ghost" icon="edit" onClick={() => onOpen("snapshot")}>
-                Sửa bản chụp
-              </Button>
-              <Button variant="danger" icon="flagSm" onClick={() => onOpen("disqualify")}>
-                Loại
-              </Button>
+              <Access perm={PERMS.REGISTRATIONS_UPDATE_SNAPSHOT} hide>
+                <Button variant="ghost" icon="edit" onClick={() => onOpen("snapshot")}>
+                  Sửa bản chụp
+                </Button>
+              </Access>
+              <Access perm={PERMS.REGISTRATIONS_DISQUALIFY} hide>
+                <Button variant="danger" icon="flagSm" onClick={() => onOpen("disqualify")}>
+                  Loại
+                </Button>
+              </Access>
             </>
           )}
           {r.status === "DISQUALIFIED" && (
-            <Button variant="primary" icon="check" loading={actions.approve.isPending} loadingText="Đang duyệt…" onClick={() => actions.approve.mutate(target, done)}>
-              Duyệt lại
-            </Button>
+            <Access perm={PERMS.REGISTRATIONS_APPROVE} hide>
+              <Button variant="primary" icon="check" loading={actions.approve.isPending} loadingText="Đang duyệt…" onClick={() => actions.approve.mutate(target, done)}>
+                Duyệt lại
+              </Button>
+            </Access>
           )}
         </>
       }

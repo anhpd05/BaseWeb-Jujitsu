@@ -1,20 +1,37 @@
 "use client";
 
+import {
+  closestCorners,
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  pointerWithin,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type CollisionDetection,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Badge, Button, Card, CardHeader, Icon, IconButton, LinkButton, PageHeader, SearchInput, Select, FilterBar, FilterItem } from "@/components/ui";
+import { Access } from "@/components/layout/Access";
+import { Alert, Badge, Button, LinkButton, PageHeader, SearchInput, Select } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { useCurrentEvent } from "@/features/competition/events";
-import { MATCH_STATUS, useMatches, type MatchDTO } from "@/features/competition/matches";
-import { useClubs } from "@/features/competition/clubs";
+import { useMatches, type MatchDTO } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { BoardSlot } from "@/api/competition/schedule";
-import { useSchedule, useScheduleBoard, type ScheduleBoard } from "../hooks";
-import { hhmm, isLocked, slotEnd, slotStart, timeAt, dayWarnings, weekday } from "../model";
+import { POOL, useSchedule, useScheduleBoard } from "../hooks";
+import { dayWarnings, draftBoutNumbers, parseDndId, type DragData } from "../model";
+import { MatChip, MatColumn, matColor, matCount } from "./MatColumn";
+import { PoolPanel } from "./PoolPanel";
 import { AddSlotModal, AssignRoundsModal, AutoAssignModal, DeleteSlotModal, EditDayModal, EditSlotModal, ProtectedSlotModal, PublishModal } from "./ScheduleModals";
-import { QueueItem } from "./QueueItem";
-import { ScheduleTimeline } from "./ScheduleTimeline";
+import { MatchPair, RoundPill } from "./SortableMatchRow";
 
 type Dialog =
   | { kind: "add" | "auto" | "day" | "publish" }
@@ -22,19 +39,42 @@ type Dialog =
 
 const NO_FILTER = { q: "", cat: "all", unit: "all" };
 
-/** OPS-05 · Lịch thi đấu: mat board (draft) → save → publish. */
+// Ưu tiên dòng trận dưới con trỏ (chen vào trước dòng đó), rồi tới sàn / chip / cột chờ; bàn phím không có con trỏ nên dùng góc gần nhất.
+const collision: CollisionDetection = (args) => {
+  const hits = pointerWithin(args);
+  const rows = hits.filter((c) => String(c.id).startsWith("m:"));
+  if (rows.length) return rows;
+  return hits.length ? hits : closestCorners(args);
+};
+
+const announcements: Announcements = {
+  onDragStart: () => "Đã nhấc trận lên.",
+  onDragOver: ({ over }) => (over ? "Đang ở trên một vị trí thả." : "Đang ở ngoài vùng thả."),
+  onDragEnd: ({ over }) => (over ? "Đã thả." : "Đã thả ngoài vùng, không đổi gì."),
+  onDragCancel: () => "Đã hủy kéo.",
+};
+const screenReaderInstructions = { draggable: "Nhấn Space để nhấc trận, dùng phím mũi tên để di chuyển, Space để thả, Esc để hủy." };
+
+/** OPS-05 · Lịch thi đấu: mat board (draft) → save → publish. Matches move by drag and drop or by category round. */
 export function ScheduleView() {
   const router = useRouter();
   const toast = useToast();
   const { eventId } = useCurrentEvent();
   const { data: matches = [] } = useMatches(eventId);
   const { data: server } = useSchedule(eventId);
-  const { data: clubs = [] } = useClubs();
   const board = useScheduleBoard(eventId, matches);
   const [day, setDay] = useState(1);
   const [f, setF] = useState(NO_FILTER);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [pubResult, setPubResult] = useState<{ ok: boolean; title: string; text: string } | null>(null);
+  const [pubResult, setPubResult] = useState<{ title: string; text: string } | null>(null);
+  const [showWarn, setShowWarn] = useState(false);
+  const [drag, setDrag] = useState<DragData | null>(null);
+  // Chuột: nhích 5px mới kéo (bấm thường vẫn là bấm); cảm ứng: giữ 200ms mới kéo để vuốt vẫn cuộn được.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const b = board.board;
   if (!b || !server) return null;
 
@@ -43,28 +83,55 @@ export function ScheduleView() {
   const dd = b.days.find((d) => d.day === day)?.date ?? b.days[0]?.date ?? "";
   const daySlots = b.slots.filter((s) => s.day === day);
   const placed = new Set(b.slots.flatMap((s) => s.queue));
+  const numbers = draftBoutNumbers(b.slots, byId, board.started);
   const bracketCats = [...new Map(matches.filter((m) => m.categoryBracket !== "none").map((m) => [m.categoryId, m])).values()].sort((x, y) => x.categoryOrder - y.categoryOrder);
   const q = f.q.trim().toLowerCase();
   const visible = (m: MatchDTO) =>
     (!q || [m.red, m.blue].some((s) => s.known && s.name.toLowerCase().includes(q))) &&
     (f.cat === "all" || m.categoryId === f.cat) &&
     (f.unit === "all" || [m.red.unitId, m.blue.unitId].some((u) => String(u) === f.unit));
-  const pool = matches.filter((m) => m.categoryBracket !== "none" && !placed.has(m.id));
-  const poolShown = pool.filter(visible).sort((x, y) => x.categoryOrder - y.categoryOrder || x.roundNumber - y.roundNumber);
-  const ready = (m: MatchDTO) => m.red.known && m.blue.known && m.categoryPublished;
+  const pool = matches.filter((m) => m.categoryBracket !== "none" && !m.bye && !placed.has(m.id));
+  // Đơn vị lấy từ chính các trận (không gọi thêm danh sách CLB, vốn cần quyền riêng).
+  const units = [...new Map(matches.flatMap((m) => [m.red, m.blue]).filter((s) => s.unitId !== null).map((s) => [s.unitId!, { id: s.unitId!, name: s.unit }])).values()].sort((x, y) => x.name.localeCompare(y.name, "vi"));
   const names = new Map<number, string>();
   matches.forEach((m) => {
     if (m.redAthleteId) names.set(m.redAthleteId, m.red.name);
     if (m.blueAthleteId) names.set(m.blueAthleteId, m.blue.name);
   });
-  const missing = daySlots.reduce((n, s) => n + s.queue.filter((id) => !byId.has(id)).length, 0);
+  const missing = daySlots.reduce((n, s) => n + s.queue.length - matCount(s, byId), 0);
   const warns = [
+    ...board.warnings.map((text) => ({ text, severe: false })),
     ...dayWarnings(day, daySlots, byId, (id) => names.get(id) ?? ""),
     ...(missing ? [{ text: `${missing} trận trong lịch không còn dữ liệu — không được tính vào số trận và không hiện trên bảng.`, severe: false }] : []),
   ];
+  const severe = warns.some((w) => w.severe);
   const noMatch = `Không có trận khớp${q ? ` “${f.q.trim()}”` : " bộ lọc"}.`;
   const clearFilter = () => setF(NO_FILTER);
   const noChanges = board.dirty === 0;
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setDrag(null);
+    const data = active.data.current as DragData | undefined;
+    if (!over || !data) return;
+    const o = parseDndId(over.id);
+    let to: string | null = null;
+    let index: number | undefined;
+    if (o.kind === "m") {
+      const s = b.slots.find((x) => x.queue.includes(o.value));
+      if (s) {
+        to = s.slotId;
+        index = s.queue.indexOf(o.value);
+      }
+    } else if (o.kind === "slot" || o.kind === "chip") to = o.value;
+    else if (o.kind === "pool") to = POOL;
+    if (!to) return;
+    if (data.type === "match") board.ops.moveTo(data.matchId, to, index);
+    else if (to !== POOL) {
+      const n = board.ops.placeMany(data.matchIds, to, index);
+      if (n) toast(`Đã xếp ${n} trận ${data.label} vào ${b.slots.find((s) => s.slotId === to)?.name}.`);
+    }
+  };
+  const dragged = drag?.type === "match" ? byId.get(drag.matchId) : undefined;
 
   return (
     <>
@@ -83,147 +150,127 @@ export function ScheduleView() {
             <Button variant="ghost" icon="monitor" onClick={() => router.push("/btc/schedule/preview")}>
               Mở màn khán giả
             </Button>
-            <Button variant="ghost" icon="wand" onClick={() => setDialog({ kind: "auto" })}>
-              Tự động xếp sàn
-            </Button>
-            <Button variant="ghost" icon="plus" onClick={() => setDialog({ kind: "add" })}>
-              Tạo sàn
-            </Button>
             <Button variant="ghost" icon="calendar" onClick={() => setDialog({ kind: "day" })}>
               Sửa ngày
             </Button>
           </>
         }
       />
-      <ScheduleTimeline slots={daySlots} byId={byId} />
-      <div className="sc-save">
-        <div className="tabs">
-          {b.days.map((d) => (
-            <button key={d.day} type="button" className={cn("tab", d.day === day && "on")} aria-pressed={d.day === day} onClick={() => setDay(d.day)}>
-              Ngày {d.day} · {weekday(d.date)} {formatDate(d.date)}
-              <span className="n">{b.slots.filter((s) => s.day === d.day).reduce((n, s) => n + s.queue.filter((id) => byId.has(id)).length, 0)} trận</span>
-            </button>
-          ))}
-        </div>
-        <div className="row">
-          <Button variant="ghost" disabled={noChanges} onClick={board.cancel}>
-            Hủy thay đổi
-          </Button>
-          <Button variant="dark" disabled={noChanges} loading={board.saving} onClick={board.save}>
-            Lưu bảng (nháp)
-          </Button>
-          <Button variant="primary" icon="check" onClick={() => setDialog({ kind: "publish" })}>
-            Chốt lịch
-          </Button>
-        </div>
-      </div>
-      <div className="fhelp">
-        Lưu bảng chỉ lưu thứ tự xếp sàn; lịch khán giả đổi khi bấm <b>Chốt lịch</b>. Trận đã đấu/đang đấu khóa, chỉ xem.
-      </div>
-      {pubResult && (
-        <Alert tone={pubResult.ok ? "ok" : "err"} icon="info" action={<LinkButton onClick={() => setPubResult(null)}>Đóng</LinkButton>}>
-          <b>{pubResult.title}</b>
-          <div>{pubResult.text}</div>
-        </Alert>
-      )}
-      {warns.length > 0 && (
-        <Alert tone="warn">
-          <b>Cảnh báo xếp sàn</b>
-          <ul>
-            {warns.map((w) => (
-              <li key={w.text}>{w.text}</li>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collision}
+        accessibility={{ announcements, screenReaderInstructions }}
+        onDragStart={({ active }) => setDrag((active.data.current as DragData | undefined) ?? null)}
+        onDragCancel={() => setDrag(null)}
+        onDragEnd={onDragEnd}
+      >
+        <div className="sb-bar">
+          <div className="tabs sb-days">
+            {b.days.map((d) => (
+              <button key={d.day} type="button" className={cn("tab", d.day === day && "on")} aria-pressed={d.day === day} onClick={() => setDay(d.day)}>
+                Ngày {d.day} · {formatDate(d.date).slice(0, 5)}
+                <span className="n">{b.slots.filter((s) => s.day === d.day).reduce((n, s) => n + matCount(s, byId), 0)} trận</span>
+              </button>
             ))}
-          </ul>
-        </Alert>
-      )}
-      <FilterBar>
-        <FilterItem label="Tìm VĐV trên bảng" width="lg">
-          <SearchInput value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Tên VĐV" aria-label="Tìm VĐV trên bảng" />
-        </FilterItem>
-        <FilterItem label="Nội dung" width="lg">
-          <Select value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })} aria-label="Lọc theo nội dung" options={[{ value: "all", label: "Mọi nội dung" }, ...bracketCats.map((m) => ({ value: m.categoryId, label: m.categoryName }))]} />
-        </FilterItem>
-        <FilterItem label="Đơn vị" width="lg">
-          <Select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} aria-label="Lọc theo đơn vị" options={[{ value: "all", label: "Mọi đơn vị" }, ...clubs.map((u) => ({ value: String(u.id), label: u.name }))]} />
-        </FilterItem>
-      </FilterBar>
-      <div className="board">
-        <Card className="pool">
-          <CardHeader
-            level="h3"
-            title="Chưa xếp sàn"
-            actions={
-              <span className="sc-count">
-                {pool.filter(ready).length} sẵn sàng · {pool.length - pool.filter(ready).length} chờ
-              </span>
-            }
-          />
-          {poolShown.length === 0 && (
-            <div className="sc-empty">
-              {pool.length === 0 ? (
-                "Mọi trận đã được xếp sàn."
-              ) : (
-                <>
-                  {noMatch} <LinkButton onClick={clearFilter}>Xóa lọc</LinkButton>
-                </>
-              )}
+          </div>
+          <div className="sb-filters">
+            <SearchInput value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Tìm VĐV" aria-label="Tìm VĐV trên bảng" />
+            <Select value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })} aria-label="Lọc theo nội dung" options={[{ value: "all", label: "Mọi nội dung" }, ...bracketCats.map((m) => ({ value: m.categoryId, label: m.categoryName }))]} />
+            <Select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} aria-label="Lọc theo đơn vị" options={[{ value: "all", label: "Mọi đơn vị" }, ...units.map((u) => ({ value: String(u.id), label: u.name }))]} />
+          </div>
+          {daySlots.length > 0 && (
+            <div className="sb-chips" aria-label="Sàn trong ngày (bấm để cuộn tới, thả trận vào để xếp cuối sàn)">
+              {daySlots.map((s, i) => (
+                <MatChip key={s.slotId} s={s} color={matColor(i)} count={matCount(s, byId)} started={board.started.has(s.slotId)} />
+              ))}
             </div>
           )}
-          <div className="sc-pool-list">
-            {poolShown.map((m) => {
-              const ok = ready(m);
-              const draft = m.categoryBracket === "draft";
-              return (
-                <div key={m.id} className={cn("it", !ok && "wait")}>
-                  <div className="sc-it-top">
-                    <span className="sc-it-round">
-                      {m.roundLabel} · {m.categoryAgeGroup}
-                    </span>
-                    {draft ? <Badge tone="pending">Nháp</Badge> : ok ? <Badge tone="ok">Sẵn sàng</Badge> : <Badge>Chờ vòng trước</Badge>}
-                  </div>
-                  <div className="sc-it-cat">{m.categoryName}</div>
-                  <div className="sc-it-pair">
-                    <div className={m.red.state}>
-                      <i className="dot r" />
-                      {m.red.name}
-                    </div>
-                    <div className={m.blue.state}>
-                      <i className="dot b" />
-                      {m.blue.name}
-                    </div>
-                  </div>
-                  {m.bout && <span className="wchip grey">Lịch cũ #{m.bout} · cần xếp lại</span>}
-                  {ok && (
-                    <Select
-                      value=""
-                      className="sc-place"
-                      aria-label={`Xếp vào sàn: ${m.categoryName} ${m.roundLabel}`}
-                      onChange={(e) => e.target.value && board.ops.place(m.id, e.target.value)}
-                      options={[{ value: "", label: "Xếp vào sàn…" }, ...daySlots.map((s) => ({ value: s.slotId, label: `${s.name} · ${formatDate(dd).slice(0, 5)}` }))]}
-                    />
-                  )}
-                  {draft && <span className="fhelp">Công khai sơ đồ trước khi xếp sàn.</span>}
-                </div>
-              );
-            })}
+          <div className="sb-acts">
+            {warns.length > 0 && (
+              <Button size="sm" variant={severe ? "danger" : "ghost"} icon="alert" aria-expanded={showWarn} onClick={() => setShowWarn(!showWarn)}>
+                {warns.length} cảnh báo
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" icon="wand" onClick={() => setDialog({ kind: "auto" })}>
+              Tự động xếp
+            </Button>
+            <Button size="sm" variant="ghost" icon="plus" onClick={() => setDialog({ kind: "add" })}>
+              Tạo sàn
+            </Button>
+            <Button size="sm" variant="ghost" disabled={noChanges} onClick={board.cancel}>
+              Hủy
+            </Button>
+            <Access perm={PERMS.SCHEDULES_UPDATE} hide>
+              <Button size="sm" variant="dark" disabled={noChanges} loading={board.saving} onClick={board.save} title="Thứ tự trận là bản nháp tới khi chốt lịch; ngày, giờ và thông số sàn áp dụng ngay khi lưu.">
+                Lưu nháp
+              </Button>
+            </Access>
+            <Access perm={PERMS.SCHEDULES_PUBLISH} hide>
+              <Button size="sm" variant="primary" icon="check" onClick={() => setDialog({ kind: "publish" })}>
+                Chốt lịch
+              </Button>
+            </Access>
           </div>
-        </Card>
-        <div className="mats">
-          {daySlots.length === 0 && (
-            <Card>
-              <div className="empty">
+        </div>
+        {showWarn && warns.length > 0 && (
+          <Alert tone={severe ? "err" : "warn"} action={<LinkButton onClick={() => setShowWarn(false)}>Đóng</LinkButton>}>
+            <ul>
+              {warns.map((w) => (
+                <li key={w.text}>{w.text}</li>
+              ))}
+            </ul>
+          </Alert>
+        )}
+        {pubResult && (
+          <Alert tone="ok" icon="info" action={<LinkButton onClick={() => setPubResult(null)}>Đóng</LinkButton>}>
+            <b>{pubResult.title}</b>
+            <div>{pubResult.text}</div>
+          </Alert>
+        )}
+        <div className="sb-board">
+          <PoolPanel pool={pool} visible={visible} mats={daySlots} started={board.started} board={board} noMatch={noMatch} onClear={clearFilter} />
+          <div className="sb-strip">
+            {daySlots.length === 0 && (
+              <div className="sb-none">
                 <div className="t">Ngày này chưa có sàn</div>
                 <Button variant="primary" icon="plus" onClick={() => setDialog({ kind: "add" })}>
                   Tạo sàn
                 </Button>
               </div>
-            </Card>
-          )}
-          {daySlots.map((s) => (
-            <MatColumn key={s.slotId} s={s} date={dd} byId={byId} visible={visible} noMatch={noMatch} onClear={clearFilter} board={board} onDialog={(kind) => setDialog({ kind, slot: s } as Dialog)} />
-          ))}
+            )}
+            {daySlots.map((s, i) => (
+              <MatColumn
+                key={s.slotId}
+                s={s}
+                color={matColor(i)}
+                date={dd}
+                byId={byId}
+                numbers={numbers}
+                visible={visible}
+                started={board.started.has(s.slotId)}
+                noMatch={noMatch}
+                onClear={clearFilter}
+                board={board}
+                onDialog={(kind) => setDialog({ kind, slot: s })}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+        <DragOverlay dropAnimation={null}>
+          {dragged ? (
+            <div className="sb-ghost">
+              <RoundPill m={dragged} />
+              <span className="sb-cat">{dragged.categoryName}</span>
+              <MatchPair m={dragged} />
+            </div>
+          ) : drag?.type === "group" ? (
+            <div className="sb-ghost">
+              <b>{drag.label}</b>
+              <span className="sb-n">{drag.matchIds.length} trận</span>
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
 
       {dialog?.kind === "add" && (
         <AddSlotModal
@@ -236,7 +283,7 @@ export function ScheduleView() {
           onClose={close}
         />
       )}
-      {dialog?.kind === "edit" && <EditSlotModal board={board} slot={dialog.slot} onClose={close} />}
+      {dialog?.kind === "edit" && <EditSlotModal board={board} slot={dialog.slot} started={board.started.has(dialog.slot.slotId)} onClose={close} />}
       {dialog?.kind === "delete" && <DeleteSlotModal board={board} slot={dialog.slot} onDone={(m) => toast(m)} onClose={close} />}
       {dialog?.kind === "protected" && <ProtectedSlotModal slot={dialog.slot} byId={byId} onClose={close} />}
       {dialog?.kind === "rounds" && <AssignRoundsModal board={board} slot={dialog.slot} matches={matches} onDone={(m) => toast(m)} onClose={close} />}
@@ -250,121 +297,10 @@ export function ScheduleView() {
           matches={matches}
           onClose={close}
           onPublished={(r, scope) =>
-            setPubResult(
-              r.ok
-                ? { ok: true, title: `Đã chốt lịch ${scope === "all" ? "toàn giải" : `ngày ${day}`}`, text: `Đã chốt ${r.written} trận, đánh lại số ${r.renumbered} trận. Khán giả thấy lịch mới.` }
-                : {
-                    ok: false,
-                    title: "Chốt lịch chưa hoàn tất",
-                    text: `Đã ghi ${r.written} trận nhưng chưa đồng bộ được lịch công khai. Khán giả CHƯA thấy lịch mới — bấm Chốt lịch lần nữa.`,
-                  },
-            )
+            setPubResult({ title: `Đã chốt lịch ${scope === "all" ? "toàn giải" : `ngày ${day}`}`, text: `Đã chốt ${r.written} trận, đánh lại số ${r.renumbered} trận. Khán giả thấy lịch mới.` })
           }
         />
       )}
     </>
-  );
-}
-
-function MatColumn({ s, date, byId, visible, noMatch, onClear, board, onDialog }: {
-  s: BoardSlot;
-  date: string;
-  byId: Map<string, MatchDTO>;
-  visible: (m: MatchDTO) => boolean;
-  noMatch: string;
-  onClear: () => void;
-  board: ScheduleBoard;
-  onDialog: (kind: "edit" | "delete" | "protected" | "rounds") => void;
-}) {
-  // `i` is the place in the queue (what the move buttons and planned times use), so ids without match data keep their slot.
-  const items = s.queue.map((id, i) => ({ m: byId.get(id), i })).filter((x): x is { m: MatchDTO; i: number } => !!x.m);
-  const shown = items.filter(({ m }) => visible(m));
-  const cur = items.find(({ m }) => m.status === "FIGHTING")?.m;
-  const end = slotEnd(s);
-  const num = (k: "matchMin" | "restMin" | "delayMinutes", min: number) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    board.ops.setSlot(s.slotId, { [k]: k === "delayMinutes" ? +e.target.value || 0 : Math.max(min, +e.target.value || min) });
-
-  return (
-    <Card>
-      <div className="mat-h">
-        <div className="row sb">
-          <span className="nm">{s.name}</span>
-          <div className="sc-mat-acts">
-            <IconButton icon="check2" label="Chọn vòng vào sàn" className="sc-mat-btn" onClick={() => onDialog("rounds")} />
-            <IconButton icon="edit" label="Đổi tên/giờ" className="sc-mat-btn" onClick={() => onDialog("edit")} />
-            <IconButton icon="trash" label="Xóa sàn" tone="red" onClick={() => onDialog(items.some(({ m }) => isLocked(m)) ? "protected" : "delete")} />
-          </div>
-        </div>
-        <div className="meta">
-          <span>
-            ID <b>{s.slotId}</b>
-          </span>
-          <span>
-            <b>{formatDate(date)}</b>
-          </span>
-          <span>
-            <b>{items.length}</b> trận · {items.filter(({ m }) => isLocked(m)).length} đã/đang đấu
-          </span>
-        </div>
-        <div className="meta">
-          <span>
-            Dự kiến{" "}
-            <b>
-              {hhmm(slotStart(s)).slice(0, 5)} → {hhmm(end)}
-            </b>
-          </span>
-          {cur && <Badge tone="live">Trận #{cur.bout} đang đấu</Badge>}
-        </div>
-      </div>
-      <div className="sc-pace">
-        <label>
-          Phút/trận
-          <input className="inp" type="number" min={1} value={s.matchMin} onChange={num("matchMin", 1)} />
-        </label>
-        <label>
-          Nghỉ
-          <input className="inp" type="number" min={0} value={s.restMin} onChange={num("restMin", 0)} />
-        </label>
-        <label>
-          Delay
-          <input className="inp" type="number" value={s.delayMinutes} onChange={num("delayMinutes", 0)} />
-        </label>
-        <LinkButton onClick={() => board.ops.setSlot(s.slotId, { matchMin: 6, restMin: 2, delayMinutes: 0 })}>Mặc định</LinkButton>
-      </div>
-      {end >= 1440 && (
-        <Alert tone="err" icon={null}>
-          Lịch sàn vượt quá 24 giờ.
-        </Alert>
-      )}
-      {items.length === 0 && <div className="sc-empty">Sàn trống — dùng “Chọn vòng” hoặc xếp từ danh sách bên trái.</div>}
-      {items.length > 0 && shown.length === 0 && (
-        <div className="sc-empty">
-          {noMatch} <LinkButton onClick={onClear}>Xóa lọc</LinkButton>
-        </div>
-      )}
-      <div className="sc-queue">
-        {shown.map(({ m, i }) => (
-          <QueueItem
-            key={m.id}
-            m={m}
-            time={timeAt(s, i)}
-            actions={
-              isLocked(m) ? (
-                <span className={`badge ${m.status === "FIGHTING" ? "b-live live" : ""}`} title="Trận đã/đang đấu — không thể xếp lại">
-                  <Icon name="lockSm" />
-                  {MATCH_STATUS[m.status].label}
-                </span>
-              ) : (
-                <div className="qi-acts">
-                  <IconButton icon="up" label="Lên" size={26} onClick={() => board.ops.move(s.slotId, i, -1)} />
-                  <IconButton icon="down" label="Xuống" size={26} onClick={() => board.ops.move(s.slotId, i, 1)} />
-                  <IconButton icon="x" label="Đưa về danh sách chưa xếp" size={26} onClick={() => board.ops.toPool(s.slotId, m.id)} />
-                </div>
-              )
-            }
-          />
-        ))}
-      </div>
-    </Card>
   );
 }

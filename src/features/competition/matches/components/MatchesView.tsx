@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, EmptyState, FilterBar, FilterItem, IconButton, Input, LinkButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Tabs, usePagination } from "@/components/ui";
+import { Access } from "@/components/layout/Access";
 import { useCurrentEvent } from "@/features/competition/events";
 import { formatDate } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { MatchDTO } from "@/api/competition/matches";
 import { useDays, useMatches } from "../hooks";
 import { ExportScoreModal } from "./ExportScoreModal";
@@ -29,7 +31,7 @@ export function MatchesView() {
   const router = useRouter();
   const { eventId } = useCurrentEvent();
   const { data: all = [] } = useMatches(eventId, { publishedOnly: true });
-  const { data: days = [] } = useDays();
+  const { data: days = [] } = useDays(eventId);
   const dialogs = useMatchDialogs();
   const [exporting, setExporting] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -231,7 +233,9 @@ export function MatchesView() {
             showDay
             extra={
               <>
-                <IconButton icon="edit" label="Sửa kết quả" onClick={() => dialogs.open("edit", m)} />
+                <Access perm={PERMS.MATCHES_RECORD_RESULT} hide>
+                  <IconButton icon="edit" label="Sửa kết quả" onClick={() => dialogs.open("edit", m)} />
+                </Access>
                 <IconButton icon="file" label="Truy xuất điểm" onClick={() => dialogs.open("score", m)} />
               </>
             }

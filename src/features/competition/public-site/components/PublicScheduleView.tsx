@@ -24,7 +24,6 @@ const boutNo = (m: MatchDTO) => (m.bout ? pad2(m.bout).padStart(3, "0") : null);
 const resultOf = (m: MatchDTO) => {
   if (m.status !== "FINISHED") return "";
   if (m.resultType === "WALKOVER") return "WO";
-  if (m.winCorner === "DRAW") return "Hòa";
   return `${m.scoreRed} – ${m.scoreBlue}`;
 };
 const wins = (m: MatchDTO, k: Corner) => m.winCorner === (k === "red" ? "RED" : "BLUE");

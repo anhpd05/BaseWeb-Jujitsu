@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { MatchDTO } from "@/api/competition/matches";
-import { dayLabel } from "../model";
+import { dayLabel, resultShort } from "../model";
 
 /** "66kg" from "Ne-Waza Nam 66kg O18" (or the category name when there is no weight). */
 export const kgOf = (name: string) => name.match(/(\d+)\s*kg/i)?.[0].replace(/\s/g, "") ?? name;
 
-/** Big middle score of a fight card: "4–2", "SUB" for submissions, "VS" before the fight. */
+/** Big middle score of a fight card: "4–2" while fighting, the short result method ("SUB", "QĐ"...) once finished, "VS" before the fight. */
 export function fightScore(m: MatchDTO) {
   if (m.status === "SCHEDULED" || m.status === "BYE") return "VS";
-  if (m.status === "FINISHED" && m.resultType === "SUBMISSION") return "SUB";
+  if (m.status === "FINISHED") return resultShort(m.resultType) ?? "—";
   return `${m.scoreRed}–${m.scoreBlue}`;
 }
 
