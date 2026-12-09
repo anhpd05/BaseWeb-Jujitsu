@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Badge } from "@/components/ui";
+import { clockControls } from "../clock-controls";
 import { useLiveCore, useVenueSocket } from "../hooks";
 import { medicalUsed, mmss, STATUS_BADGE, subRemaining } from "../model";
 import { useLive } from "../store";
@@ -10,7 +11,7 @@ import { OvertimeModal, ResetAllModal } from "./ScoreSystemModals";
 
 /** Tablet clock control used next to the mat: big buttons for the timer operations. */
 export function TabletView() {
-  useVenueSocket("display");
+  useVenueSocket("desk");
   const c = useLiveCore();
   const { l, now } = c;
   const live = useLive();
@@ -34,17 +35,17 @@ export function TabletView() {
           <div className="dsp-round">{c.roundLabel}</div>
         </div>
         <div className="dsp-tb-group" role="group" aria-label="Đồng hồ">
-          <button type="button" className="dsp-btn is-go" onClick={live.start}>
+          <button type="button" className="dsp-btn is-go" onClick={clockControls.start}>
             Bắt đầu
           </button>
-          <button type="button" className="dsp-btn" onClick={live.pause}>
+          <button type="button" className="dsp-btn" onClick={clockControls.pause}>
             Tạm dừng
           </button>
-          <button type="button" className="dsp-btn" onClick={() => live.adjust(-1)}>{`− ${l.step} giây`}</button>
-          <button type="button" className="dsp-btn" onClick={() => live.adjust(1)}>{`+ ${l.step} giây`}</button>
+          <button type="button" className="dsp-btn" onClick={() => clockControls.adjust(-1)}>{`− ${l.step} giây`}</button>
+          <button type="button" className="dsp-btn" onClick={() => clockControls.adjust(1)}>{`+ ${l.step} giây`}</button>
         </div>
         <div className="dsp-tb-group" role="group" aria-label="Thời gian phụ">
-          <button type="button" className="dsp-btn" onClick={live.reset}>
+          <button type="button" className="dsp-btn" onClick={clockControls.reset}>
             Đặt lại hiệp
           </button>
           <button type="button" className="dsp-btn" aria-pressed={l.brk.on} onClick={live.toggleBreak}>

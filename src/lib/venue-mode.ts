@@ -15,23 +15,31 @@ export const VENUE_MODE =
 /** Màn của khu headjudge mà bàn trọng tài chính dùng; chế độ venue bỏ login cloud cho các màn này. */
 export const VENUE_DESK_SCREENS = ["tournaments", "scoreSystem", "headJudge"];
 
-// ── Token phiên bàn (POST /desk/login): sessionStorage của tab, đóng tab là phải nhập lại mã ──
+// ── Token phiên bàn (POST /desk/login): localStorage, mọi tab trên laptop dùng chung một phiên (mở Bàn điều khiển,
+// Tablet ở tab mới không phải nhập lại mã); "Rời bàn" ở một tab thì mọi tab cùng thoát (sự kiện storage) ──
 
 const DESK_TOKEN_KEY = "vijj_venue_desk";
 const listeners = new Set<() => void>();
 
 export function getDeskToken(): string | null {
-  return typeof window === "undefined" ? null : sessionStorage.getItem(DESK_TOKEN_KEY);
+  return typeof window === "undefined" ? null : localStorage.getItem(DESK_TOKEN_KEY);
 }
 
 export function setDeskToken(token: string | null) {
-  if (token) sessionStorage.setItem(DESK_TOKEN_KEY, token);
-  else sessionStorage.removeItem(DESK_TOKEN_KEY);
+  if (token) localStorage.setItem(DESK_TOKEN_KEY, token);
+  else localStorage.removeItem(DESK_TOKEN_KEY);
   listeners.forEach((listener) => listener());
 }
 
-/** Đăng ký nghe token đổi (cho useSyncExternalStore); trả hàm huỷ. */
+/** Đăng ký nghe token đổi ở tab này và tab khác (cho useSyncExternalStore); trả hàm huỷ. */
 export function subscribeDeskToken(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === DESK_TOKEN_KEY || event.key === null) listener();
+  };
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
 }

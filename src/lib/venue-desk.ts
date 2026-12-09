@@ -12,7 +12,7 @@ export const isVenueDesk = (area: Role) => VENUE_MODE && area === "headjudge";
 
 /**
  * Token bàn của tab. undefined: chưa biết (server render, lần hydrate đầu) — chưa được coi là "không có token" để
- * không đẩy nhầm về /login trước khi đọc sessionStorage.
+ * không đẩy nhầm về /login trước khi đọc localStorage.
  */
 export const useDeskToken = () => useSyncExternalStore<string | null | undefined>(subscribeDeskToken, getDeskToken, () => undefined);
 

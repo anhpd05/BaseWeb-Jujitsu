@@ -6,6 +6,7 @@ import { Alert, ConfirmDialog, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { useToast } from "@/store/toast";
+import { clockControls } from "../clock-controls";
 import { useLiveCore, useVenueSocket } from "../hooks";
 import { JUDGE_POSITIONS, medicalUsed, mmss, subRemaining, winningPoints, type Corner, type JudgePos, type ScoreState } from "../model";
 import { useLive } from "../store";
@@ -22,6 +23,8 @@ type PrevTab = "display1" | "display2" | "display3";
 const SCORE_LABEL: Record<ScoreState, string> = { scoring: "Đang chấm", sent: "Chờ duyệt", skipped: "Bỏ qua", approved: "Đã duyệt" };
 // Thời gian y tế tối đa của mỗi góc trong một trận (giây); ô y tế đếm ngược từ đây như mma
 const MEDICAL_MAX = 180;
+// Thời lượng hiệp gõ tay tối đa (giây), giống giới hạn của venue
+const ROUND_SECONDS_MAX = 3600;
 // Màn phụ mở từ bàn điều khiển (cùng tab, để màn phụ dùng chung trạng thái sàn)
 const DISPLAYS = [
   ["display1", "Trình chiếu 1"],
@@ -106,14 +109,14 @@ export function ScoreSystemView() {
           {c.match.resultType === "WALKOVER" && <Alert tone="warn">Trận đã có kết quả thắng do đối thủ vắng (WO): có thể đóng màn trình diễn và chuyển trận mà không ghi đè kết quả chính thức.</Alert>}
 
           <div className="ss-r1">
-            <button type="button" className={cn("ss-btn is-big", running && "is-on")} onClick={running ? live.pause : live.start}>
+            <button type="button" className={cn("ss-btn is-big", running && "is-on")} onClick={running ? clockControls.pause : clockControls.start}>
               {running ? "❚❚ Tạm dừng" : "▶ Bắt đầu"}
             </button>
             <div className="ss-step">
               <span>Giây:</span>
               <div className="ss-stack">
-                <button type="button" className="ss-btn" onClick={() => live.adjust(1)}>{`+${l.step}s`}</button>
-                <button type="button" className="ss-btn" onClick={() => live.adjust(-1)}>{`−${l.step}s`}</button>
+                <button type="button" className="ss-btn" onClick={() => clockControls.adjust(1)}>{`+${l.step}s`}</button>
+                <button type="button" className="ss-btn" onClick={() => clockControls.adjust(-1)}>{`−${l.step}s`}</button>
               </div>
               <select className="ss-sel" aria-label="Bước chỉnh giờ" value={String(l.step)} onChange={(e) => live.patch({ step: +e.target.value })}>
                 {[5, 10, 30].map((v) => (
@@ -121,18 +124,23 @@ export function ScoreSystemView() {
                 ))}
               </select>
             </div>
+            {/* Gõ xong bấm Enter hoặc rời ô mới áp dụng (venue: một lệnh, không gửi theo từng phím); key đổi khi đồng hồ
+                đổi để ô hiện lại giá trị mới */}
             <input
+              key={`${l.matchId}:${l.round}:${l.status}:${Math.round(l.rem)}`}
               className="ss-dur"
               type="number"
               inputMode="numeric"
               min={1}
+              max={ROUND_SECONDS_MAX}
               aria-label="Thời lượng hiệp (giây)"
-              title="Thời lượng hiệp (giây); chỉ sửa được khi đồng hồ đứng"
-              value={String(Math.round(l.rem))}
+              title="Thời lượng hiệp (giây); chỉ sửa được khi đồng hồ đứng, gõ xong bấm Enter"
+              defaultValue={String(Math.round(l.rem))}
               disabled={running}
-              onChange={(e) => {
-                const v = Math.max(1, Math.floor(+e.target.value) || 1);
-                live.patch({ rem: v, base: v });
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              onBlur={(e) => {
+                const v = Math.min(ROUND_SECONDS_MAX, Math.max(1, Math.floor(+e.currentTarget.value) || 1));
+                if (v !== Math.round(l.rem)) clockControls.setDuration(v);
               }}
             />
             <div className="ss-r1-acts">
@@ -570,7 +578,7 @@ export function ScoreSystemView() {
           body={["Đồng hồ hiệp về thời lượng ban đầu và dừng lại. Điểm giám định và nhật ký được giữ nguyên."]}
           onClose={close}
           onConfirm={() => {
-            live.reset();
+            clockControls.reset();
             close();
           }}
         />

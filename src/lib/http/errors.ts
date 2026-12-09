@@ -185,7 +185,16 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   ANOTHER_MATCH_OPEN: "Laptop đang chấm một trận khác. Kết thúc trận đó trước khi vào trận mới.",
   MATCH_NOT_OPENABLE: "Trận đã đấu, là trận Bye hoặc chưa đủ hai VĐV nên không vào chấm được.",
   MATCH_NOT_IN_DAY_PACKAGE: "Trận không có trong gói ngày của laptop. Kéo lại gói ngày rồi thử lại.",
+  NO_MATCH_OPEN: "Laptop chưa mở trận nào. Vào chấm một trận trước.",
+  CLOCK_RUNNING: "Đồng hồ đang chạy. Tạm dừng trước rồi làm lại.",
+  CLOCK_STOPPED: "Đồng hồ hiệp đã hết giờ.",
+  COMMAND_INVALID: "Lệnh không hợp lệ.",
+  VENUE_ERROR: "Laptop sân gặp lỗi khi ghi dữ liệu. Thử lại.",
+  VENUE_TIMEOUT: "Laptop sân không phản hồi. Kiểm tra venue còn chạy rồi thử lại.",
 };
+
+/** Câu hiện cho người dùng theo mã lỗi (lệnh socket của venue không đi qua axios); mã lạ → câu mặc định. */
+export const messageForCode = (code: string) => MESSAGE_BY_CODE[code] ?? FALLBACK.business;
 
 // Chuỗi viết hoa có gạch dưới như "INVALID_CREDENTIALS" là mã lỗi, không phải câu cho người đọc.
 const ERROR_CODE_PATTERN = /^[A-Z][A-Z0-9_]+$/;

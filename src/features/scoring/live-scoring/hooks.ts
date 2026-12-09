@@ -8,7 +8,7 @@ import { useDeskToken } from "@/lib/venue-desk";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import * as venue from "@/api/scoring/venue";
 import { mainRemaining, mmss, STATUS_LABEL, tally, type LiveState } from "./model";
-import { connectVenue, type VenueRole } from "./socket";
+import { connectVenue, nowMs, type VenueRole } from "./socket";
 import { useLive } from "./store";
 
 // Venue chạy trên chính laptop (localhost): gọi kể cả khi trình duyệt báo mất mạng, không để TanStack tạm dừng query.
@@ -27,12 +27,12 @@ export function useVenueSocket(role: VenueRole) {
 export const useVenueContext = () =>
   useQuery({ queryKey: ["venue", "context"], queryFn: venue.getVenueContext, networkMode: ALWAYS, enabled: VENUE_MODE });
 
-/** Re-render about 4× a second while any clock is running (the clocks themselves are timestamp based). */
+/** Re-render about 4× a second while any clock is running (the clocks themselves are timestamp based); giờ theo laptop sân (nowMs). */
 export function useNow(active = true) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(nowMs);
   useEffect(() => {
     if (!active) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
+    const id = setInterval(() => setNow(nowMs()), 250);
     return () => clearInterval(id);
   }, [active]);
   return now;

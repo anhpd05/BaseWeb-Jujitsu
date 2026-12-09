@@ -52,7 +52,7 @@ export function AuthProvider({ area, children }: { area: Role; children: ReactNo
   }, [cloud, session, endedByUser, pathname, router, queryClient]);
 
   // Bàn trên laptop sân chưa có token (chưa nhập mã, rời bàn, token hết hạn): về /login, giữ màn đang mở trong next.
-  // undefined là chưa đọc sessionStorage nên chưa chuyển.
+  // undefined là chưa đọc localStorage nên chưa chuyển.
   useEffect(() => {
     if (venueDesk && deskToken === null) router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
   }, [venueDesk, deskToken, pathname, router]);

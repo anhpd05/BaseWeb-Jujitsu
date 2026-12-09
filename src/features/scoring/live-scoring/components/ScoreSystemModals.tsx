@@ -5,6 +5,7 @@ import { Alert, Badge, Button, Field, FormGrid, Input, KeyValue, Modal, Segmente
 import { useToast } from "@/store/toast";
 import { useEndMatch, useNextInQueue, useLiveCore } from "../hooks";
 import { CRITERIA, mainRemaining, mmss, technical, winningPoints, type JudgePos, type Stats } from "../model";
+import { nowMs } from "../socket";
 import { useLive } from "../store";
 
 export const FINISH_LABEL: Record<Stats["fin"], string> = { "": "", KO: "KO", TKO: "TKO", SUB: "Khuất phục" };
@@ -218,7 +219,7 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
   const [win, setWin] = useState<"RED" | "BLUE" | "">("");
   const [type, setType] = useState("");
   const [round, setRound] = useState(String(l.round));
-  const [time, setTime] = useState(mmss(l.base - mainRemaining(l, Date.now())));
+  const [time, setTime] = useState(mmss(l.base - mainRemaining(l, nowMs())));
   const [desc, setDesc] = useState("");
   if (!m) return null;
   const ok = !!win && !!type;
