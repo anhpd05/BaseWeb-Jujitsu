@@ -21,6 +21,8 @@ type Actions = {
   toggleTakedown: () => void;
   pauseTakedown: () => void;
   toggleMedical: (c: Corner) => void;
+  /** Cộng (+1) hoặc trừ (−1) một giây vào thời gian y tế còn lại của một góc; đã dùng luôn nằm trong 0…180 giây. */
+  adjustMedical: (c: Corner, d: 1 | -1) => void;
   nextRound: () => void;
   startOvertime: () => void;
   resetAll: () => void;
@@ -33,6 +35,8 @@ type Actions = {
   bump: (c: Corner, k: Exclude<keyof Stats, "fin">, d: 1 | -1) => void;
   setFinish: (c: Corner, f: "KO" | "TKO" | "SUB") => void;
   sendScores: () => void;
+  /** Giám định mở lại phiếu đã gửi để sửa; phiếu đã được duyệt thì không mở lại được. */
+  reopen: () => void;
   newRound: () => void;
 };
 
@@ -89,6 +93,12 @@ export const useLive = create<LiveState & Actions>((set, get) => {
         const n = m.on ? { used: m.used + (Date.now() - (m.t0 ?? Date.now())) / 1000, on: false, t0: null } : { used: m.used, on: true, t0: Date.now() };
         return { med: { ...s.med, [c]: n } };
       }),
+    adjustMedical: (c, d) =>
+      set((s) => {
+        const m = s.med[c];
+        const used = Math.min(180, Math.max(0, m.used - d));
+        return { med: { ...s.med, [c]: { ...m, used } } };
+      }),
     nextRound: () => {
       const l = get();
       set((s) => ({ round: s.round + 1, rem: s.base, status: "IDLE", t0: null, rounds: { ...s.rounds, [s.round + 1]: {} } }));
@@ -144,6 +154,13 @@ export const useLive = create<LiveState & Actions>((set, get) => {
         }));
         if (!err) log(`${cur.judge.pos} gửi điểm hiệp ${cur.round}`, cur.judge.pos, cur.judge.pos);
       }, 900);
+    },
+    reopen: () => {
+      const l = get();
+      const cur = roundScores(l, l.round)[l.judge.pos];
+      if (l.judge.state !== "submitted" || cur?.state !== "sent") return;
+      set((s) => ({ judge: { ...s.judge, state: "active" }, rounds: { ...s.rounds, [s.round]: { ...roundScores(s, s.round), [s.judge.pos]: { ...cur, state: "scoring" as const } } } }));
+      log(`${l.judge.pos} mở lại phiếu hiệp ${l.round} để sửa`, l.judge.pos, l.judge.pos);
     },
     newRound: () => set((s) => ({ judge: { ...s.judge, state: "active", red: blankStats(), blue: blankStats() } })),
   };
