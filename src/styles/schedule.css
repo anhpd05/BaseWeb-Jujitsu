@@ -40,12 +40,12 @@
 .sb-board{display:grid;grid-template-columns:264px minmax(0,1fr);gap:16px;margin-top:12px;height:calc(100dvh - 240px);min-height:520px;}
 .sb-strip{display:flex;gap:16px;overflow-x:auto;min-height:0;scroll-snap-type:x proximity;padding-bottom:4px;}
 .sb-none{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);
-  & .t{font-family:var(--f-display);font-size:18px;font-weight:700;text-transform:uppercase;color:var(--muted);}
+  & .t{font-family:var(--f-display);font-size:18px;font-weight:700;color:var(--muted);}
 }
 .sb-pool,.sb-col{display:flex;flex-direction:column;min-height:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);}
 .sb-pool.over,.sb-col.over{box-shadow:inset 0 0 0 2px var(--focus);}
 .sb-pool-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px;padding:10px 12px;border-bottom:2px solid var(--ink);
-  & h3{font-family:var(--f-display);font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;}
+  & h3{font-family:var(--f-display);font-size:16px;font-weight:800;letter-spacing:.01em;}
 }
 .sb-pool-list,.sb-list{flex:1;min-height:0;overflow-y:auto;}
 /* nhóm vòng trong cột chờ */
@@ -82,7 +82,7 @@
 }
 .sb-col-h{display:flex;flex-direction:column;gap:6px;padding:12px 12px 8px;border-bottom:1px solid var(--line);}
 .sb-col-t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;
-  & .nm{font-family:var(--f-display);font-size:22px;line-height:1;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.02em;color:var(--mc);}
+  & .nm{font-family:var(--f-display);font-size:22px;line-height:1;font-weight:800;font-style:italic;letter-spacing:.02em;color:var(--mc);}
 }
 .sb-col-acts{display:flex;align-items:center;gap:4px;margin-left:auto;}
 .sb-col-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12px;color:var(--muted);
@@ -91,7 +91,7 @@
 }
 /* dòng trận kiểu bảng lịch: tay nắm | số | vòng | nội dung | họ tên | năm sinh | đơn vị | giờ | nút; hai góc là hai hàng */
 .sb-thead,.sb-row{display:grid;grid-template-columns:22px 30px 70px 80px minmax(150px,1fr) 40px 52px 64px 28px;column-gap:6px;align-items:center;}
-.sb-thead{padding:6px 10px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--raise);border-bottom:1px solid var(--line);
+.sb-thead{padding:6px 10px;font-size:10.5px;font-weight:700;letter-spacing:.01em;color:var(--muted);background:var(--raise);border-bottom:1px solid var(--line);
   & > *{grid-row:1;}
 }
 .sb-row{grid-template-rows:auto auto;row-gap:3px;padding:8px 10px;border-top:1px solid var(--line2);background:var(--paper);
@@ -121,7 +121,7 @@
   & .c-yr{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink2);}
   & .c-un{font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   & .c-tm{font-family:var(--f-display);font-size:17px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;}
-  & .c-tm small{display:block;margin-top:4px;font-family:var(--f-body);font-size:10px;font-weight:700;line-height:1.2;color:var(--muted);text-transform:uppercase;}
+  & .c-tm small{display:block;margin-top:4px;font-family:var(--f-body);font-size:10px;font-weight:700;line-height:1.2;color:var(--muted);}
   & .c-tm small.live{color:var(--redTx);}
 }
 /* hai góc: đỏ hàng trên, xanh hàng dưới; vạch màu góc ở mép tên, tên người thắng tô nền */
@@ -143,7 +143,7 @@
   &.tbd .nm{font-style:italic;color:var(--muted);}
 }
 /* nhãn vòng: chung kết, bán kết, tứ kết nổi hơn các vòng đầu */
-.sb-pill{display:inline-block;padding:2px 6px;border:1px solid currentColor;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;
+.sb-pill{display:inline-block;padding:2px 6px;border:1px solid currentColor;font-size:10.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap;
   &.t-final{color:var(--gold);background:var(--amberBg);}
   &.t-semi{color:var(--redTx);background:var(--redBg);}
   &.t-quarter{color:var(--blueTx);background:var(--blueBg);}
@@ -157,7 +157,7 @@
 .rp-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;
   & .link{margin-left:auto;font-size:12px;}
 }
-.rp-t{font-family:var(--f-display);font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;}
+.rp-t{font-family:var(--f-display);font-size:15px;font-weight:800;letter-spacing:.01em;}
 .rp-rr{padding:10px 12px;margin-top:8px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);}
 .rp-rr-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-bottom:8px;font-size:13px;
   & .link{margin-left:auto;font-size:12px;}

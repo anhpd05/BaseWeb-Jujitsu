@@ -54,7 +54,7 @@ export function EventPickerModal({ open, onClose }: { open: boolean; onClose: ()
                 <EventStatusBadge status={e.status} />
                 {e.id === eventId && <Badge tone="red-outline">Đang chọn</Badge>}
               </div>
-              <div style={{ fontFamily: "var(--f-display)", fontSize: 19, textTransform: "uppercase", lineHeight: 1.15, fontWeight: 700 }}>{e.name}</div>
+              <div style={{ fontFamily: "var(--f-display)", fontSize: 19, lineHeight: 1.15, fontWeight: 700 }}>{e.name}</div>
               <div style={{ fontSize: 12, color: "var(--muted)" }}>
                 {formatDateTime(e.startTime)} · {e.locationName}
               </div>
