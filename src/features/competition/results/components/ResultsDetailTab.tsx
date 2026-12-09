@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Medalist, Podium, Results } from "@/api/competition/results";
 import { Badge, Card, Chips, EmptyState } from "@/components/ui";
 import { type IPodiumGroup, tallyOf, weightOf } from "../results-groups";
-import { MedalIcon } from "./MedalIcon";
 
 const MEDAL = { 1: "HCV", 2: "HCB", 3: "HCĐ" } as const;
 
@@ -86,16 +85,16 @@ export function ResultsDetailTab({ groups, unsupported }: { groups: IPodiumGroup
                 <li key={t.unitId}>
                   <span className="num">{i + 1}</span>
                   <b>{t.name}</b>
-                  <span className="rs-th">
-                    <MedalIcon rank={1} width={20} />
+                  <span className="rs-dot is-1">
+                    <i />
                     {t.gold}
                   </span>
-                  <span className="rs-th">
-                    <MedalIcon rank={2} width={20} />
+                  <span className="rs-dot is-2">
+                    <i />
                     {t.silver}
                   </span>
-                  <span className="rs-th">
-                    <MedalIcon rank={3} width={20} />
+                  <span className="rs-dot is-3">
+                    <i />
                     {t.bronze}
                   </span>
                 </li>

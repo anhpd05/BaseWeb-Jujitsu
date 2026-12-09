@@ -4,10 +4,15 @@ import { initials } from "@/lib/format";
 import { type IPodiumGroup, weightOf } from "../results-groups";
 
 /** Một ô huy chương: tên viết tắt, họ tên, đơn vị; rỗng thì gạch ngang. */
-function MedalCell({ label, who }: { label: string; who?: Medalist }) {
+function MedalCell({ rank, label, who }: { rank: 1 | 2 | 3; label: string; who?: Medalist }) {
   return (
     <div className="rs-mc">
-      <div className="rs-mc-l">{label}</div>
+      <div className="rs-mc-l">
+        <span className={`rs-dot is-${rank}`}>
+          <i />
+          {label}
+        </span>
+      </div>
       {who ? <PersonCell initials={initials(who.name)} name={who.name} meta={who.unit} size={32} /> : <span className="c-muted">—</span>}
     </div>
   );
@@ -45,10 +50,10 @@ export function ResultsPodiumTab({ groups, walkovers, onAdjust }: { groups: IPod
                     </div>
                   </div>
                 </div>
-                <MedalCell label="Vô địch" who={p.gold} />
-                <MedalCell label="Hạng nhì" who={p.silver} />
-                <MedalCell label="Đồng hạng 3" who={p.bronze[0]} />
-                <MedalCell label="Đồng hạng 3" who={p.bronze[1]} />
+                <MedalCell rank={1} label="Vô địch" who={p.gold} />
+                <MedalCell rank={2} label="Hạng nhì" who={p.silver} />
+                <MedalCell rank={3} label="Đồng hạng 3" who={p.bronze[0]} />
+                <MedalCell rank={3} label="Đồng hạng 3" who={p.bronze[1]} />
               </div>
             );
           })}

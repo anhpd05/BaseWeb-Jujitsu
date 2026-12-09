@@ -22,7 +22,10 @@
 }
 
 /* bảng */
-.rs-wo{margin-top:6px;gap:6px;}
+.rs-wo{
+  margin-top:6px;gap:6px;
+  & .btn{max-width:100%;height:auto;min-height:32px;white-space:normal;text-align:left;}
+}
 .rs-cell{
   & small{display:block;margin-top:2px;font-size:11px;font-weight:400;color:var(--muted);}
   & div + div{margin-top:6px;}
