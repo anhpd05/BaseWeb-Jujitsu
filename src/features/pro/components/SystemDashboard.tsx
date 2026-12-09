@@ -6,7 +6,7 @@ import { DaiHoiRibbons } from "@/components/patterns";
 import { Alert, Button, Icon, type IconName } from "@/components/ui";
 import { useAthletes } from "@/features/competition/athletes";
 import { useEvents } from "@/features/competition/events";
-import { useOrders } from "@/features/commerce/shop";
+import { orderStatus, useOrders } from "@/features/commerce/shop";
 import { useAdmins } from "@/features/identity/accounts";
 import { useCan } from "@/context/AuthContext";
 import { NOW } from "@/lib/clock";
@@ -17,7 +17,6 @@ import { useProEvents, useRankings } from "../hooks";
 type Activity = { at: string; title: string; sub: string; href: string };
 type Todo = { tone?: "red"; icon: IconName; title: string; sub: string; href: string };
 
-const ORDER_LABEL: Record<string, string> = { PENDING_PAYMENT: "chờ thanh toán", PAID: "đã thanh toán", CANCELLED: "đã hủy" };
 
 /** ADM-00 · Tổng quan hệ thống: system-wide numbers, the PRO event in focus, recent activity across services and what needs attention. */
 export function SystemDashboard() {
@@ -45,20 +44,23 @@ export function SystemDashboard() {
   const upcoming = proList.filter((e) => e.status === "UPCOMING").sort((a, b) => (a.start < b.start ? -1 : 1));
   const focus = live[0] ?? upcoming[0];
 
-  const pendingOrders = orderList.filter((o) => o.status === "PENDING_PAYMENT").length;
+  // Đơn chờ BTC xử lý: đã thanh toán cần duyệt, và đơn chờ hoàn tiền.
+  const ordersToApprove = orderList.filter((o) => o.status === "PAID").length;
+  const ordersToRefund = orderList.filter((o) => o.status === "REFUND_PENDING").length;
   const emptyCards = upcoming.filter((e) => e.bouts.length === 0).length;
   const noResult = proList.filter((e) => e.status !== "UPCOMING").reduce((n, e) => n + e.bouts.filter((b) => !b.result).length, 0);
   const unpublished = tables.filter((t) => !t.publishedAt).length;
 
   const todos: Todo[] = [];
-  if (pendingOrders) todos.push({ tone: "red", icon: "file", title: `${pendingOrders} đơn hàng chờ thanh toán`, sub: "Mở danh sách đơn hàng", href: "/admin/cmsOrders" });
+  if (ordersToApprove) todos.push({ tone: "red", icon: "file", title: `${ordersToApprove} đơn hàng đã thanh toán chờ duyệt`, sub: "Mở danh sách đơn hàng", href: "/admin/cmsOrders" });
+  if (ordersToRefund) todos.push({ tone: "red", icon: "file", title: `${ordersToRefund} đơn hàng chờ hoàn tiền`, sub: "Chuyển khoản hoàn rồi xác nhận trên đơn", href: "/admin/cmsOrders" });
   if (live.length) todos.push({ icon: "swords", title: `${live.length} event PRO đang diễn ra`, sub: "Ghi kết quả từng trận trên thẻ đấu", href: "/admin/adEvents" });
   if (noResult) todos.push({ icon: "flag", title: `${noResult} trận chưa ghi kết quả`, sub: "Ghi kết quả để cập nhật thành tích võ sĩ", href: "/admin/adEvents" });
   if (emptyCards) todos.push({ icon: "swords", title: `${emptyCards} event sắp tới chưa có trận`, sub: "Xếp trận lên thẻ đấu", href: "/admin/adEvents" });
   if (unpublished) todos.push({ icon: "sort", title: `${unpublished} bảng xếp hạng chưa công khai`, sub: "Kiểm tra điểm rồi công khai bảng", href: "/admin/adRanking" });
 
   const activity: Activity[] = [
-    ...orderList.map((o) => ({ at: o.created, title: `Đơn hàng ${o.code} ${ORDER_LABEL[o.status] ?? o.status}`, sub: `${o.customer} · ${o.items.length} sản phẩm`, href: `/admin/cmsOrders/${o.code}` })),
+    ...orderList.map((o) => ({ at: o.created, title: `Đơn hàng ${o.code} ${orderStatus(o.status).label.toLowerCase()}`, sub: `${o.customer} · ${o.items.length} sản phẩm`, href: `/admin/cmsOrders/${o.code}` })),
     ...eventList.map((e) => ({ at: e.startTime, title: `${e.name} khai mạc`, sub: `${e.locationName} · ${e.categoryCount} nội dung`, href: "/btc/events" })),
     ...accounts.map((a) => ({ at: a.created_at, title: `Tài khoản ${a.full_name} được tạo`, sub: `Vai trò ${a.role.name}`, href: "/admin/cmsAdmins" })),
     ...proList.map((e) => ({ at: e.start, title: `${e.name} · ${e.bouts.length} trận`, sub: `${e.leagueName} · ${e.venue}`, href: "/admin/adEvents" })),
@@ -108,10 +110,6 @@ export function SystemDashboard() {
       </section>
 
       <div className="dash-kpis">
-        <button type="button" onClick={() => router.push("/admin/adLeague")}>
-          <b>{eventList.length}</b>
-          <span>Giải phong trào</span>
-        </button>
         <button type="button" onClick={() => router.push("/admin/adEvents")}>
           <b>{proList.length}</b>
           <span>Event PRO</span>

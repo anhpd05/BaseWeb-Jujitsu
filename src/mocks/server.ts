@@ -1,7 +1,6 @@
 import type { IWireRequest, IWireResponse } from "@/types/gateway.http";
 import { isRealTarget } from "@/lib/http";
 import { HttpError, MockResponse, type Route } from "./http";
-import { commerceRoutes } from "./commerce/routes";
 import { competitionRoutes } from "./competition/routes";
 import { identityRoutes } from "./identity/routes";
 import { readRealJwtCaller, verifyAccessToken } from "./identity/tokens";
@@ -17,7 +16,8 @@ import { venueRoutes } from "./scoring/venue-routes";
 const SERVICES: Record<string, Route[]> = {
   identity: identityRoutes,
   competition: competitionRoutes,
-  commerce: commerceRoutes,
+  // Cửa hàng đã chạy trên BE commerce thật (ALWAYS_REAL_PATHS trong custom.axios.ts), không còn route giả.
+  commerce: [],
   scoring: scoringRoutes,
 };
 

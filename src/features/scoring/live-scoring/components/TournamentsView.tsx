@@ -27,7 +27,7 @@ export function TournamentsView() {
   const end = useEndEvent();
   const ev = allEvents.find((e) => e.id === eventId);
   const { data: mats = [] } = useMatCards(eventId, day);
-  const { data: days = [] } = useDays();
+  const { data: days = [] } = useDays(eventId);
   if (!ev)
     return isPending ? null : (
       <>

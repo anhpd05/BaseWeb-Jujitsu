@@ -16,7 +16,7 @@
 .ad-tabs{padding:0 16px;}
 .ad-textarea{min-height:80px;padding:8px;}
 /* số tiền trong dải số liệu: nhỏ lại để "1.280.000đ" vừa ô 2 cột ở điện thoại */
-.sigband.sig-money .sigstats .st b{font-size:clamp(26px,3vw,38px);}
+.sigband.sig-money .sigstats .st b{font-size:clamp(22px,2vw,28px);}
 
 /* /admin/cmsProductNew · form tạo sản phẩm: cột form + thẻ tóm tắt; mỗi dòng thông số/biến thể là một lưới có nhãn */
 .ad-new{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;}

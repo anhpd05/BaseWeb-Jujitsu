@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Badge, Button, Card, CardFooter, EmptyState, FilterBar, FilterItem, Icon, IconButton, PageHeader, Pager, Scope, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
+import { Access } from "@/components/layout/Access";
 import { useClubs } from "@/features/competition/clubs";
 import { useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
 import { formatDateTime, initials } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { EventRefereeDTO } from "@/api/competition/referees";
 import { useEventReferees } from "../hooks";
 import { CreateCatalogRefereeModal, EditRefereeModal, RefereePickerModal, RemoveRefereeModal, UnitDriftModal } from "./RefereeModals";
@@ -56,12 +58,16 @@ export function RefereesView() {
         subtitle="Danh sách trọng tài tham gia giải. Tên và đơn vị là bản chụp lúc thêm vào giải, dùng cho phân công — không tự đổi theo hồ sơ hệ thống."
         actions={
           <>
-            <Button variant="ghost" icon="plus" onClick={() => setDialog({ kind: "create" })}>
-              Tạo hồ sơ hệ thống
-            </Button>
-            <Button variant="primary" size="lg" icon="users" onClick={() => setDialog({ kind: "add" })}>
-              Thêm trọng tài vào giải
-            </Button>
+            <Access perm={PERMS.REFEREES_CREATE} hide>
+              <Button variant="ghost" icon="plus" onClick={() => setDialog({ kind: "create" })}>
+                Tạo hồ sơ hệ thống
+              </Button>
+            </Access>
+            <Access perm={PERMS.EVENT_REFEREES_ADD} hide>
+              <Button variant="primary" size="lg" icon="users" onClick={() => setDialog({ kind: "add" })}>
+                Thêm trọng tài vào giải
+              </Button>
+            </Access>
           </>
         }
       />
@@ -77,9 +83,11 @@ export function RefereesView() {
         <Card>
           <EmptyState title="Giải chưa có trọng tài">
             Thêm người từ danh mục hệ thống để bắt đầu phân công.
-            <Button variant="primary" onClick={() => setDialog({ kind: "add" })}>
-              Thêm trọng tài
-            </Button>
+            <Access perm={PERMS.EVENT_REFEREES_ADD} hide>
+              <Button variant="primary" onClick={() => setDialog({ kind: "add" })}>
+                Thêm trọng tài
+              </Button>
+            </Access>
           </EmptyState>
         </Card>
       ) : (
@@ -146,10 +154,12 @@ export function RefereesView() {
                           <span className="tagk">{r.unitShort}</span>
                           <small className="rf-sub">{r.unitName}</small>
                           {r.drift && (
-                            <button type="button" className="link rf-drift" onClick={() => setDialog({ kind: "drift", ref: r })}>
-                              <Icon name="alert" />
-                              Lệch đơn vị với hồ sơ hệ thống
-                            </button>
+                            <Access perm={PERMS.EVENT_REFEREES_ACCEPT_UNIT} hide>
+                              <button type="button" className="link rf-drift" onClick={() => setDialog({ kind: "drift", ref: r })}>
+                                <Icon name="alert" />
+                                Lệch đơn vị với hồ sơ hệ thống
+                              </button>
+                            </Access>
                           )}
                         </td>
                         <td>{r.neutral ? <Badge tone="ink">Trung lập</Badge> : <span className="rf-none">—</span>}</td>
@@ -157,8 +167,12 @@ export function RefereesView() {
                         <td className="nw">{formatDateTime(r.createdAt)}</td>
                         <td>
                           <div className="acts rf-acts">
-                            <IconButton icon="edit" label={`Sửa bản chụp của ${r.name} trong giải`} onClick={() => setDialog({ kind: "edit", ref: r })} />
-                            <IconButton icon="trash" label={`Gỡ ${r.name} khỏi giải`} tone="red" onClick={() => setDialog({ kind: "remove", ref: r })} />
+                            <Access perm={PERMS.EVENT_REFEREES_UPDATE} hide>
+                              <IconButton icon="edit" label={`Sửa bản chụp của ${r.name} trong giải`} onClick={() => setDialog({ kind: "edit", ref: r })} />
+                            </Access>
+                            <Access perm={PERMS.EVENT_REFEREES_REMOVE} hide>
+                              <IconButton icon="trash" label={`Gỡ ${r.name} khỏi giải`} tone="red" onClick={() => setDialog({ kind: "remove", ref: r })} />
+                            </Access>
                           </div>
                         </td>
                       </tr>

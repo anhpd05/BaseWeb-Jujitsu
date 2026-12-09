@@ -2,7 +2,7 @@ import { createRemoteJWKSet, errors as joseErrors, jwtVerify, type JWTVerifyGetK
 import { NextResponse, type NextRequest } from "next/server";
 import { areaAllows, AREA_ROLES, OPEN_HEADJUDGE_SCREENS, type Role } from "@/lib/navigation";
 import { verifyAccessToken as verifyMockAccessToken } from "@/mocks/identity/tokens";
-import type { AccessTokenCheck } from "@/types/identity.auth";
+import type { AccessTokenCheck, LoginRedirectReason } from "@/types/identity.auth";
 
 // Lớp chặn đầu tiên (Next 16 đổi tên middleware thành proxy): chạy trên server trước khi trả trang của khu nội bộ.
 // Kiểm nhanh cookie vijj_admin_at → chữ ký JWT → vai trò của khu; sai thì chuyển về /login. Không gọi identity mỗi
@@ -17,15 +17,32 @@ const IDENTITY_IS_REAL = (process.env.NEXT_PUBLIC_REAL_SERVICES ?? "")
   .map((name) => name.trim())
   .includes("identity");
 
-// Gateway: production dùng NEXT_PUBLIC_API_URL, dev (gọi qua Next rewrites) dùng DEV_API_PROXY_TARGET.
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || process.env.DEV_API_PROXY_TARGET || "").replace(/\/+$/, "");
+// Gateway mà trình duyệt đang gọi. NEXT_PUBLIC_API_URL có giá trị (production): trình duyệt gọi thẳng gateway đó.
+// Để trống khi `next dev`: trình duyệt gọi /api/* của chính dev server, rewrites chuyển tới DEV_API_PROXY_TARGET đọc lúc
+// khởi động. Proxy lấy JWKS qua cùng đường đó để luôn kiểm bằng khóa của identity đã ký token, kể cả khi
+// .env.development.local đổi target mà chưa chạy lại npm run dev (proxy đọc env mới, rewrites thì chưa). Cổng là PORT
+// mà Next đặt khi mở cổng (start-server.js), không lấy từ request để header Host, X-Forwarded-* không đổi được đích.
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 
-// Khóa công khai của identity; jose tải một lần rồi giữ mãi trong bộ nhớ server (giống gateway, cacheMaxAge Infinity) và
-// tự tải lại khi gặp kid lạ (đổi cặp khóa). Chờ tối đa 1,5 giây vì mỗi lần chờ là một lần mở trang bị treo.
-const identityKeys =
-  IDENTITY_IS_REAL && API_ORIGIN
-    ? createRemoteJWKSet(new URL(`${API_ORIGIN}/api/identity/.well-known/jwks.json`), { timeoutDuration: 1500, cacheMaxAge: Infinity })
-    : null;
+function jwksOrigin(): string | null {
+  if (API_URL) return API_URL;
+  if (process.env.NODE_ENV === "development" && process.env.PORT) return `http://localhost:${process.env.PORT}`;
+  return null;
+}
+
+// Khóa công khai của identity; jose tải một lần rồi giữ mãi trong bộ nhớ server (giống gateway, cacheMaxAge Infinity)
+// và tự tải lại khi gặp kid lạ (đổi cặp khóa, cách nhau tối thiểu 30 giây). Chờ tối đa 1,5 giây vì mỗi lần chờ là một
+// lần mở trang bị treo. Tạo ở request đầu tiên vì lúc nạp module chưa chắc đã có PORT.
+let identityKeys: JWTVerifyGetKey | null | undefined;
+function getIdentityKeys(): JWTVerifyGetKey | null {
+  if (identityKeys === undefined) {
+    const origin = jwksOrigin();
+    identityKeys = origin
+      ? createRemoteJWKSet(new URL(`${origin}/api/identity/.well-known/jwks.json`), { timeoutDuration: 1500, cacheMaxAge: Infinity })
+      : null;
+  }
+  return identityKeys;
+}
 
 // Lỗi tải JWKS (mạng, HTTP khác 200, body hỏng, quá giờ): lỗi hạ tầng, không phải lỗi của token.
 class KeySetUnavailableError extends Error {}
@@ -35,9 +52,10 @@ class KeySetUnavailableError extends Error {}
 const resolveIdentityKey: JWTVerifyGetKey = async (header, token) => {
   // identity luôn ký kèm kid; thiếu kid là token sai dạng, chặn trước khi tải JWKS (vẫn chặn được khi identity tắt).
   if (typeof header.kid !== "string" || header.kid === "") throw new joseErrors.JWSInvalid("token thiếu kid");
-  if (!identityKeys) throw new KeySetUnavailableError("thiếu NEXT_PUBLIC_API_URL / DEV_API_PROXY_TARGET");
+  const keys = getIdentityKeys();
+  if (!keys) throw new KeySetUnavailableError("thiếu NEXT_PUBLIC_API_URL (production) hoặc PORT (next dev)");
   try {
-    return await identityKeys(header, token);
+    return await keys(header, token);
   } catch (error) {
     if (error instanceof joseErrors.JWKSNoMatchingKey) throw error;
     throw new KeySetUnavailableError(error instanceof Error ? error.message : String(error));
@@ -46,7 +64,8 @@ const resolveIdentityKey: JWTVerifyGetKey = async (header, token) => {
 
 // Kiểm access token admin; điều kiện giống gateway (libs/guards/src/lib/jwks.verifier.ts, auth.model.ts của BE).
 // Không tải được JWKS thì trả "unavailable" để proxy cho qua: gateway mới là lớp quyết định, không khóa cả web vì
-// identity tạm lỗi. Token sai chữ ký, sai iss/aud, hết hạn, thiếu hoặc lạ kid thì "invalid".
+// identity tạm lỗi. kid không có trong JWKS thì "unknown-key": token do identity khác ký (dev server đổi BE) hoặc identity
+// vừa đổi cặp khóa. Token sai chữ ký, sai iss/aud, hết hạn, thiếu kid thì "invalid".
 async function checkAccessToken(token: string): Promise<AccessTokenCheck> {
   if (!IDENTITY_IS_REAL) {
     const caller = verifyMockAccessToken(token);
@@ -58,6 +77,7 @@ async function checkAccessToken(token: string): Promise<AccessTokenCheck> {
     const roles = Array.isArray(payload.roles) ? payload.roles.filter((role): role is string => typeof role === "string") : [];
     return { status: "valid", roles };
   } catch (error) {
+    if (error instanceof joseErrors.JWKSNoMatchingKey) return { status: "unknown-key" };
     if (!(error instanceof KeySetUnavailableError)) return { status: "invalid" };
     console.error("proxy: không tải được JWKS của identity, cho qua để gateway kiểm:", error.message);
     return { status: "unavailable" };
@@ -65,7 +85,7 @@ async function checkAccessToken(token: string): Promise<AccessTokenCheck> {
 }
 
 // Chuyển về /login, giữ trang đang mở trong next để đăng nhập (hoặc khôi phục phiên) xong quay lại đúng chỗ.
-function redirectToLogin(request: NextRequest, reason?: "forbidden") {
+function redirectToLogin(request: NextRequest, reason?: LoginRedirectReason) {
   const url = new URL("/login", request.url);
   url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
   if (reason) url.searchParams.set("reason", reason);
@@ -91,8 +111,8 @@ export async function proxy(request: NextRequest) {
 
   const check = await checkAccessToken(token);
   if (check.status === "unavailable") return NextResponse.next();
-  if (check.status === "invalid") {
-    const response = redirectToLogin(request);
+  if (check.status === "invalid" || check.status === "unknown-key") {
+    const response = redirectToLogin(request, check.status === "unknown-key" ? "key-mismatch" : undefined);
     response.cookies.delete(ACCESS_TOKEN_COOKIE);
     return response;
   }

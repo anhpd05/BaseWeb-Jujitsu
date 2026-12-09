@@ -23,7 +23,7 @@ export type CategorySummary = {
   isLocked: boolean;
   bracket: BracketState;
   progress: CategoryProgress;
-  /** Entries (a team counts once), removed entries excluded. */
+  /** BE tính từ hồ sơ đăng ký của giải: a team counts once, removed entries excluded. */
   total: number;
   approved: number;
   pending: number;
@@ -100,7 +100,7 @@ export interface ICategoryResponse {
   bracket?: BracketState;
   /** Chưa có ở BE (chờ thi đấu). */
   progress?: CategoryProgress;
-  /** Chưa có ở BE (chờ đăng ký). */
+  /** Số hồ sơ đăng ký (tổng / đã duyệt / chờ duyệt) do BE trả ở danh sách hạng mục của giải; route khác có thể không có. */
   total?: number;
   approved?: number;
   pending?: number;
