@@ -3,6 +3,7 @@ import type { IAdminAccount, IRole } from "@/api/identity/accounts";
 import { PERMS, type PermCode } from "@/lib/permissions";
 import { HttpError, MockResponse, route, type Caller, type Route } from "../http";
 import { getIdentityStore, persistIdentityStore, type IMockAdmin, type IMockRole } from "./store";
+import { missionRoutes } from "./missions";
 import { ACCESS_TTL_MS, REFRESH_TTL_MS, signAccessToken } from "./tokens";
 
 // identity giả sau gateway, theo hợp đồng admin của BE: đăng nhập trả access token trong body; refresh token nằm trong
@@ -101,6 +102,16 @@ function issue(adminId: string, chain = rnd(), expiresAt = Date.now() + REFRESH_
 
 // Đăng nhập admin bằng email. Sai email, sai mật khẩu hay tài khoản khóa đều trả cùng một 401 INVALID_CREDENTIALS như
 // identity thật, để không lộ lý do.
+// Đăng ký fan giả: kiểm email trùng với tài khoản đã có (409 như BE), không lưu thêm.
+function registerFan(body: { email?: string; password?: string; full_name?: string }) {
+  const email = String(body?.email ?? "").trim().toLowerCase();
+  if (!email || String(body?.password ?? "").length < 8 || !String(body?.full_name ?? "").trim()) {
+    throw new HttpError("Dữ liệu đăng ký không hợp lệ.", 400, "VALIDATION_ERROR");
+  }
+  if (getIdentityStore().admins.some((a) => a.email.toLowerCase() === email)) throw new HttpError("Email đã được dùng.", 409, "EMAIL_EXISTS");
+  return { id: `fan_${Date.now()}`, email };
+}
+
 function login(email: string, password: string) {
   const s = getIdentityStore();
   const normalizedEmail = String(email ?? "").trim().toLowerCase();
@@ -331,6 +342,7 @@ function updateAdmin(me: IMockAdmin, id: string, body: { role_id?: unknown; stat
 // Bảng route của identity giả: auth admin (login, refresh, logout, me), đổi mật khẩu, quyền, vai trò, tài khoản nội bộ.
 export const identityRoutes: Route[] = [
   route("POST /admin/auth/login", ({ body }) => login(body?.email, body?.password), { public: true }),
+  route("POST /auth/register", ({ body }) => registerFan(body), { public: true }),
   route("POST /admin/auth/refresh", () => refresh(), { public: true }),
   route("POST /admin/auth/logout", () => logout()),
   route("GET /admin/me", ({ caller }) => adminProfile(callerAdmin(caller).id)),
@@ -344,4 +356,5 @@ export const identityRoutes: Route[] = [
   route("GET /admin/admins", ({ caller }) => (requirePermission(caller, PERMS.ADMINS_LIST), getIdentityStore().admins.map(adminView))),
   route("POST /admin/admins", ({ caller, body }) => (requireSuperAdmin(caller), createAdmin(body))),
   route("PATCH /admin/admins/:id", ({ caller, params, body }) => updateAdmin(requireSuperAdmin(caller), params.id, body)),
+  ...missionRoutes,
 ];

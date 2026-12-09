@@ -9,6 +9,7 @@ import { medalImage } from "@/lib/dai-hoi-assets";
 import type { League, LeagueKind, ProEvent, ProEventStatus, ProFighter } from "@/api/competition/pro";
 import {
   useAddRankRow,
+  useCreateRanking,
   useDeleteFighter,
   useDeleteLeague,
   useDeleteProEvent,
@@ -41,9 +42,11 @@ export function ProEventsView() {
   const { data: events, isError, refetch } = useProEvents();
   const { data: leagues = [] } = useLeagues();
   const save = useSaveProEvent();
+  const saveLeague = useSaveLeague();
   const del = useDeleteProEvent();
   const [q, setQ] = useState("");
   const [league, setLeague] = useState("all");
+  const [leagueForm, setLeagueForm] = useState(false);
   const [status, setStatus] = useState<ProEventStatus | "all">("all");
   const [form, setForm] = useState<ProEvent | "new" | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
@@ -67,9 +70,14 @@ export function ProEventsView() {
         title="Event PRO"
         subtitle="Các đêm thi đấu chuyên nghiệp trong ngày. Bấm một event để mở thẻ đấu: xếp thứ tự trận và ghi kết quả."
         actions={
-          <Button variant="primary" size="lg" icon="plus" disabled={!proLeagues.length} onClick={() => setForm("new")}>
-            Tạo event
-          </Button>
+          <>
+            <Button size="lg" icon="plus" onClick={() => setLeagueForm(true)}>
+              Thêm hệ thống giải
+            </Button>
+            <Button variant="primary" size="lg" icon="plus" disabled={!proLeagues.length} onClick={() => setForm("new")}>
+              Tạo event
+            </Button>
+          </>
         }
       />
       <SignatureBand
@@ -174,6 +182,21 @@ export function ProEventsView() {
         )}
       </Card>
       {card && <FightCardModal event={card} onClose={() => setCardId(null)} />}
+      {leagueForm && (
+        <SchemaFormModal
+          eyebrow="Event PRO"
+          title="Thêm hệ thống giải"
+          note="Hệ thống giải gom các event cùng loại; cần có một hệ thống PRO trước khi tạo event."
+          loading={saveLeague.isPending}
+          fields={[
+            { key: "name", label: "Tên hệ thống", required: true },
+            { key: "kind", label: "Loại", type: "select", required: true, value: "PRO_EVENT", options: (Object.keys(LEAGUE_KIND) as LeagueKind[]).map((k) => ({ value: k, label: LEAGUE_KIND[k].label })) },
+            { key: "season", label: "Mùa giải", required: true, value: String(new Date().getFullYear()) },
+          ]}
+          onClose={() => setLeagueForm(false)}
+          onSubmit={(v) => saveLeague.mutate({ id: null, input: { name: str(v.name), kind: str(v.kind) as LeagueKind, season: str(v.season), active: true } }, { onSuccess: () => setLeagueForm(false) })}
+        />
+      )}
       {form && (
         <SchemaFormModal
           eyebrow="Event PRO"
@@ -396,6 +419,28 @@ export function RankingView() {
   const [editRow, setEditRow] = useState<{ rowId: string; name: string; points: number } | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<{ rowId: string; name: string } | null>(null);
+  const create = useCreateRanking();
+  const [creating, setCreating] = useState(false);
+  const createButton = (
+    <Button icon="plus" size="lg" variant={tables?.length ? "default" : "primary"} onClick={() => setCreating(true)}>
+      Thêm bảng
+    </Button>
+  );
+  const createModal = creating && (
+    <SchemaFormModal
+      eyebrow="Xếp hạng"
+      title="Thêm bảng xếp hạng"
+      note="Bảng mới chưa có võ sĩ; thêm võ sĩ sau khi tạo."
+      submitLabel="Tạo bảng"
+      loading={create.isPending}
+      fields={[
+        { key: "code", label: "Mã bảng", required: true, hint: "Chữ hoa, không dấu, vd. NWM66." },
+        { key: "label", label: "Tên bảng", required: true, hint: "Vd. Ne-Waza Nam 66kg." },
+      ]}
+      onClose={() => setCreating(false)}
+      onSubmit={(v) => create.mutate({ code: str(v.code).trim().toUpperCase(), label: str(v.label).trim() }, { onSuccess: () => setCreating(false) })}
+    />
+  );
 
   if (!tables) return isError ? <LoadFailed eyebrow="Xếp hạng" title="Xếp hạng" what="bảng xếp hạng" onRetry={() => refetch()} /> : null;
 
@@ -405,12 +450,11 @@ export function RankingView() {
         <PageHeader eyebrow="Xếp hạng" title="Xếp hạng" subtitle="Bảng xếp hạng võ sĩ PRO theo hạng cân, cập nhật sau mỗi event." />
         <Card>
           <EmptyState title="Chưa có bảng xếp hạng">
-            Bảng xếp hạng được lập theo hạng cân từ hồ sơ võ sĩ PRO.
-            <Button variant="primary" href="/admin/adFighters">
-              Mở Võ sĩ PRO
-            </Button>
+            Tạo một bảng cho mỗi hạng cân, rồi thêm võ sĩ PRO vào bảng.
+            {createButton}
           </EmptyState>
         </Card>
+        {createModal}
       </>
     );
   }
@@ -427,6 +471,7 @@ export function RankingView() {
         subtitle="Bảng xếp hạng võ sĩ PRO theo hạng cân, cập nhật sau mỗi event. Có thể dùng làm hạt giống cho giải."
         actions={
           <>
+            {createButton}
             <Button icon="refresh" size="lg" loading={recalc.isPending} onClick={() => recalc.mutate({ id: t.id, label: t.label })}>
               Tính lại điểm
             </Button>
@@ -575,6 +620,7 @@ export function RankingView() {
           onClose={() => setRemoving(null)}
         />
       )}
+      {createModal}
     </>
   );
 }
