@@ -262,6 +262,14 @@
   & small.is-on{color:var(--greenTx);}
 }
 .ss-empty{margin:0;padding:22px 12px;text-align:center;color:var(--muted);}
+/* Popup QR ghép giám định: nền trắng quanh QR để camera điện thoại đọc được trên giao diện tối */
+.ss-pinqr{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
+  & small{font:700 12px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+}
+.ss-pinqr-code{padding:14px;background:var(--white);line-height:0;& svg{display:block;width:260px;max-width:100%;height:auto;}}
+.ss-pinqr-pin{font:800 40px var(--f-mono);letter-spacing:.2em;}
+.ss-pinqr-link{font:600 14px var(--f-mono);color:var(--amberTx);overflow-wrap:anywhere;}
+.ss-pinqr-warn{margin:0;padding:8px 10px;font-size:13px;color:var(--amberTx);background:var(--amberBg);}
 .ss-scroll{min-height:0;overflow:auto;box-shadow:inset 0 0 0 1px var(--line3);}
 .ss-tbl{width:100%;border-collapse:collapse;font-size:13.5px;
   & th,& td{padding:6px 8px;text-align:left;white-space:nowrap;}

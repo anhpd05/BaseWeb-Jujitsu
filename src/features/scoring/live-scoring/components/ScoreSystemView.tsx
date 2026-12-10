@@ -15,6 +15,7 @@ import { roundControls } from "../round-controls";
 import { useTimerCues } from "../sounds";
 import { useLive } from "../store";
 import { Scoreboard1, Scoreboard2 } from "./Displays";
+import { JudgePinQrModal } from "./JudgePinQrModal";
 import { EndMatchModal, JudgeScoresModal, ResetAllModal, roundName, ScoreEditModal, useOvertime, WalkoverModal } from "./ScoreSystemModals";
 import { useSubClockDialogs } from "./SubClockDialogs";
 import { OutboxBadge } from "./VenueDeskStatus";
@@ -64,6 +65,12 @@ export function ScoreSystemView() {
   const [showCountry, setShowCountry] = useState(true);
   const toast = useToast();
   const createPin = useCreatePin();
+  // Popup QR + PIN để giám định quét bằng điện thoại.
+  const [pinQr, setPinQr] = useState(false);
+  const newPin = () => {
+    createPin.mutate();
+    setPinQr(true);
+  };
   // Mở hộp thoại cho trận màn đang hiện.
   const setDialog = (d: DialogInput) => l.matchId && setDialogState({ ...d, matchId: l.matchId } as Dialog);
   const close = () => setDialogState(null);
@@ -116,7 +123,7 @@ export function ScoreSystemView() {
   const open = dialog?.matchId === l.matchId ? dialog : null;
   // Popup tự mở: hiệp vừa có phiếu, của trận này, còn phiếu chờ duyệt, và bàn không đang mở hộp nào khác.
   const waiting = notice?.matchId === l.matchId && JUDGE_POSITIONS.some((j) => countsOnApprove(l.rounds[notice.round]?.[j])) ? notice.round : null;
-  const scoresRound = open?.kind === "scores" ? open.round : !open && !ot.modal && !woShown ? waiting : null;
+  const scoresRound = open?.kind === "scores" ? open.round : !open && !ot.modal && !woShown && !pinQr ? waiting : null;
   const closeScores = () => {
     setNotice(null);
     close();
@@ -448,12 +455,12 @@ export function ScoreSystemView() {
                 </div>
                 {VENUE_MODE && (
                   <div className="ss-judge">
-                    <button type="button" className="ss-btn is-sm is-ok" disabled={createPin.isPending} onClick={() => createPin.mutate()}>
+                    <button type="button" className="ss-btn is-sm is-ok" disabled={createPin.isPending} onClick={newPin}>
                       Tạo PIN
                     </button>
                     <div className="ss-judge-t">
                       <span className="mono">{createPin.data ? `PIN ${createPin.data.pin}` : "Chưa có PIN"}</span>
-                      <small>Đọc cho giám định nhập ở /judge/login; dùng một lần, hết hạn sau 5 phút</small>
+                      <small>Mở popup QR cho giám định quét; dùng một lần, hết hạn sau 5 phút</small>
                     </div>
                   </div>
                 )}
@@ -652,6 +659,7 @@ export function ScoreSystemView() {
       {woShown && <WalkoverModal onClose={() => setWoClosed(c.match!.id)} />}
       {ot.modal}
       {subClocks.dialogs}
+      {pinQr && <JudgePinQrModal pin={createPin.data?.pin} creating={createPin.isPending} onNewPin={() => createPin.mutate()} onClose={() => setPinQr(false)} />}
       {open?.kind === "remove" && (
         <ConfirmDialog
           danger
