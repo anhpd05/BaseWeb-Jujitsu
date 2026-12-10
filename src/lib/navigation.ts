@@ -145,7 +145,6 @@ const SUB_PAGES: [RegExp, string][] = [
   [/^\/btc\/draw\/[^/]+\/config$/, "Cấu hình sơ đồ"],
   [/^\/btc\/draw\/[^/]+\/confirm$/, "Xác nhận bản nháp"],
   [/^\/btc\/draw\/[^/]+$/, "Chi tiết sơ đồ"],
-  [/^\/btc\/schedule\/preview$/, "Xem trước màn khán giả"],
   [/^\/btc\/weighList\/\d+$/, "Cân theo ngày"],
   [/^\/btc\/refCatalog\/[^/]+$/, "Chi tiết hồ sơ trọng tài"],
   [/^\/admin\/cmsProducts\/[^/]+$/, "Chi tiết sản phẩm"],

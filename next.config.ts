@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
   experimental: { cpus: 1 },
   // Self-contained server bundle for the Docker image only (Dockerfile sets DOCKER_BUILD); Hostinger keeps `next start`.
   output: process.env.DOCKER_BUILD ? "standalone" : undefined,
+  // Trang chủ là lịch thi đấu công khai. Tạm thời (307) để sau này có trang chủ riêng thì trình duyệt không nhớ chuyển
+  // hướng cũ; đặt ở đây thay vì redirect() trong page vì layout gốc stream trước, page chỉ trả được 200 + meta refresh.
+  async redirects() {
+    return [{ source: "/", destination: "/lich-thi-dau", permanent: false }];
+  },
   // Chỉ khi `next dev`: /api/* đi qua Next tới gateway thật, để cookie refresh của admin (SameSite=Strict) là cookie
   // của chính localhost. Production gọi thẳng NEXT_PUBLIC_API_URL, không qua máy chủ Next.
   async rewrites() {
