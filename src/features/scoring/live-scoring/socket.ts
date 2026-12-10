@@ -7,7 +7,7 @@ import { messageForCode } from "@/lib/http/errors";
 import { clearDeskToken, VENUE_URL } from "@/lib/venue-mode";
 import { toast } from "@/store/toast";
 import { blankStats, NO_MATCH, scoringKey, type JudgeBoard, type JudgePos, type LiveState } from "./model";
-import { settleSent } from "./score-inflight";
+import { settleSent, sheetKey } from "./score-inflight";
 import { useLive } from "./store";
 
 // Kênh realtime với laptop sân (chế độ venue): venue giữ trạng thái trận, mỗi tab nhận sự kiện `state` rồi ghi vào
@@ -103,7 +103,7 @@ function openSocket(role: VenueRole, token: string | null): Socket {
     useLive.setState((s) => {
       if (!session) return view;
       const judge = boardOf(view, session.pos, s.judge);
-      settleSent(judge);
+      settleSent(sheetKey(view.matchId, view.round), judge);
       return { ...view, judge };
     });
   });
@@ -147,7 +147,7 @@ function boardOf(view: LiveView, pos: JudgePos, current: JudgeBoard): JudgeBoard
 const ACK_TIMEOUT_MS = 5000;
 
 /** Ack của venue; lệnh bị từ chối có thể kèm dữ liệu (ví dụ số phiếu khi start_ot báo OT_CONFIRM_REQUIRED). */
-export type VenueAck = { ok: true } | ({ ok: false; code: string } & Record<string, unknown>);
+export type VenueAck = { ok: true; next?: number | null } | ({ ok: false; code: string } & Record<string, unknown>);
 
 /**
  * Gửi một lệnh qua socket vai `role` của tab, chờ ack. Mất nối thì báo ngay, không để socket.io gửi bù lúc nối lại.
@@ -181,14 +181,22 @@ export const sendVenue = async (role: VenueRole, event: string, payload: object,
   return ack.ok ? null : ack.code;
 };
 
-export type TimerEvent = "timer_start" | "timer_pause" | "timer_reset" | "timer_adjust" | "timer_set_duration";
+/** Lệnh đồng hồ ràng buộc với hiệp đang hiện. */
+type TimerEvent =
+  | "timer_start" | "timer_pause" | "timer_reset" | "timer_adjust" | "timer_set_duration"
+  | "takedown_start" | "takedown_stop" | "takedown_reset"
+  | "break_start" | "break_stop" | "break_close" | "break_adjust";
 
 /**
  * Lệnh đồng hồ của bàn, kèm đích {matchId, round} là trận và hiệp của đồng hồ đang hiển thị (venue từ chối nếu đồng
- * hồ đã sang hiệp khác). Hiệp đồng hồ có thể đi trước hiệp đang chấm điểm khi bàn chưa duyệt.
+ * hồ đã sang hiệp khác). Hiệp đồng hồ có thể đi trước hiệp đang chấm điểm khi bàn chưa duyệt. Trả mã từ chối, null
+ * khi venue nhận lệnh.
  */
-export async function sendTimerCommand(event: TimerEvent, payload?: { seconds: number }): Promise<void> {
+export async function sendTimerCommand(event: TimerEvent, payload?: { seconds: number }): Promise<string | null> {
   const { matchId, round, timerRound } = useLive.getState();
-  if (!matchId) return void toast(messageForCode("NO_MATCH_OPEN"), "err");
-  await sendVenue("desk", event, { matchId: Number(matchId), round: timerRound ?? round, ...payload });
+  if (!matchId) {
+    toast(messageForCode("NO_MATCH_OPEN"), "err");
+    return "NO_MATCH_OPEN";
+  }
+  return sendVenue("desk", event, { matchId: Number(matchId), round: timerRound ?? round, ...payload });
 }

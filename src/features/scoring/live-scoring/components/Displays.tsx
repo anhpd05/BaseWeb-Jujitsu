@@ -5,9 +5,10 @@ import { type CSSProperties, type ReactNode } from "react";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { useLiveCore, useVenueSocket } from "../hooks";
-import { JUDGE_POSITIONS, WARNING_BOXES, judgePoints, matchWarnings, winningPoints, type Corner, type JudgePos, type LiveState } from "../model";
+import { JUDGE_POSITIONS, WARNING_BOXES, judgePoints, matchWarnings, tally, type Corner, type JudgePos, type LiveState } from "../model";
 import { useVenueStatus } from "../socket";
 import { useLive } from "../store";
+import { SubClockPopups } from "./SubClockPopups";
 
 /** What the brand bar prints about the match on the mat. */
 export interface BoutInfo {
@@ -198,40 +199,46 @@ export function Display1() {
   return (
     <BoardScreen title="Trình chiếu 1" c={c}>
       <Scoreboard1 c={c} />
+      <SubClockPopups l={c.l} now={c.now} tenths />
     </BoardScreen>
   );
 }
 
+type ScoreCell = { red: number | string; blue: number | string };
+const NO_SCORE: ScoreCell = { red: "–", blue: "–" };
+
 /**
- * Rows R1..Rn × present judges: approved scores. `onlyShown` keeps just the rounds the head judge ticked "show" (the
- * audience screen); the observer sees every approved round.
+ * Quan sát điểm: hàng R1..Rn × J1..J3 theo điểm thắng đã duyệt (kể cả điểm bàn đã sửa) của mọi hiệp, kể cả hiệp chưa
+ * cho hiện lên màn chiếu. Tổng theo từng giám định chỉ cộng hiệp chính; hiệp phụ (OT) nằm hàng riêng sau Tổng.
  */
-function roundTable(c: ScoreSource, onlyShown: boolean) {
-  const present = c.l.judges.filter((j) => j.online);
-  const rounds = Object.keys(c.l.rounds).filter((rn) => rn !== "OT");
-  let red = 0;
-  let blue = 0;
-  const rows = rounds.map((rn) => {
-    const R = c.l.rounds[rn];
-    return {
-      label: `R${rn}`,
-      cells: present.map((j) => {
-        const x = R[j.pos];
-        const w = x && x.state === "approved" && (R.display || !onlyShown) ? winningPoints(x.red, x.blue) : null;
-        if (w) {
-          red += w.red;
-          blue += w.blue;
-        }
-        return { red: w ? w.red : "–", blue: w ? w.blue : "–" };
-      }),
-    };
-  });
-  return { present, rows, red, blue };
+function roundTable(c: ScoreSource) {
+  const approved = (key: string, pos: JudgePos): ScoreCell => {
+    const x = c.l.rounds[key]?.[pos];
+    return x?.state === "approved" ? judgePoints(x) : NO_SCORE;
+  };
+  const row = (key: string, label: string) => ({ label, cells: JUDGE_POSITIONS.map((pos) => approved(key, pos)) });
+  const { perJudge } = tally(c.l);
+  return {
+    rows: Object.keys(c.l.rounds).filter((key) => key !== "OT").map((key) => row(key, `R${key}`)),
+    total: JUDGE_POSITIONS.map((pos): ScoreCell => perJudge[pos] ?? NO_SCORE),
+    ot: c.l.rounds.OT ? row("OT", "OT") : null,
+  };
 }
 
-/** Two corner rows (Red then Blue): name, per-round judge scores, big total. Shared by Display 2 and the observer. */
-function ScoreGrid({ c, onlyShown }: { c: ScoreSource; onlyShown: boolean }) {
-  const t = roundTable(c, onlyShown);
+/** Two corner rows (Red then Blue): name, per-round judge scores, per-judge totals, OT. Used by the observer. */
+function ScoreGrid({ c }: { c: ScoreSource }) {
+  const t = roundTable(c);
+  const online = c.l.judges.filter((j) => j.online);
+  const section = (label: string, cells: ScoreCell[], k: Corner, className: string) => (
+    <div key={label} className={className}>
+      <span>{label}</span>
+      <div className="dsp2-cells">
+        {cells.map((cell, i) => (
+          <i key={i}>{cell[k]}</i>
+        ))}
+      </div>
+    </div>
+  );
   return (
     <>
       <div className="dsp2">
@@ -242,29 +249,18 @@ function ScoreGrid({ c, onlyShown }: { c: ScoreSource; onlyShown: boolean }) {
               <b>{c[k].name}</b>
               {unitOf(c[k].unit)}
             </div>
-            {t.rows.map((rw) => (
-              <div key={rw.label} className="dsp2-rd">
-                <span>{rw.label}</span>
-                <div className="dsp2-cells">
-                  {rw.cells.map((cell, i) => (
-                    <i key={i}>{cell[k]}</i>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <div className="dsp2-tot">
-              <span>Tổng</span>
-              <b>{t[k]}</b>
-            </div>
+            {t.rows.map((rw) => section(rw.label, rw.cells, k, "dsp2-rd"))}
+            {section("Tổng", t.total, k, "dsp2-tot")}
+            {t.ot && section(t.ot.label, t.ot.cells, k, "dsp2-rd")}
           </section>
         ))}
       </div>
       <footer className="dsp-foot">
         <span>
           {"Giám định: "}
-          {t.present.length === 0 ? "chưa có ai vào bàn" : t.present.map((j) => j.pos).join(" · ")}
+          {online.length === 0 ? "chưa có máy nào trực tuyến" : `${online.map((j) => j.pos).join(" · ")} trực tuyến`}
         </span>
-        {c.l.otUsed && <span>Hiệp phụ chưa tính vào tổng</span>}
+        <span>{JUDGE_POSITIONS.join(" · ")}: điểm thắng từng hiệp; Tổng chỉ cộng các hiệp chính, hiệp phụ (OT) tính riêng</span>
       </footer>
     </>
   );
@@ -412,6 +408,7 @@ export function Display2() {
   return (
     <BoardScreen title="Trình chiếu 2" c={c}>
       <Scoreboard2 c={c} />
+      <SubClockPopups l={c.l} now={c.now} tenths={false} />
     </BoardScreen>
   );
 }
@@ -436,7 +433,7 @@ export function Observer() {
   const c = useLiveCore();
   return (
     <DisplayFrame title="Quan sát điểm" c={c} aside={<ClockAside c={c} />}>
-      <ScoreGrid c={c} onlyShown={false} />
+      <ScoreGrid c={c} />
     </DisplayFrame>
   );
 }

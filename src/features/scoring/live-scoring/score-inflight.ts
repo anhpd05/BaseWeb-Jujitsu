@@ -14,27 +14,35 @@ export const SCORE_FIELD: Record<Exclude<keyof Stats, "fin">, string> = {
   str: "striking",
 };
 
+// Khóa theo phiếu (trận + hiệp) rồi mới tới trường: số đang gửi của trận hay hiệp trước không được làm nền cho lần bấm
+// ở phiếu mới (bàn vừa sang trận kế, hiệp vừa duyệt).
 const sent = new Map<string, number>();
 const inflight = new Set<Promise<unknown>>();
 
-/** Giá trị nền cho lần bấm kế: số vừa gửi (nếu còn chờ), không thì số trên snapshot. */
-export const baseValue = (field: string, snapshot: number) => sent.get(field) ?? snapshot;
+/** Khóa phiếu đang chấm của máy giám định. */
+export const sheetKey = (matchId: string | number | null, round: number) => `${matchId}:${round}`;
+const sentKey = (sheet: string, field: string) => `${sheet}|${field}`;
+
+/** Giá trị nền cho lần bấm kế: số vừa gửi cho đúng phiếu này (nếu còn chờ), không thì số trên snapshot. */
+export const baseValue = (sheet: string, field: string, snapshot: number) => sent.get(sentKey(sheet, field)) ?? snapshot;
 
 /** Ghi nhận một lần gửi; lệnh bị từ chối thì bỏ số đã gửi để lần sau tính lại từ snapshot. */
-export function trackSent(field: string, value: number, request: Promise<string | null>) {
-  sent.set(field, value);
+export function trackSent(sheet: string, field: string, value: number, request: Promise<string | null>) {
+  const key = sentKey(sheet, field);
+  sent.set(key, value);
   const done = request.then((code) => {
-    if (code && sent.get(field) === value) sent.delete(field);
+    if (code && sent.get(key) === value) sent.delete(key);
   });
   inflight.add(done);
   void done.finally(() => inflight.delete(done));
 }
 
-/** Bảng chấm mới (dựng từ snapshot) đã có đúng số vừa gửi thì bỏ ghi nhận của trường đó. */
-export function settleSent(board: Pick<JudgeBoard, "red" | "blue">) {
+/** Bảng chấm mới (dựng từ snapshot của phiếu `sheet`): bỏ số của phiếu khác, và số đã có đúng trên snapshot. */
+export function settleSent(sheet: string, board: Pick<JudgeBoard, "red" | "blue">) {
+  for (const key of sent.keys()) if (!key.startsWith(`${sheet}|`)) sent.delete(key);
   for (const corner of ["red", "blue"] as const)
     for (const [key, name] of Object.entries(SCORE_FIELD) as [keyof typeof SCORE_FIELD, string][]) {
-      const field = `${corner}_${name}`;
+      const field = sentKey(sheet, `${corner}_${name}`);
       if (sent.get(field) === board[corner][key]) sent.delete(field);
     }
 }

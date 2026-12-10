@@ -300,7 +300,7 @@ const DESCRIPTION_MAX = 500;
  * Kết thúc trận như EndMatchPopup của MMA: bước 1 chọn góc thắng, cách thắng (hiệp và thời điểm kết thúc lấy từ đồng
  * hồ, chỉ đọc), bước 2 soát tên võ sĩ rồi xác nhận. Hiệp và thời điểm lấy từ đồng hồ đã dừng: bàn bấm Kết thúc trận
  * thì gửi lệnh dừng, form chờ venue báo đồng hồ đã dừng mới cho đi tiếp, và chốt hai số đó khi sang bước xác nhận.
- * Venue: gửi update_match_result, trận nằm lại trên sàn để xem kết quả, bàn vào trận kế ở màn Chọn sàn. Backend giả:
+ * Venue: gửi update_match_result rồi next_match, sàn sang trận kế ngay (hết trận thì báo, sàn giữ trận cũ). Backend giả:
  * xác nhận thì người thắng đi tiếp và sàn nạp trận kế. `matchId`: trận lúc mở hộp thoại.
  */
 export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: () => void }) {
@@ -338,6 +338,8 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
     setBusy(false);
     if (code) return;
     toast(`Đã ghi kết quả trận #${m.bout}.`);
+    // Trận kế mở xong mọi màn nhận `state` mới; null là hết trận đủ điều kiện, undefined là venue từ chối (đã có toast lỗi).
+    if ((await roundControls.nextMatch(matchId)) === null) toast("Sàn đã hết trận.");
     onClose();
   };
 
@@ -350,6 +352,7 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
         onSuccess: (n) => {
           log(`Kết thúc trận #${m.bout} · ${typeLabel}`);
           if (n) enterMatch(n.id, n.bout);
+          else useLive.getState().stopClocks();
           onClose();
         },
       },
@@ -459,7 +462,7 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
           <p className="ss-endd">{[typeLabel, `Hiệp ${round}`, time, desc.trim()].filter(Boolean).join(" · ")}</p>
           <Alert tone="info" icon={null}>
             {VENUE_MODE
-              ? `Trận nằm lại trên sàn để xem kết quả.${nxt ? ` Trận kế tiếp: #${nxt.bout} · ${nxt.categoryName}, vào chấm ở màn Chọn sàn và trận.` : ""}`
+              ? `Xác nhận sẽ ghi kết quả và sang trận kế ngay.${nxt ? ` Trận kế tiếp: #${nxt.bout} · ${nxt.categoryName}.` : " Sàn không còn trận đủ điều kiện."}`
               : nxt
                 ? `Trận kế tiếp của sàn: #${nxt.bout} · ${nxt.categoryName}`
                 : "Hết hàng đợi — sàn sẽ đóng."}
@@ -472,12 +475,18 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
 
 /**
  * Trận đã xử thắng do đối thủ vắng (W.O) từ trước: kết quả đã ghi, không ghi đè. Như popup W.O của MMA: đóng để vẫn
- * cho đánh biểu diễn, hoặc sang trận kế (màn Chọn sàn và trận).
+ * cho đánh biểu diễn, hoặc sang trận kế. Venue: gửi next_match (hết trận thì báo, sàn giữ trận cũ); backend giả: về
+ * màn Chọn sàn và trận.
  */
 export function WalkoverModal({ onClose }: { onClose: () => void }) {
   const { match: m } = useLiveCore();
   const router = useRouter();
+  const toast = useToast();
   if (!m) return null;
+  const goNext = async () => {
+    if (!VENUE_MODE) return router.push("/headjudge/tournaments");
+    if ((await roundControls.nextMatch(m.id)) === null) toast("Sàn đã hết trận.");
+  };
   const winner =
     m.winCorner === "RED" ? `Góc đỏ thắng: ${m.red.name}` : m.winCorner === "BLUE" ? `Góc xanh thắng: ${m.blue.name}` : "Không có góc thắng (cả hai không đạt cân)";
   return (
@@ -493,7 +502,7 @@ export function WalkoverModal({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" onClick={onClose}>
             Đóng
           </Button>
-          <Button variant="primary" onClick={() => router.push("/headjudge/tournaments")}>
+          <Button variant="primary" onClick={goNext}>
             Chuyển trận kế
           </Button>
         </>

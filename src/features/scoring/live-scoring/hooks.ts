@@ -7,7 +7,7 @@ import { useApiMutation } from "@/lib/query";
 import { useDeskToken } from "@/lib/venue-desk";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import * as venue from "@/api/scoring/venue";
-import { mainRemaining, medicalUsed, mmss, scoringKey, STATUS_LABEL, subRemaining, tally, type LiveState } from "./model";
+import { breakRemaining, breakVisible, mainRemaining, medicalRemaining, mmss, scoringKey, STATUS_LABEL, takedownRemaining, tally, type LiveState } from "./model";
 import { connectVenue, getJudgeSession, nowMs, type VenueRole } from "./socket";
 import { useLive } from "./store";
 
@@ -70,11 +70,20 @@ export function useNow(active: boolean, shown: (now: number) => string) {
   return now;
 }
 
-// Chữ của mọi đồng hồ trên màn ở thời điểm `now` (đồng hồ hiệp, ném ngã, nghỉ, y tế hai góc).
+// Chữ của mọi đồng hồ trên màn ở thời điểm `now`: đồng hồ hiệp theo giây, đồng hồ phụ theo 0,1 giây (SC1 hiện số lẻ),
+// kèm việc Break đã hiện chưa để màn vẽ lại đúng lúc hết khoảng chờ 5 giây.
 const clockText = (l: LiveState, now: number) =>
-  [mainRemaining(l, now), subRemaining(l.td, now), subRemaining(l.brk, now), -medicalUsed(l.med.red, now), -medicalUsed(l.med.blue, now)]
-    .map(Math.ceil)
-    .join();
+  Math.ceil(mainRemaining(l, now)) +
+  [
+    takedownRemaining(l.td, now),
+    breakRemaining(l.brk, now),
+    medicalRemaining(l.med.red, now),
+    medicalRemaining(l.med.blue, now),
+    medicalRemaining(l.med.both, now),
+  ]
+    .map((s) => Math.ceil(s * 10))
+    .join() +
+  breakVisible(l, now);
 
 /**
  * Returns the match on the mat. Chế độ venue: id lấy từ snapshot socket. Backend giả: adopts the match currently
@@ -106,7 +115,8 @@ export function useLiveMatch() {
 export function useLiveCore() {
   const l = useLive();
   const match = useLiveMatch();
-  const now = useNow(l.status === "RUNNING" || l.brk.on || !!l.td.t0 || l.med.red.on || l.med.blue.on, (t) => clockText(l, t));
+  const subRunning = l.brk.on || l.td.on || l.med.red.on || l.med.blue.on || l.med.both.on;
+  const now = useNow(l.status === "RUNNING" || subRunning, (t) => clockText(l, t));
   // Vừa bấm tạm dừng: giờ venue chốt có thể nhỉnh hơn số đang hiện vì lệch đồng hồ; giữ số nhỏ hơn để số không bật
   // ngược lên (như MMA). Chỉ áp cho RUNNING → PAUSED của đúng trận, hiệp và bản dừng đó; đặt lại, chỉnh giờ, hết giờ
   // hiện đúng số venue gửi.

@@ -172,7 +172,7 @@
 .ss-r1-acts{flex:1 1 320px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
   & .ss-btn{min-height:64px;padding:0 8px;}
 }
-.ss-r3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;
+.ss-r3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
   & .ss-btn{min-height:52px;}
 }
 .ss-med{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;}
@@ -182,6 +182,11 @@
 .ss-med-sec{display:grid;place-items:center;min-width:64px;font:800 32px var(--f-display);font-variant-numeric:tabular-nums;
   &.is-red{color:var(--redTx);}
   &.is-blue{color:var(--blueTx);}
+}
+/* Số đếm trong hộp Break / Takedown (hộp là Modal, dùng cả ở bàn lẫn Tablet) */
+.ss-sub{display:grid;place-items:center;padding:12px 0;font:800 64px var(--f-display);font-variant-numeric:tabular-nums;
+  &.is-break{color:var(--redTx);}
+  &.is-takedown{color:var(--goldHi);}
 }
 .ss-r5{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
   & .ss-btn{flex:1 1 80px;min-height:48px;font-size:22px;}

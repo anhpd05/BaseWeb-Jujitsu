@@ -82,6 +82,12 @@
   --sb-head:#0f172a;
   --sb-warn:#ffd84d;
   --sb-idle:#6b7280;
+  /* Popup đồng hồ phụ trên Trình chiếu 1, 2 (theo MMA): số Break, nhãn 20s (takedown), Medical từng góc */
+  --sb-break:#ff2d2d;
+  --sb-takedown:#ffff00;
+  --sb-med-red:#ff4d4f;
+  --sb-med-blue:#4da6ff;
+  --sb-med-both:#ffd700;
   --f-display:var(--font-barlow-condensed),'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
   --f-body:var(--font-barlow),'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
   --f-kanji:var(--font-barlow-condensed),'Barlow Condensed','Arial Narrow',system-ui,sans-serif;

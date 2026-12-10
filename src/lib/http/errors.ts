@@ -211,6 +211,7 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   ROUNDS_NOT_APPROVED: "Duyệt xong hiệp chính cuối rồi mới tạo hiệp phụ.",
   ROUNDS_APPROVED: "Đã duyệt điểm hiệp nào đó nên không đặt lại toàn trận được.",
   OT_CONFIRM_REQUIRED: "Trận chưa hòa.",
+  MATCH_NOT_ENDED: "Trận chưa có kết quả. Ghi kết quả trận rồi mới sang trận kế.",
 };
 
 /** Câu hiện cho người dùng theo mã lỗi (lệnh socket của venue không đi qua axios); mã lạ → câu mặc định. */

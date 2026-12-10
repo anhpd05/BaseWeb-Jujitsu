@@ -70,4 +70,9 @@ export const roundControls = {
   },
   /** Ghi kết quả trận (chỉ chế độ venue, backend giả đi qua useEndMatch). */
   updateResult: (matchId: string, result: MatchResult) => codeOf(sendDesk(matchId, "update_match_result", result)),
+  /** Mở trận đủ điều kiện kế tiếp; null khi hết sàn, undefined khi venue từ chối. */
+  nextMatch: async (matchId: string) => {
+    const ack = await sendDesk(matchId, "next_match", {});
+    return ack.ok ? ack.next : undefined;
+  },
 };
