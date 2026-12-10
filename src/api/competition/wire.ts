@@ -41,6 +41,6 @@ export const toUtcIso = (local: string) => new Date(local).toISOString();
 /** Như toUtcIso, giữ null (bỏ mốc giờ). */
 export const toUtcIsoOrNull = (local: string | null) => (local ? toUtcIso(local) : null);
 
-/** Ảnh chọn từ máy chỉ là blob: URL tạm của trình duyệt (chưa có endpoint upload) nên không gửi lên BE: trả undefined
- * để bỏ trường khỏi body (BE giữ ảnh cũ). URL thật và null (xóa ảnh) giữ nguyên. */
+/** Ảnh trên form đã được tải lên Cloudinary nên là URL https thật và gửi nguyên cho BE. Chỉ còn blob: URL tạm (ảnh mock cũ)
+ * thì bỏ trường khỏi body (undefined; BE giữ ảnh cũ). null (xóa ảnh) giữ nguyên. */
 export const storedImageUrl = (url: string | null): string | null | undefined => (url?.startsWith("blob:") ? undefined : url);

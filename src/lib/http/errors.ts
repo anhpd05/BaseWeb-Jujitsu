@@ -73,6 +73,7 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   VIDEO_NOT_FOUND: "Không tìm thấy video.",
   YOUTUBE_VIDEO_NOT_FOUND: "YouTube không có video này hoặc video không cho nhúng. Kiểm tra lại link.",
   YOUTUBE_UNAVAILABLE: "Không kết nối được YouTube lúc này. Nhập tiêu đề thủ công hoặc thử lại sau.",
+  UPLOAD_NOT_CONFIGURED: "Hệ thống chưa cấu hình kho lưu ảnh (Cloudinary). Liên hệ quản trị kỹ thuật.",
   ATHLETE_IN_USE: "VĐV đã có hồ sơ đăng ký giải nên không xóa được. Chuyển VĐV sang Ngừng hoạt động.",
   DISCIPLINE_CODE_EXISTS: "Mã loại hình đã tồn tại.",
   DISCIPLINE_IN_USE: "Loại hình còn nội dung đang dùng, hãy tắt thay vì xóa.",

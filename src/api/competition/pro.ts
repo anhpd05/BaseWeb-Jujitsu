@@ -35,10 +35,12 @@ export type ProEvent = {
   /** "YYYY-MM-DDTHH:mm" giờ VN */
   start: string;
   venue: string;
+  /** URL poster (Cloudinary); null = chưa có ảnh. */
+  posterUrl: string | null;
   status: ProEventStatus;
   bouts: ProBout[];
 };
-export type ProEventInput = { name: string; leagueId: string; start: string; venue: string; status: ProEventStatus };
+export type ProEventInput = { name: string; leagueId: string; start: string; venue: string; posterUrl: string | null; status: ProEventStatus };
 
 /** `win/loss/draw`: thành tích tổng, gồm cả kết quả đã ghi trên thẻ đấu. */
 export type ProFighter = {
@@ -53,6 +55,8 @@ export type ProFighter = {
   loss: number;
   draw: number;
   active: boolean;
+  /** URL ảnh võ sĩ (Cloudinary); null = chưa có ảnh. */
+  photoUrl: string | null;
 };
 export type ProFighterInput = Omit<ProFighter, "id">;
 
@@ -68,9 +72,9 @@ export interface ILeagueWire { id: number; name: string; kind: LeagueKind; seaso
 /** Trận như BE trả. */
 export interface IBoutWire { id: number; order: number; red_fighter_id: number; blue_fighter_id: number; red_name: string; blue_name: string; division: string; main_event: boolean; result: BoutResult | null }
 /** Event PRO như BE trả. */
-export interface IProEventWire { id: number; name: string; league_id: number; league_name: string; start: string; venue: string; status: ProEventStatus; bouts: IBoutWire[] }
+export interface IProEventWire { id: number; name: string; league_id: number; league_name: string; start: string; venue: string; poster_url?: string | null; status: ProEventStatus; bouts: IBoutWire[] }
 /** Võ sĩ PRO như BE trả. */
-export interface IFighterWire { id: number; full_name: string; nickname: string | null; division: string; unit: string; corner: "RED" | "BLUE"; rank: number | null; win: number; loss: number; draw: number; is_active: boolean }
+export interface IFighterWire { id: number; full_name: string; nickname: string | null; division: string; unit: string; corner: "RED" | "BLUE"; rank: number | null; win: number; loss: number; draw: number; is_active: boolean; photo_url?: string | null }
 /** Bảng xếp hạng như BE trả. */
 export interface IRankTableWire { id: number; code: string; label: string; updated: string; published_at: string | null; rows: { id: number; fighter_id: number | null; name: string; unit: string; points: number; move: number }[] }
 
@@ -85,6 +89,7 @@ const toEvent = (w: IProEventWire): ProEvent => ({
   leagueName: w.league_name,
   start: w.start,
   venue: w.venue,
+  posterUrl: w.poster_url ?? null,
   status: w.status,
   bouts: w.bouts.map((b) => ({ id: String(b.id), order: b.order, redId: String(b.red_fighter_id), blueId: String(b.blue_fighter_id), redName: b.red_name, blueName: b.blue_name, division: b.division, mainEvent: b.main_event, result: b.result })),
 });
@@ -100,6 +105,7 @@ const toFighter = (w: IFighterWire): ProFighter => ({
   loss: w.loss,
   draw: w.draw,
   active: w.is_active,
+  photoUrl: w.photo_url ?? null,
 });
 const toTable = (w: IRankTableWire): RankTable => ({
   id: String(w.id),
@@ -111,7 +117,7 @@ const toTable = (w: IRankTableWire): RankTable => ({
 });
 
 const leagueBody = (v: LeagueInput) => ({ name: v.name, kind: v.kind, season: v.season, is_active: v.active });
-const eventBody = (v: ProEventInput) => ({ name: v.name, league_id: Number(v.leagueId), start: v.start, venue: v.venue, status: v.status });
+const eventBody = (v: ProEventInput) => ({ name: v.name, league_id: Number(v.leagueId), start: v.start, venue: v.venue, poster_url: v.posterUrl, status: v.status });
 const fighterBody = (v: ProFighterInput) => ({
   full_name: v.name,
   nickname: v.nickname,
@@ -123,6 +129,7 @@ const fighterBody = (v: ProFighterInput) => ({
   loss: v.loss,
   draw: v.draw,
   is_active: v.active,
+  photo_url: v.photoUrl,
 });
 
 const P = "/admin/pro";
