@@ -83,13 +83,13 @@ export function SnapshotEditModal({ registration: r, actions, onClose }: { regis
       </FormGrid>
       <FormGrid columns="1fr 1fr 130px">
         <Field label="CCCD mặt trước" as="div">
-          <ImageUpload value={form.front} onChange={(v) => set("front", v)} />
+          <ImageUpload kind="athlete_cccd" value={form.front} onChange={(v) => set("front", v)} />
         </Field>
         <Field label="CCCD mặt sau" as="div">
-          <ImageUpload value={form.back} onChange={(v) => set("back", v)} />
+          <ImageUpload kind="athlete_cccd" value={form.back} onChange={(v) => set("back", v)} />
         </Field>
         <Field label="Ảnh 3×4" as="div">
-          <ImageUpload shape="r34" value={form.avatar} onChange={(v) => set("avatar", v)} />
+          <ImageUpload kind="athlete_avatar" shape="r34" value={form.avatar} onChange={(v) => set("avatar", v)} />
         </Field>
       </FormGrid>
     </Modal>

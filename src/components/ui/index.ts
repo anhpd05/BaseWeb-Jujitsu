@@ -12,7 +12,7 @@ export { Tabs, type TabItem } from "./Tabs";
 export { Alert, EmptyState, KeyValue, Help } from "./Feedback";
 export { Modal } from "./Modal";
 export { Toaster } from "./Toast";
-export { ImageUpload, DocumentPreview } from "./Upload";
+export { ImageUpload, ImageGallery, DocumentPreview } from "./Upload";
 export { SignatureBand, statTone, type Stat, type StatTone } from "./SignatureBand";
 export { ConfirmDialog } from "./Confirm";
 export { Chips, Switch, Progress, Scope } from "./Controls";
