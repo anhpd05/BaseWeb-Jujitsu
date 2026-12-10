@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// UI consistency check (npm run lint:ui). Enforces the rules in docs/ui-rules.md that a machine can check:
+// UI consistency check (npm run lint:ui). Enforces the UI rules that a machine can check:
 //   colors only through design tokens, square corners, fonts only through --f-* tokens, no unknown tokens.
 // Skip one line with a comment containing `ui-check-ignore` on it, or `ui-check-ignore-next` on the line above,
 // and say why in that comment. No dependencies: plain Node 18+.
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const SRC = join(ROOT, "src");
-// The only file allowed to hold colour literals: the Đại hội X design tokens (docs/design-tokens.md).
+// The only file allowed to hold colour literals: the Đại hội X design tokens.
 const TOKEN_FILES = [join(SRC, "styles", "tokens-dai-hoi.css")];
 // Mock backend data (club colours etc.) is data, not UI.
 const SKIP_DIRS = [join(SRC, "mocks")];
@@ -47,7 +47,7 @@ const tokenRule = ["T1", (l) => unknownTokens(l).length > 0, "unknown design tok
 for (const f of code)
   check(f, [
     // `href="#…"` anchors are not colours.
-    ["C1", (l) => COLOR.test(l.replace(/href="#[^"]*"/g, "")), "colour literal — use var(--token) (docs/design-tokens.md)"],
+    ["C1", (l) => COLOR.test(l.replace(/href="#[^"]*"/g, "")), "colour literal — use var(--token)"],
     ["R1", (l) => /\bborderRadius\b/.test(l), "borderRadius — the VIMMA design has square corners"],
     ["F1", (l) => /fontFamily\s*[=:]\s*["'`](?!var\(--f-)/.test(l), "font literal — use var(--f-display) / var(--f-body) / var(--f-mono)"],
     tokenRule,
@@ -87,7 +87,7 @@ const MODIFIER_OK = new Set(["r", "b", "done", "side", "dark", "sm", "lg", "tbd"
 }
 
 if (problems.length) {
-  console.error(`UI check: ${problems.length} problem(s)\n\n${problems.join("\n")}\n\nRules: docs/ui-rules.md · tokens: docs/design-tokens.md`);
+  console.error(`UI check: ${problems.length} problem(s)\n\n${problems.join("\n")}`);
   process.exit(1);
 }
 console.log(`UI check: OK (${code.length} code files, ${css.length} CSS files, ${defined.size} tokens)`);
