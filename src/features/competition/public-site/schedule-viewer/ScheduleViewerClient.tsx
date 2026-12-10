@@ -9,7 +9,6 @@ import { usePublicSchedule, useResolvedPublicEvent } from "../hooks";
 import { mapPublicSchedule } from "./map-schedule";
 import { SCHEDULE_BRAND as brand } from "./schedule-brand";
 import type { ISpotlightMatch, IViewerKpis, IViewerMatch, ViewerTheme } from "./viewer-types";
-import { pad } from "./viewer-utils";
 import ViewerHero from "./ViewerHero";
 import ViewerMatCard, { DISPLAY_FONT, MONO_FONT, StatusChip, effectiveStatus } from "./ViewerMatCard";
 import { ScheduleLoadingScreen, ViewerStatusScreen, viewerRootClass } from "./ViewerStatusScreen";
@@ -37,7 +36,6 @@ export function ScheduleViewerClient() {
   const [discipline, setDiscipline] = useState("all");
   const [weight, setWeight] = useState("all");
   const [query, setQuery] = useState("");
-  const [now, setNow] = useState("");
   const [theme, setTheme] = useState<ViewerTheme>("dark");
 
   useEffect(() => {
@@ -50,17 +48,6 @@ export function ScheduleViewerClient() {
     setTheme(next);
     window.localStorage.setItem(THEME_KEY, next);
   };
-
-  // Đồng hồ thời gian thực ở băng hero.
-  useEffect(() => {
-    const tick = () => {
-      const d = new Date();
-      setNow(`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`);
-    };
-    tick();
-    const t = setInterval(tick, 1000);
-    return () => clearInterval(t);
-  }, []);
 
   const hasData = days.length > 0;
   const di = hasData ? Math.min(dayIndex, days.length - 1) : 0;
@@ -187,7 +174,6 @@ export function ScheduleViewerClient() {
         summary={summary}
         kpis={kpis}
         spotlight={spotlight}
-        now={now}
         autoFollow={autoFollow}
         onToggleFollow={() => {
           const next = !autoFollow;
@@ -211,8 +197,8 @@ export function ScheduleViewerClient() {
       </div>
 
       {/* Thanh ngày + bộ lọc dính đầu trang khi cuộn (từ md). Điện thoại cuộn theo trang: 3 hàng bộ lọc dính lại chiếm
-          1/5 màn hình. */}
-      <div className="z-20 mt-4 border-b border-[color:var(--sv-line)] bg-[color-mix(in_srgb,var(--sv-page)_88%,transparent)] backdrop-blur-md md:sticky md:top-0">
+          1/5 màn hình; không dính thì không có gì phía sau để làm mờ, nên blur cũng chỉ từ md. */}
+      <div className="z-20 mt-4 border-b border-[color:var(--sv-line)] bg-[color-mix(in_srgb,var(--sv-page)_88%,transparent)] md:sticky md:top-0 md:backdrop-blur-md">
         <div className={cn(wrap, "flex flex-wrap items-center gap-x-5 gap-y-2 py-3")}>
           <div
             role="tablist"
