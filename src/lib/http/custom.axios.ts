@@ -6,6 +6,7 @@ import axios, {
   type InternalAxiosRequestConfig,
   type Method,
 } from "axios";
+import { clearDeskToken, getDeskToken, VENUE_URL } from "@/lib/venue-mode";
 import { setSession } from "@/store/session";
 import type {
   IServiceCallOptions,
@@ -24,8 +25,6 @@ import { ApiError, toApiError } from "./errors";
 
 // Gốc URL của API Gateway; rỗng nghĩa là gọi cùng origin với trang (dev đi qua Next rewrites).
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
-// Gốc URL của laptop sân (scoring·venue) trên mạng LAN của sân.
-const VENUE_URL = process.env.NEXT_PUBLIC_VENUE_URL ?? "";
 // Thời gian chờ tối đa của một request, bằng mức cắt 10 giây của gateway.
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -310,10 +309,24 @@ gatewayHttp.interceptors.response.use(undefined, async (error: unknown) => {
   throw apiError;
 });
 
-// Laptop sân không có token: chỉ đổi lỗi sang ApiError.
-venueHttp.interceptors.response.use(undefined, (error: unknown) => {
-  throw toApiError(error);
+// Laptop sân: gắn token bàn trọng tài chính (nếu tab đã nhập mã bàn); venue trả 401 DESK_TOKEN_INVALID thì xoá token để
+// AuthProvider đưa về /login nhập lại mã bàn. Lỗi nào cũng đổi sang ApiError.
+venueHttp.interceptors.request.use((config) => {
+  const deskToken = getDeskToken();
+  if (deskToken) config.headers.set("x-desk-token", deskToken);
+  return config;
 });
+venueHttp.interceptors.response.use(undefined, (error: unknown) => {
+  const apiError = toApiError(error);
+  if (apiError.code === "DESK_TOKEN_INVALID") clearDeskToken(sentDeskToken(error));
+  throw apiError;
+});
+
+// Token bàn mà request bị từ chối đã gửi (để chỉ xoá đúng token đó).
+function sentDeskToken(error: unknown): string | undefined {
+  const sent = error instanceof AxiosError ? error.config?.headers.get("x-desk-token") : undefined;
+  return typeof sent === "string" ? sent : undefined;
+}
 
 // ── Client mà src/api/<service>/*.ts dùng ──
 

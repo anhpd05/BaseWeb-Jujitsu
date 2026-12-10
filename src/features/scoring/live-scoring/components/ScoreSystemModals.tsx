@@ -1,24 +1,79 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Badge, Button, Field, FormGrid, Input, KeyValue, Modal, Segmented, Select, Help } from "@/components/ui";
+import { Alert, Badge, Button, Field, FormGrid, Input, Modal, Select } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { VENUE_MODE } from "@/lib/venue-mode";
 import { useToast } from "@/store/toast";
 import { useEndMatch, useNextInQueue, useLiveCore } from "../hooks";
-import { CRITERIA, mainRemaining, mmss, technical, winningPoints, type JudgePos, type Stats } from "../model";
+import { countsOnApprove, JUDGE_POSITIONS, judgePoints, mainRemaining, mmss, scoringKey, technical, zeroReason, type JudgePos, type JudgeScore, type Stats } from "../model";
+import { roundControls, type OtVerdict } from "../round-controls";
+import { nowMs } from "../socket";
 import { useLive } from "../store";
+
+// Popup của bàn điều khiển, luồng thao tác theo màn score-system của MMA (ControlPanel, RoundEndTab, JudgeScoresPopup,
+// ScoreEditPopup, EndMatchPopup); chữ tiếng Việt.
 
 export const FINISH_LABEL: Record<Stats["fin"], string> = { "": "", KO: "KO", TKO: "TKO", SUB: "Khuất phục" };
 
-/** Hiệp phụ confirmation: a second OT is a forced start. */
-export function OvertimeModal({ onClose }: { onClose: () => void }) {
-  const used = useLive((s) => s.otUsed);
-  const start = useLive((s) => s.startOvertime);
+/** Nhãn hiệp trên bảng chốt điểm và các popup: R1, R2…, hiệp phụ "OT". */
+export const roundName = (key: string) => (key === "OT" ? "OT" : `R${key}`);
+
+const VERDICT_LABEL: Record<OtVerdict["verdict"], string> = { RED: "Đỏ thắng", BLUE: "Xanh thắng", DRAW: "Hòa" };
+
+/**
+ * Nút OT như MMA: bấm là gửi lệnh tạo hiệp phụ, venue báo trận chưa hòa thì mới hỏi lại kèm kết quả hiện tại.
+ * `matchId`: trận màn đang hiện; hộp hỏi lại giữ trận lúc bấm và tự ẩn khi laptop đã sang trận khác.
+ * `busy` khóa nút trong lúc chờ venue trả lời; `modal` là hộp hỏi lại (null khi không hỏi).
+ */
+export function useOvertime(matchId: string | null) {
+  const [ask, setAsk] = useState<{ matchId: string; verdict: OtVerdict } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const send = async (target: string, force: boolean) => {
+    setBusy(true);
+    const reply = await roundControls.startOt(target, force);
+    setBusy(false);
+    setAsk(typeof reply === "object" && reply ? { matchId: target, verdict: reply } : null);
+  };
+  const cancel = () => setAsk(null);
+  const verdict = ask && ask.matchId === matchId ? ask.verdict : null;
+  const modal = verdict && ask && (
+    <Modal
+      open
+      onClose={cancel}
+      eyebrow="Hiệp phụ (OT)"
+      title="Trận chưa đủ điều kiện hòa"
+      note=""
+      footerStart={<span />}
+      actions={
+        <>
+          <Button variant="ghost" onClick={cancel}>
+            Hủy
+          </Button>
+          <Button variant="primary" loading={busy} onClick={() => send(ask.matchId, true)}>
+            Vẫn tạo OT
+          </Button>
+        </>
+      }
+    >
+      <p>{`Kết quả hiện tại: ${VERDICT_LABEL[verdict.verdict]} (Đỏ ${verdict.redVotes} · Xanh ${verdict.blueVotes} · Hòa ${verdict.drawVotes}). Bạn vẫn muốn tạo hiệp phụ (OT)?`}</p>
+    </Modal>
+  );
+  return { start: () => matchId && void send(matchId, false), busy, modal };
+}
+
+/** `matchId`: trận lúc mở hộp thoại; laptop đã sang trận khác thì venue từ chối, không đặt lại nhầm trận. */
+export function ResetAllModal({ matchId, onClose }: { matchId: string; onClose: () => void }) {
+  const reset = async () => {
+    if (!(await roundControls.resetAll(matchId))) onClose();
+  };
   return (
     <Modal
       open
       onClose={onClose}
-      eyebrow="Hiệp phụ"
-      title="Bắt đầu hiệp phụ (OT)?"
+      eyebrow="Thao tác không hoàn tác"
+      title="Đặt lại toàn bộ trận đấu?"
       note=""
       footerStart={<span />}
       actions={
@@ -26,227 +81,302 @@ export function OvertimeModal({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              start();
-              onClose();
-            }}
-          >
-            {used ? "Vẫn bắt đầu" : "Bắt đầu hiệp phụ"}
+          <Button variant="danger" fill onClick={reset}>
+            Đặt lại
           </Button>
         </>
       }
     >
-      {!used ? <Help>Đồng hồ hiệp phụ 01:00. Điểm hiệp phụ hiển thị tách khỏi tổng các hiệp thường.</Help> : <Alert tone="warn" icon={null}>Trận đã dùng hiệp phụ — tiếp tục sẽ bắt đầu thêm một hiệp phụ nữa.</Alert>}
+      <p>
+        {VENUE_MODE
+          ? "Đồng hồ về hiệp 1, xóa tất cả điểm chấm và đặt thời gian y tế về 180 giây. Không thể hoàn tác. Chỉ làm được khi chưa duyệt hiệp nào."
+          : "Đồng hồ về hiệp 1, xóa tất cả điểm chấm và đặt thời gian y tế về 180 giây. Không thể hoàn tác."}
+      </p>
     </Modal>
   );
 }
 
-export function ResetAllModal({ onClose }: { onClose: () => void }) {
-  const reset = useLive((s) => s.resetAll);
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      eyebrow="Thao tác nguy hiểm"
-      title="Đặt lại toàn trận?"
-      note=""
-      footerStart={<span />}
-      actions={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button
-            variant="danger"
-            fill
-            onClick={() => {
-              reset();
-              onClose();
-            }}
-          >
-            Đặt lại toàn trận
-          </Button>
-        </>
-      }
-    >
-      <Alert tone="err">Xóa đồng hồ, hiệp, điểm giám định của trận đang vận hành. Giữ danh sách giám định và log.</Alert>
-    </Modal>
-  );
+// Ghi chú của phiếu như cột Comment của MMA: điểm một góc về 0 vì phạt (ra biên 3 lần, trừ điểm 2 lần), kết thúc sớm
+// nếu giám định đánh dấu, còn lại là phiếu chính thức. `warn`: tô vàng như ô DQ của MMA.
+function sheetNote(x: JudgeScore): { text: string; warn: boolean } {
+  const penalties = (["red", "blue"] as const).flatMap((k) => {
+    const why = zeroReason(x[k]);
+    return why ? [`${k === "red" ? "Đỏ" : "Xanh"} 0 điểm: ${why}`] : [];
+  });
+  if (penalties.length) return { text: penalties.join(" · "), warn: true };
+  if (x.red.fin) return { text: `Đỏ ${FINISH_LABEL[x.red.fin]}`, warn: false };
+  if (x.blue.fin) return { text: `Xanh ${FINISH_LABEL[x.blue.fin]}`, warn: false };
+  return { text: "Chính thức", warn: false };
 }
 
-/** Review of one judge's submitted counters; approve or skip. */
-export function JudgeScoresModal({ round, pos, onClose }: { round: string; pos: JudgePos; onClose: () => void }) {
-  const x = useLive((s) => s.rounds[round]?.[pos]);
-  const setState = useLive((s) => s.setScoreState);
-  if (!x) return null;
-  const w = winningPoints(x.red, x.blue);
-  const rows = CRITERIA;
-  const finish = x.red.fin ? `Đỏ ${FINISH_LABEL[x.red.fin]}` : x.blue.fin ? `Xanh ${FINISH_LABEL[x.blue.fin]}` : "Không";
-  const done = (st: "approved" | "skipped") => {
-    setState(round, pos, st);
+/**
+ * Điểm giám định của một hiệp (JudgeScoresPopup của MMA): phiếu các ghế đã gửi (kèm phiếu đang sửa lại sau khi nộp, vì
+ * venue tính bản hiện tại của nó), nút duyệt cả hiệp; sau khi duyệt hiện ghế được tính và ghế bị bỏ qua. Bàn tự mở
+ * popup khi có giám định vừa gửi phiếu. Venue chỉ duyệt được hiệp đang chấm. `matchId`: trận lúc mở popup.
+ */
+export function JudgeScoresModal({ matchId, round, onClose }: { matchId: string; round: string; onClose: () => void }) {
+  const l = useLive();
+  const R = l.rounds[round] ?? {};
+  const sheets = JUDGE_POSITIONS.flatMap((pos) => {
+    const x = R[pos];
+    return x && (x.state !== "scoring" || x.resubmit) ? [{ pos, x }] : [];
+  });
+  const count = (state: JudgeScore["state"]) => sheets.filter(({ x }) => x.state === state).length;
+  const approved = count("approved") + count("skipped") > 0;
+  const counted = sheets.filter(({ x }) => countsOnApprove(x)).length;
+  const canApprove = !approved && counted > 0 && (!VENUE_MODE || round === scoringKey(l));
+  const name = roundName(round);
+  const approve = () => {
+    roundControls.approveRound(matchId, round);
     onClose();
   };
   return (
     <Modal
       open
       onClose={onClose}
-      eyebrow={`Hiệp ${round}`}
-      title={`Điểm của ${pos}`}
+      size="md"
+      eyebrow="Điểm giám định"
+      title={
+        <span className="ss-js-title">
+          {name}
+          {approved ? <Badge tone="ok">✓ Đã duyệt</Badge> : counted > 0 && <Badge tone="pending">{`${counted} đã gửi · chờ duyệt`}</Badge>}
+        </span>
+      }
       note=""
+      footerStart={<span />}
       actions={
         <>
-          <Button variant="ghost" onClick={() => done("skipped")}>
-            Bỏ qua
+          <Button variant="ghost" onClick={onClose}>
+            Đóng
           </Button>
-          <Button variant="ok" fill onClick={() => done("approved")}>
-            Duyệt điểm
-          </Button>
+          {canApprove && (
+            <Button variant="ok" fill onClick={approve}>
+              ✓ Duyệt hiệp
+            </Button>
+          )}
         </>
       }
     >
-      {x.state === "scoring" && <Badge tone="blue">Giám định đang chấm — chưa gửi</Badge>}
       <div className="tw">
-        <table className="tbl">
+        <table className="tbl ss-js">
           <thead>
             <tr>
-              <th>Tiêu chí</th>
-              <th className="c c-red">Góc đỏ</th>
-              <th className="c c-blue">Góc xanh</th>
+              <th scope="col">Giám định</th>
+              <th scope="col" className="c c-red">
+                Điểm ĐỎ
+              </th>
+              <th scope="col" className="c c-blue">
+                Điểm XANH
+              </th>
+              <th scope="col" className="c">
+                Kỹ thuật đỏ
+              </th>
+              <th scope="col" className="c">
+                Kỹ thuật xanh
+              </th>
+              <th scope="col" className="c">
+                Ghi chú
+              </th>
+              {approved && (
+                <th scope="col" className="c">
+                  Kết quả
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
-            {rows.map(([label, k]) => (
-              <tr key={k}>
-                <td>{label}</td>
-                <td className="c num">{x.red[k]}</td>
-                <td className="c num">{x.blue[k]}</td>
+            {sheets.length === 0 ? (
+              <tr>
+                <td colSpan={approved ? 7 : 6} className="c c-muted">{`Chưa có giám định nào nộp điểm cho ${name}`}</td>
               </tr>
-            ))}
-            <tr>
-              <td>
-                <b>Điểm kỹ thuật</b>
-              </td>
-              <td className="c num">{technical(x.red)}</td>
-              <td className="c num">{technical(x.blue)}</td>
-            </tr>
-            <tr>
-              <td>
-                <b>Điểm hiệp</b>
-              </td>
-              <td className="c num hj-big">
-                {w.red}
-              </td>
-              <td className="c num hj-big">
-                {w.blue}
-              </td>
-            </tr>
+            ) : (
+              sheets.map(({ pos, x }) => {
+                const skipped = x.state === "skipped";
+                const w = judgePoints(x);
+                const note = sheetNote(x);
+                return (
+                  <tr key={pos} className={cn(skipped && "is-skipped")}>
+                    <th scope="row">{pos}</th>
+                    <td className="c num c-red">{skipped ? "–" : w.red}</td>
+                    <td className="c num c-blue">{skipped ? "–" : w.blue}</td>
+                    <td className="c num">{skipped ? "–" : technical(x.red)}</td>
+                    <td className="c num">{skipped ? "–" : technical(x.blue)}</td>
+                    <td className="c">
+                      {skipped ? (
+                        "Chưa gửi"
+                      ) : x.state === "scoring" ? (
+                        <span className="ss-js-note is-warn">Đang sửa · tính bản hiện tại</span>
+                      ) : (
+                        <span className={cn("ss-js-note", note.warn && "is-warn")}>{note.text}</span>
+                      )}
+                    </td>
+                    {approved && <td className={cn("c", skipped ? "c-muted" : "c-green")}>{skipped ? "Bỏ qua" : "✓ Được tính"}</td>}
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
-      <Help>Kết thúc sớm: {finish}</Help>
+      {approved && (
+        <p className="ss-note">
+          {[`Được tính: ${count("approved")} giám định`, count("skipped") > 0 && `Bỏ qua: ${count("skipped")}`, round !== "OT" && !l.ot && `Hiệp kế: ${roundName(String(l.round))}`]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
     </Modal>
   );
 }
 
-/** Corrects an approved score; the change is only logged (the engine recomputes from counters). */
-export function ScoreEditModal({ round, pos, onClose }: { round: string; pos: JudgePos; onClose: () => void }) {
+/**
+ * Sửa điểm thắng hiệp của một ghế đã duyệt (ScoreEditPopup của MMA). Venue: ghi phiếu, gửi lại điểm hiệp lên cloud.
+ * `matchId`: trận lúc mở popup.
+ */
+export function ScoreEditModal({ matchId, round, pos, onClose }: { matchId: string; round: string; pos: JudgePos; onClose: () => void }) {
   const x = useLive((s) => s.rounds[round]?.[pos]);
-  const log = useLive((s) => s.log);
   const toast = useToast();
-  const w = x ? winningPoints(x.red, x.blue) : { red: 0, blue: 0 };
-  const [red, setRed] = useState(String(w.red));
-  const [blue, setBlue] = useState(String(w.blue));
-  const ok = /^\d+$/.test(red) && /^\d+$/.test(blue);
+  const [initial] = useState(() => (x ? judgePoints(x) : { red: 0, blue: 0 }));
+  const [red, setRed] = useState(String(initial.red));
+  const [blue, setBlue] = useState(String(initial.blue));
+  const [busy, setBusy] = useState(false);
+  const ok = /^\d{1,3}$/.test(red) && /^\d{1,3}$/.test(blue);
+  const changed = +red !== initial.red || +blue !== initial.blue;
+  const save = async () => {
+    setBusy(true);
+    const code = await roundControls.editScore(matchId, round, pos, +red, +blue);
+    setBusy(false);
+    if (code) return;
+    onClose();
+    toast("Điểm đã được cập nhật.");
+  };
   return (
     <Modal
       open
       onClose={onClose}
       size="sm"
-      eyebrow={`Hiệp ${round} · đã duyệt`}
-      title={`Sửa điểm ${pos}`}
-      note="Thay đổi được ghi log."
+      eyebrow="Sửa điểm"
+      title={`${roundName(round)} · ${pos}`}
+      note=""
+      footerStart={<span />}
       actions={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" disabled={busy} onClick={onClose}>
             Hủy
           </Button>
-          <Button
-            variant="primary"
-            disabled={!ok}
-            onClick={() => {
-              log(`Sửa điểm duyệt ${pos} hiệp ${round} → ${red}–${blue}`);
-              onClose();
-              toast("Đã lưu điểm đã duyệt (ghi log).");
-            }}
-          >
-            Lưu
+          <Button variant="primary" disabled={!ok || !changed} loading={busy} onClick={save}>
+            Xác nhận
           </Button>
         </>
       }
     >
       <FormGrid>
-        <Field label="Điểm góc đỏ">
-          <Input inputMode="numeric" value={red} onChange={(e) => setRed(e.target.value)} />
+        <Field label="Điểm thắng ĐỎ">
+          <Input inputMode="numeric" value={red} disabled={busy} onChange={(e) => setRed(e.target.value)} />
         </Field>
-        <Field label="Điểm góc xanh">
-          <Input inputMode="numeric" value={blue} onChange={(e) => setBlue(e.target.value)} />
+        <Field label="Điểm thắng XANH">
+          <Input inputMode="numeric" value={blue} disabled={busy} onChange={(e) => setBlue(e.target.value)} />
         </Field>
       </FormGrid>
-      {!ok && <span className="fhelp c-red">Điểm phải là số nguyên không âm.</span>}
+      {!ok && <span className="fhelp c-amber">Vui lòng nhập số nguyên từ 0 đến 999.</span>}
+      {ok && !changed && <span className="fhelp">Không có thay đổi nào.</span>}
     </Modal>
   );
 }
 
+// Cách thắng writer nhận (FinishMatchDto của scoring); MMA có thêm Hòa, NC, DQ… nhưng cloud chưa nhận.
 const RESULT_TYPES = [
-  { value: "", label: "Chọn phương thức" },
+  { value: "", label: "Chọn cách thắng…" },
+  { value: "KO", label: "KO" },
+  { value: "TKO", label: "TKO" },
   { value: "SUBMISSION", label: "Khuất phục (Submission)" },
   { value: "DECISION", label: "Thắng điểm (Decision)" },
-  { value: "WALKOVER", label: "Thắng do đối thủ vắng (WO)" },
+  { value: "WALKOVER", label: "Thắng do đối thủ vắng (W.O)" },
 ];
+// Mô tả cách thắng tối đa như ô nhập của MMA.
+const DESCRIPTION_MAX = 500;
 
-/** Two steps: enter the result, review it, confirm. Confirming advances the winner and loads the next match. */
-export function EndMatchModal({ onClose }: { onClose: () => void }) {
+/**
+ * Kết thúc trận như EndMatchPopup của MMA: bước 1 chọn góc thắng, cách thắng (hiệp và thời điểm kết thúc lấy từ đồng
+ * hồ, chỉ đọc), bước 2 soát tên võ sĩ rồi xác nhận. Hiệp và thời điểm lấy từ đồng hồ đã dừng: bàn bấm Kết thúc trận
+ * thì gửi lệnh dừng, form chờ venue báo đồng hồ đã dừng mới cho đi tiếp, và chốt hai số đó khi sang bước xác nhận.
+ * Venue: gửi update_match_result rồi next_match, sàn sang trận kế ngay (hết trận thì báo, sàn giữ trận cũ). Backend giả:
+ * xác nhận thì người thắng đi tiếp và sàn nạp trận kế. `matchId`: trận lúc mở hộp thoại.
+ */
+export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: () => void }) {
   const core = useLiveCore();
   const { l, match: m } = core;
   const next = useNextInQueue(l.matchId);
   const end = useEndMatch();
   const enterMatch = useLive((s) => s.enterMatch);
   const log = useLive((s) => s.log);
+  const toast = useToast();
   const [step, setStep] = useState<0 | 1>(0);
   const [win, setWin] = useState<"RED" | "BLUE" | "">("");
   const [type, setType] = useState("");
-  const [round, setRound] = useState(String(l.round));
-  const [time, setTime] = useState(mmss(l.base - mainRemaining(l, Date.now())));
+  const running = l.status === "RUNNING";
+  // Bước 1 đọc thẳng đồng hồ; sang bước xác nhận thì chốt lại, đồng hồ đổi sau đó không đổi số đã soát.
+  const [fixed, setFixed] = useState<{ round: number; time: string } | null>(null);
+  const round = fixed?.round ?? l.timerRound ?? l.round;
+  const time = fixed?.time ?? mmss(Math.floor(l.base - mainRemaining(l, nowMs())));
   const [desc, setDesc] = useState("");
+  const [busy, setBusy] = useState(false);
   if (!m) return null;
-  const ok = !!win && !!type;
+  const missing = [!win && "góc thắng", !type && "cách thắng"].filter(Boolean);
+  const typeLabel = RESULT_TYPES.find((t) => t.value === type)?.label ?? type;
   const nxt = next.data;
 
-  const confirm = () =>
-    win &&
+  const confirmVenue = async (corner: "RED" | "BLUE") => {
+    setBusy(true);
+    const code = await roundControls.updateResult(matchId, {
+      win_corner: corner,
+      result_type: type,
+      finish_round: round,
+      finish_time: time,
+      win_method_desc: desc.trim() || null,
+    });
+    setBusy(false);
+    if (code) return;
+    toast(`Đã ghi kết quả trận #${m.bout}.`);
+    // Trận kế mở xong mọi màn nhận `state` mới; null là hết trận đủ điều kiện, undefined là venue từ chối (đã có toast lỗi).
+    if ((await roundControls.nextMatch(matchId)) === null) toast("Sàn đã hết trận.");
+    onClose();
+  };
+
+  const confirm = () => {
+    if (!win) return;
+    if (VENUE_MODE) return void confirmVenue(win);
     end.mutate(
-      { matchId: m.id, input: { winCorner: win, resultType: type, finishRound: +round || null, finishTime: time, description: desc } },
+      { matchId: m.id, input: { winCorner: win, resultType: type, finishRound: round, finishTime: time, description: desc.trim() } },
       {
         onSuccess: (n) => {
-          log(`Kết thúc trận #${m.bout} · ${RESULT_TYPES.find((t) => t.value === type)?.label ?? type}`);
+          log(`Kết thúc trận #${m.bout} · ${typeLabel}`);
           if (n) enterMatch(n.id, n.bout);
+          else useLive.getState().stopClocks();
           onClose();
         },
       },
     );
+  };
 
   return (
     <Modal
       open
       onClose={onClose}
-      eyebrow="Kết thúc trận"
-      title="Ghi kết quả"
+      eyebrow={`Trận ${core.bout}`}
+      title={step === 0 ? "Kết thúc trận đấu" : "Xác nhận kết thúc"}
+      note=""
       footerStart={
         step === 1 ? (
-          <Button variant="ghost" onClick={() => setStep(0)}>
-            Quay lại
+          <Button
+            variant="ghost"
+            disabled={busy || end.isPending}
+            onClick={() => {
+              setFixed(null);
+              setStep(0);
+            }}
+          >
+            ← Quay lại
           </Button>
         ) : (
           <Button variant="ghost" onClick={onClose}>
@@ -254,62 +384,131 @@ export function EndMatchModal({ onClose }: { onClose: () => void }) {
           </Button>
         )
       }
-      note=""
       actions={
         step === 0 ? (
-          <Button variant="primary" disabled={!ok} onClick={() => ok && setStep(1)}>
-            Xem lại
+          <Button
+            variant="primary"
+            disabled={missing.length > 0 || running}
+            onClick={() => {
+              setFixed({ round, time });
+              setStep(1);
+            }}
+          >
+            Tiếp tục →
           </Button>
         ) : (
-          <Button variant="danger" fill loading={end.isPending} onClick={confirm}>
-            Xác nhận kết thúc
+          <Button variant="danger" fill loading={end.isPending || busy} onClick={confirm}>
+            Xác nhận & Kết thúc
           </Button>
         )
       }
     >
       {step === 0 && (
         <>
-          <Field label="Người thắng" as="div">
-            <Segmented
-              value={win || undefined}
-              onChange={setWin}
-              options={[
-                { value: "RED", label: "Đỏ thắng" },
-                { value: "BLUE", label: "Xanh thắng" },
-              ]}
-            />
-          </Field>
           <FormGrid>
-            <Field label="Phương thức" as="div">
+            <Field label="Góc thắng" required full>
+              <Select
+                className={cn(win && `ss-win-${win.toLowerCase()}`)}
+                value={win}
+                onChange={(e) => setWin(e.target.value as "RED" | "BLUE" | "")}
+                options={[
+                  { value: "", label: "Chọn góc thắng…" },
+                  { value: "RED", label: `Góc đỏ thắng — ${m.red.name}` },
+                  { value: "BLUE", label: `Góc xanh thắng — ${m.blue.name}` },
+                ]}
+              />
+            </Field>
+            <Field label="Cách thắng" required full>
               <Select value={type} onChange={(e) => setType(e.target.value)} options={RESULT_TYPES} />
             </Field>
-            <Field label="Hiệp">
-              <Input value={round} onChange={(e) => setRound(e.target.value)} />
+            <Field label="Hiệp kết thúc">
+              <Input readOnly value={String(round)} />
             </Field>
-            <Field label="Thời gian">
-              <Input value={time} onChange={(e) => setTime(e.target.value)} />
+            <Field label="Thời điểm kết thúc">
+              <Input readOnly value={time} />
             </Field>
-            <Field label="Mô tả" full>
-              <Input value={desc} onChange={(e) => setDesc(e.target.value)} />
+            <Field label="Mô tả cách thắng" full>
+              <Input value={desc} maxLength={DESCRIPTION_MAX} placeholder="VD: Siết cổ từ phía sau…" onChange={(e) => setDesc(e.target.value)} />
             </Field>
           </FormGrid>
+          {running ? (
+            <Alert tone="warn" icon={null}>
+              Đồng hồ còn chạy. Chờ đồng hồ dừng (hoặc bấm Tạm dừng) để chốt thời điểm kết thúc.
+            </Alert>
+          ) : (
+            missing.length > 0 && (
+              <Alert tone="warn" icon={null}>
+                {`Chọn ${missing.join(" và ")} để tiếp tục.`}
+              </Alert>
+            )
+          )}
         </>
       )}
       {step === 1 && (
         <>
-          <KeyValue
-            items={[
-              ["Người thắng", <b key="w">{win === "RED" ? m.red.name : win === "BLUE" ? m.blue.name : "—"}</b>],
-              ["Phương thức", <b key="t">{RESULT_TYPES.find((t) => t.value === type)?.label || "—"}</b>],
-              ["Hiệp / thời gian", <b key="r">{`${round || "—"} · ${time || "—"}`}</b>],
-              ["Mô tả", <b key="d">{desc || "—"}</b>],
-            ]}
-          />
+          <div className="ss-endc">
+            <div className="ss-endc-c is-red">
+              <small>Góc đỏ</small>
+              <b>{m.red.name}</b>
+            </div>
+            <div className="ss-endc-c is-blue">
+              <small>Góc xanh</small>
+              <b>{m.blue.name}</b>
+            </div>
+          </div>
+          <p className={cn("ss-endw", win === "RED" ? "is-red" : "is-blue")}>
+            {win === "RED" ? `GÓC ĐỎ THẮNG: ${m.red.name}` : `GÓC XANH THẮNG: ${m.blue.name}`}
+          </p>
+          <p className="ss-endd">{[typeLabel, `Hiệp ${round}`, time, desc.trim()].filter(Boolean).join(" · ")}</p>
           <Alert tone="info" icon={null}>
-            {nxt ? `Trận kế tiếp của sàn: #${nxt.bout} · ${nxt.categoryName}` : "Hết hàng đợi — sàn sẽ đóng."}
+            {VENUE_MODE
+              ? `Xác nhận sẽ ghi kết quả và sang trận kế ngay.${nxt ? ` Trận kế tiếp: #${nxt.bout} · ${nxt.categoryName}.` : " Sàn không còn trận đủ điều kiện."}`
+              : nxt
+                ? `Trận kế tiếp của sàn: #${nxt.bout} · ${nxt.categoryName}`
+                : "Hết hàng đợi — sàn sẽ đóng."}
           </Alert>
         </>
       )}
+    </Modal>
+  );
+}
+
+/**
+ * Trận đã xử thắng do đối thủ vắng (W.O) từ trước: kết quả đã ghi, không ghi đè. Như popup W.O của MMA: đóng để vẫn
+ * cho đánh biểu diễn, hoặc sang trận kế. Venue: gửi next_match (hết trận thì báo, sàn giữ trận cũ); backend giả: về
+ * màn Chọn sàn và trận.
+ */
+export function WalkoverModal({ onClose }: { onClose: () => void }) {
+  const { match: m } = useLiveCore();
+  const router = useRouter();
+  const toast = useToast();
+  if (!m) return null;
+  const goNext = async () => {
+    if (!VENUE_MODE) return router.push("/headjudge/tournaments");
+    if ((await roundControls.nextMatch(m.id)) === null) toast("Sàn đã hết trận.");
+  };
+  const winner =
+    m.winCorner === "RED" ? `Góc đỏ thắng: ${m.red.name}` : m.winCorner === "BLUE" ? `Góc xanh thắng: ${m.blue.name}` : "Không có góc thắng (cả hai không đạt cân)";
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      eyebrow={`Trận #${m.bout}`}
+      title="Trận đã xử kết quả W.O"
+      note=""
+      footerStart={<span />}
+      actions={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Đóng
+          </Button>
+          <Button variant="primary" onClick={goNext}>
+            Chuyển trận kế
+          </Button>
+        </>
+      }
+    >
+      <p>{`${winner}${m.winMethod ? ` — ${m.winMethod}` : ""}. Kết quả đã được ghi nhận, bấm “Chuyển trận kế” để sang trận tiếp theo.`}</p>
     </Modal>
   );
 }

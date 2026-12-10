@@ -5,19 +5,24 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { logout } from "@/api/identity/auth";
+import { leaveDesk } from "@/api/scoring/venue";
 import { Icon, IconButton } from "@/components/ui";
 import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { ChangePasswordModal } from "@/features/identity/auth";
+import { VenueDeskStatus } from "@/features/scoring/live-scoring";
 import { initials } from "@/lib/format";
 import { firstAllowedScreen, INTERNAL_AREAS, NAV, ROLE_INFO } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
+import { isVenueDesk } from "@/lib/venue-desk";
 import { useSidebarStore } from "@/store/sidebar";
 
 // Thanh trên của khu đang dùng: đường dẫn trang, giải đang làm việc, tìm nhanh màn hình, thông báo và menu tài khoản
-// (đổi khu, đổi mật khẩu, đăng xuất). Khu và tài khoản lấy từ useAuth().
+// (đổi khu, đổi mật khẩu, đăng xuất). Khu và tài khoản lấy từ useAuth(). Khu trọng tài chính trên laptop sân: giải lấy
+// từ laptop, thoát là rời bàn (xoá token bàn), không hỏi cloud.
 export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boolean }) {
   const { area: role, user } = useAuth();
-  const { event } = useCurrentEvent();
+  const venueDesk = isVenueDesk(role);
+  const { event } = useCurrentEvent(!venueDesk);
   const router = useRouter();
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -65,7 +70,8 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
         </div>
       </div>
       <div className="tb-right">
-        {showEvent && event && (
+        {venueDesk && <VenueDeskStatus />}
+        {!venueDesk && showEvent && event && (
           <button type="button" className="evpick" onClick={() => setPicking(true)} title="Đổi giải đang làm việc">
             <Icon name="trophySm" />
             <span className="nm">{event.name}</span>
@@ -111,15 +117,16 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
                   Đổi mật khẩu
                 </button>
               )}
-              <button type="button" className="tb-mi" onClick={() => void logout()}>
+              <button type="button" className="tb-mi" onClick={() => void (venueDesk ? leaveDesk() : logout())}>
                 <Icon name="logout" />
-                Đăng xuất
+                {venueDesk ? "Rời bàn" : "Đăng xuất"}
               </button>
             </div>
           )}
         </div>
       </div>
-      <EventPickerModal open={picking} onClose={() => setPicking(false)} />
+      {/* Bộ chọn giải đọc danh sách giải trên cloud; bàn trên laptop sân dùng giải của gói ngày. */}
+      {!venueDesk && <EventPickerModal open={picking} onClose={() => setPicking(false)} />}
       {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
     </div>
   );

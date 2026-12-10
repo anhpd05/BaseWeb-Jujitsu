@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { pad2 } from "@/lib/format";
-import { blankStats, initialLive, mainRemaining, subRemaining, type Corner, type JudgePos, type LiveState, type LogLine, type ScoreState, type Stats } from "./model";
+import { VENUE_MODE } from "@/lib/venue-mode";
+import { blankStats, breakRemaining, initialLive, LOCAL_ROUND_COUNT, mainRemaining, medicalUsed, newMedicalClocks, newRoundClocks, NO_MATCH, takedownRemaining, type Corner, type JudgePos, type LiveState, type LogLine, type Medical, type MedicalCorner, type ScoreState, type Stats } from "./model";
 
 // The live state of the mat being run (clock, judges, scores). In production this is the realtime channel
 // (WebSocket / SSE) that every screen subscribes to; here a client store plays the server so the head-judge
@@ -17,12 +18,16 @@ type Actions = {
   pause: () => void;
   reset: () => void;
   adjust: (dir: 1 | -1) => void;
-  toggleBreak: () => void;
-  toggleTakedown: () => void;
-  pauseTakedown: () => void;
-  toggleMedical: (c: Corner) => void;
-  /** Cộng (+1) hoặc trừ (−1) một giây vào thời gian y tế còn lại của một góc; đã dùng luôn nằm trong 0…180 giây. */
-  adjustMedical: (c: Corner, d: 1 | -1) => void;
+  startBreak: () => void;
+  stopBreak: () => void;
+  closeBreak: () => void;
+  adjustBreak: (seconds: number) => void;
+  startTakedown: () => void;
+  stopTakedown: () => void;
+  resetTakedown: () => void;
+  startMedical: (c: MedicalCorner) => void;
+  stopMedical: (c: MedicalCorner) => void;
+  adjustMedical: (c: Corner, seconds: number) => void;
   nextRound: () => void;
   startOvertime: () => void;
   resetAll: () => void;
@@ -38,6 +43,8 @@ type Actions = {
   /** Giám định mở lại phiếu đã gửi để sửa; phiếu đã được duyệt thì không mở lại được. */
   reopen: () => void;
   newRound: () => void;
+  /** Kết thúc trận mà sàn hết trận kế (backend giả): dừng đồng hồ chính và mọi đồng hồ phụ như venue khi ghi kết quả. */
+  stopClocks: () => void;
 };
 
 const stamp = () => {
@@ -47,26 +54,36 @@ const stamp = () => {
 
 const locked = (l: LiveState) => l.judge.state === "submitted" || l.judge.state === "sending";
 
+// Backend giả hẹn nghỉ từ deadline của hiệp, không tính từ lúc tab thức lại.
+const AUTO_BREAK_DELAY_MS = 5_000;
+const SUB_CLOCK_ADJUST_MAX_SECONDS = 600;
+const isAdjustment = (seconds: number) =>
+  Number.isInteger(seconds) && seconds !== 0 && Math.abs(seconds) <= SUB_CLOCK_ADJUST_MAX_SECONDS;
+const stoppedMedical = (m: Medical, now: number): Medical =>
+  m.on ? { ...m, on: false, t0: null, used: medicalUsed(m, now) } : m;
+
 export const useLive = create<LiveState & Actions>((set, get) => {
   const patch: Actions["patch"] = (o) => set((s) => (typeof o === "function" ? o(s) : o));
   const log: Actions["log"] = (message, actor = "Trọng tài chính", pos = "—") => set((s) => ({ logs: [[stamp(), actor, pos, message] as LogLine, ...s.logs].slice(0, 40) }));
   const roundScores = (s: LiveState, round: string | number) => s.rounds[round] ?? {};
 
   return {
+    // Chế độ venue: trạng thái trận đến từ socket; trước snapshot đầu tiên để trống.
     ...initialLive(),
+    ...(VENUE_MODE && NO_MATCH),
     patch,
     log,
     adopt: (matchId, bout) =>
       set((s) => (s.matchId ? s : { matchId, logs: s.logs.map((l) => (l[3] === "Vào chấm trận" ? ([l[0], l[1], l[2], `Vào chấm trận #${bout ?? "?"}`] as LogLine) : l)) })),
     enterMatch: (matchId, bout) => {
-      set((s) => ({ matchId, rem: s.base, status: "IDLE", t0: null, round: 1, ot: false, otUsed: false, rounds: { 1: {} } }));
+      set((s) => ({ matchId, rem: s.base, status: "IDLE", t0: null, round: 1, timerRound: 1, ot: false, otUsed: false, rounds: { 1: {} }, ...newRoundClocks(), med: newMedicalClocks() }));
       log(`Vào chấm trận #${bout ?? "?"}`);
     },
     start: () => {
       const l = get();
-      if (l.status === "RUNNING") return;
-      set({ status: "RUNNING", t0: Date.now() });
-      log(`${l.status === "PAUSED" ? "Tiếp tục" : "Bắt đầu"} đồng hồ ${l.ot ? "OT" : `hiệp ${l.round}`}`);
+      if (l.status === "RUNNING" || l.status === "STOPPED") return;
+      set({ status: "RUNNING", t0: Date.now(), brk: { ...l.brk, on: false, t0: null, shown: false, frozen: null } });
+      log(`${l.status === "PAUSED" ? "Tiếp tục" : "Bắt đầu"} đồng hồ ${l.ot ? "OT" : `hiệp ${l.timerRound ?? l.round}`}`);
     },
     pause: () => {
       const l = get();
@@ -84,32 +101,60 @@ export const useLive = create<LiveState & Actions>((set, get) => {
         const cur = running ? mainRemaining(s, Date.now()) : s.rem;
         return { rem: Math.max(0, cur + dir * s.step), t0: running ? Date.now() : null };
       }),
-    toggleBreak: () => set((s) => ({ brk: s.brk.on ? { on: false, base: 60, rem: 60, t0: null } : { on: true, base: 60, rem: 60, t0: Date.now() } })),
-    toggleTakedown: () => set((s) => ({ td: s.td.on ? { on: false, base: 20, rem: 20, t0: null } : { on: true, base: 20, rem: 20, t0: Date.now() } })),
-    pauseTakedown: () => set((s) => ({ td: s.td.t0 ? { ...s.td, rem: subRemaining(s.td, Date.now()), t0: null } : { ...s.td, t0: Date.now() } })),
-    toggleMedical: (c) =>
+    startBreak: () => set((s) => s.status === "RUNNING" ? s : { brk: { ...s.brk, on: true, t0: Date.now(), shown: true, frozen: null } }),
+    stopBreak: () => set((s) => s.brk.on ? { brk: { ...s.brk, on: false, t0: null, frozen: breakRemaining(s.brk, Date.now()) } } : s),
+    closeBreak: () => set((s) => ({ brk: { ...s.brk, shown: false } })),
+    adjustBreak: (seconds) => {
+      if (!isAdjustment(seconds)) return;
       set((s) => {
-        const m = s.med[c];
-        const n = m.on ? { used: m.used + (Date.now() - (m.t0 ?? Date.now())) / 1000, on: false, t0: null } : { used: m.used, on: true, t0: Date.now() };
-        return { med: { ...s.med, [c]: n } };
-      }),
-    adjustMedical: (c, d) =>
+        const base = Math.max(0, s.brk.base + seconds);
+        return { brk: { ...s.brk, base, rem: base } };
+      });
+    },
+    startTakedown: () => set((s) => s.status === "STOPPED" ? s : { td: { ...s.td, on: true, rem: s.td.base, t0: Date.now() } }),
+    stopTakedown: () => set((s) => s.td.on ? { td: { ...s.td, on: false, t0: null, rem: takedownRemaining(s.td, Date.now()) } } : s),
+    resetTakedown: () => set((s) => ({ td: { ...s.td, on: false, t0: null, rem: s.td.base } })),
+    startMedical: (c) => set((s) => {
+      if (s.med[c].on) return s;
+      const now = Date.now();
+      return {
+        med: { ...s.med, [c]: { ...s.med[c], on: true, t0: now } },
+        ...(s.status === "RUNNING" ? { status: "PAUSED" as const, rem: mainRemaining(s, now), t0: null } : {}),
+      };
+    }),
+    stopMedical: (c) => set((s) => s.med[c].on ? {
+      med: { ...s.med, [c]: c === "both" ? { ...s.med.both, on: false, t0: null } : stoppedMedical(s.med[c], Date.now()) },
+    } : s),
+    adjustMedical: (c, seconds) => {
+      if (!isAdjustment(seconds)) return;
+      set((s) => ({ med: { ...s.med, [c]: { ...s.med[c], base: Math.max(0, s.med[c].base + seconds) } } }));
+    },
+    stopClocks: () =>
       set((s) => {
-        const m = s.med[c];
-        const used = Math.min(180, Math.max(0, m.used - d));
-        return { med: { ...s.med, [c]: { ...m, used } } };
+        const now = Date.now();
+        return {
+          ...(s.status === "RUNNING" ? { status: "PAUSED" as const, rem: mainRemaining(s, now), t0: null } : {}),
+          brk: { ...s.brk, on: false, t0: null, shown: false, frozen: null },
+          td: { ...s.td, on: false, t0: null, rem: s.td.base },
+          med: { red: stoppedMedical(s.med.red, now), blue: stoppedMedical(s.med.blue, now), both: { ...s.med.both, on: false, t0: null } },
+        };
       }),
     nextRound: () => {
       const l = get();
-      set((s) => ({ round: s.round + 1, rem: s.base, status: "IDLE", t0: null, rounds: { ...s.rounds, [s.round + 1]: {} } }));
+      set((s) => {
+        const round = s.round + 1;
+        // Nếu đồng hồ đã tự sang hiệp kế, bàn chỉ chuyển hiệp đang chấm, không hủy Break.
+        const clock = s.timerRound === round ? {} : { timerRound: round, rem: s.base, status: "IDLE" as const, t0: null, ...newRoundClocks() };
+        return { ...clock, round, rounds: { ...s.rounds, [round]: {} } };
+      });
       log(`Chuyển sang hiệp ${l.round + 1}`);
     },
     startOvertime: () => {
-      set((s) => ({ ot: true, otUsed: true, rem: 60, base: 60, status: "IDLE", t0: null, rounds: { ...s.rounds, OT: s.rounds.OT ?? {} } }));
+      set((s) => ({ ot: true, otUsed: true, rem: 60, base: 60, status: "IDLE", t0: null, timerRound: (s.roundCount ?? LOCAL_ROUND_COUNT) + 1, ...newRoundClocks(), rounds: { ...s.rounds, OT: s.rounds.OT ?? {} } }));
       log("Bắt đầu hiệp phụ (OT)");
     },
     resetAll: () => {
-      set((s) => ({ ...initialLive(), rounds: { 1: {} }, matchId: s.matchId, judges: s.judges, logs: s.logs }));
+      set((s) => ({ ...initialLive(), rounds: { 1: {} }, matchId: s.matchId, roundCount: s.roundCount, judges: s.judges, logs: s.logs }));
       log("Đặt lại toàn bộ dữ liệu vận hành trận");
     },
     setRoundDisplay: (round, on) => set((s) => ({ rounds: { ...s.rounds, [round]: { ...roundScores(s, round), display: on } } })),
@@ -165,6 +210,45 @@ export const useLive = create<LiveState & Actions>((set, get) => {
     newRound: () => set((s) => ({ judge: { ...s.judge, state: "active", red: blankStats(), blue: blankStats() } })),
   };
 });
+
+// Backend giả chạy cùng các deadline như venue; một timeout cho mốc sớm nhất, không phụ thuộc màn nào mở.
+function localDeadline(t0: number | null, seconds: number) {
+  return t0 === null ? Infinity : t0 + seconds * 1000;
+}
+
+if (!VENUE_MODE && typeof window !== "undefined") {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  useLive.subscribe((s, prev) => {
+    if (s.status === prev.status && s.t0 === prev.t0 && s.rem === prev.rem && s.td === prev.td && s.brk === prev.brk) return;
+    clearTimeout(timer);
+    const mainEnd = localDeadline(s.t0, s.rem);
+    const takedownEnd = localDeadline(s.td.t0, s.td.rem);
+    const breakEnd = localDeadline(s.brk.t0, s.brk.base);
+    const deadline = Math.min(mainEnd, takedownEnd, breakEnd);
+    if (deadline === Infinity) return;
+    timer = setTimeout(() => {
+      const now = Date.now();
+      const patch: Partial<LiveState> = {};
+      if (takedownEnd <= now || mainEnd <= now) patch.td = newRoundClocks().td;
+      if (breakEnd <= now) patch.brk = { ...s.brk, on: false, t0: null, shown: false, frozen: null };
+      if (mainEnd <= now) {
+        const round = s.timerRound ?? s.round;
+        if (!s.ot && round < (s.roundCount ?? LOCAL_ROUND_COUNT)) {
+          const brk = newRoundClocks().brk;
+          const t0 = mainEnd + AUTO_BREAK_DELAY_MS;
+          const on = t0 + brk.base * 1000 > now;
+          Object.assign(patch, {
+            status: "IDLE", t0: null, timerRound: round + 1, rem: s.base,
+            brk: { ...brk, on, shown: on, t0: on ? t0 : null },
+          });
+        } else {
+          Object.assign(patch, { status: "STOPPED", t0: null, rem: 0 });
+        }
+      }
+      useLive.setState(patch);
+    }, Math.max(0, Math.ceil(deadline - Date.now())));
+  });
+}
 
 /** Judge pairing request (PIN given by the head judge). Resolves after the simulated approval round trip. */
 export function requestPairing() {

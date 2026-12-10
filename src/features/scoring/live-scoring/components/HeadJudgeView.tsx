@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/cn";
 import { useLiveCore } from "../hooks";
-import { CRITERIA, JUDGE_POSITIONS, technical, winningPoints, type JudgeScore } from "../model";
+import { CRITERIA, JUDGE_POSITIONS, judgePoints, technical, type JudgeScore } from "../model";
 import { FINISH_LABEL } from "./ScoreSystemModals";
 
 // Nhãn ngắn in hoa như bảng HEAD JUDGE của mma
@@ -10,7 +10,7 @@ const SHORT: Record<(typeof CRITERIA)[number][1], string> = { oob: "Ra ngoài bi
 
 // Bảng điểm một giám định: XANH trái, ĐỎ phải; hàng tiêu chí → điểm kỹ thuật → điểm thắng (hình tròn) → kết thúc sớm
 function ScoreTable({ x }: { x?: JudgeScore }) {
-  const w = x ? winningPoints(x.red, x.blue) : null;
+  const w = x ? judgePoints(x) : null;
   const fin = x ? FINISH_LABEL[x.blue.fin] || FINISH_LABEL[x.red.fin] : "";
   return (
     <div className="hb-tbl">

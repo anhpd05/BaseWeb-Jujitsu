@@ -49,6 +49,9 @@ function showToast(msg: string, kind: ToastKind = "ok") {
 // Hiện thông báo nổi: toast("Đã lưu") hoặc toast("Sai email hoặc mật khẩu.", "err").
 export const useToast = () => showToast;
 
+/** Như useToast() nhưng gọi được ngoài component (store, socket). */
+export const toast = showToast;
+
 // Toast đang hiện, cho <Toaster/> vẽ; null khi không có.
 export const useCurrentToast = () => useToastStore((state) => state.current);
 

@@ -1,4 +1,5 @@
 /* /headjudge/display1, display2, display3, tablet, observer · màn chiếu và tablet ở sân (toàn màn hình, đọc từ xa).
+   Trình chiếu 1 (.sb1) và 2 (.sb2) theo màn chiếu SC1, SC2 của MMA; Observer vẫn dùng .dsp2.
    Khung .dsp: thanh đầu có biểu trưng + ribbon 6 màu; góc Đỏ = --redSolid, góc Xanh = --blue (chữ trắng ≥4,5:1).
    Cỡ chữ theo clamp()/vw để không tràn ở 375 và 768; số chữ ≥24px nên dùng màu gốc. */
 @layer components {
@@ -24,33 +25,6 @@
 }
 .dsp-tag{display:inline-block;padding:2px 12px;background:color-mix(in srgb,var(--black) 32%,transparent);font-family:var(--f-display);font-size:clamp(14px,1.5vw,24px);letter-spacing:.28em;text-transform:uppercase;font-weight:800;}
 .dsp-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px clamp(14px,2vw,32px);font-size:clamp(14px,1.3vw,20px);color:var(--muted);background:var(--panel);}
-
-/* Trình chiếu 1: hai góc + giữa (đồng hồ, điểm từng giám định) */
-.dsp1{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);}
-.dsp1-side{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:clamp(6px,1vw,14px);padding:clamp(16px,2vw,32px);min-width:0;
-  &.is-blue{background:var(--blue);} &.is-red{background:var(--redSolid);}
-  & small{font-size:clamp(14px,1.6vw,26px);}
-}
-.dsp1-name{font-family:var(--f-display);font-size:clamp(26px,5vw,84px);line-height:.95;text-transform:uppercase;font-weight:800;overflow-wrap:anywhere;}
-.dsp1-votes{font-family:var(--f-display);font-size:clamp(88px,14vw,240px);line-height:.9;margin-top:clamp(4px,1vw,16px);font-variant-numeric:tabular-nums;font-weight:800;
-  & span{display:block;font-family:var(--f-body);font-size:clamp(14px,1.5vw,24px);letter-spacing:.3em;text-transform:uppercase;}
-}
-.dsp1-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,1.6vw,26px);padding:clamp(12px,1.6vw,28px);min-width:0;}
-.dsp1-clock{font-family:var(--f-display);font-size:clamp(56px,8.5vw,150px);line-height:1;font-variant-numeric:tabular-nums;font-weight:800;}
-.dsp1-jt{width:100%;max-width:420px;border-collapse:separate;border-spacing:0 4px;text-align:center;
-  & th{font-family:var(--f-display);font-size:clamp(14px,1.4vw,22px);letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--muted);}
-  & thead th.is-blue{color:var(--blueTx);} & thead th.is-red{color:var(--redTx);}
-  & td{padding:2px 0;font-family:var(--f-display);font-size:clamp(24px,2.8vw,46px);line-height:1.1;font-variant-numeric:tabular-nums;font-weight:800;}
-  & td.is-blue{background:var(--blue);} & td.is-red{background:var(--redSolid);}
-}
-.dsp1-draw{margin:0;font-family:var(--f-display);font-size:clamp(18px,2vw,32px);letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--goldHi);}
-@media (max-width:900px){
-  .dsp1{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
-  .dsp1-mid{grid-column:1/-1;grid-row:1;}
-  .dsp1-clock{font-size:clamp(72px,18vw,150px);}
-  .dsp1-votes{font-size:clamp(80px,16vw,160px);}
-  .dsp1-name{font-size:clamp(24px,5.4vw,52px);}
-}
 
 /* Trình chiếu 2 và Observer: hàng Đỏ trên, hàng Xanh dưới */
 .dsp2{flex:1;display:grid;grid-template-rows:1fr 1fr;}
@@ -80,6 +54,113 @@
   .dsp2-tot b{font-size:clamp(56px,16vw,96px);}
 }
 
+/* Bảng điểm theo màn chiếu MMA (Trình chiếu 1 .sb1, 2 .sb2) nằm trong .sb-stage: cỡ chữ theo cqw/cqh của khung này, nên
+   cùng một bảng vừa toàn màn hình lẫn ô xem trước ở bàn trọng tài chính. */
+.sb-stage{container-type:size;}
+
+/* Trình chiếu 2: bảng điểm lưới (nền đen, ô viền trắng, khe 4px). Displays.tsx đặt --u (96% chiều cao khung chia theo
+   trọng số hàng, theo số hiệp), --cols (số cột giám định), --score (cỡ số điểm); giá trị dưới đây chỉ là mặc định. */
+.sb2{--u:3cqh;--cols:3;--score:calc(var(--u)*4);
+  height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--black);color:var(--white);font-family:var(--f-body);font-weight:700;
+  & .is-low{color:var(--red);animation:vmPulse 1s infinite;}
+}
+.sb2-board{width:96%;display:flex;flex-direction:column;gap:4px;}
+.sb2-row{display:flex;gap:4px;height:calc(var(--u)*5);
+  &.is-head{height:calc(var(--u)*3);}
+  &.is-mid{height:calc(var(--u)*7);}
+  &.is-jh{height:calc(var(--u)*2.5);}
+}
+.sb2-c{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;border:1px solid var(--white);background:var(--black);
+  &.is-navy{background:var(--sb-head);}
+  &.is-red{background:var(--sb-red);}
+  &.is-blue{background:var(--sb-blue);}
+}
+.sb2-side{flex:0 0 calc(16% - 4px);}
+/* Hàng VĐV chia cùng lưới với hàng giám định: ô đơn vị rộng đúng cột J1, kẻ dọc thẳng hàng xuống dưới */
+.sb2-grid,.sb2-corner{flex:1 1 0;min-width:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px;}
+.sb2-fighters{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
+.sb2-trunc{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.sb2-round{font-size:calc(var(--u)*1.875);line-height:1;letter-spacing:.05em;}
+.sb2-lbl{font-size:calc(var(--u)*1.5);line-height:1;}
+.sb2-title{flex:1;justify-content:flex-start;gap:calc(var(--u)*.8);padding:0 calc(var(--u)*.6);
+  & > .sb2-trunc{font-size:min(calc(var(--u)*1.3),2.2cqw);text-transform:uppercase;}
+}
+.sb2-logo{flex:none;height:calc(var(--u)*2.5);padding:calc(var(--u)*.15);background:var(--white);
+  & img{display:block;height:100%;width:auto;}
+}
+.sb2-clock{color:var(--silver);font-size:min(calc(var(--u)*4.5),calc(96cqw*.2/4.5));line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.05em;}
+.sb2-unit{gap:calc(var(--u)*.6);padding:0 8px;
+  & span{font-size:calc(var(--u)*1.5);text-transform:uppercase;}
+  & img{flex:none;width:calc(var(--u)*2.5);height:calc(var(--u)*1.625);border:1px solid var(--white);object-fit:cover;}
+}
+.sb2-name{grid-column:2/-1;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*.15);padding:0 16px;
+  & b{line-height:1.4;text-transform:uppercase;}
+}
+.sb2-warn{display:flex;gap:calc(var(--u)*.3);
+  & i{display:flex;align-items:center;justify-content:center;width:var(--u);height:var(--u);border:2px solid var(--white);font-style:normal;font-size:calc(var(--u)*.8);line-height:1;color:var(--black);}
+  & i.is-on{background:var(--sb-warn);border-color:var(--sb-warn);}
+}
+.sb2-score{display:flex;align-items:center;font-size:var(--score);line-height:1;font-variant-numeric:tabular-nums;
+  & span{padding:0 .08em;}
+  & span.is-red{background:var(--sb-red);}
+  & span.is-blue{background:var(--sb-blue);}
+}
+/* Bảng MMA không có nút: Thoát trong suốt ở góc, hiện khi rê chuột hoặc focus bàn phím */
+.sb-exit{position:fixed;top:8px;right:8px;opacity:0;background:var(--panel);transition:opacity .2s;
+  &:hover,&:focus-visible{opacity:1;}
+}
+
+/* Trình chiếu 1: theo SC1 của MMA (nền đen, Xanh trái, Đỏ phải, logo giữa). --k co theo cả bề ngang lẫn bề cao khung. */
+.sb1{--k:min(1cqw,1.8cqh);
+  height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--k)*2.5);padding:calc(var(--k)*3) calc(var(--k)*3) 14cqh;overflow:hidden;background:var(--black);color:var(--white);font-family:var(--f-body);font-weight:700;
+  & .is-low{color:var(--red);animation:vmPulse 1s infinite;}
+}
+.sb1-top{width:100%;max-width:calc(var(--k)*95);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:calc(var(--k)*.6) calc(var(--k)*3);}
+.sb1-fighter{grid-row:1;display:flex;flex-direction:column;align-items:center;gap:calc(var(--k)*.6);min-width:0;text-align:center;
+  &.is-blue{grid-column:1;color:var(--sb-blue);}
+  &.is-red{grid-column:3;color:var(--sb-red);}
+}
+.sb1-unit{display:flex;align-items:center;gap:calc(var(--k)*.6);color:color-mix(in srgb,var(--white) 80%,transparent);font-size:calc(var(--k)*1.6);letter-spacing:.05em;
+  & img{flex:none;width:calc(var(--k)*3.2);height:calc(var(--k)*2.1);border:1px solid color-mix(in srgb,var(--white) 20%,transparent);object-fit:cover;}
+}
+.sb1-name{font-size:calc(var(--k)*2.4);line-height:1.2;letter-spacing:.1em;text-transform:uppercase;overflow-wrap:anywhere;}
+.sb1-logo{grid-column:2;grid-row:1/3;align-self:start;padding:calc(var(--k)*.5);background:var(--white);
+  & img{display:block;height:calc(var(--k)*9.5);width:auto;max-width:calc(var(--k)*17);object-fit:contain;}
+}
+.sb1-votes{grid-row:2;align-self:end;justify-self:center;padding-bottom:calc(var(--k)*1.5);font-family:var(--f-mono);font-size:calc(var(--k)*5.6);line-height:1;
+  &.is-blue{grid-column:1;color:var(--sb-blue);}
+  &.is-red{grid-column:3;color:var(--sb-red);}
+}
+.sb1-clock{font-family:var(--f-mono);font-size:calc(var(--k)*4.7);line-height:1;letter-spacing:.05em;color:var(--silver);}
+.sb1-info{display:flex;align-items:center;justify-content:center;gap:calc(var(--k)*2);}
+.sb1-round{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-right:calc(var(--k)*1.5);border-right:2px solid color-mix(in srgb,var(--white) 25%,transparent);white-space:nowrap;
+  & b{font-size:calc(var(--k)*2.3);}
+  & span{font-size:calc(var(--k)*1.5);font-weight:400;color:var(--muted);}
+}
+.sb1-judges{display:flex;gap:calc(var(--k)*.8);margin:0;padding:0;list-style:none;}
+.sb1-judge{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--k)*.8);min-width:calc(var(--k)*7.8);padding:calc(var(--k)*.4) calc(var(--k)*.8);border:1px solid var(--sb-idle);background:var(--sb-idle);font-size:calc(var(--k)*1.5);letter-spacing:.05em;
+  &.is-red{background:var(--sb-red);border-color:var(--sb-red);}
+  &.is-blue{background:var(--sb-blue);border-color:var(--sb-blue);}
+  & b{font-variant-numeric:tabular-nums;}
+}
+
+/* Popup đồng hồ phụ phủ trên Trình chiếu 1, 2 (không nút, không che đồng hồ chính). Cỡ chữ theo cqw/cqh của .sb-stage. */
+.sbp-break,.sbp-wrap{position:absolute;inset:0;display:flex;justify-content:center;pointer-events:none;z-index:5;}
+.sbp-break{flex-direction:column;align-items:center;justify-content:flex-start;padding-top:20cqh;
+  & > *{background:color-mix(in srgb,var(--black) 86%,transparent);padding-inline:4cqw;}
+}
+.sbp-wrap{align-items:center;background:color-mix(in srgb,var(--black) 60%,transparent);}
+.sbp-box{display:flex;flex-direction:column;align-items:center;min-width:50cqw;max-width:min(700px,90cqw);padding:3cqh 4cqw;background:var(--black);}
+.sbp-label{font-family:var(--f-display);font-size:min(14cqh,8cqw);line-height:1;letter-spacing:.05em;text-transform:uppercase;font-weight:800;color:var(--sb-takedown);}
+.sbp-corner{font-family:var(--f-display);font-size:min(5cqh,3cqw);letter-spacing:.08em;text-transform:uppercase;font-weight:700;}
+.sbp-num{font-family:var(--f-display);font-size:min(36cqh,18cqw);line-height:1;font-variant-numeric:tabular-nums;font-weight:800;}
+.sbp-break .sbp-num{color:var(--sb-break);}
+.sbp-box.is-takedown .sbp-num{color:var(--sb-takedown);}
+.sbp-box.is-med-red{color:var(--sb-med-red);}
+.sbp-box.is-med-blue{color:var(--sb-med-blue);}
+.sbp-box.is-med-both{color:var(--sb-med-both);}
+.sbp-box[class*="is-med-"] .sbp-label{color:inherit;}
+
 /* Đồng hồ */
 .dsp3{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vw,28px);padding:16px;}
 .dsp3-clock{font-family:var(--f-display);font-size:clamp(96px,min(30vw,52vh),520px);line-height:.9;font-variant-numeric:tabular-nums;font-weight:800;}
@@ -107,9 +188,24 @@
   &.is-red[aria-pressed="true"],&.is-blue[aria-pressed="true"]{box-shadow:inset 0 0 0 4px var(--white);color:var(--white);}
   &.is-red[aria-pressed="true"]{background:var(--redSolid);} &.is-blue[aria-pressed="true"]{background:var(--blue);}
 }
+/* Tablet · Medical Time: mỗi góc `+` `-`, số giây còn lại, nút ▶/⏸ lớn; hàng cuối là nút BOTH */
+.dsp-tb-medical{display:flex;flex-direction:column;gap:clamp(8px,1vw,14px);padding:clamp(10px,1.2vw,18px);background:var(--panel);}
+.dsp-tb-h{margin:0;text-align:center;font-family:var(--f-display);font-size:clamp(20px,2vw,32px);letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted);}
+.dsp-tb-meds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1vw,14px);}
+.dsp-tb-med{display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,1vw,14px);padding:clamp(8px,1vw,14px);box-shadow:inset 0 0 0 1px var(--line3);
+  & .dsp-btn{min-height:96px;min-width:96px;font-size:clamp(32px,3.6vw,48px);}
+  &.is-red .dsp-tb-sec{color:var(--redTx);}
+  &.is-blue .dsp-tb-sec{color:var(--blueTx);}
+}
+.dsp-tb-adj{display:flex;flex-direction:column;gap:6px;
+  & .dsp-btn{min-height:44px;min-width:64px;font-size:28px;}
+}
+.dsp-tb-sec{font-family:var(--f-display);font-size:clamp(44px,6vw,84px);line-height:1;font-variant-numeric:tabular-nums;font-weight:800;}
 @media (max-width:700px){
   .dsp-bar{padding-inline:14px;}
   .dsp-tb-corners{grid-template-columns:minmax(0,1fr);}
   .dsp-tb-corner.is-blue{align-items:flex-start;text-align:left;}
+  /* Hai góc y tế không vừa một hàng ở điện thoại dọc: xuống hai hàng, giữ cỡ nút chạm */
+  .dsp-tb-meds{grid-template-columns:minmax(0,1fr);}
 }
 }

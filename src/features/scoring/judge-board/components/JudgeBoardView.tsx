@@ -1,9 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ui";
-import { CRITERIA, technical, useLive, useLiveCore, winningPoints, type Corner } from "@/features/scoring/live-scoring";
+import {
+  CRITERIA,
+  getJudgeSession,
+  judgeControls,
+  technical,
+  useLive,
+  useLiveCore,
+  useVenueSocket,
+  useVenueStatus,
+  winningPoints,
+  type Corner,
+} from "@/features/scoring/live-scoring";
+import { VENUE_MODE } from "@/lib/venue-mode";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 
@@ -34,18 +46,27 @@ const ROSTER = [
  */
 export function JudgeBoardView() {
   const router = useRouter();
+  useVenueSocket("judge");
+  const link = useVenueStatus((s) => s.link);
   const c = useLiveCore();
   const live = useLive();
+  // Chế độ venue: chưa ghép ghế, bàn gỡ ghế hoặc phiên hết hạn → về màn nhập PIN.
+  useEffect(() => {
+    if (!VENUE_MODE || (getJudgeSession() && link !== "denied")) return;
+    useLive.setState({ pair: "idle" });
+    router.replace("/judge/login");
+  }, [link, router]);
   const [asking, setAsking] = useState(false);
   const [pick, setPick] = useState("");
   const J = live.judge;
-  // Cùng khóa hiệp với sendScores/reopen của store
-  const mine = c.l.rounds[c.l.round]?.[J.pos];
+  // Cùng khóa hiệp với sendScores/reopen (hiệp đang chấm; hiệp phụ là "OT")
+  const mine = c.l.rounds[c.scoringKey]?.[J.pos];
   const seat = c.l.judges.find((j) => j.pos === J.pos);
   const ro = J.state === "submitted" || J.state === "sending";
   const w = winningPoints(J.red, J.blue);
 
-  // Đã gửi mà phiếu không còn ở trạng thái chờ duyệt (đã duyệt, bỏ qua hoặc đã sang hiệp mới) thì Làm mới để chấm hiệp kế
+  // Đã gửi mà phiếu không còn ở trạng thái chờ duyệt (đã duyệt, bỏ qua hoặc đã sang hiệp mới) thì Làm mới để chấm hiệp
+  // kế. Venue tự đưa máy sang hiệp kế khi bàn duyệt; còn ở đây là hiệp cuối đã chốt, không còn gì để chấm.
   const moved = J.state === "submitted" && mine?.state !== "sent";
   const banner =
     J.state === "sending"
@@ -53,12 +74,12 @@ export function JudgeBoardView() {
       : J.state === "error"
         ? { text: `Chưa gửi được · ${CONN[J.conn]} · Bấm Gửi lại`, cls: "is-bad" }
         : moved
-          ? { text: "Hiệp đã chốt · Bấm Làm mới để chấm hiệp kế", cls: "is-bad" }
+          ? { text: VENUE_MODE ? "Hiệp đã chốt · Chờ trọng tài chính" : "Hiệp đã chốt · Bấm Làm mới để chấm hiệp kế", cls: "is-bad" }
           : J.state === "submitted"
             ? { text: "Đã gửi điểm · Chờ trọng tài chính duyệt", cls: "is-ok" }
             : { text: "Sẵn sàng chấm", cls: "" };
-  const resetLabel = moved ? "Làm mới · Chấm hiệp kế" : J.state === "submitted" ? "Mở lại phiếu để sửa" : "Làm mới";
-  const onReset = () => (moved ? live.newRound() : live.reopen());
+  const resetLabel = moved ? (VENUE_MODE ? "Hiệp đã chốt" : "Làm mới · Chấm hiệp kế") : J.state === "submitted" ? "Mở lại phiếu để sửa" : "Làm mới";
+  const onReset = () => (moved ? !VENUE_MODE && live.newRound() : judgeControls.reopen());
 
   const fighter = (k: Corner) => (
     <div className={cn("jb-pill", k === "red" ? "is-red" : "is-blue")}>
@@ -77,7 +98,7 @@ export function JudgeBoardView() {
         className={cn(d > 0 ? "jb-add" : "jb-sub", k === "red" ? "is-red" : "is-blue")}
         disabled={off}
         aria-label={`${d > 0 ? "Tăng" : "Giảm"} ${label}, ${CORNER_LABEL[k]}`}
-        onClick={() => live.bump(k, key, d)}
+        onClick={() => judgeControls.bump(k, key, d)}
       >
         {d > 0 ? "+" : "−"}
       </button>
@@ -87,7 +108,7 @@ export function JudgeBoardView() {
   const finish = (k: Corner) => (
     <div className={cn("jb-fin", k === "red" ? "is-red" : "is-blue")} role="group" aria-label={`Kết thúc sớm, ${CORNER_LABEL[k]}`}>
       {FINISHES.map((f) => (
-        <button key={f} type="button" className={cn(J[k].fin === f && "is-on")} aria-pressed={J[k].fin === f} disabled={ro} onClick={() => live.setFinish(k, f)}>
+        <button key={f} type="button" className={cn(J[k].fin === f && "is-on")} aria-pressed={J[k].fin === f} disabled={ro} onClick={() => judgeControls.setFinish(k, f)}>
           {f}
         </button>
       ))}
@@ -166,7 +187,7 @@ export function JudgeBoardView() {
             <span>vs.</span>
             {fighter("blue")}
           </div>
-          <h2 className="jb-round">{c.roundLabel}</h2>
+          <h2 className="jb-round">{c.scoringLabel}</h2>
 
           <div className="jb-rows">
             {CRITERIA.map(([label, key]) => (
@@ -221,7 +242,7 @@ export function JudgeBoardView() {
             className="jb-send"
             disabled={ro}
             aria-busy={J.state === "sending"}
-            onClick={() => (J.state === "active" ? setAsking(true) : live.sendScores())}
+            onClick={() => (J.state === "active" ? setAsking(true) : judgeControls.sendScores())}
           >
             {J.state === "submitted" ? "Đã gửi" : J.state === "sending" ? "Đang gửi…" : J.state === "error" ? "Gửi lại" : "Gửi"}
           </button>
@@ -237,14 +258,14 @@ export function JudgeBoardView() {
 
       <ConfirmDialog
         open={asking}
-        eyebrow={`Giám định ${J.pos} · ${c.roundLabel}`}
+        eyebrow={`Giám định ${J.pos} · ${c.scoringLabel}`}
         title="Gửi điểm hiệp này?"
         body={[line("blue"), line("red"), "Sau khi gửi, điểm bị khóa. Muốn sửa thì bấm Mở lại phiếu trước khi trọng tài chính duyệt."]}
         confirmLabel="Gửi điểm"
         onClose={() => setAsking(false)}
         onConfirm={() => {
           setAsking(false);
-          live.sendScores();
+          judgeControls.sendScores();
         }}
       />
     </div>

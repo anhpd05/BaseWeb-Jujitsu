@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type NetworkMode } from "@tanstack/react-query";
 import { useToast } from "@/store/toast";
 
 /**
@@ -15,12 +15,15 @@ export function useApiMutation<V, R = void>(
     invalidate?: readonly unknown[][];
     /** Set false when the screen shows the error itself (e.g. inline in a form). */
     toastError?: boolean;
+    /** "always": gọi kể cả khi trình duyệt báo mất mạng (laptop sân ở localhost). */
+    networkMode?: NetworkMode;
   } = {},
 ) {
   const qc = useQueryClient();
   const toast = useToast();
   return useMutation({
     mutationFn: fn,
+    networkMode: opts.networkMode,
     onSuccess: (result, vars) => {
       const msg = opts.success?.(vars, result);
       if (msg) toast(msg);
