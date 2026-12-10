@@ -1,14 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, ImageUpload, Input, Modal, Select, Switch, Textarea } from "@/components/ui";
+import type { UploadKind } from "@/api/competition/uploads";
+import { Alert, Button, Field, ImageUpload, ImageGallery, Input, Modal, Select, Switch, Textarea } from "@/components/ui";
 
 export type SchemaField = {
   key: string;
   label: string;
-  type?: "text" | "number" | "email" | "password" | "datetime-local" | "select" | "textarea" | "upload" | "switch";
+  type?: "text" | "number" | "email" | "password" | "datetime-local" | "select" | "textarea" | "upload" | "images" | "switch";
   /** Plain strings are both value and label. */
   options?: (string | { value: string; label: string })[];
+  /** Loại ảnh (thư mục Cloudinary) của type "upload" và "images". */
+  uploadKind?: UploadKind;
+  /** Khung ô ảnh của type "upload": id (ngang, mặc định), r34 (ảnh chân dung 3x4), sq (vuông). */
+  uploadShape?: "id" | "r34" | "sq";
+  /** Số ảnh tối đa của type "images" (giá trị là các URL nối bằng dòng mới). */
+  max?: number;
   /** Help text under the field. */
   hint?: string;
   required?: boolean;
@@ -79,7 +86,7 @@ export function SchemaFormModal({
       {tried && errCount > 0 && <Alert tone="err">Còn {errCount} ô chưa hợp lệ — xem các ô báo đỏ bên dưới.</Alert>}
       <div className="fgrid">
         {fields.map((f) => {
-          const full = f.type === "textarea" || f.type === "upload";
+          const full = f.type === "textarea" || f.type === "upload" || f.type === "images";
           return (
             <Field
               key={f.key}
@@ -94,6 +101,7 @@ export function SchemaFormModal({
                 <Input type={f.type ?? "text"} min={f.min} invalid={tried && !!errs[f.key]} aria-invalid={tried && !!errs[f.key]} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />
               )}
               {f.type === "textarea" && <Textarea className="adm-textarea" value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />}
+
               {f.type === "select" && (
                 <Select
                   aria-label={f.label}
@@ -104,7 +112,15 @@ export function SchemaFormModal({
                 />
               )}
               {f.type === "switch" && <Switch on={!!v[f.key]} label="" aria-label={f.label} onToggle={() => set(f.key, !v[f.key])} />}
-              {f.type === "upload" && <ImageUpload value={(v[f.key] as string) ?? null} onChange={(x) => set(f.key, x)} />}
+              {f.type === "images" && (
+                <ImageGallery
+                  kind={f.uploadKind ?? "product"}
+                  max={f.max ?? 10}
+                  value={((v[f.key] as string) ?? "").split(/\r?\n/).filter(Boolean)}
+                  onChange={(urls) => set(f.key, urls.join("\n"))}
+                />
+              )}
+              {f.type === "upload" && <ImageUpload kind={f.uploadKind ?? "product"} shape={f.uploadShape} value={(v[f.key] as string) ?? null} onChange={(x) => set(f.key, x)} />}
             </Field>
           );
         })}
