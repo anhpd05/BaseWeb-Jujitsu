@@ -43,5 +43,67 @@ export type Results = {
   walkovers: { categoryId: string; category: string; count: number }[];
 };
 
+// Thân trả về của BE (GET /admin/events/:eventId/results), tên trường dạng snake_case.
+type IMedalistResponse = { name: string; unit: string; unit_id: number; year: string };
+
+type IResultsResponse = {
+  category_count: number;
+  podiums: {
+    category_id: number;
+    name: string;
+    discipline_id: number;
+    discipline_name: string;
+    gender: Gender | null;
+    age_group: string;
+    round_robin: boolean;
+    gold: IMedalistResponse;
+    silver: IMedalistResponse;
+    bronze: IMedalistResponse[];
+  }[];
+  tally: {
+    unit_id: number;
+    name: string;
+    short_name: string;
+    color: string;
+    gold: number;
+    silver: number;
+    bronze: number;
+    total: number;
+  }[];
+  unsupported: { name: string; why: string }[];
+  walkovers: { category_id: number; category: string; count: number }[];
+};
+
+const toMedalist = (m: IMedalistResponse): Medalist => ({ name: m.name, unit: m.unit, unitId: m.unit_id, year: m.year });
+
+const toResults = (r: IResultsResponse): Results => ({
+  categoryCount: r.category_count,
+  podiums: r.podiums.map((p) => ({
+    categoryId: String(p.category_id),
+    name: p.name,
+    disciplineId: p.discipline_id,
+    disciplineName: p.discipline_name,
+    gender: p.gender,
+    ageGroup: p.age_group,
+    roundRobin: p.round_robin,
+    gold: toMedalist(p.gold),
+    silver: toMedalist(p.silver),
+    bronze: p.bronze.map(toMedalist),
+  })),
+  tally: r.tally.map((t) => ({
+    unitId: t.unit_id,
+    name: t.name,
+    shortName: t.short_name,
+    color: t.color,
+    gold: t.gold,
+    silver: t.silver,
+    bronze: t.bronze,
+    total: t.total,
+  })),
+  unsupported: r.unsupported,
+  walkovers: r.walkovers.map((w) => ({ categoryId: String(w.category_id), category: w.category, count: w.count })),
+});
+
 /** Podiums of finished categories and the medal table by club. */
-export const getResults = (eventId: string) => competition.get<Results>(`/events/${eventId}/results`);
+export const getResults = (eventId: string) =>
+  competition.get<IResultsResponse>(`/admin/events/${eventId}/results`).then(toResults);
