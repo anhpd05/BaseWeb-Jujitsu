@@ -9,7 +9,7 @@ import { unlockBlocked } from "../model";
 const LIMIT = 50;
 
 export function ApprovedListModal({ category: c, onClose, onToggleLock }: { category: CategorySummary; onClose: () => void; onToggleLock: () => void }) {
-  const { data: people = [] } = useApprovedList(c.id);
+  const { data: people = [] } = useApprovedList(c.eventId, c.id);
   return (
     <Modal
       open
