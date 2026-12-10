@@ -72,7 +72,22 @@
   & .u{font-size:12px;}
   &.wait .trophy{color:var(--gold);}
 }
+/* Cây có đường nối: mỗi trận nằm trong một ô cao bằng nhau, ô của vòng sau cao gấp đôi nên tự căn giữa hai ô trước; đường nối vẽ bằng viền của ô. */
+.bk .bd{gap:0;}
+.bk-slot{position:relative;flex:1 1 0;display:flex;align-items:center;padding:7px 0;& > *{width:100%;}}
+.bk.is-linked{
+  & .bk-slot::before,& .bk-slot::after{content:"";position:absolute;width:14px;border:0 solid var(--line3);}
+  & .bk-slot::before{left:-14px;top:50%;border-top-width:1px;}
+  & .bk-col:first-child .bk-slot::before{display:none;}
+  & .bk-slot::after{right:-14px;}
+  & .bk-slot.is-up::after{top:50%;bottom:0;border-top-width:1px;border-right-width:1px;}
+  & .bk-slot.is-down::after{top:0;bottom:50%;border-bottom-width:1px;border-right-width:1px;}
+  & .bk-slot.is-end::after{top:50%;border-top-width:1px;}
+}
 .bm{
+  box-shadow:inset 0 0 0 1px var(--line3);
+  &.is-bye{opacity:.6;box-shadow:inset 0 0 0 1px var(--line);}
+  & .sd.win{background:var(--greenBg);}
   & .sd .sc{font-family:var(--f-display);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;}
   &.is-click{
     cursor:pointer;
