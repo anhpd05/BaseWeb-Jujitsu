@@ -299,6 +299,12 @@ input.inp[type="date"],input.inp[type="time"],input.inp[type="datetime-local"]{c
 .upload img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
 .upload.r34{aspect-ratio:3/4;min-height:0;max-width:150px;}
 .upload.id{aspect-ratio:1.58/1;min-height:0;}
+.upload.sq{aspect-ratio:1;min-height:0;width:100%;max-width:220px;margin-inline:auto;}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;}
+.gal-item,.gal .upload{aspect-ratio:1;min-height:0;position:relative;}
+.gal-item{border:1px solid var(--line3);background:var(--field);overflow:hidden;}
+.gal-item img{width:100%;height:100%;object-fit:cover;}
+.gal-item .ibtn{position:absolute;top:4px;right:4px;background:var(--paper);}
 .upload .ph-doc{position:absolute;inset:8px;background:repeating-linear-gradient(135deg,var(--raise) 0 8px,var(--paper) 8px 16px);display:flex;align-items:flex-end;justify-content:flex-start;padding:8px;font-family:var(--f-display);font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--muted);}
 
 /* ---------- table ---------- */

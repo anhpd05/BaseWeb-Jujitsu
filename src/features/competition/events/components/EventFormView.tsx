@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
 import { Alert, Button, Card, CardHeader, ConfirmDialog, Field, Icon, Input, LinkButton, PageHeader, Select } from "@/components/ui";
-import { useToast } from "@/store/toast";
+import { IMAGE_ACCEPT } from "@/api/competition/uploads";
+import { useImageUpload } from "@/lib/use-image-upload";
 import { formatDate } from "@/lib/format";
 import { PERMS } from "@/lib/permissions";
 import type { EventStatus } from "@/types/domain";
@@ -49,9 +50,9 @@ export function EventFormView({ eventId }: { eventId?: string }) {
 
 function EventForm({ event }: { event?: EventSummary }) {
   const router = useRouter();
-  const toast = useToast();
   const save = useSaveEvent();
   const del = useDeleteEvent();
+  const posterUpload = useImageUpload("event_poster");
   const [f, setF] = useState<Form>(() => initialForm(event));
   const [tried, setTried] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -154,22 +155,25 @@ function EventForm({ event }: { event?: EventSummary }) {
           <Card>
             <CardHeader title="Poster" actions={f.poster ? <LinkButton onClick={() => set("poster")(null)}>Gỡ ảnh</LinkButton> : undefined} />
             <div className="card-b stack">
-              <label className="upload" style={{ minHeight: 220 }}>
+              <label className="upload" style={{ minHeight: 220 }} aria-busy={posterUpload.busy}>
                 <input
                   type="file"
-                  accept="image/png,image/jpeg"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
+                  accept={IMAGE_ACCEPT}
+                  disabled={posterUpload.busy}
+                  onChange={async (e) => {
+                    const input = e.currentTarget;
+                    const file = input.files?.[0];
                     if (!file) return;
-                    if (file.size > 4 * 1024 * 1024) return toast("Ảnh vượt quá 4 MB. Chọn ảnh PNG/JPG nhỏ hơn.", "err");
-                    set("poster")(URL.createObjectURL(file));
+                    const url = await posterUpload.pick(file);
+                    input.value = ""; // chọn lại đúng file cũ (sau khi gỡ) vẫn kích hoạt onChange
+                    if (url) set("poster")(url);
                   }}
                 />
-                {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}
                 {f.poster && <img src={f.poster} alt="" />}
                 <Icon name="upload" />
-                <b>Tải ảnh poster</b>
-                <span>PNG/JPG · lưu URL sau khi tải lên</span>
+                <b>{posterUpload.busy ? "Đang tải lên…" : "Tải ảnh poster"}</b>
+                <span>PNG/JPG/WebP · tối đa 4 MB</span>
               </label>
             </div>
           </Card>
