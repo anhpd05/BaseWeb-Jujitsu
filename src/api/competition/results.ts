@@ -43,14 +43,10 @@ export type Results = {
   walkovers: { categoryId: string; category: string; count: number }[];
 };
 
-// Kết quả BE trả (snake_case, id là số).
-interface IMedalistWire {
-  name: string;
-  unit: string;
-  unit_id: number;
-  year: string;
-}
-interface IResultsWire {
+// Thân trả về của BE (GET /admin/events/:eventId/results), tên trường dạng snake_case.
+type IMedalistResponse = { name: string; unit: string; unit_id: number; year: string };
+
+type IResultsResponse = {
   category_count: number;
   podiums: {
     category_id: number;
@@ -60,38 +56,54 @@ interface IResultsWire {
     gender: Gender | null;
     age_group: string;
     round_robin: boolean;
-    gold: IMedalistWire;
-    silver: IMedalistWire;
-    bronze: IMedalistWire[];
+    gold: IMedalistResponse;
+    silver: IMedalistResponse;
+    bronze: IMedalistResponse[];
   }[];
-  tally: { unit_id: number; name: string; short_name: string; color: string; gold: number; silver: number; bronze: number; total: number }[];
+  tally: {
+    unit_id: number;
+    name: string;
+    short_name: string;
+    color: string;
+    gold: number;
+    silver: number;
+    bronze: number;
+    total: number;
+  }[];
   unsupported: { name: string; why: string }[];
   walkovers: { category_id: number; category: string; count: number }[];
-}
+};
 
-const toMedalist = (m: IMedalistWire): Medalist => ({ name: m.name, unit: m.unit, unitId: m.unit_id, year: m.year });
+const toMedalist = (m: IMedalistResponse): Medalist => ({ name: m.name, unit: m.unit, unitId: m.unit_id, year: m.year });
 
-// Đổi kết quả BE sang kiểu các màn dùng (camelCase, categoryId dạng chuỗi như phần còn lại của FE).
-export function toResults(w: IResultsWire): Results {
-  return {
-    categoryCount: w.category_count,
-    podiums: w.podiums.map((p) => ({
-      categoryId: String(p.category_id),
-      name: p.name,
-      disciplineId: p.discipline_id,
-      disciplineName: p.discipline_name,
-      gender: p.gender,
-      ageGroup: p.age_group,
-      roundRobin: p.round_robin,
-      gold: toMedalist(p.gold),
-      silver: toMedalist(p.silver),
-      bronze: p.bronze.map(toMedalist),
-    })),
-    tally: w.tally.map((t) => ({ unitId: t.unit_id, name: t.name, shortName: t.short_name, color: t.color, gold: t.gold, silver: t.silver, bronze: t.bronze, total: t.total })),
-    unsupported: w.unsupported,
-    walkovers: w.walkovers.map((x) => ({ categoryId: String(x.category_id), category: x.category, count: x.count })),
-  };
-}
+const toResults = (r: IResultsResponse): Results => ({
+  categoryCount: r.category_count,
+  podiums: r.podiums.map((p) => ({
+    categoryId: String(p.category_id),
+    name: p.name,
+    disciplineId: p.discipline_id,
+    disciplineName: p.discipline_name,
+    gender: p.gender,
+    ageGroup: p.age_group,
+    roundRobin: p.round_robin,
+    gold: toMedalist(p.gold),
+    silver: toMedalist(p.silver),
+    bronze: p.bronze.map(toMedalist),
+  })),
+  tally: r.tally.map((t) => ({
+    unitId: t.unit_id,
+    name: t.name,
+    shortName: t.short_name,
+    color: t.color,
+    gold: t.gold,
+    silver: t.silver,
+    bronze: t.bronze,
+    total: t.total,
+  })),
+  unsupported: r.unsupported,
+  walkovers: r.walkovers.map((w) => ({ categoryId: String(w.category_id), category: w.category, count: w.count })),
+});
 
-/** Bục trao giải của các nội dung đã đấu xong và bảng tổng sắp theo CLB (BE thật: GET /admin/events/:id/results). */
-export const getResults = async (eventId: string) => toResults(await competition.get<IResultsWire>(`/admin/events/${eventId}/results`));
+/** Podiums of finished categories and the medal table by club. */
+export const getResults = (eventId: string) =>
+  competition.get<IResultsResponse>(`/admin/events/${eventId}/results`).then(toResults);

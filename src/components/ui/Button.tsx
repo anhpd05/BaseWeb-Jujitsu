@@ -18,10 +18,12 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   loadingText?: string;
   /** Renders a Next.js link styled as a button. */
   href?: string;
+  /** With `href`: open the link in a new tab. */
+  target?: "_blank";
   children?: ReactNode;
 };
 
-export function Button({ variant = "default", fill, size = "md", icon, loading, loadingText = "Đang xử lý…", href, disabled, className, children, ...rest }: ButtonProps) {
+export function Button({ variant = "default", fill, size = "md", icon, loading, loadingText = "Đang xử lý…", href, target, disabled, className, children, ...rest }: ButtonProps) {
   const cls = cn("btn", VARIANT[variant], fill && "fill", size !== "md" && size, (disabled || loading) && "dis", className);
   const content = (
     <>
@@ -31,7 +33,7 @@ export function Button({ variant = "default", fill, size = "md", icon, loading, 
   );
   if (href) {
     return (
-      <Link href={href} className={cls}>
+      <Link href={href} className={cls} target={target} rel={target && "noopener noreferrer"}>
         {content}
       </Link>
     );

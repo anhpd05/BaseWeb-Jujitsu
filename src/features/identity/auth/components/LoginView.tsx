@@ -322,6 +322,9 @@ export function LoginView() {
                 <Button variant="ghost" icon="flag" href="/judge/login" className="is-wide">
                   Giám định: vào bằng PIN
                 </Button>
+                <Button variant="ghost" icon="users" href="/dang-ky" className="is-wide">
+                  Người hâm mộ: đăng ký tài khoản
+                </Button>
               </nav>
             </div>
           </div>

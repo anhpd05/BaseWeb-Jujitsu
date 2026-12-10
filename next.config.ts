@@ -1,11 +1,22 @@
 import type { NextConfig } from "next";
 
+// `next dev` chặn tài nguyên dev khi trang mở bằng host khác localhost (điện thoại giám định vào http://<IP LAN>:3010).
+// FE và venue cùng chạy trên laptop sân nên host của NEXT_PUBLIC_VENUE_URL chính là IP LAN cần cho phép.
+const venueUrl = process.env.NEXT_PUBLIC_VENUE_URL;
+const venueHost = venueUrl ? new URL(venueUrl).hostname : "";
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: venueHost && venueHost !== "localhost" ? [venueHost] : [],
   reactStrictMode: true,
   // Hostinger caps threads per account: avoid spawning one build worker per CPU.
   experimental: { cpus: 1 },
   // Self-contained server bundle for the Docker image only (Dockerfile sets DOCKER_BUILD); Hostinger keeps `next start`.
   output: process.env.DOCKER_BUILD ? "standalone" : undefined,
+  // Trang chủ là lịch thi đấu công khai. Tạm thời (307) để sau này có trang chủ riêng thì trình duyệt không nhớ chuyển
+  // hướng cũ; đặt ở đây thay vì redirect() trong page vì layout gốc stream trước, page chỉ trả được 200 + meta refresh.
+  async redirects() {
+    return [{ source: "/", destination: "/lich-thi-dau", permanent: false }];
+  },
   // Chỉ khi `next dev`: /api/* đi qua Next tới gateway thật, để cookie refresh của admin (SameSite=Strict) là cookie
   // của chính localhost. Production gọi thẳng NEXT_PUBLIC_API_URL, không qua máy chủ Next.
   async rewrites() {

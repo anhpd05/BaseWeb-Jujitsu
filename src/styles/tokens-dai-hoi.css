@@ -1,6 +1,6 @@
 /*
  * Design tokens của cả web: theme Đại hội Thể thao toàn quốc lần thứ X - 2026 (bộ nhận diện + màn Lịch thi đấu).
- * Cách dùng và bảng token: docs/design-tokens.md. Kiểm bởi `npm run lint:ui`. Đổi giá trị thương hiệu chỉ ở file này.
+ * Kiểm bởi `npm run lint:ui`. Đổi giá trị thương hiệu chỉ ở file này.
  *
  * - :root: bảng màu gốc (--brand-*, --mat-*, --state-*; tên theo file JSON của bộ nhận diện) và vai trò của chế độ tối
  *   (nền navy) cho mọi trang, kể cả 404, trang lỗi, toast.
@@ -179,7 +179,7 @@
 
 /* Màn Lịch thi đấu công khai (Viewer, features/competition/public-site/schedule-viewer), bố cục theo màn của MMA. Gốc
    .sv-root mang thêm class theme-dai-hoi-light khi nền trắng, nên --sv-* trỏ về token vai trò (--ground, --ink…) tự theo
-   theme; chỉ màu repo chưa có mới thêm giá trị MMA. Bảng ánh xạ: docs/design-tokens.md mục "Lịch thi đấu công khai". */
+   theme; chỉ màu repo chưa có mới thêm giá trị MMA. */
 .sv-root {
   /* màu thương hiệu, giống nhau ở hai nền */
   --sv-live:var(--state-live);
