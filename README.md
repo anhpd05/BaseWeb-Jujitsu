@@ -5,6 +5,12 @@ Giao diện hệ thống thi đấu Jujitsu, dựng từ `../VIMMA_Jujitsu_UI_Fi
 Next.js App Router, TypeScript, TanStack Query, Zustand, axios. Đăng nhập admin gọi identity thật khi đặt
 `NEXT_PUBLIC_REAL_SERVICES=identity`; mọi đích khác (và mặc định, khi không đặt biến) trả lời bằng backend giả `src/mocks`.
 
+**Bài tập lớn cuối kỳ — Lập trình Web nâng cao:**
+
+- [Báo cáo BTL](docs/bao-cao-btl.md): đề tài, chức năng, kiến trúc, phân quyền, giao diện, phân công.
+- [Yêu cầu kỹ thuật](docs/yeu-cau-ky-thuat.md): 8 nhóm yêu cầu của đề và minh chứng từng tiêu chí.
+- [Kiểm thử và hiệu năng](docs/kiem-thu-va-hieu-nang.md): ảnh Lighthouse trước/sau, kết quả test và coverage.
+
 ```bash
 npm install
 npm run dev      # http://localhost:3000  (tự chuyển tới /login)
@@ -16,9 +22,8 @@ npm run lint:ui  # chỉ kiểm tra quy tắc UI
 ## Giao diện
 
 Theme Đại hội Thể thao toàn quốc lần thứ X - 2026 (nền navy, dải 6 màu; token ở `src/styles/tokens-dai-hoi.css`), bố cục
-theo file thiết kế `VIMMA-Jujitsu-MMA-Full.html` (góc vuông, Barlow Condensed). Trước khi làm giao diện đọc
-[`docs/ui-rules.md`](docs/ui-rules.md) và [`docs/design-tokens.md`](docs/design-tokens.md). `npm run lint` kiểm tra cả
-quy tắc UI (màu/font/bo góc chỉ qua token) bằng `scripts/check-ui.mjs`.
+theo file thiết kế `VIMMA-Jujitsu-MMA-Full.html` (góc vuông, Barlow Condensed). `npm run lint` kiểm tra cả quy tắc UI
+(màu/font/bo góc chỉ qua token) bằng `scripts/check-ui.mjs`.
 
 ## Trạng thái
 
