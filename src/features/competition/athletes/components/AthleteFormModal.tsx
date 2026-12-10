@@ -113,13 +113,13 @@ export function AthleteFormModal({ unitId, lockUnit = false, athlete, defaultGen
       </FormGrid>
       <FormGrid columns="1fr 1fr 130px">
         <Field label="Ảnh CCCD mặt trước" as="div">
-          <ImageUpload value={f.cccdFront} onChange={(v) => set("cccdFront", v)} />
+          <ImageUpload kind="athlete_cccd" value={f.cccdFront} onChange={(v) => set("cccdFront", v)} />
         </Field>
         <Field label="Ảnh CCCD mặt sau" as="div">
-          <ImageUpload value={f.cccdBack} onChange={(v) => set("cccdBack", v)} />
+          <ImageUpload kind="athlete_cccd" value={f.cccdBack} onChange={(v) => set("cccdBack", v)} />
         </Field>
         <Field label="Ảnh 3×4" as="div">
-          <ImageUpload shape="r34" value={f.avatar} onChange={(v) => set("avatar", v)} />
+          <ImageUpload kind="athlete_avatar" shape="r34" value={f.avatar} onChange={(v) => set("avatar", v)} />
         </Field>
       </FormGrid>
     </Modal>

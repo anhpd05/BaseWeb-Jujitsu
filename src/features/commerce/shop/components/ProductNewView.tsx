@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Alert, Button, Card, Field, IconButton, Input, PageHeader, Textarea } from "@/components/ui";
+import { Alert, Button, Card, Field, IconButton, ImageGallery, ImageUpload, Input, PageHeader, Textarea } from "@/components/ui";
 import { PERMS } from "@/lib/permissions";
 import { isImageLink, MAX_PRODUCT_IMAGES } from "@/api/commerce/shop";
 import { useCreateProduct } from "../hooks";
@@ -37,8 +37,6 @@ export function ProductNewView() {
   const nameErr = blank(name) ? "Nhập tên sản phẩm." : undefined;
   const priceErr = blank(price) ? "Nhập giá mặc định." : !Number.isFinite(Number(price)) || Number(price) <= 0 ? "Giá mặc định phải lớn hơn 0." : undefined;
   const displayErr = moneyErr(display);
-  const imageErr = isImageLink(imageUrl) ? undefined : "Link ảnh phải bắt đầu bằng http:// hoặc https:// và không quá 500 ký tự.";
-  const galleryErrs = images.map((u) => (isImageLink(u) ? undefined : "Link ảnh phải bắt đầu bằng http:// hoặc https://."));
   const specErrs = specs.map(([k, v]) => (blank(k) && !blank(v) ? "Nhập tên thông số." : undefined));
   const names = variants.map((v) => v.name.trim().toLowerCase());
   const variantErrs: VariantErr[] = variants.map((v, i) => ({
@@ -47,7 +45,7 @@ export function ProductNewView() {
     display: moneyErr(v.display),
     qty: blank(v.qty) ? "Nhập số lượng." : !/^\d+$/.test(v.qty.trim()) ? "Số lượng là số nguyên từ 0." : undefined,
   }));
-  const count = [nameErr, priceErr, displayErr, imageErr, ...galleryErrs, ...specErrs, ...variantErrs.flatMap((e) => Object.values(e))].filter(Boolean).length;
+  const count = [nameErr, priceErr, displayErr, ...specErrs, ...variantErrs.flatMap((e) => Object.values(e))].filter(Boolean).length;
   const show = (e?: string) => (tried ? e : undefined);
 
   const submit = () => {
@@ -103,8 +101,8 @@ export function ProductNewView() {
               <Field label="Giá gạch ngang" hint="đồng, để trống nếu không giảm giá" error={show(displayErr)}>
                 <Input type="number" min={0} inputMode="numeric" value={display} invalid={!!show(displayErr)} aria-invalid={!!show(displayErr)} onChange={(e) => setDisplay(e.target.value)} />
               </Field>
-              <Field label="Ảnh bìa" hint="dán link ảnh (https://…), để trống nếu chưa có" full error={show(imageErr)}>
-                <Input value={imageUrl} invalid={!!show(imageErr)} aria-invalid={!!show(imageErr)} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://…/anh-san-pham.jpg" />
+              <Field label="Ảnh bìa" hint="tải ảnh lên, để trống nếu chưa có" full as="div">
+                <ImageUpload kind="product" shape="sq" value={imageUrl || null} onChange={(v) => setImageUrl(v ?? "")} />
               </Field>
               <Field label="Tên nhóm biến thể" full>
                 <Input value={option} onChange={(e) => setOption(e.target.value)} placeholder="Ví dụ: Size" />
@@ -114,20 +112,9 @@ export function ProductNewView() {
           <Card>
             <div className="card-h">
               <span className="h3">Ảnh thêm</span>
-              <Button variant="ghost" size="sm" icon="plus" disabled={images.length >= MAX_PRODUCT_IMAGES} onClick={() => setImages([...images, ""])}>
-                Thêm ảnh
-              </Button>
             </div>
-            <div className="card-b adm-rows">
-              {images.length === 0 && <span className="cs">Chưa có ảnh thêm. Bấm “Thêm ảnh” để dán link (tối đa {MAX_PRODUCT_IMAGES} ảnh).</span>}
-              {images.map((u, i) => (
-                <div key={i} className="adm-spec">
-                  <Field label={`Ảnh ${i + 1}`} error={show(galleryErrs[i])}>
-                    <Input value={u} invalid={!!show(galleryErrs[i])} aria-invalid={!!show(galleryErrs[i])} onChange={(e) => setImages(images.map((x, j) => (j === i ? e.target.value : x)))} placeholder="https://…" />
-                  </Field>
-                  <IconButton icon="xl" label={`Bỏ ảnh ${i + 1}`} onClick={() => setImages(images.filter((_, j) => j !== i))} />
-                </div>
-              ))}
+            <div className="card-b">
+              <ImageGallery kind="product" max={MAX_PRODUCT_IMAGES} value={images} onChange={setImages} />
             </div>
           </Card>
           <Card>

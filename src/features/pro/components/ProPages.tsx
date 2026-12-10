@@ -145,9 +145,13 @@ export function ProEventsView() {
                   return (
                     <tr key={e.id} className="hov clk" onClick={() => setCardId(e.id)}>
                       <td>
-                        <div className="pr-two">
-                          <b>{e.name}</b>
-                          <small>{e.leagueName}</small>
+                        <div className="pr-ev">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}
+                          {e.posterUrl ? <img className="pr-thumb" src={e.posterUrl} alt="" /> : <span className="pr-thumb" aria-hidden="true" />}
+                          <div className="pr-two">
+                            <b>{e.name}</b>
+                            <small>{e.leagueName}</small>
+                          </div>
                         </div>
                       </td>
                       <td className="r nw">{formatDateTime(e.start)}</td>
@@ -208,12 +212,13 @@ export function ProEventsView() {
             { key: "leagueId", label: "Hệ thống giải", type: "select", required: true, value: editing?.leagueId ?? proLeagues[0]?.id, options: proLeagues.map((l) => ({ value: l.id, label: l.name })) },
             { key: "start", label: "Bắt đầu", type: "datetime-local", required: true, value: editing?.start },
             { key: "venue", label: "Địa điểm", required: true, value: editing?.venue },
+            { key: "poster", label: "Poster", type: "upload", uploadKind: "pro_event_poster", value: editing?.posterUrl ?? null },
             { key: "status", label: "Trạng thái", type: "select", required: true, value: editing?.status ?? "UPCOMING", options: (Object.keys(EVENT_STATUS) as ProEventStatus[]).map((s) => ({ value: s, label: EVENT_STATUS[s].label })) },
           ]}
           onClose={() => setForm(null)}
           onSubmit={(v) =>
             save.mutate(
-              { id: editing?.id ?? null, input: { name: str(v.name), leagueId: str(v.leagueId), start: str(v.start), venue: str(v.venue), status: str(v.status) as ProEventStatus } },
+              { id: editing?.id ?? null, input: { name: str(v.name), leagueId: str(v.leagueId), start: str(v.start), venue: str(v.venue), posterUrl: (v.poster as string | null) ?? null, status: str(v.status) as ProEventStatus } },
               { onSuccess: () => setForm(null) },
             )
           }
@@ -308,7 +313,9 @@ export function ProFightersView() {
         <div className="pf-grid">
           {rows.map((f) => (
             <article key={f.id} className="pf-card">
-              <div className={cn("pf-img", f.corner === "blue" ? "is-blue" : "is-red")}>
+              <div className={cn("pf-img", f.corner === "blue" ? "is-blue" : "is-red", f.photoUrl && "has-photo")}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}
+                {f.photoUrl && <img className="pf-photo" src={f.photoUrl} alt={`Ảnh ${f.name}`} />}
                 <span className="pf-div">{f.division}</span>
                 {f.rank != null && (
                   <b className="pf-rank">
@@ -365,6 +372,7 @@ export function ProFightersView() {
             { key: "loss", label: "Thua", type: "number", value: editing?.loss ?? 0 },
             { key: "draw", label: "Hòa", type: "number", value: editing?.draw ?? 0 },
             { key: "active", label: "Đang thi đấu", type: "switch", value: editing?.active ?? true },
+            { key: "photo", label: "Ảnh võ sĩ", type: "upload", uploadKind: "pro_fighter_photo", uploadShape: "r34", value: editing?.photoUrl ?? null },
           ]}
           onClose={() => setForm(null)}
           onSubmit={(v) =>
@@ -382,6 +390,7 @@ export function ProFightersView() {
                   loss: int(v.loss),
                   draw: int(v.draw),
                   active: !!v.active,
+                  photoUrl: (v.photo as string | null) ?? null,
                 },
               },
               { onSuccess: () => setForm(null) },

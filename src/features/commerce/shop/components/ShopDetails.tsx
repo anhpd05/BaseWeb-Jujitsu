@@ -79,8 +79,8 @@ export function ProductDetail({ id }: { id: number }) {
                 eyebrow: `Sản phẩm #${p.id}`,
                 fields: [
                   { key: "name", label: "Tên", value: p.name, required: true },
-                  { key: "imageUrl", label: "Ảnh bìa (link https://…, để trống = gỡ ảnh)", value: p.imageUrl ?? "" },
-                  { key: "images", label: `Ảnh thêm (mỗi dòng một link, tối đa ${MAX_PRODUCT_IMAGES})`, type: "textarea", value: p.images.join("\n") },
+                  { key: "imageUrl", label: "Ảnh bìa", type: "upload", uploadKind: "product", value: p.imageUrl },
+                  { key: "images", label: `Ảnh thêm (tối đa ${MAX_PRODUCT_IMAGES})`, type: "images", uploadKind: "product", max: MAX_PRODUCT_IMAGES, value: p.images.join("\n") },
                   { key: "price", label: "Giá mặc định", type: "number", min: 0, value: p.price },
                   { key: "display", label: "Giá gạch ngang (0 = không giảm giá)", type: "number", min: 0, value: p.display > p.price ? p.display : 0 },
                   { key: "active", label: "Đang bán", type: "switch", value: p.active },

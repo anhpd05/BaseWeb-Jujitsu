@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Alert, Button, Field, FormGrid, Icon, Input, Label, LinkButton, Modal, Select, Switch, Textarea } from "@/components/ui";
-import { useToast } from "@/store/toast";
+import { IMAGE_ACCEPT } from "@/api/competition/uploads";
+import { useImageUpload } from "@/lib/use-image-upload";
 import type { AnnouncementType } from "@/types/domain";
 import type { Announcement } from "@/api/competition/announcements";
 import { useSaveAnnouncement } from "../hooks";
@@ -15,7 +16,7 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
   position: number;
   onClose: () => void;
 }) {
-  const toast = useToast();
+  const imageUpload = useImageUpload("announcement");
   const save = useSaveAnnouncement();
   const [f, setF] = useState({
     type: n?.type ?? ("GENERAL" as AnnouncementType),
@@ -76,23 +77,26 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
       <div className="split an-form">
         <div className="field">
           <Label>Ảnh minh họa</Label>
-          <label className="upload an-upload">
+          <label className="upload an-upload" aria-busy={imageUpload.busy}>
             <input
               aria-label="Chọn ảnh minh họa"
               type="file"
-              accept="image/png,image/jpeg"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
+              accept={IMAGE_ACCEPT}
+              disabled={imageUpload.busy}
+              onChange={async (e) => {
+                const input = e.currentTarget;
+                const file = input.files?.[0];
                 if (!file) return;
-                if (file.size > 4 * 1024 * 1024) return toast("Ảnh vượt quá 4 MB. Chọn ảnh PNG/JPG nhỏ hơn.", "err");
-                set("image", URL.createObjectURL(file));
+                const url = await imageUpload.pick(file);
+                input.value = ""; // chọn lại đúng file cũ (sau khi gỡ) vẫn kích hoạt onChange
+                if (url) set("image", url);
               }}
             />
-            {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}
             {isImageUrl(f.image) && <img src={f.image!} alt="" />}
             {f.image && !isImageUrl(f.image) && <div className="ph-doc">ẢNH HIỆN CÓ</div>}
             <Icon name="image" />
-            <span>PNG/JPG/JPEG · tối đa 4 MB</span>
+            <span>{imageUpload.busy ? "Đang tải lên…" : "PNG/JPG/WebP · tối đa 4 MB"}</span>
           </label>
           {f.image && <LinkButton onClick={() => set("image", null)}>Gỡ ảnh</LinkButton>}
         </div>
