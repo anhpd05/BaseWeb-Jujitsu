@@ -1,7 +1,7 @@
 # Hosting (Hostinger)
 
 Live site: https://anhpddev.com
-Verified 2026-11-02: `/` redirects (307) to `/login`; `/login` and `/ket-qua` return 200.
+Verified 2026-12-10: `/` redirects (307) to `/lich-thi-dau` (set in `next.config.ts`); `/lich-thi-dau` returns 200.
 
 ## Plan
 
