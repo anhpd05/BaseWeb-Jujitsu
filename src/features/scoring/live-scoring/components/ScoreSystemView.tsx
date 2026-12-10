@@ -444,6 +444,10 @@ export function ScoreSystemView() {
                 { value: "round", label: "Chốt điểm hiệp", count: pendingTotal || undefined },
               ]}
             />
+            {/* Giám sát mở tab mới để bàn vẫn ở lại; đặt cạnh hàng tab nên tab nào cũng thấy */}
+            <Link className="ss-btn is-sm" href="/headjudge/headJudge" target="_blank" rel="noreferrer">
+              Giám sát ↗
+            </Link>
           </div>
 
           {setTab === "judges" && (
@@ -710,7 +714,7 @@ function Shell({ c, children }: { c: ReturnType<typeof useLiveCore>; children: R
           <nav className="ss-nav" aria-label="Màn trọng tài chính">
             {/* Bàn chấm toàn màn hình không có Topbar: hiện số lệnh chờ lên cloud và nút Gửi lại ngay trên thanh này */}
             {VENUE_MODE && <OutboxBadge buttonClass="ss-btn is-sm" />}
-            <Link className="ss-btn is-sm" href="/headjudge/headJudge">
+            <Link className="ss-btn is-sm" href="/headjudge/headJudge" target="_blank" rel="noreferrer">
               Giám sát
             </Link>
             <Link className="ss-btn is-sm" href="/headjudge/tournaments">
