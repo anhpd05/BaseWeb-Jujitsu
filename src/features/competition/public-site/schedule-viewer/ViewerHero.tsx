@@ -4,7 +4,7 @@ import { Eye, LocateFixed, SunMoon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { IScheduleBrand } from "./schedule-brand";
 import type { ISpotlightMatch, IViewerKpis, ViewerTheme } from "./viewer-types";
-import { feederText } from "./viewer-utils";
+import { feederText, pad } from "./viewer-utils";
 import ViewerRibbons from "./ViewerRibbons";
 import { DISPLAY_FONT, MONO_FONT, StatusChip } from "./ViewerMatCard";
 
@@ -29,12 +29,14 @@ function IdleHeroFx() {
 const rise = (i: number) => ({ "--sv-i": i }) as React.CSSProperties;
 
 // Nút trong băng hero: khung chung; màu tách riêng vì cn của repo không cho class sau đè class trước.
+// backdrop-blur chỉ từ md: trên điện thoại nền kính đã đậm hơn (--sv-glass), mà blur phải vẽ lại mỗi khung hình nền
+// động phía sau, đắt nhất trên máy yếu.
 const TOOL_BTN =
-  "min-h-11 items-center gap-2 border px-4 text-[13px] font-bold text-white backdrop-blur-sm transition-colors";
+  "min-h-11 items-center gap-2 border px-4 text-[13px] font-bold text-white transition-colors md:backdrop-blur-sm";
 // Nền tối mờ để chữ vẫn đọc được khi dải lụa chạy phía sau.
 const TOOL_IDLE =
   "border-white/25 bg-[var(--sv-glass-btn)] hover:border-white/40 hover:bg-[var(--sv-glass-btn-hover)]";
-const GLASS = "border border-white/15 bg-[var(--sv-glass)] backdrop-blur-md md:bg-[var(--sv-glass-md)]";
+const GLASS = "border border-white/15 bg-[var(--sv-glass)] md:bg-[var(--sv-glass-md)] md:backdrop-blur-md";
 
 // Một góc ở khung nổi bật: nhãn góc, tên (chưa có người thì "Thắng trận x"), đơn vị, vạch màu góc.
 function Fighter({ side, name, unit, feeder }: { side: "red" | "blue"; name: string; unit: string; feeder: number | null }) {
@@ -108,6 +110,22 @@ function Spotlight({ spot, emptyDay }: { spot: ISpotlightMatch | null; emptyDay:
   );
 }
 
+// Đồng hồ ở băng hero: giữ state giây trong component riêng để mỗi nhịp chỉ vẽ lại chữ giờ, không vẽ lại cả màn lịch
+// (hàng trăm trận). Rỗng lúc render server để HTML server và client khớp nhau.
+function HeroClock() {
+  const [now, setNow] = useState("");
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      setNow(`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`);
+    };
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className={cn(MONO_FONT, "text-[20px] font-semibold")}>{now}</span>;
+}
+
 // Băng hero của màn lịch: logo, tên giải, đồng hồ, nút tự cuộn và đổi nền, tiêu đề, 4 KPI, khung trận nổi bật.
 export default function ViewerHero({
   brand,
@@ -115,7 +133,6 @@ export default function ViewerHero({
   summary,
   kpis,
   spotlight,
-  now,
   autoFollow,
   onToggleFollow,
   theme,
@@ -126,7 +143,6 @@ export default function ViewerHero({
   summary: string;
   kpis: IViewerKpis;
   spotlight: ISpotlightMatch | null;
-  now: string;
   autoFollow: boolean;
   onToggleFollow: () => void;
   theme: ViewerTheme;
@@ -169,7 +185,7 @@ export default function ViewerHero({
             <div className={cn(GLASS, "flex min-h-11 flex-1 items-center justify-center gap-2 px-4 md:flex-none")}>
               <span className="h-2 w-2 rounded-full bg-[var(--sv-green)] shadow-[0_0_0_4px_var(--sv-clock-ring)]" />
               <span className="hidden text-[11px] font-bold uppercase tracking-[.12em] text-white/70 sm:inline">Cập nhật</span>
-              <span className={cn(MONO_FONT, "text-[20px] font-semibold")}>{now}</span>
+              <HeroClock />
             </div>
             {/* Mặc định bật cho màn phòng chờ; khán giả muốn tự kéo xem trận khác thì tắt. */}
             <button
@@ -207,10 +223,9 @@ export default function ViewerHero({
         <div className="mt-4 grid items-end gap-4 sm:mt-5 sm:gap-5 md:mt-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] xl:gap-8">
           <div>
             <h1
-              style={rise(0)}
               className={cn(
                 DISPLAY_FONT,
-                "sv-rise text-[42px] font-extrabold uppercase italic leading-[.92] tracking-[-.01em] [text-shadow:var(--sv-title-shadow)] lg:text-[64px] 2xl:text-[74px]",
+                "sv-rise-title text-[42px] font-extrabold uppercase italic leading-[.92] tracking-[-.01em] [text-shadow:var(--sv-title-shadow)] lg:text-[64px] 2xl:text-[74px]",
               )}
             >
               Lịch{" "}
@@ -242,7 +257,7 @@ export default function ViewerHero({
             aria-live="polite"
             aria-label="Trận đang diễn ra"
             style={rise(3)}
-            className="sv-rise relative overflow-hidden border border-white/20 shadow-[var(--sv-spot-shadow)] backdrop-blur-md [background:var(--sv-spot-bg)] before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-[var(--sv-live)] before:via-[var(--sv-live-2)] before:to-[var(--sv-yellow)]"
+            className="sv-rise relative overflow-hidden border border-white/20 shadow-[var(--sv-spot-shadow)] [background:var(--sv-spot-bg)] before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-[var(--sv-live)] before:via-[var(--sv-live-2)] before:to-[var(--sv-yellow)] md:backdrop-blur-md"
           >
             <Spotlight
               key={spotlight ? `${spotlight.match.id}-${spotlight.isLive}` : "none"}

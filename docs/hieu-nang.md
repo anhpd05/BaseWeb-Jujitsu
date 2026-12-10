@@ -41,6 +41,36 @@ Lần chạy đầu của `/lich-thi-dau` ra 40 (LCP 7,2 s) nhưng hai lần ch�
 
 Lỗi CORS trong console là do đo từ `localhost` gọi thẳng API `api.anhpddev.com`, không xảy ra ở `anhpddev.com`.
 
+## Đo lại `/lich-thi-dau` ngày 10/12/2026 (trước / sau)
+
+Cùng cách đo: `next build` + `next start -p 3217` với `NEXT_PUBLIC_API_URL=https://api.anhpddev.com`, Lighthouse 13.7
+giả lập điện thoại, mỗi phiên bản chạy 3–5 lần, lấy lần trung vị. Ảnh báo cáo:
+`slide-assets/lighthouse/lich-thi-dau-truoc.png` / `lich-thi-dau-sau.png`.
+
+| Chỉ số | Trước (3 lần) | Sau (5 lần) | Trung vị trước → sau |
+|---|---|---|---|
+| Performance | 46 · 46 · 47 | 70 · 70 · 79 · 71 · 80 | 46 → 71 |
+| LCP | 6,6 · 7,4 · 6,7 s | 1,2 s cả 5 lần | 6,6 s → 1,2 s |
+| TBT | 2,34 · 2,43 · 1,85 s | 2,19 · 2,27 · 0,83 · 1,89 · 0,77 s | 2,34 → 1,89 s |
+| Speed Index | 4,1 · 3,7 · 4,4 s | 3,8 · 4,1 · 3,9 · 3,7 · 3,3 s | 4,1 → 3,7 s |
+| CLS | 0 | 0 | 0 |
+
+Đã sửa (đúng nguyên nhân đọc được từ báo cáo và trace):
+
+1. **LCP:** phần tử LCP là tiêu đề "LỊCH THI ĐẤU", trước đây hiện dần từ `opacity: 0` (`sv-rise`). Phần tử còn opacity 0
+   chưa được tính LCP nên trình duyệt phải chờ khung hình animation đầu tiên, khung này bị hydrate chặn. Tiêu đề giờ chỉ
+   trượt lên (`sv-rise-title`, `src/styles/lich-thi-dau.css`), LCP bằng FCP.
+2. **Vẽ lại thừa:** đồng hồ giây nằm ở state của `ScheduleViewerClient`, nên mỗi giây cả màn (mọi thẻ sàn, hàng trăm
+   dòng trận) vẽ lại. Tách thành `HeroClock` trong `ViewerHero.tsx`, và bọc `ViewerMatCard` bằng `memo` để thẻ sàn có dữ
+   liệu không đổi bỏ qua lần vẽ lại khi đổi nền, bật/tắt tự cuộn hay poll 5 giây.
+3. **`backdrop-blur` chỉ từ `md`:** trên điện thoại nền kính đã đậm (`--sv-glass`), thanh lọc không dính nên không có gì để
+   làm mờ.
+
+TBT còn dao động 0,8–2,3 s: trace cho thấy một task ~600 ms (chưa nhân hệ số chậm) ở lần vẽ đầu, luồng chính đứng chờ
+GPU process. Chrome headless của Lighthouse vẽ bằng GPU phần mềm nên phần này nặng và thất thường; tắt hết animation
+(`--force-prefers-reduced-motion`) vẫn còn, nên không do animation. Điện thoại thật có GPU nên phần này dự kiến nhẹ hơn
+(suy luận, chưa đo trên máy thật).
+
 ## Đo bằng Chrome thật trên `anhpddev.com` (tab nền, mạng thật)
 
 `/`: TTFB 757 ms, load 4,2 s, 49 request (32 file font, ~190 KB script). Cùng kết luận: font là phần nặng nhất.

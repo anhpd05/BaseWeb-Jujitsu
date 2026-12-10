@@ -1,6 +1,5 @@
 // Brand images of the "Đại hội Thể thao toàn quốc lần thứ X - 2026" theme (public/assets/dai-hoi-x-2026/), cut from the
-// official identity PDF. Spread into <img {...DAI_HOI_IMG.logo} />. Catalogue and where to use: docs/design-tokens.md,
-// section "Theme Đại hội X - 2026".
+// official identity PDF. Spread into <img {...DAI_HOI_IMG.logo} />.
 
 const BASE = "/assets/dai-hoi-x-2026";
 

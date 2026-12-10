@@ -458,20 +458,6 @@ input.inp[type="date"],input.inp[type="time"],input.inp[type="datetime-local"]{c
 .champ.wait .n{color:var(--gold);font-size:22px;}
 .draft-band{background:repeating-linear-gradient(135deg,rgba(224,160,48,.14) 0 14px,rgba(224,160,48,.06) 14px 28px);box-shadow:inset 3px 0 0 var(--amber);color:var(--amberTx);font-family:var(--f-display);font-weight:700;padding:10px 16px;font-size:14px;letter-spacing:.01em;display:flex;align-items:center;gap:10px;}
 
-/* mat columns of the published schedule */
-.mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;}
-.mat-h{background:var(--panel);color:var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:8px;border-bottom:2px solid var(--red);}
-.mat-h .nm{font-family:var(--f-display);font-size:24px;line-height:1;letter-spacing:.02em;font-weight:800;font-style:italic;}
-.mat-h .meta{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);}
-.mat-h .meta b{color:var(--ink);font-weight:700;}
-.qi{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);background:var(--paper);}
-.qi.live{background:rgba(212,17,27,.1);box-shadow:inset 3px 0 0 var(--red);}
-.qi.done{opacity:.55;}
-.qi .tm{font-family:var(--f-display);font-size:20px;line-height:1;font-variant-numeric:tabular-nums;font-weight:800;}
-.qi .tm small{display:block;font-family:var(--f-body);font-size:10px;font-weight:700;color:var(--muted);margin-top:3px;letter-spacing:.06em;}
-.qi .pr{font-size:13px;line-height:1.35;min-width:0;}
-.qi .pr .c{font-family:var(--f-display);font-size:11.5px;font-weight:700;letter-spacing:.01em;color:var(--muted);}
-.qi .pr .p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .dot{display:inline-block;width:7px;height:7px;margin-right:6px;vertical-align:1px;}
 .dot.r{background:var(--red);} .dot.b{background:var(--blueLine);}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center;}
@@ -514,7 +500,6 @@ input.inp[type="date"],input.inp[type="time"],input.inp[type="datetime-local"]{c
   .ev-card{grid-template-columns:minmax(0,1fr);}
   .fgrid{grid-template-columns:minmax(0,1fr);}
   .kv{grid-template-columns:110px minmax(0,1fr);}
-  .mats{grid-template-columns:minmax(0,1fr);}
   .jgrid{grid-template-columns:minmax(0,1fr);}
 }
 @media (max-width:640px){

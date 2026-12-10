@@ -6,7 +6,7 @@ import { DaiHoiRibbons } from "@/components/patterns/DaiHoiRibbons";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { ApiError } from "@/lib/http";
 
-// Màn trạng thái: loading.tsx, error.tsx, not-found.tsx (docs/ui-rules.md mục 2), màn 403 của AppLayout và các trạng thái
+// Màn trạng thái: loading.tsx, error.tsx, not-found.tsx, màn 403 của AppLayout và các trạng thái
 // của AuthProvider trước khi vào khu.
 
 type FrameProps = { standalone?: boolean; title: string; code?: string; children: ReactNode } & Omit<HTMLAttributes<HTMLDivElement>, "title">;

@@ -14,10 +14,24 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "text"],
-      // Phạm vi đo: lớp logic dùng chung và component dùng chung (nơi test có giá trị); không đo trang, CSS, mock lớn.
-      include: ["src/lib/**", "src/components/ui/**", "src/components/layout/Access.tsx", "src/components/layout/withAccess.tsx", "src/features/identity/missions/**", "src/mocks/identity/missions.ts"],
-      exclude: ["src/**/*.test.{ts,tsx}", "src/lib/http/**", "src/lib/dai-hoi-assets.ts", "src/components/ui/icons.ts", "src/components/ui/index.ts"],
-      thresholds: { lines: 50, statements: 50 },
+      // Phạm vi đo: logic dùng chung (lib, gồm cả tầng HTTP), store toàn cục, component dùng chung và các feature có test
+      // (model thuần, màn có tương tác). Không đo trang, CSS, mock lớn.
+      include: [
+        "src/lib/**",
+        "src/store/**",
+        "src/components/ui/**",
+        "src/components/layout/Access.tsx",
+        "src/components/layout/withAccess.tsx",
+        "src/features/competition/schedule/model.ts",
+        "src/features/competition/events/model.ts",
+        "src/features/competition/athletes/**",
+        "src/features/identity/auth/register.ts",
+        "src/features/identity/auth/components/RegisterView.tsx",
+        "src/features/identity/missions/**",
+        "src/mocks/identity/missions.ts",
+      ],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/lib/dai-hoi-assets.ts", "src/components/ui/icons.ts", "src/components/ui/index.ts"],
+      thresholds: { lines: 50, statements: 50, functions: 50 },
     },
   },
 });

@@ -15,7 +15,6 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
 import { Alert, Badge, Button, LinkButton, PageHeader, SearchInput, Select } from "@/components/ui";
@@ -57,7 +56,6 @@ const screenReaderInstructions = { draggable: "Nhấn Space để nhấc trận,
 
 /** OPS-05 · Lịch thi đấu: mat board (draft) → save → publish. Matches move by drag and drop or by category round. */
 export function ScheduleView() {
-  const router = useRouter();
   const toast = useToast();
   const { eventId } = useCurrentEvent();
   const { data: matches = [] } = useMatches(eventId);
@@ -147,7 +145,7 @@ export function ScheduleView() {
         }
         actions={
           <>
-            <Button variant="ghost" icon="monitor" onClick={() => router.push("/btc/schedule/preview")}>
+            <Button variant="ghost" icon="monitor" href={`/lich-thi-dau?eventId=${eventId}`} target="_blank">
               Mở màn khán giả
             </Button>
             <Button variant="ghost" icon="calendar" onClick={() => setDialog({ kind: "day" })}>

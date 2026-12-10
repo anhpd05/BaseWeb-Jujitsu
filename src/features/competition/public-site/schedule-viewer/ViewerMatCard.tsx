@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { IViewerMat, IViewerMatch, ViewerStatus } from "./viewer-types";
 import { feederText } from "./viewer-utils";
@@ -296,7 +296,7 @@ const HEADERS = [
 
 // Thẻ một sàn: ô "SÀN n" theo màu sàn, giờ bắt đầu / kết thúc, tiến độ, rồi bảng trận (lg+) hoặc khối dọc (dưới lg).
 // `matches` là danh sách đã lọc; tiến độ và trạng thái sàn tính trên toàn bộ trận của sàn.
-export default function ViewerMatCard({
+function ViewerMatCard({
   mat,
   matches,
   highlightLive,
@@ -408,3 +408,7 @@ export default function ViewerMatCard({
     </article>
   );
 }
+
+// memo: màn lịch vẽ lại cả cây khi đổi nền, bật/tắt tự cuộn hay poll trả về; sàn có `mat`/`matches` giữ nguyên tham
+// chiếu (useMemo của màn + TanStack Query giữ object cũ khi dữ liệu không đổi) thì bỏ qua, không dựng lại các dòng trận.
+export default memo(ViewerMatCard);

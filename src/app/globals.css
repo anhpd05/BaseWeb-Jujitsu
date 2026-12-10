@@ -33,7 +33,7 @@
 @import "../styles/dai-hoi.css";
 @import "../styles/lich-thi-dau.css";
 
-/* Tailwind utilities mapped to the design tokens (bg-paper, text-brand, font-display…). Token reference: docs/design-tokens.md */
+/* Tailwind utilities mapped to the design tokens (bg-paper, text-brand, font-display…). */
 @theme inline {
   --color-ground: var(--ground);
   --color-panel: var(--panel);

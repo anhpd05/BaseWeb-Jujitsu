@@ -102,6 +102,17 @@
   animation-delay: calc(var(--sv-i) * 70ms);
 }
 
+/* Tiêu đề là phần tử LCP của trang: chỉ trượt lên, không mờ từ 0. Phần tử còn opacity 0 chưa được tính LCP, nên mờ dần
+   thì LCP phải chờ khung hình animation đầu tiên, mà khung đó bị hydrate chặn trên máy yếu. */
+@keyframes sv-rise-move {
+  from {
+    transform: translateY(16px);
+  }
+}
+.sv-rise-title {
+  animation: sv-rise-move 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 /* Chữ "thi đấu": trắng → xanh nhạt, thêm vệt sáng vàng quét qua chậm. Vệt nằm ngoài hộp chữ ở hai đầu chu kỳ nên lúc
    nghỉ không thấy gì. */
 @keyframes sv-shine {
@@ -203,6 +214,7 @@
   .sv-pulse,
   .sv-badge-pulse,
   .sv-rise,
+  .sv-rise-title,
   .sv-shine,
   .sv-tick,
   .sv-swap {
