@@ -5,23 +5,28 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { listOrders } from "@/api/commerce/shop";
 import { logout } from "@/api/identity/auth";
+import { leaveDesk } from "@/api/scoring/venue";
 import { Icon } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useCurrentEvent } from "@/features/competition/events";
 import { useRegistrationSummary } from "@/features/competition/registration";
+import { VenueEventCard } from "@/features/scoring/live-scoring";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
-import { NAV, ROLE_INFO } from "@/lib/navigation";
+import { NAV, OPEN_HEADJUDGE_SCREENS, ROLE_INFO } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
+import { isVenueDesk } from "@/lib/venue-desk";
 import { useSidebarStore } from "@/store/sidebar";
 
 const LIVE_LABEL = { LIVE: "Trực tiếp", UPCOMING: "Sắp diễn ra", ENDED: "Đã kết thúc" } as const;
 
 // Thanh menu bên trái của khu đang dùng (lấy từ useAuth): logo, nút Thu gọn, menu theo nhóm (bấm tiêu đề nhóm để đóng/mở),
 // thẻ giải đang diễn ra, nút Công khai và Thoát. Thu gọn hoặc màn tablet: chỉ còn icon; điện thoại: thanh dưới.
+// Khu trọng tài chính trên laptop sân: thẻ giải lấy từ laptop, không có nút Công khai (cần Internet), Thoát là rời bàn.
 export function Sidebar({ active }: { active: string }) {
   const { area: role, user } = useAuth();
-  const { event, eventId } = useCurrentEvent();
+  const venueDesk = isVenueDesk(role);
+  const { event, eventId } = useCurrentEvent(!venueDesk);
   const { collapsed, closedGroups, toggleGroup, hydrate } = useSidebarStore();
   // Nạp trạng thái đã lưu sau khi trang hiện, để lần vẽ đầu giống nhau giữa server và trình duyệt.
   useEffect(() => hydrate(), [hydrate]);
@@ -71,7 +76,14 @@ export function Sidebar({ active }: { active: string }) {
               )}
               <div id={itemsId} className="navg-items">
                 {g.items.map((it) => (
-                  <Link key={it.key} href={`/${role}/${it.key}`} title={it.title} className={cn("navi", it.key === active && "on")}>
+                  <Link
+                    key={it.key}
+                    href={`/${role}/${it.key}`}
+                    title={it.title}
+                    className={cn("navi", it.key === active && "on")}
+                    // Màn chiếu, tablet ở sân: mỗi màn một tab riêng, bàn điều khiển vẫn mở ở tab này.
+                    {...(role === "headjudge" && OPEN_HEADJUDGE_SCREENS.includes(it.key) && { target: "_blank", rel: "noopener" })}
+                  >
                     <span style={{ display: "flex" }}>
                       <Icon name={it.icon} />
                     </span>
@@ -85,7 +97,8 @@ export function Sidebar({ active }: { active: string }) {
         })}
       </nav>
       <div className="me">
-        {event && (
+        {venueDesk && <VenueEventCard />}
+        {!venueDesk && event && (
           <div className="livecard" title={event.name}>
             <span className={cn("lv", event.status === "LIVE" && "on")}>
               {event.status === "LIVE" && <i />}
@@ -95,12 +108,19 @@ export function Sidebar({ active }: { active: string }) {
           </div>
         )}
         <div className="me-acts">
-          <Link href={`/lich-thi-dau${eventId ? `?eventId=${eventId}` : ""}`} className="me-btn" title="Trang công khai">
-            <Icon name="globe" size={14} />
-            <span className="l">Công khai</span>
-          </Link>
-          {/* Chỉ đăng xuất; AuthProvider thấy mất phiên sẽ xóa cache và chuyển về /login (một lần điều hướng). */}
-          <button type="button" className="me-btn" title="Đăng xuất" onClick={() => void logout()}>
+          {!venueDesk && (
+            <Link href={`/lich-thi-dau${eventId ? `?eventId=${eventId}` : ""}`} className="me-btn" title="Trang công khai">
+              <Icon name="globe" size={14} />
+              <span className="l">Công khai</span>
+            </Link>
+          )}
+          {/* Chỉ đăng xuất (hoặc rời bàn); AuthProvider thấy mất phiên sẽ xóa cache và chuyển về /login. */}
+          <button
+            type="button"
+            className="me-btn"
+            title={venueDesk ? "Rời bàn" : "Đăng xuất"}
+            onClick={() => void (venueDesk ? leaveDesk() : logout())}
+          >
             <Icon name="logout" size={14} />
             <span className="l">Thoát</span>
           </button>

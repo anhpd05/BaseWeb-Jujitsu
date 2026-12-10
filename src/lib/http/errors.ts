@@ -185,7 +185,43 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   ORDER_PAYMENT_EXPIRED: "Đơn đã quá hạn thanh toán.",
   CANCEL_REASON_REQUIRED: "Nhập lý do hủy đơn.",
   REFUND_NOTE_REQUIRED: "Nhập mã giao dịch chuyển khoản hoàn tiền.",
+  // Scoring — laptop sân (scoring-venue).
+  DESK_CODE_INVALID: "Mã bàn không đúng.",
+  DESK_TOKEN_INVALID: "Phiên bàn đã hết hạn. Nhập lại mã bàn.",
+  ANOTHER_MATCH_OPEN: "Laptop đang chấm dở một trận khác. Ghi kết quả trận đó trước khi vào trận mới.",
+  MATCH_NOT_OPENABLE: "Trận đã đấu, là trận Bye hoặc chưa đủ hai VĐV nên không vào chấm được.",
+  MATCH_NOT_IN_DAY_PACKAGE: "Trận không có trong gói ngày của laptop. Kéo lại gói ngày rồi thử lại.",
+  NO_MATCH_OPEN: "Laptop chưa mở trận nào. Vào chấm một trận trước.",
+  CLOCK_RUNNING: "Đồng hồ đang chạy. Tạm dừng trước rồi làm lại.",
+  CLOCK_STOPPED: "Đồng hồ hiệp đã hết giờ.",
+  COMMAND_INVALID: "Lệnh không hợp lệ.",
+  VENUE_ERROR: "Laptop sân gặp lỗi khi ghi dữ liệu. Thử lại.",
+  VENUE_TIMEOUT: "Laptop sân không phản hồi. Kiểm tra venue còn chạy rồi thử lại.",
+  STALE_COMMAND: "Đồng hồ vừa đổi hiệp hoặc trận. Xem lại màn hình rồi bấm lại.",
+  PIN_INVALID: "PIN không đúng, đã dùng hoặc đã hết hạn. Xin trọng tài chính cấp PIN mới.",
+  PENDING_NOT_FOUND: "Yêu cầu ghép đã hết hạn hoặc đã được xử lý.",
+  JUDGE_NOT_SEATED: "Máy này không còn ngồi ghế giám định. Ghép lại bằng PIN mới.",
+  SEAT_TAKEN: "Ghế này đang có giám định. Gỡ người đang ngồi trước rồi duyệt lại.",
+  JUDGE_SESSION_INVALID: "Phiên giám định đã hết. Ghép lại bằng PIN mới.",
+  ROUND_STALE: "Hiệp trên máy đã cũ, bấm Làm mới để sang hiệp mới.",
+  SHEET_SUBMITTED: "Phiếu điểm đã gửi, không sửa được. Mở lại phiếu để sửa.",
+  SHEET_APPROVED: "Phiếu điểm hiệp này đã được duyệt, không sửa được.",
+  SHEET_NOT_SUBMITTED: "Phiếu chưa gửi nên không cần mở lại.",
+  MATCH_ENDED: "Trận đã có kết quả, không chấm hay chỉnh đồng hồ được nữa.",
+  ROUND_NOT_CURRENT: "Chỉ duyệt được hiệp đang chấm.",
+  ROUND_APPROVED: "Hiệp này đã duyệt. Muốn đổi điểm thì bấm vào ô điểm để sửa.",
+  ROUND_NOT_APPROVED: "Hiệp này chưa duyệt.",
+  SEAT_NOT_APPROVED: "Ghế này không có điểm được duyệt ở hiệp này.",
+  NO_JUDGES: "Chưa có giám định nào ngồi ghế.",
+  OT_ALREADY_USED: "Trận đã có hiệp phụ, chỉ được tạo một lần.",
+  ROUNDS_NOT_APPROVED: "Duyệt xong hiệp chính cuối rồi mới tạo hiệp phụ.",
+  ROUNDS_APPROVED: "Đã duyệt điểm hiệp nào đó nên không đặt lại toàn trận được.",
+  OT_CONFIRM_REQUIRED: "Trận chưa hòa.",
+  MATCH_NOT_ENDED: "Trận chưa có kết quả. Ghi kết quả trận rồi mới sang trận kế.",
 };
+
+/** Câu hiện cho người dùng theo mã lỗi (lệnh socket của venue không đi qua axios); mã lạ → câu mặc định. */
+export const messageForCode = (code: string) => MESSAGE_BY_CODE[code] ?? FALLBACK.business;
 
 // Chuỗi viết hoa có gạch dưới như "INVALID_CREDENTIALS" là mã lỗi, không phải câu cho người đọc.
 const ERROR_CODE_PATTERN = /^[A-Z][A-Z0-9_]+$/;

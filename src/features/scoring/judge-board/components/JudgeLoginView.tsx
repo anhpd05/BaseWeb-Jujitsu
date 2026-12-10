@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { JUDGE_POSITIONS, requestPairing, useLive, useLiveCore, type JudgePos } from "@/features/scoring/live-scoring";
+import { judgeControls, JUDGE_POSITIONS, useLive, useLiveCore, useVenueSocket, type JudgePos } from "@/features/scoring/live-scoring";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 
@@ -10,7 +10,7 @@ import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 const STATUS = {
   idle: { cls: "", text: "Nhập PIN do trọng tài chính cung cấp, chọn vị trí rồi bấm Gửi." },
   badpin: { cls: "is-bad", text: "PIN phải gồm đúng 6 chữ số." },
-  used: { cls: "is-bad", text: "PIN đã được dùng cho phiên khác. Xin trọng tài chính cấp PIN mới." },
+  used: { cls: "is-bad", text: "PIN không đúng, đã dùng hoặc đã hết hạn. Xin trọng tài chính cấp PIN mới." },
   waiting: { cls: "is-wait", text: "Đã gửi, đang chờ trọng tài chính duyệt…" },
   rejected: { cls: "is-bad", text: "Trọng tài chính đã từ chối. Kiểm tra PIN và vị trí rồi gửi lại." },
   approved: { cls: "is-ok", text: "Đã duyệt. Đang mở bảng chấm…" },
@@ -20,11 +20,12 @@ const STATUS = {
 // dòng trạng thái → nút Gửi). Được duyệt thì sau 0,9 giây mở bảng chấm /judge/judgeBoard.
 export function JudgeLoginView() {
   const router = useRouter();
+  useVenueSocket("pending");
   const c = useLiveCore();
   const { pin, pinPos, pair, patch } = useLive();
   const st = STATUS[pair];
   const waiting = pair === "waiting";
-  const send = () => !waiting && pair !== "approved" && requestPairing();
+  const send = () => !waiting && pair !== "approved" && void judgeControls.submitPin();
 
   useEffect(() => {
     if (pair !== "approved") return;

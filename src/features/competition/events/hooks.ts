@@ -7,12 +7,15 @@ import { useWorkspace } from "./store";
 
 export const eventKeys = { all: ["events"] as const };
 
-export const useEvents = () => useQuery({ queryKey: eventKeys.all, queryFn: api.listEvents });
+export const useEvents = (enabled = true) => useQuery({ queryKey: eventKeys.all, queryFn: api.listEvents, enabled });
 
-/** The event selected in the topbar picker. Nothing picked yet (or the picked one was deleted): the live event, else the first. */
-export function useCurrentEvent() {
+/**
+ * The event selected in the topbar picker. Nothing picked yet (or the picked one was deleted): the live event, else the
+ * first. enabled=false: không hỏi cloud (khu trọng tài chính chạy trên laptop sân).
+ */
+export function useCurrentEvent(enabled = true) {
   const eventId = useWorkspace((s) => s.eventId);
-  const { data, ...rest } = useEvents();
+  const { data, ...rest } = useEvents(enabled);
   const event = data?.find((e) => e.id === eventId) ?? data?.find((e) => e.status === "LIVE") ?? data?.[0];
   return { event, eventId: event?.id ?? eventId, ...rest };
 }

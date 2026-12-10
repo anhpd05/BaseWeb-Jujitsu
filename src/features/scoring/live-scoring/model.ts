@@ -3,8 +3,9 @@ import { pad2 } from "@/lib/format";
 // Live scoring model. The rules here are the MMA engine the legacy system uses; Jujitsu rules are not decided yet.
 
 export type Corner = "red" | "blue";
-export type JudgePos = "J1" | "J2" | "J3" | "J4" | "J5";
-export const JUDGE_POSITIONS: JudgePos[] = ["J1", "J2", "J3", "J4", "J5"];
+/** Ba ghế giám định mỗi sàn (như JUDGE_SEAT_COUNT của venue). */
+export type JudgePos = "J1" | "J2" | "J3";
+export const JUDGE_POSITIONS: JudgePos[] = ["J1", "J2", "J3"];
 
 /** One judge's raw counters for one corner. */
 /** `warn` (cảnh cáo) chỉ ghi nhận để in phiếu như mma, không đổi điểm. */
@@ -24,16 +25,40 @@ export const CRITERIA = [
 const stats = (o: Partial<Stats>): Stats => ({ ...blankStats(), ...o });
 
 export type ScoreState = "scoring" | "sent" | "approved" | "skipped";
-export type JudgeScore = { red: Stats; blue: Stats; state: ScoreState };
+/**
+ * `win`: điểm thắng hiệp đã chốt khi duyệt (venue; bàn có thể đã sửa tay). Không có thì tính từ số đếm.
+ * `resubmit`: phiếu đang sửa lại sau khi đã nộp (venue); bàn duyệt hiệp lúc này thì bản hiện tại được tính.
+ */
+export type JudgeScore = { red: Stats; blue: Stats; state: ScoreState; win?: { red: number; blue: number }; resubmit?: true };
+
+/** Phiếu được tính khi bàn duyệt hiệp (luật approveRound của venue): đã gửi, hoặc đã nộp rồi mở lại để sửa. */
+export const countsOnApprove = (x: JudgeScore | undefined) => !!x && (x.state === "sent" || (x.state === "scoring" && !!x.resubmit));
 export type RoundScores = { display?: boolean } & Partial<Record<JudgePos, JudgeScore>>;
 
+/** Kết quả trận venue lưu khi bàn ghi kết quả (tên trường như update_match_result của MMA). */
+export type MatchResult = {
+  win_corner: "RED" | "BLUE";
+  result_type: string | null;
+  finish_round: number | null;
+  finish_time: string | null;
+  win_method_desc: string | null;
+};
+
 export type ClockStatus = "IDLE" | "RUNNING" | "PAUSED" | "STOPPED";
+/** Đồng hồ phụ theo hiệp; `rem` là số giây còn lại tại mốc bắt đầu. */
 export type SubTimer = { on: boolean; base: number; t0: number | null; rem: number };
-export type Medical = { used: number; on: boolean; t0: number | null };
+/** Break giữ riêng số giây lúc dừng, và trạng thái popup độc lập với cờ chạy. */
+type BreakTimer = SubTimer & { shown: boolean; frozen: number | null };
+/** Quỹ y tế theo trận; cả hai góc dùng clock riêng, không tích lũy. */
+export type Medical = { base: number; used: number; on: boolean; t0: number | null };
+/** Các đích hợp lệ khi bắt đầu hoặc dừng y tế. */
+export type MedicalCorner = Corner | "both";
+type MedicalClocks = Record<Corner, Medical> & { both: Omit<Medical, "used"> };
 export type LogLine = [time: string, actor: string, pos: string, message: string];
 
 export type JudgeSeat = { pos: JudgePos; name: string; online: boolean };
-export type PendingPair = { pos: JudgePos; name: string; at: string };
+/** Yêu cầu ghép ghế chờ duyệt; `token`: pendingToken của venue (backend giả không có). */
+export type PendingPair = { pos: JudgePos; name: string; at: string; token?: string };
 export type PairState = "idle" | "badpin" | "used" | "waiting" | "rejected" | "approved";
 export type ConnState = "online" | "reconnecting" | "offline";
 export type JudgeBoardState = "active" | "sending" | "submitted" | "error";
@@ -52,18 +77,46 @@ export type LiveState = {
   round: number;
   otUsed: boolean;
   ot: boolean;
-  brk: SubTimer;
+  brk: BreakTimer;
   td: SubTimer;
-  med: { red: Medical; blue: Medical };
+  med: MedicalClocks;
   judges: JudgeSeat[];
   pending: PendingPair[];
   rounds: Record<string, RoundScores>;
+  /** Số hiệp chính của trận, venue gửi kèm state (backend giả không có). */
+  roundCount?: number;
+  /** Hiệp của đồng hồ (venue): hết giờ thì đồng hồ sang hiệp sau trước khi bàn duyệt; backend giả dùng `round`. */
+  timerRound?: number;
+  /** Trận đã có kết quả (venue): mọi lệnh chấm, đồng hồ bị từ chối. */
+  ended?: boolean;
+  result?: MatchResult | null;
   logs: LogLine[];
   pin: string;
   pinPos: JudgePos;
   pair: PairState;
   judge: JudgeBoard;
 };
+
+const BREAK_SECONDS = 60;
+const TAKEDOWN_SECONDS = 20;
+const MEDICAL_SECONDS = 180;
+
+/** Các đồng hồ phụ mới của một hiệp, đều đang tắt. */
+export function newRoundClocks() {
+  return {
+    brk: { on: false, base: BREAK_SECONDS, rem: BREAK_SECONDS, t0: null, shown: false, frozen: null },
+    td: { on: false, base: TAKEDOWN_SECONDS, rem: TAKEDOWN_SECONDS, t0: null },
+  };
+}
+
+/** Quỹ y tế mới, dùng khi mở hoặc đặt lại trận. */
+export function newMedicalClocks(): MedicalClocks {
+  const both = { base: MEDICAL_SECONDS, on: false, t0: null };
+  return { red: { ...both, used: 0 }, blue: { ...both, used: 0 }, both };
+}
+
+/** Số hiệp chính mặc định của backend giả; venue gửi giá trị của trận. */
+export const LOCAL_ROUND_COUNT = 2;
 
 export function initialLive(): LiveState {
   return {
@@ -76,17 +129,16 @@ export function initialLive(): LiveState {
     round: 1,
     otUsed: false,
     ot: false,
-    brk: { on: false, base: 60, t0: null, rem: 60 },
-    td: { on: false, base: 20, t0: null, rem: 20 },
-    med: { red: { used: 34, on: false, t0: null }, blue: { used: 0, on: false, t0: null } },
+    ...newRoundClocks(),
+    med: newMedicalClocks(),
+    roundCount: LOCAL_ROUND_COUNT,
+    timerRound: 1,
     judges: [
       { pos: "J1", name: "Trần Văn Khải", online: true },
       { pos: "J2", name: "Lê Minh Châu", online: true },
       { pos: "J3", name: "Nguyễn Thị Thu", online: true },
-      { pos: "J4", name: "", online: false },
-      { pos: "J5", name: "", online: false },
     ],
-    pending: [{ pos: "J4", name: "Phạm Quốc Hưng", at: "09:31" }],
+    pending: [],
     rounds: {
       1: {
         display: true,
@@ -96,7 +148,6 @@ export function initialLive(): LiveState {
       },
     },
     logs: [
-      ["09:31:04", "Hệ thống", "J4", "Yêu cầu ghép PIN ở vị trí J4"],
       ["09:29:40", "Trọng tài chính", "—", "Bắt đầu hiệp 1"],
       ["09:28:12", "Trọng tài chính", "—", "Vào chấm trận"],
       ["09:28:02", "J1", "J1", "Đã ghép thành công"],
@@ -110,19 +161,52 @@ export function initialLive(): LiveState {
   };
 }
 
+/** Chế độ venue, chưa có trận từ laptop: phần dùng chung để trống, không hiện dữ liệu mẫu của initialLive(). */
+export const NO_MATCH: Partial<LiveState> = {
+  matchId: null,
+  status: "IDLE",
+  t0: null,
+  round: 1,
+  timerRound: 1,
+  ot: false,
+  otUsed: false,
+  ...newRoundClocks(),
+  med: newMedicalClocks(),
+  roundCount: undefined,
+  judges: [],
+  pending: [],
+  rounds: { 1: {} },
+  logs: [],
+  ended: false,
+  result: null,
+};
+
 // ---------- scoring formulas ----------
 
 /** Technical points: 2 × (+2) + takedowns + strikes. */
 export const technical = (s: Stats) => 2 * s.plus2 + s.td + s.str;
 
-/** Winning points derived from the technical gap (10 for the leader, 7–9 for the other), minus penalties. */
+/**
+ * Điểm thắng hiệp theo computeDerived của MMA (venue tính cùng công thức): chênh điểm kỹ thuật 0 → 10-10, ≤10 → 10-9,
+ * ≤20 → 10-8, >20 → 10-7; trừ điểm trừ vào điểm thắng; ra biên ≥ 3 hoặc trừ điểm ≥ 2 thì điểm thắng 0.
+ */
 export function winningPoints(a: Stats, b: Stats) {
   const ta = technical(a);
   const tb = technical(b);
   const d = Math.abs(ta - tb);
-  const lo = d === 0 ? 10 : d <= 3 ? 9 : d <= 6 ? 8 : 7;
-  return { red: Math.max(0, (ta >= tb ? 10 : lo) - a.minus), blue: Math.max(0, (tb >= ta ? 10 : lo) - b.minus) };
+  const lo = d === 0 ? 10 : d <= 10 ? 9 : d <= 20 ? 8 : 7;
+  const score = (s: Stats, base: number) => (s.oob >= 3 || s.minus >= 2 ? 0 : Math.max(0, base - s.minus));
+  return { red: score(a, ta >= tb ? 10 : lo), blue: score(b, ta >= tb ? lo : 10) };
 }
+
+/** Lý do điểm thắng của một góc về 0 theo luật trên (như cột Comment của MMA), không bị phạt thì "". */
+export const zeroReason = (s: Stats) => (s.oob >= 3 ? "ra biên 3 lần" : s.minus >= 2 ? "trừ điểm 2 lần" : "");
+
+/** Điểm thắng hiệp của một phiếu: điểm đã chốt khi duyệt nếu có, không thì tính từ số đếm. */
+export const judgePoints = (x: JudgeScore) => x.win ?? winningPoints(x.red, x.blue);
+
+/** Khóa hiệp đang chấm trong `rounds`: hiệp phụ là "OT". */
+export const scoringKey = (l: Pick<LiveState, "ot" | "round">) => (l.ot ? "OT" : String(l.round));
 
 // ---------- clocks ----------
 
@@ -131,24 +215,55 @@ export const mmss = (sec: number) => {
   return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
 };
 
-/** Seconds left on a sub-timer (break / takedown) at `now`. */
-export const subRemaining = (t: SubTimer, now: number) => (t.t0 ? Math.max(0, t.rem - (now - t.t0) / 1000) : t.rem);
+/** Dạng M:SS cho màn chiếu; tùy màn có thêm một chữ số thập phân. */
+export function displayTime(sec: number, tenths = false) {
+  const units = Math.ceil(sec * (tenths ? 10 : 1));
+  const whole = tenths ? Math.floor(units / 10) : units;
+  return `${Math.floor(whole / 60)}:${pad2(whole % 60)}${tenths ? `.${units % 10}` : ""}`;
+}
+
+/** Số giây đã trôi theo giờ venue; khoảng chờ trước mốc bắt đầu không trừ giờ. */
+const elapsed = (t0: number | null, now: number) => t0 === null ? 0 : Math.max(0, (now - t0) / 1000);
+
+/** Số giây còn lại của takedown, kể cả khi dừng giữa chừng. */
+export const takedownRemaining = (t: SubTimer, now: number) => Math.max(0, t.rem - (t.on ? elapsed(t.t0, now) : 0));
+
+/** Takedown đã dừng vẫn hiện cho đến khi reset hoặc hết giờ. */
+export const takedownVisible = (t: SubTimer) => t.on || t.rem < t.base;
+
+/** Số giây Break; giữ số đã chốt khi dừng và popup vẫn hiện. */
+export const breakRemaining = (t: BreakTimer, now: number) =>
+  t.on ? Math.max(0, t.base - elapsed(t.t0, now)) : t.shown ? (t.frozen ?? t.base) : t.base;
+
+/** Break tự động chỉ hiện từ mốc bắt đầu thực tế, và không hiện khi hiệp chạy. */
+export const breakVisible = (l: Pick<LiveState, "brk" | "status">, now: number) =>
+  l.brk.shown && l.status !== "RUNNING" && (l.brk.t0 === null || now >= l.brk.t0);
 
 /** Seconds left on the round clock at `now`. */
 export const mainRemaining = (l: Pick<LiveState, "status" | "rem" | "t0">, now: number) => (l.status === "RUNNING" && l.t0 ? Math.max(0, l.rem - (now - l.t0) / 1000) : l.rem);
 
-export const medicalUsed = (m: Medical, now: number) => m.used + (m.on && m.t0 ? (now - m.t0) / 1000 : 0);
+/** Số giây đã dùng của một góc, cả phần đang chạy. */
+export const medicalUsed = (m: Medical, now: number) => m.used + (m.on ? elapsed(m.t0, now) : 0);
+
+/** Số giây y tế còn lại; cờ chạy giữ nguyên khi hết quỹ. */
+export const medicalRemaining = (m: MedicalClocks[MedicalCorner], now: number) =>
+  Math.max(0, m.base - ("used" in m ? medicalUsed(m, now) : m.on ? elapsed(m.t0, now) : 0));
+
+/** Một popup y tế trên màn chiếu, ưu tiên đỏ, xanh, rồi cả hai. */
+export const activeMedicalCorner = (med: MedicalClocks): MedicalCorner | null =>
+  med.red.on ? "red" : med.blue.on ? "blue" : med.both.on ? "both" : null;
 
 // ---------- aggregates ----------
 
-/** Per-judge approved totals, vote counts and grand totals over all rounds (approved scores only). */
+/** Tổng và số phiếu theo điểm đã duyệt của các hiệp chính, không cộng OT. */
 export function tally(l: Pick<LiveState, "rounds">) {
   const perJudge: Partial<Record<JudgePos, { red: number; blue: number }>> = {};
-  Object.values(l.rounds).forEach((R) => {
+  Object.entries(l.rounds).forEach(([key, R]) => {
+    if (key === "OT") return;
     JUDGE_POSITIONS.forEach((j) => {
       const x = R[j];
       if (!x || x.state !== "approved") return;
-      const w = winningPoints(x.red, x.blue);
+      const w = judgePoints(x);
       const p = (perJudge[j] ??= { red: 0, blue: 0 });
       p.red += w.red;
       p.blue += w.blue;
@@ -164,6 +279,34 @@ export function tally(l: Pick<LiveState, "rounds">) {
     totals.blue += p!.blue;
   });
   return { perJudge, votes, totals };
+}
+
+/** Số ô cảnh cáo trên Trình chiếu 2 (cộng dồn cả trận, chặn ở số này). */
+export const WARNING_BOXES = 5;
+
+/** Giá trị lớn nhất mà quá nửa số phiếu ghi bằng hoặc cao hơn: 3 phiếu ra trung vị, 2 phiếu ra số nhỏ hơn, rỗng ra 0. */
+const majority = (v: number[]) => (v.length ? [...v].sort((a, b) => b - a)[Math.floor(v.length / 2)] : 0);
+
+/**
+ * Cảnh cáo cả trận cho Trình chiếu 2, cùng quy tắc màn chiếu MMA; chỉ hiển thị, không đổi điểm. Hiệp có phiếu đã duyệt
+ * lấy số đa số của các phiếu đã duyệt (ghế bị bỏ qua không tính). Hiệp đang chấm theo thời gian thực: mỗi ghế đang ngồi
+ * một phiếu, tính đủ ít nhất 3 ghế (ghế thiếu là 0) để một cú bấm đầu hiệp chưa lên màn. Hiệp khác không tính.
+ */
+export function matchWarnings(l: Pick<LiveState, "rounds" | "judges" | "round" | "ot">) {
+  const live = l.ot ? "OT" : String(l.round);
+  const sum = { red: 0, blue: 0 };
+  for (const [key, R] of Object.entries(l.rounds)) {
+    const approved = JUDGE_POSITIONS.flatMap((j) => (R[j]?.state === "approved" ? [R[j]] : []));
+    let votes: (JudgeScore | undefined)[];
+    if (approved.length) votes = approved;
+    else if (key === live) {
+      votes = l.judges.filter((s) => s.online || s.name).map((s) => R[s.pos]);
+      while (votes.length < 3) votes.push(undefined);
+    } else continue;
+    sum.red += majority(votes.map((x) => x?.red.warn ?? 0));
+    sum.blue += majority(votes.map((x) => x?.blue.warn ?? 0));
+  }
+  return { red: Math.min(sum.red, WARNING_BOXES), blue: Math.min(sum.blue, WARNING_BOXES) };
 }
 
 export const STATUS_LABEL: Record<ClockStatus, string> = { IDLE: "Chờ", RUNNING: "Đang chạy", PAUSED: "Tạm dừng", STOPPED: "Đã dừng" };

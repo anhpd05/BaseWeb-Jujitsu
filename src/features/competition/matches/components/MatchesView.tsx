@@ -10,8 +10,9 @@ import { PERMS } from "@/lib/permissions";
 import type { MatchDTO } from "@/api/competition/matches";
 import { useDays, useMatches } from "../hooks";
 import { ExportScoreModal } from "./ExportScoreModal";
-import { FightRow, kgOf } from "./FightRow";
+import { kgOf } from "./FightRow";
 import { MatchDialogs, useMatchDialogs } from "./MatchDialogs";
+import { MatchTable } from "./MatchTable";
 
 type Sort = "bout" | "time" | "cat" | "status";
 type Tab = "FIGHTING" | "SCHEDULED" | "FINISHED" | "all";
@@ -26,7 +27,7 @@ const SORT_KEY: Record<Sort, (m: MatchDTO) => number> = {
   status: (m) => ({ FIGHTING: 0, SCHEDULED: 1, FINISHED: 2, BYE: 3 })[m.status] * 1e6 + (m.day ?? 9) * 1e5 + (m.time ? toMin(m.time) : 99999),
 };
 
-/** OPS-06 · Trận đấu — VIMMA layout: live fight cards on top, the full fight card list below. */
+/** OPS-06 · Trận đấu: live fight cards on top, then every match as an MMA-style table (STT, red over blue). */
 export function MatchesView() {
   const router = useRouter();
   const { eventId } = useCurrentEvent();
@@ -204,7 +205,7 @@ export function MatchesView() {
 
       <section className="panel">
         <div className="panel-h">
-          <b className="h2">Thẻ đấu đầy đủ</b>
+          <b className="h2">Danh sách trận</b>
           <span className="badge">{rows.length} trận</span>
         </div>
         {all.length === 0 && (
@@ -225,14 +226,14 @@ export function MatchesView() {
             {filtering && filtered.length === 0 ? <Button onClick={() => setF(EMPTY)}>Xóa bộ lọc</Button> : tab !== "all" && <Button onClick={() => setTab("all")}>Xem tất cả trận</Button>}
           </EmptyState>
         )}
-        {page.rows.map((m) => (
-          <FightRow
-            key={m.id}
-            m={m}
-            onClick={() => dialogs.open("detail", m)}
-            showDay
-            extra={
+        {page.rows.length > 0 && (
+          <MatchTable
+            rows={page.rows}
+            start={page.page * page.size + 1}
+            onOpen={(m) => dialogs.open("detail", m)}
+            actions={(m) => (
               <>
+                <IconButton icon="eye" label="Xem chi tiết" onClick={() => dialogs.open("detail", m)} />
                 <Access perm={PERMS.MATCHES_RECORD_RESULT} hide>
                   <IconButton icon="edit" label="Sửa kết quả" onClick={() => dialogs.open("edit", m)} />
                 </Access>
@@ -240,12 +241,12 @@ export function MatchesView() {
                   <IconButton icon="file" label="Truy xuất điểm" onClick={() => dialogs.open("score", m)} />
                 </Access>
               </>
-            }
+            )}
           />
-        ))}
+        )}
         {rows.length > 0 && (
           <div className="card-f">
-            <span>Bấm vào trận để xem chi tiết · bút: sửa kết quả · tệp: truy xuất điểm</span>
+            <span>Bấm vào trận hoặc nút mắt để xem chi tiết · bút: sửa kết quả · tệp: truy xuất điểm</span>
             <Pager p={page} />
           </div>
         )}

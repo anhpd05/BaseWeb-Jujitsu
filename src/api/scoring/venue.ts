@@ -3,6 +3,7 @@
 // Internet drops: the laptop holds the day package, opens matches "tạm" and forwards S1 / scoring operations to
 // scoring·writer over kênh V when it can; the writer publishes E1 match.finished to competition.
 import { venueClient } from "@/lib/http";
+import { setDeskToken } from "@/lib/venue-mode";
 import type { MatchDTO, ResultInput, Side } from "@/api/competition/matches";
 
 /** One mat of the day as the "choose a mat" screen shows it. */
@@ -59,3 +60,24 @@ export const finishMatch = (id: string, result: ResultInput) => venueClient.post
 
 /** Stable id for one opening of a match. */
 export const newOpenId = () => `open-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Head-judge desk login with the laptop's desk code; the token goes in `x-desk-token` (venueClient adds it). */
+export const deskLogin = (code: string) => venueClient.post<{ token: string }>("/desk/login", { code });
+
+/** "Rời bàn": venue thu hồi token, rồi xoá token ở trình duyệt (venue không trả lời vẫn xoá); mọi tab cùng thoát. */
+/** Bàn tạo PIN 6 số (một lần, 5 phút) cho một máy giám định mới; chưa mở trận → 409 NO_MATCH_OPEN. */
+export const createPin = () => venueClient.post<{ pin: string; judgeId: string }>("/pins");
+
+export async function leaveDesk() {
+  await venueClient.post("/desk/logout").catch(() => undefined);
+  setDeskToken(null);
+}
+
+/** Event and day of the day package the laptop holds, or null before `pull`. */
+export type VenueContext = { eventId: string; eventName: string; day: number; date: string; publishedAt: string | null };
+export const getVenueContext = () => venueClient.get<VenueContext | null>("/context");
+
+/** Commands queued for the cloud writer (badge on the desk). `error`: the 4xx that stopped the queue. */
+export type OutboxStatus = { pending: number; error: string | null };
+/** Bàn bấm "Gửi lại" khi hàng bị dừng: venue bỏ lỗi và gửi lại lệnh đầu hàng ngay. */
+export const retryOutbox = () => venueClient.post<OutboxStatus>("/outbox/retry");

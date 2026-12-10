@@ -83,6 +83,7 @@ Màu số liệu trong dải hero (`SignatureBand`) tự suy ra từ nhãn qua `
 | `--podium2`, `--podium3` | Khối bục hạng 2 / hạng 3 (hạng 1 dùng `--gold`) |
 | `--track` | Phần trống của thanh tiến độ, đai, vòng |
 | `--tv`, `--black` | Nền màn trình chiếu (`--tv`: navy đậm pha đen) |
+| `--sb-red`, `--sb-blue`, `--sb-head`, `--sb-warn`, `--sb-idle` | Trình chiếu 1, 2 (theo màn chiếu MMA): góc Đỏ / Xanh, ô tiêu đề, ô cảnh cáo đã đánh dấu, ô giám định chưa có điểm |
 
 ## Chữ (font)
 

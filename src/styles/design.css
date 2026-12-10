@@ -99,7 +99,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* ---------- fight cards (thẻ đấu) ---------- */
 .fight{display:grid;grid-template-columns:64px minmax(0,1fr) 150px minmax(0,1fr) 110px;align-items:center;gap:10px;padding:14px 18px;border-top:1px solid var(--line);}
-.fight.is-link{cursor:pointer;} .fight.is-link:hover{background:var(--hover);}
 .fmat{font-family:var(--f-display);font-size:13px;font-weight:700;color:var(--muted);}
 .fside{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .fside.r{align-items:flex-end;text-align:right;padding-right:12px;border-right:4px solid var(--red);}
@@ -117,8 +116,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .fst{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-family:var(--f-display);font-size:13px;font-weight:700;color:var(--muted);text-align:right;}
 .fst.on{color:var(--redTx);} .fst.done{color:var(--gold);}
 .fst i{width:7px;height:7px;border-radius:50%;background:var(--red);animation:vmPulse 1.2s infinite;flex-shrink:0;}
-.fight.x{grid-template-columns:64px minmax(0,1fr) 150px minmax(0,1fr) 110px auto;}
-.fx{display:flex;gap:6px;}
 .fmat small{display:block;font-family:var(--f-body);font-size:11px;font-weight:500;color:var(--faint);text-transform:none;}
 .livegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;}
 .livebox{display:flex;flex-direction:column;padding:0;border:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--red);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/store/toast";
 import type { AthleteSnapshot } from "@/types/domain";
 import * as api from "@/api/competition/registrations";
-import { summarizeRegistrations } from "@/api/competition/dashboard";
+import { breakdownRegistrations, summarizeRegistrations } from "@/api/competition/dashboard";
 
 export const registrationKeys = {
   all: ["registrations"] as const,
@@ -25,6 +25,15 @@ export const useRegistrationSummary = (eventId: string, enabled: boolean) =>
     queryFn: () => api.listRegistrations(eventId),
     enabled: enabled && eventId !== "",
     select: summarizeRegistrations,
+  });
+
+/** Người đã duyệt theo giới tính và top đơn vị, cùng cache và cùng điều kiện quyền như useRegistrationSummary. */
+export const useRegistrationBreakdown = (eventId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: registrationKeys.byEvent(eventId),
+    queryFn: () => api.listRegistrations(eventId),
+    enabled: enabled && eventId !== "",
+    select: breakdownRegistrations,
   });
 
 /**

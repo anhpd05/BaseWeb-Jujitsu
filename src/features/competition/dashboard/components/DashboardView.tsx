@@ -9,13 +9,14 @@ import { stageOf, useCategories } from "@/features/competition/categories";
 import { useCurrentEvent } from "@/features/competition/events";
 import { FightRow, kgOf, useMatches, type MatchDTO } from "@/features/competition/matches";
 import { useRegistrationSummary } from "@/features/competition/registration";
+import { DashStats } from "./DashStats";
 import { DAI_HOI_IMG, medalImage } from "@/lib/dai-hoi-assets";
 import { formatDate } from "@/lib/format";
 import { hasPermission } from "@/lib/permissions";
 
 type Todo = { tone?: "red"; icon: IconName; title: string; sub: string; href: string };
 
-/** BTC-01 · Tổng quan, theme Đại hội X: hero key visual (trận đang đấu hoặc tên giải), KPI, thẻ đấu trong ngày, việc cần xử lý. */
+/** BTC-01 · Tổng quan, theme Đại hội X: hero key visual (trận đang đấu hoặc tên giải), 4 KPI, thống kê giải, thẻ đấu trong ngày, việc cần xử lý. */
 export function DashboardView() {
   const router = useRouter();
   const { user } = useAuth();
@@ -23,7 +24,8 @@ export function DashboardView() {
   const { data: categories = [] } = useCategories(eventId);
   const { data: matches = [] } = useMatches(eventId);
   // Tài khoản không có quyền xem hồ sơ vẫn thấy tổng quan; ô số liệu hồ sơ hiện "—".
-  const { data: s } = useRegistrationSummary(eventId, hasPermission(user, "REGISTRATIONS_LIST"));
+  const canSeeRegs = hasPermission(user, "REGISTRATIONS_LIST");
+  const { data: s } = useRegistrationSummary(eventId, canSeeRegs);
 
   if (!event) return null;
 
@@ -124,10 +126,21 @@ export function DashboardView() {
             {s && <small>/{s.athletes}</small>}
           </b>
           <span>VĐV đã duyệt</span>
+          <em className={s?.pendingEntries ? "is-warn" : undefined}>
+            {!canSeeRegs ? "Không có quyền xem hồ sơ" : !s ? "Đang tải…" : s.pendingEntries ? `${s.pendingEntries} hồ sơ chờ duyệt` : "Không có hồ sơ chờ duyệt"}
+          </em>
         </button>
-        <button type="button" onClick={() => router.push("/btc/approval")}>
-          <b className="c-red">{s?.pendingEntries ?? "—"}</b>
-          <span>Hồ sơ chờ duyệt</span>
+        <button type="button" onClick={() => router.push("/btc/clubs")}>
+          <b>{s?.clubs ?? "—"}</b>
+          <span>Đơn vị tham gia</span>
+          <em>{s ? `${s.totalRegistrations} hồ sơ đăng ký` : "—"}</em>
+        </button>
+        <button type="button" onClick={() => router.push("/btc/draw")}>
+          <b>{categories.length}</b>
+          <span>Nội dung thi đấu</span>
+          <em>{finished} nội dung có vô địch</em>
+          {/* eslint-disable-next-line @next/next/no-img-element -- decorative medal, the label already says it */}
+          <img className="dash-medal" {...medalImage(1)} alt="" />
         </button>
         <button type="button" onClick={() => router.push("/btc/matches")}>
           <b>
@@ -135,17 +148,11 @@ export function DashboardView() {
             <small>/{real.length}</small>
           </b>
           <span>Trận đã/đang đấu</span>
-        </button>
-        <button type="button" onClick={() => router.push("/btc/draw")}>
-          <b>
-            {finished}
-            <small>/{categories.length}</small>
-          </b>
-          <span>Nội dung có vô địch</span>
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative medal, the label already says it */}
-          <img className="dash-medal" {...medalImage(1)} alt="" />
+          <em className={live.length ? "is-live" : undefined}>{live.length ? `${live.length} trận đang đấu` : `${real.length - played} trận chưa đấu`}</em>
         </button>
       </div>
+
+      <DashStats eventId={eventId} categories={categories} matches={real} canSeeRegs={canSeeRegs} />
 
       <div className="dash-body">
         <section className="dash-main" aria-labelledby="dash-today">
