@@ -1,0 +1,41 @@
+/* /btc/draw/[catId] · Chi tiết sơ đồ chia 4 mục (bd-*). Cây sơ đồ dùng chung nằm ở draw.css (bk-*). */
+@layer components {
+.bd-toc{
+  display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;
+  & a{
+    display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;
+    font-size:12px;font-weight:700;color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 1px var(--line3);
+    &:hover{background:var(--raise);}
+    &:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+  }
+  & a span{font-family:var(--f-display);font-size:14px;color:var(--redTx);}
+}
+.bd-sec{margin-bottom:28px;scroll-margin-top:72px;}
+.bd-h{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;
+  font-family:var(--f-display);font-size:22px;font-weight:800;text-transform:uppercase;color:var(--ink);
+  & small{font-family:var(--f-body);font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+}
+.bd-n{
+  display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;
+  background:var(--redSolid);color:var(--white);font-size:18px;
+}
+.bd-h-acts{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-family:var(--f-body);text-transform:none;}
+.bd-win{color:var(--greenTx);}
+.bd-code{color:var(--muted);}
+.bd-round{display:inline-block;padding:2px 8px;background:var(--raise);font-size:11px;font-weight:700;color:var(--muted);}
+.bd-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 18px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);}
+.bd-empty{padding:28px 12px;text-align:center;color:var(--muted);}
+/* Dòng trận đang diễn ra và dòng nhà vô địch được làm nổi bằng nền token nhạt + vạch trái. */
+.tbl tr.is-live > td{background:var(--redBg);}
+.tbl tr.is-live > td:first-child{box-shadow:inset 3px 0 0 var(--red);}
+.tbl tr.is-gold > td{background:color-mix(in srgb,var(--gold) 12%,transparent);}
+.tbl tr.is-gold > td:first-child{box-shadow:inset 3px 0 0 var(--gold);}
+@media (max-width:640px){
+  .bd-h{font-size:19px;}
+  .bd-h-acts{margin-left:0;width:100%;}
+}
+@media print{
+  .bd-toc,.bd-h-acts{display:none;}
+}
+}

@@ -31,22 +31,25 @@ export function KnockoutTree({ bracket, onMatchClick }: { bracket: BracketDTO; o
     e.preventDefault();
     onMatchClick?.(m);
   };
+  // Chỉ vẽ đường nối khi mỗi vòng có đúng một nửa số trận của vòng trước (cây đủ cặp).
+  const linked = bracket.rounds.every((rd, i) => i === 0 || rd.matches.length * 2 === bracket.rounds[i - 1].matches.length);
   return (
     <div className="tw bk-wrap">
-      <div className="bk" style={{ gridTemplateColumns: `repeat(${bracket.rounds.length + 1},max-content)` }}>
-        {bracket.rounds.map((rd) => (
+      <div className={cn("bk", linked && "is-linked")} style={{ gridTemplateColumns: `repeat(${bracket.rounds.length + 1},max-content)` }}>
+        {bracket.rounds.map((rd, ri) => (
           <div key={rd.label} className="bk-col">
             <div className="hd">
               {rd.label}
               <small>{rd.matches.filter((m) => !m.bye).length} trận</small>
             </div>
             <div className="bd">
-              {rd.matches.map((m) => {
+              {rd.matches.map((m, mi) => {
+                const slot = ri === bracket.rounds.length - 1 ? "is-end" : mi % 2 ? "is-down" : "is-up";
                 const click = onMatchClick && !m.bye;
                 return (
+                  <div key={m.id} className={cn("bk-slot", slot)}>
                   <div
-                    key={m.id}
-                    className={cn("bm", m.status === "FIGHTING" && "live", click && "is-click")}
+                    className={cn("bm", m.bye && "is-bye", m.status === "FIGHTING" && "live", click && "is-click")}
                     {...(click && {
                       role: "button",
                       tabIndex: 0,
@@ -58,10 +61,11 @@ export function KnockoutTree({ bracket, onMatchClick }: { bracket: BracketDTO; o
                   >
                     <div className="mh2">
                       <span>{m.bye ? "ĐẶC CÁCH" : `TRẬN ${m.bout ? `#${m.bout}` : "· chưa có số"}`}</span>
-                      <span className={m.status === "FIGHTING" ? "c-red" : ""}>{m.bye ? "BYE" : MATCH_STATUS[m.status].label}</span>
+                      <span className={m.status === "FIGHTING" ? "c-red" : ""}>{m.bye ? "BYE" : m.status === "FIGHTING" ? "ĐANG ĐẤU" : MATCH_STATUS[m.status].label}</span>
                     </div>
                     <BoxSide m={m} k="red" />
                     <BoxSide m={m} k="blue" />
+                  </div>
                   </div>
                 );
               })}
@@ -71,12 +75,14 @@ export function KnockoutTree({ bracket, onMatchClick }: { bracket: BracketDTO; o
         <div className="bk-col is-champ">
           <div className="hd">Vô địch</div>
           <div className="bd">
-            <div className={cn("champ", !champ && "wait")}>
-              <span className="trophy">
-                <Icon name="trophy" />
-              </span>
-              <div className="n">{champ?.name ?? "Chờ kết quả"}</div>
-              <div className="u">{champ?.unit ?? (bracket.finalFighting ? "Chung kết đang diễn ra" : "Chưa xác nhận người thắng chung kết")}</div>
+            <div className="bk-slot">
+              <div className={cn("champ", !champ && "wait")}>
+                <span className="trophy">
+                  <Icon name="trophy" />
+                </span>
+                <div className="n">{champ?.name ?? "Chờ kết quả"}</div>
+                <div className="u">{champ?.unit ?? (bracket.finalFighting ? "Chung kết đang diễn ra" : "Chưa xác nhận người thắng chung kết")}</div>
+              </div>
             </div>
           </div>
         </div>
