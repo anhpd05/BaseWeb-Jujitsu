@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
+// `next dev` chặn tài nguyên dev khi trang mở bằng host khác localhost (điện thoại giám định vào http://<IP LAN>:3010).
+// FE và venue cùng chạy trên laptop sân nên host của NEXT_PUBLIC_VENUE_URL chính là IP LAN cần cho phép.
+const venueUrl = process.env.NEXT_PUBLIC_VENUE_URL;
+const venueHost = venueUrl ? new URL(venueUrl).hostname : "";
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: venueHost && venueHost !== "localhost" ? [venueHost] : [],
   reactStrictMode: true,
   // Hostinger caps threads per account: avoid spawning one build worker per CPU.
   experimental: { cpus: 1 },
