@@ -7,7 +7,7 @@ import { listApproved, listCategories, listDisciplines, setCategoryLocked } from
 
 export const categoryKeys = {
   byEvent: (eventId: string) => ["categories", eventId] as const,
-  approved: (categoryId: string) => ["categories", "approved", categoryId] as const,
+  approved: (eventId: string, categoryId: string) => ["categories", "approved", eventId, categoryId] as const,
   disciplines: ["disciplines"] as const,
 };
 
@@ -17,7 +17,7 @@ export const useCategories = (eventId: string) =>
 
 export const useDisciplines = () => useQuery({ queryKey: categoryKeys.disciplines, queryFn: listDisciplines });
 
-export const useApprovedList = (categoryId: string) => useQuery({ queryKey: categoryKeys.approved(categoryId), queryFn: () => listApproved(categoryId) });
+export const useApprovedList = (eventId: string, categoryId: string) => useQuery({ queryKey: categoryKeys.approved(eventId, categoryId), queryFn: () => listApproved(eventId, categoryId), enabled: eventId !== "" });
 
 export const useSetLocked = () =>
   useApiMutation((v: { id: string; name: string; locked: boolean }) => setCategoryLocked(v.id, v.locked), {

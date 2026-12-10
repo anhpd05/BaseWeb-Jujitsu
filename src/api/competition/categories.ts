@@ -2,6 +2,7 @@
 // /admin/categories, /admin/disciplines.
 import { competition } from "@/lib/http";
 import type { BracketState, BracketType, CategoryProgress, CategoryType, Gender } from "@/types/domain";
+import { listRegistrations } from "./registrations";
 
 export type CategorySummary = {
   id: string;
@@ -178,8 +179,24 @@ export const getCategory = (id: string) => competition.get<ICategoryResponse>(`/
 export const listDisciplines = () =>
   competition.get<IDisciplineResponse[]>("/admin/disciplines").then((disciplines) => disciplines.map(toDisciplineSummary));
 
-/** Every approved person (team members listed under their lead). (Chưa có ở BE: còn chạy mock.) */
-export const listApproved = (categoryId: string) => competition.get<ApprovedPerson[]>(`/categories/${categoryId}/approved`);
+/** Mọi người đã duyệt của một hạng mục (thành viên đội nằm ngay dưới trưởng nhóm). Lấy từ danh sách hồ sơ thật của giải
+ * (BE chưa có route riêng), chỉ giữ hồ sơ CONFIRMED của đúng hạng mục. */
+export async function listApproved(eventId: string, categoryId: string): Promise<ApprovedPerson[]> {
+  const registrations = await listRegistrations(eventId);
+  return registrations
+    .filter((r) => r.status === "CONFIRMED" && r.category.id === categoryId)
+    .flatMap((r) => {
+      const person = (p: { fullName: string; dob: string | null; gender: Gender }, role: ApprovedPerson["role"]): ApprovedPerson => ({
+        name: p.fullName,
+        dob: p.dob,
+        gender: p.gender,
+        unit: r.unit.name,
+        color: r.unit.color,
+        role,
+      });
+      return r.isTeam ? [person(r.athlete, "Trưởng nhóm"), ...r.members.map((m) => person(m, "Thành viên"))] : [person(r.athlete, "Cá nhân")];
+    });
+}
 
 /** A locked category accepts no registration changes. */
 export const setCategoryLocked = (categoryId: string, locked: boolean) => competition.post(`/admin/categories/${categoryId}/${locked ? "lock" : "unlock"}`);
