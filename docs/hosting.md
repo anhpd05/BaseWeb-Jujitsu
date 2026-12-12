@@ -43,6 +43,19 @@ Teammates need collaborator access to the private repo (GitHub > Settings > Coll
 | `experimental.cpus` | `1` (in `next.config.ts`) | Without it Next.js opens 61 build workers (it counts host CPUs) and the build dies with `OS can't spawn worker thread (os error 11)`. The 120-process cap is the likely limit. |
 | Environment variables | none (toàn bộ dùng mock) | Gọi BE thật thì đặt `NEXT_PUBLIC_API_URL=https://api.anhpddev.com` và `NEXT_PUBLIC_REAL_SERVICES=identity`, rồi build lại (giá trị được nhúng lúc build). FE ở `anhpddev.com` và API ở `api.anhpddev.com` cùng site nên cookie refresh `SameSite=Strict` của admin vẫn được gửi. Origin HTTPS chính xác của FE phải có trong `CORS_ORIGINS` của gateway (request gửi kèm cookie); domain khác site như `cms.aixstar.bond` không gửi được cookie refresh nên refresh luôn 401. Server FE phải gọi được `${NEXT_PUBLIC_API_URL}/api/identity/.well-known/jwks.json` (proxy kiểm JWT). Deploy ở domain khác `anhpddev.com` thì đặt thêm `SITE_URL` cho sitemap/robots. |
 
+## Chấm điểm bằng venue trên VPS
+
+Bàn trọng tài chính, giám định, màn chiếu trên `https://anhpddev.com` gọi venue ở `https://venue.anhpddev.com` (BE
+`scoring-venue`, xem `BE-Jujitsu/Docs/api-scoring-venue.md` mục 7). Bật bằng biến build trên Hostinger, rồi build lại:
+
+| Biến | Giá trị |
+|---|---|
+| `NEXT_PUBLIC_VENUE_URL` | `https://venue.anhpddev.com/api/venue` |
+| `NEXT_PUBLIC_REAL_SERVICES` | thêm `venue,scoring` vào danh sách đang có |
+
+Không đặt hai biến này thì màn chấm dùng store giả trong trình duyệt, không qua venue. `https://anhpddev.com` phải nằm
+trong `CORS_ORIGIN` của venue (đã ghi trong `docker-compose.apps.yml`).
+
 ## Troubleshooting
 
 - hPanel: Websites > anhpddev.com > Dashboard > "Triển khai cuối cùng" > "Xem chi tiết" shows the build log.
