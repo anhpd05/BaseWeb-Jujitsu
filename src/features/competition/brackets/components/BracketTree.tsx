@@ -98,9 +98,10 @@ export function RoundRobinRounds({ bracket, onMatchClick }: { bracket: BracketDT
       {bracket.rounds.map((rd) => (
         <div key={rd.label} className="stack bk-rr-round">
           <h3 className="h3 bk-rr-h">{rd.label}</h3>
-          <Table className="bk-rr-tbl" minWidth={720}>
+          <Table className="bk-rr-tbl" minWidth={776}>
               <thead className="sr-only">
                 <tr>
+                  <th className="stt" scope="col">STT</th>
                   <th>Trận</th>
                   <th>Góc đỏ</th>
                   <th>Tỷ số</th>
@@ -110,8 +111,9 @@ export function RoundRobinRounds({ bracket, onMatchClick }: { bracket: BracketDT
                 </tr>
               </thead>
               <tbody>
-                {rd.matches.map((m) => (
+                {rd.matches.map((m, i) => (
                   <Tr key={m.id} hover onActivate={onMatchClick ? () => onMatchClick(m) : undefined}>
+                    <td className="stt">{i + 1}</td>
                     <td className="nw bk-rr-bout">{boutLabel(m, "Chưa có số")}</td>
                     <td>
                       <Corner corner="red" side={{ ...m.red, state: "" }} nameStyle={{ fontWeight: m.red.state === "win" ? 700 : 500 }} />

@@ -142,9 +142,10 @@ export function ProEventsView() {
           </EmptyState>
         ) : (
           <>
-            <Table minWidth={900}>
+            <Table minWidth={956}>
               <thead>
                 <tr>
+                  <th className="stt" scope="col">STT</th>
                   <th>Event</th>
                   <th className="r">Bắt đầu</th>
                   <th>Địa điểm</th>
@@ -154,10 +155,11 @@ export function ProEventsView() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((e) => {
+                {rows.map((e, i) => {
                   const withResult = e.bouts.filter((b) => b.result).length;
                   return (
                     <Tr key={e.id} onActivate={() => setCardId(e.id)}>
+                      <td className="stt">{i + 1}</td>
                       <td>
                         <div className="pr-ev">
                           {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}

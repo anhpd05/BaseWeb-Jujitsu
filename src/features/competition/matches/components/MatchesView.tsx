@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, CardFooter, CardHeader, EmptyState, ErrorState, FilterBar, FilterItem, Icon, IconButton, Input, LinkButton, LoadingState, PageHeader, Pager, SearchInput, Select, SignatureBand, Tabs, usePagination } from "@/components/ui";
 import { Access } from "@/components/layout/Access";
 import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
@@ -12,12 +12,13 @@ import { MATCH_STATUS } from "../model";
 import { ExportScoreModal } from "./ExportScoreModal";
 import { kgOf } from "./FightRow";
 import { MatchDialogs, useMatchDialogs } from "./MatchDialogs";
-import { MatchTable } from "./MatchTable";
+import { MatchTable, matchRowId } from "./MatchTable";
 
 type Sort = "bout" | "time" | "cat" | "status";
 type Tab = "FIGHTING" | "SCHEDULED" | "FINISHED" | "all";
-const SORT_LABEL: Record<Sort, string> = { status: "Theo trạng thái", bout: "Theo số trận", time: "Theo giờ", cat: "Theo nội dung" };
-const EMPTY = { q: "", cat: "all", day: "all", t1: "", t2: "", sort: "status" as Sort };
+const SORT_LABEL: Record<Sort, string> = { bout: "Theo số trận", status: "Theo trạng thái", time: "Theo giờ", cat: "Theo nội dung" };
+// Mặc định xếp theo số trận tăng dần (trận đã kết thúc vẫn nằm đúng chỗ); trận chưa có số xuống cuối.
+const EMPTY = { q: "", cat: "all", day: "all", t1: "", t2: "", sort: "bout" as Sort };
 
 const toMin = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 const SORT_KEY: Record<Sort, (m: MatchDTO) => number> = {
@@ -71,9 +72,28 @@ export function MatchesView() {
   }
   if (f.t1) chips.push({ key: "t1", label: `Từ ${f.t1}` });
   if (f.t2) chips.push({ key: "t2", label: `Đến ${f.t2}` });
-  if (f.sort !== "status") chips.push({ key: "sort", label: SORT_LABEL[f.sort] });
+  if (f.sort !== EMPTY.sort) chips.push({ key: "sort", label: SORT_LABEL[f.sort] });
   const filtering = chips.length > 0 || !!q;
   const ready = !!ev.event && !ev.isError && !matchesQ.isError && !!matchesQ.data;
+
+  // Mở màn: nhảy tới trang có trận đang đấu và cuộn tới dòng đó, chỉ một lần khi danh sách tải xong (lần làm mới sau
+  // không kéo người dùng khỏi chỗ đang xem).
+  const opened = useRef(false);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const liveIdx = ready ? rows.findIndex((m) => m.status === "FIGHTING") : -1;
+  useEffect(() => {
+    if (!ready || opened.current) return;
+    opened.current = true;
+    if (liveIdx < 0) return;
+    page.go(Math.floor(liveIdx / page.size));
+    setFocusId(rows[liveIdx].id);
+  }, [ready, liveIdx, page, rows]);
+  useEffect(() => {
+    if (!focusId) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(matchRowId(focusId))?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    setFocusId(null);
+  }, [focusId]);
 
   const header = (
       <PageHeader
@@ -204,35 +224,23 @@ export function MatchesView() {
         <div className="livegrid">
           {live.map((m) => (
             <button key={m.id} type="button" className="livebox" onClick={() => dialogs.open("detail", m)}>
-              <div className="lb-h">
+              <span className="lb-h">
                 <span>
-                  {m.slotName ?? "—"} · {m.roundLabel} · {kgOf(m.categoryName)}
+                  {m.bout ? `#${m.bout}` : "—"} · {m.slotName ?? "—"} · {m.roundLabel} · {kgOf(m.categoryName)}
                 </span>
                 <span>{m.time ?? ""}</span>
-              </div>
-              {(["red", "blue"] as const).map((c) => (
-                <div key={c} className={`lb-c ${c}`}>
-                  <span>
-                    <b>{m[c].name}</b>
-                    <small>{m[c].unitShort}</small>
-                  </span>
-                  <i>{c === "red" ? m.scoreRed : m.scoreBlue}</i>
-                </div>
-              ))}
-              <div className="lb-f">
-                <span>
-                  <small>Trận</small>
-                  {m.bout ? `#${m.bout}` : "—"}
-                </span>
-                <span>
-                  <small>Ngày</small>
-                  {m.day && m.date ? `${m.day} · ${formatDate(m.date)}` : "—"}
-                </span>
-                <span>
-                  <small>Nội dung</small>
-                  {m.categoryAgeGroup || "—"}
-                </span>
-              </div>
+              </span>
+              <span className="lb-v">
+                <b className="lb-r" title={m.red.name}>
+                  {m.red.name}
+                </b>
+                <i>
+                  {m.scoreRed}:{m.scoreBlue}
+                </i>
+                <b className="lb-b" title={m.blue.name}>
+                  {m.blue.name}
+                </b>
+              </span>
             </button>
           ))}
         </div>

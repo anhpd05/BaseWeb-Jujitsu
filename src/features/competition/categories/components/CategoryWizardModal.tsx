@@ -202,9 +202,10 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
           </div>
           {gender === "X" && <Help>Duo System có thể để trống hạng cân.</Help>}
           <Card>
-            <Table minWidth={460} className="wt-wizard-table">
+            <Table minWidth={516} className="wt-wizard-table">
                 <thead>
                   <tr>
+                    <th className="stt" scope="col">STT</th>
                     <th className="wt-wizard-kg">Hạng cân (kg)</th>
                     <th>Tên sẽ tạo</th>
                     <th>Mã</th>
@@ -214,6 +215,7 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i}>
+                      <td className="stt">{i + 1}</td>
                       <td>
                         <Input aria-label={`Hạng cân dòng ${i + 1}`} invalid={!!r.kg && gender !== "X" && !/^\+?\d+(\.\d+)?$/.test(r.kg.trim())} value={r.kg} onChange={(e) => setKgs(kgs.map((k, j) => (j === i ? e.target.value : k)))} placeholder="VD: 62" />
                       </td>

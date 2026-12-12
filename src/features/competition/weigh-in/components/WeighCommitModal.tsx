@@ -42,9 +42,10 @@ export function WeighCommitModal({ eventId, day, corners, stats, onClose }: { ev
           Còn {stats.pending} góc chưa cân — các trận liên quan chưa được chốt.
         </Alert>
       )}
-      <Table minWidth={480}>
+      <Table minWidth={536}>
           <thead>
             <tr>
+              <th className="stt" scope="col">STT</th>
               <th>Trận</th>
               <th>Nội dung</th>
               <th>Hệ quả</th>
@@ -53,13 +54,14 @@ export function WeighCommitModal({ eventId, day, corners, stats, onClose }: { ev
           <tbody>
             {affected.length === 0 ? (
               <tr>
-                <td colSpan={3} className="wg-none">
+                <td colSpan={4} className="wg-none">
                   Không có trận nào cần xử lý: mọi trận đã đủ hai góc đạt cân.
                 </td>
               </tr>
             ) : (
-              affected.map((o) => (
+              affected.map((o, i) => (
                 <tr key={o.matchId}>
+                  <td className="stt">{i + 1}</td>
                   <td className="num">#{o.bout}</td>
                   <td className="wg-small">{o.category}</td>
                   <td>

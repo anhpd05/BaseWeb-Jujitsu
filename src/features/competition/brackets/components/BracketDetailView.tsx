@@ -124,10 +124,10 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
           <span className="bd-n">1</span>Danh sách VĐV tham gia<small>{b.participants.length} VĐV</small>
         </h2>
         <Card>
-          <Table minWidth={560}>
+          <Table minWidth={616}>
             <thead>
               <tr>
-                <th className="r">STT</th>
+                <th className="stt" scope="col">STT</th>
                 <th>Họ và tên</th>
                 <th>Năm sinh</th>
                 <th>Đơn vị</th>
@@ -136,7 +136,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
             <tbody>
               {b.participants.map((p, i) => (
                 <tr key={p.entryId} className="hov">
-                  <td className="num r">{i + 1}</td>
+                  <td className="stt">{i + 1}</td>
                   <td>
                     <b>{p.name}</b>
                   </td>
@@ -193,9 +193,10 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
           {matches.length === 0 ? (
             <EmptyState title="Chưa có trận">Sơ đồ chưa được công khai nên chưa có trận để xếp lịch.</EmptyState>
           ) : (
-            <Table minWidth={980}>
+            <Table minWidth={1036}>
               <thead>
                 <tr>
+                  <th className="stt" scope="col">STT</th>
                   <th>Trận</th>
                   <th>Giờ thi đấu</th>
                   <th>Vòng</th>
@@ -207,8 +208,9 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
                 </tr>
               </thead>
               <tbody>
-                {matches.map((m) => (
+                {matches.map((m, i) => (
                   <tr key={m.id} className={cn("hov", m.status === "FIGHTING" && "is-live")}>
+                    <td className="stt">{i + 1}</td>
                     <td className="nw dr-bout">{m.bout ? <span className="num">{m.bout}</span> : <span className="tbd">Chưa có số</span>}</td>
                     <td className="nw">
                       <b>{m.time ?? "Chưa chốt giờ"}</b>
@@ -255,10 +257,10 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
           </span>
         </h2>
         <Card>
-          <Table minWidth={640}>
+          <Table minWidth={696}>
             <thead>
               <tr>
-                <th className="r">STT</th>
+                <th className="stt" scope="col">STT</th>
                 <th>Hạng</th>
                 <th>Họ và tên</th>
                 <th>Năm sinh</th>
@@ -268,14 +270,14 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
             <tbody>
               {medalRows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="bd-empty">
+                  <td colSpan={6} className="bd-empty">
                     {resultsErr ? "Không tải được kết quả chung cuộc." : "Chưa có kết quả chung cuộc."}
                   </td>
                 </tr>
               ) : (
                 medalRows.map(({ rank, m }, i) => (
                   <tr key={`${rank}-${m.name}`} className={cn("hov", rank === 1 && "is-gold")}>
-                    <td className="num r">{i + 1}</td>
+                    <td className="stt">{i + 1}</td>
                     <td className="nw">
                       <span className="dr-medalcell">
                         <img className="dr-medal" {...medalImage(rank, "front")} alt="" />

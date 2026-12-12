@@ -73,7 +73,7 @@
 .rs-kg{font-family:var(--f-display);font-size:18px;font-weight:800;}
 .rs-tr.is-1 td{background:color-mix(in srgb,var(--gold) 12%,transparent);}
 .rs-tr.is-1 td b{font-size:15px;}
-.rs-tr.is-2 td:nth-child(2),.rs-tr.is-3 td:nth-child(2){font-weight:700;}
+.rs-tr.is-2 td:nth-child(3),.rs-tr.is-3 td:nth-child(3){font-weight:700;}
 .rs-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
   & i{display:block;width:10px;height:10px;background:var(--gold);}
   &.is-2 i{background:var(--silver);}

@@ -124,9 +124,10 @@ export function EventsView() {
               </EmptyState>
             )
           ) : (
-            <Table minWidth={480}>
+            <Table minWidth={536}>
               <thead>
                 <tr>
+                  <th className="stt" scope="col">STT</th>
                   <th>Giải</th>
                   <th>Ngày</th>
                   <th>Địa điểm</th>
@@ -134,8 +135,9 @@ export function EventsView() {
                 </tr>
               </thead>
               <tbody>
-                {page.rows.map((e) => (
+                {page.rows.map((e, i) => (
                   <Tr key={e.id} className={cn(sel?.id === e.id && "hl")} onActivate={() => setSelectedId(e.id)}>
+                    <td className="stt">{page.page * page.size + i + 1}</td>
                     <td className="ev-cell">
                       <div className="ell">{e.name}</div>
                       <div className="ev-sub">

@@ -29,14 +29,16 @@ export function ResultsDetailTab({ groups, unsupported }: { groups: IPodiumGroup
   const shown = key === "all" ? groups : groups.filter((g) => g.key === key);
   const podiums = shown.flatMap((g) => g.podiums);
   const tally = tallyOf(podiums);
+  const medalRows = podiums.flatMap((p) => rowsOf(p).map((r, i) => ({ p, ...r, first: i === 0, i })));
   return (
     <>
       <Chips value={key} onChange={setSel} options={[{ value: "all", label: "Tất cả" }, ...groups.map((g) => ({ value: g.key, label: g.label }))]} />
       <div className="rs-split">
         <Card>
-          <Table minWidth={640}>
+          <Table minWidth={696}>
               <thead>
                 <tr>
+                  <th className="stt" scope="col">STT</th>
                   <th>Hạng cân</th>
                   <th>Thành tích</th>
                   <th>Họ và tên</th>
@@ -47,6 +49,7 @@ export function ResultsDetailTab({ groups, unsupported }: { groups: IPodiumGroup
               <tbody>
                 {unsupported.map((u) => (
                   <tr key={u.name}>
+                    <td className="stt" />
                     <td>
                       <b>{u.name}</b>
                     </td>
@@ -56,21 +59,20 @@ export function ResultsDetailTab({ groups, unsupported }: { groups: IPodiumGroup
                     </td>
                   </tr>
                 ))}
-                {podiums.map((p) =>
-                  rowsOf(p).map(({ rank, who }, i) => (
-                    <tr key={`${p.categoryId}-${rank}-${i}`} className={`rs-tr is-${rank}${i === 0 ? " rs-first" : ""}`}>
-                      <td>{i === 0 && <b className="rs-kg">{weightOf(p)}</b>}</td>
-                      <td>
-                        <Dot rank={rank} />
-                      </td>
-                      <td>
-                        <b>{who.name}</b>
-                      </td>
-                      <td>{who.year || "—"}</td>
-                      <td>{who.unit}</td>
-                    </tr>
-                  )),
-                )}
+                {medalRows.map(({ p, rank, who, first, i }, n) => (
+                  <tr key={`${p.categoryId}-${rank}-${i}`} className={`rs-tr is-${rank}${first ? " rs-first" : ""}`}>
+                    <td className="stt">{n + 1}</td>
+                    <td>{first && <b className="rs-kg">{weightOf(p)}</b>}</td>
+                    <td>
+                      <Dot rank={rank} />
+                    </td>
+                    <td>
+                      <b>{who.name}</b>
+                    </td>
+                    <td>{who.year || "—"}</td>
+                    <td>{who.unit}</td>
+                  </tr>
+                ))}
               </tbody>
           </Table>
         </Card>

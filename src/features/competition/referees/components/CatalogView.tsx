@@ -92,9 +92,10 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Vận 
         ) : (
           <>
             <CardHeader title="Danh mục trọng tài" />
-            <Table minWidth={760}>
+            <Table minWidth={816}>
               <thead>
                 <tr>
+                  <th className="stt" scope="col">STT</th>
                   <th>Trọng tài</th>
                   <th>Cấp</th>
                   <th>Đơn vị gốc</th>
@@ -104,10 +105,11 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Vận 
                 </tr>
               </thead>
               <tbody>
-                {page.rows.map((r) => {
+                {page.rows.map((r, i) => {
                   const open = () => router.push(`${base}/${r.id}`);
                   return (
                     <Tr key={r.id} hover onActivate={canOpen ? open : undefined}>
+                      <td className="stt">{page.page * page.size + i + 1}</td>
                       <td>
                         <PersonCell initials={initials(r.name)} name={r.name} />
                       </td>

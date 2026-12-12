@@ -218,6 +218,7 @@ export function WeighDayView({ day }: { day: number }) {
               <Table minWidth={920} className="wg-table">
                 <thead>
                   <tr>
+                    <th className="stt" scope="col">STT</th>
                     <th>Trận</th>
                     <th>VĐV</th>
                     <th>Giờ cân</th>
@@ -227,10 +228,11 @@ export function WeighDayView({ day }: { day: number }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {list.map((r) => {
+                  {list.map((r, i) => {
                     const key = `${r.matchId}:${r.corner}`;
                     return r.tbd ? (
                       <Tr key={key} className={`wg-corner is-${r.corner}`}>
+                        <td className="stt">{i + 1}</td>
                         <td>
                           <b>#{r.bout ?? "?"}</b>
                           <div className="wg-sub">{r.roundLabel} · {cornerName(r)}</div>
@@ -239,7 +241,7 @@ export function WeighDayView({ day }: { day: number }) {
                         <td colSpan={4} className="fhelp">Chưa xác định VĐV — không nhập cân</td>
                       </Tr>
                     ) : (
-                      <WeighRow key={key} r={r as Known & Row} cornerName={cornerName(r)} over={over(r as Known & Row)} overText={overText(r as Known & Row)} lockText={lockText(r as Known & Row)} set={auto.set} now={now} badge={badge(r.e!)} />
+                      <WeighRow key={key} stt={i + 1} r={r as Known & Row} cornerName={cornerName(r)} over={over(r as Known & Row)} overText={overText(r as Known & Row)} lockText={lockText(r as Known & Row)} set={auto.set} now={now} badge={badge(r.e!)} />
                     );
                   })}
                 </tbody>
@@ -316,7 +318,8 @@ export function WeighDayView({ day }: { day: number }) {
   );
 }
 
-function WeighRow({ r, cornerName, over, overText, lockText, set, now, badge }: {
+function WeighRow({ stt, r, cornerName, over, overText, lockText, set, now, badge }: {
+  stt: number;
   r: Known & Row;
   cornerName: string;
   over: boolean;
@@ -329,6 +332,7 @@ function WeighRow({ r, cornerName, over, overText, lockText, set, now, badge }: 
   const e = r.e!;
   return (
     <Tr className={`wg-corner is-${r.corner}`}>
+      <td className="stt">{stt}</td>
       <td>
         <b>#{r.bout}</b>
         <div className="wg-sub">

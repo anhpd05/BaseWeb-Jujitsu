@@ -46,6 +46,9 @@ function CornerCells({ corner, side, win, lose }: { corner: "red" | "blue"; side
   );
 }
 
+/** DOM id of a match row, so the screen can scroll to it. */
+export const matchRowId = (id: string) => `mtb-${id}`;
+
 /**
  * Match list as an MMA-style table: one `<tbody>` per match, red corner on the first row, blue on the second, the
  * shared cells span both. Below 960px of panel width (container query in matches.css) each match becomes a card.
@@ -72,6 +75,7 @@ export function MatchTable({ rows, start, onOpen, actions }: { rows: MatchDTO[];
           return (
             <tbody
               key={m.id}
+              id={matchRowId(m.id)}
               className={cn("mtb-m", live && "is-on")}
               tabIndex={0}
               onClick={() => onOpen(m)}

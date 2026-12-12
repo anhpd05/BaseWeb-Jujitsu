@@ -149,9 +149,10 @@ export function AthletesView() {
             ) : (
               <>
                 <CardHeader title="Danh sách VĐV" />
-                <Table minWidth={900}>
+                <Table minWidth={956}>
                   <thead>
                     <tr>
+                      <th className="stt" scope="col">STT</th>
                       <th>VĐV</th>
                       <th>CLB</th>
                       <th>Giới</th>
@@ -163,8 +164,9 @@ export function AthletesView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {page.rows.map((a) => (
+                    {page.rows.map((a, i) => (
                       <Tr key={a.id} hover>
+                        <td className="stt">{page.page * page.size + i + 1}</td>
                         <td>
                           <PersonCell initials={initials(a.fullName)} color={clubs.find((c) => c.id === a.unitId)?.color} name={a.fullName} meta={<span className="mono">ID {a.id}</span>} />
                         </td>

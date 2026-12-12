@@ -16,6 +16,7 @@ export function usePagination<T>(rows: T[], size: number, resetKey?: unknown) {
     pages,
     total: rows.length,
     size,
+    go,
     prev: () => go(current - 1),
     next: () => go(current + 1),
   };
