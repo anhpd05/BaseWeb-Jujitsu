@@ -56,7 +56,7 @@ for (const f of code)
 for (const f of css) {
   if (TOKEN_FILES.includes(f)) continue;
   check(f, [
-    ["C2", (l) => /#[0-9a-fA-F]{3,8}\b/.test(l.replace(/url\([^)]*\)/g, "")), "hex colour outside the token files — add a token"],
+    ["C2", (l) => /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/.test(l.replace(/url\([^)]*\)/g, "")), "colour literal (hex / rgb() / hsl()) outside the token files — add a token or use color-mix(var(--…))"],
     ["R2", (l) => [...l.matchAll(/border-radius:\s*([^;!}]+)/g)].some((m) => !/^(0|50%)$/.test(m[1].trim()) && !l.includes(".switch")), "border-radius other than 0 / 50% (circles)"],
     ["F2", (l) => [...l.matchAll(/font-family:\s*([^;!}]+)/g)].some((m) => !/^(var\(--f-|inherit)/.test(m[1].trim())), "font-family literal — use a --f-* token"],
     tokenRule,

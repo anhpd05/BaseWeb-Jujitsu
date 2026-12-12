@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type HTMLAttributes, type ReactNode } from "react";
-import { Button, Card, EmptyState } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { DaiHoiRibbons } from "@/components/patterns/DaiHoiRibbons";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { ApiError } from "@/lib/http";
@@ -15,11 +15,15 @@ type FrameProps = { standalone?: boolean; title: string; code?: string; children
 // khu (gốc app/, màn toàn màn hình, AuthProvider): nền hero Đại hội tràn màn, biểu trưng, dải màu, h1 là tiêu đề;
 // bọc .theme-dai-hoi để chỉnh riêng của khung trong dai-hoi.css cũng áp vào. CSS: src/styles/page-states.css.
 export function StateFrame({ standalone, title, code, children, ...rest }: FrameProps) {
+  // Trong khu: màn trạng thái là nội dung duy nhất của trang nên tiêu đề là h1 (mỗi màn một h1).
   if (!standalone)
     return (
       <div {...rest}>
         <Card>
-          <EmptyState title={title}>{children}</EmptyState>
+          <div className="empty">
+            <h1 className="t">{title}</h1>
+            {children}
+          </div>
         </Card>
       </div>
     );

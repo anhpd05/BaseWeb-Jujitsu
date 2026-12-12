@@ -6,7 +6,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { logout } from "@/api/identity/auth";
 import { leaveDesk } from "@/api/scoring/venue";
-import { Icon, IconButton } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { ChangePasswordModal } from "@/features/identity/auth";
 import { VenueDeskStatus } from "@/features/scoring/live-scoring";
@@ -16,7 +16,7 @@ import { hasPermission } from "@/lib/permissions";
 import { isVenueDesk } from "@/lib/venue-desk";
 import { useSidebarStore } from "@/store/sidebar";
 
-// Thanh trên của khu đang dùng: đường dẫn trang, giải đang làm việc, tìm nhanh màn hình, thông báo và menu tài khoản
+// Thanh trên của khu đang dùng: đường dẫn trang, giải đang làm việc, tìm nhanh màn hình và menu tài khoản
 // (đổi khu, đổi mật khẩu, đăng xuất). Khu và tài khoản lấy từ useAuth(). Khu trọng tài chính trên laptop sân: giải lấy
 // từ laptop, thoát là rời bàn (xoá token bàn), không hỏi cloud.
 export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boolean }) {
@@ -47,11 +47,23 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
     }
   };
 
+  // Menu tài khoản: bấm ra ngoài hoặc Escape thì đóng (Escape trả focus về nút avatar); mở thì focus mục đầu.
   useEffect(() => {
     if (!menu) return;
-    const close = (e: MouseEvent) => menuRef.current && !menuRef.current.contains(e.target as Node) && setMenu(false);
+    const root = menuRef.current;
+    root?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const close = (e: MouseEvent) => root && !root.contains(e.target as Node) && setMenu(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenu(false);
+      root?.querySelector<HTMLElement>(".tb-av")?.focus();
+    };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [menu]);
 
   return (
@@ -60,19 +72,21 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
         <button type="button" className="tb-toggle" aria-pressed={collapsed} aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"} title={collapsed ? "Mở rộng menu" : "Thu gọn menu"} onClick={toggleCollapsed}>
           <Icon name={collapsed ? "panelOpen" : "panelClose"} size={18} />
         </button>
-        <div className="crumbs">
+        <nav className="crumbs" aria-label="Vị trí trang">
           {crumbs.map((c, i) => (
             <Fragment key={i}>
-              {i > 0 && <i className="sep" />}
-              <span className={i === crumbs.length - 1 ? "c last" : "c"}>{c}</span>
+              {i > 0 && <i className="sep" aria-hidden="true" />}
+              <span className={i === crumbs.length - 1 ? "c last" : "c"} aria-current={i === crumbs.length - 1 ? "page" : undefined}>
+                {c}
+              </span>
             </Fragment>
           ))}
-        </div>
+        </nav>
       </div>
       <div className="tb-right">
         {venueDesk && <VenueDeskStatus />}
         {!venueDesk && showEvent && event && (
-          <button type="button" className="evpick" onClick={() => setPicking(true)} title="Đổi giải đang làm việc">
+          <button type="button" className="evpick" onClick={() => setPicking(true)} title="Đổi giải đang làm việc" aria-label={`Giải đang làm việc: ${event.name}. Đổi giải`}>
             <Icon name="trophySm" />
             <span className="nm">{event.name}</span>
             <EventStatusBadge status={event.status} />
@@ -83,6 +97,7 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
           <input
             list="tb-screens"
             value={q}
+            aria-label="Tìm nhanh màn hình"
             placeholder="Tìm nhanh màn hình…"
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && jump()}
@@ -93,31 +108,38 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
             ))}
           </datalist>
         </label>
-        <IconButton icon="bell" label="Thông báo (chưa có trung tâm thông báo)" size={38} />
         <div className="tb-me" ref={menuRef}>
-          <button type="button" className="tb-av" title={`${me.name} · ${me.meta}`} onClick={() => setMenu((v) => !v)}>
+          <button
+            type="button"
+            className="tb-av"
+            title={`${me.name} · ${me.meta}`}
+            aria-label={`Tài khoản ${me.name}`}
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            onClick={() => setMenu((v) => !v)}
+          >
             {me.initials}
           </button>
           {menu && (
-            <div className="tb-menu" role="menu">
+            <div className="tb-menu" role="menu" aria-label="Tài khoản">
               <div className="tb-menu-h">
                 <b>{me.name}</b>
                 <span>{me.meta}</span>
               </div>
               {INTERNAL_AREAS.includes(role) &&
                 INTERNAL_AREAS.filter((r) => r !== role).map((r) => (
-                  <Link key={r} href={firstAllowedScreen(r, user)} className="tb-mi" onClick={() => setMenu(false)}>
+                  <Link key={r} href={firstAllowedScreen(r, user)} className="tb-mi" role="menuitem" onClick={() => setMenu(false)}>
                     <Icon name="chevron" />
                     Chuyển sang khu {ROLE_INFO[r].label}
                   </Link>
                 ))}
               {INTERNAL_AREAS.includes(role) && (
-                <button type="button" className="tb-mi" onClick={() => (setMenu(false), setChangingPassword(true))}>
+                <button type="button" className="tb-mi" role="menuitem" onClick={() => (setMenu(false), setChangingPassword(true))}>
                   <Icon name="key" />
                   Đổi mật khẩu
                 </button>
               )}
-              <button type="button" className="tb-mi" onClick={() => void (venueDesk ? leaveDesk() : logout())}>
+              <button type="button" className="tb-mi" role="menuitem" onClick={() => void (venueDesk ? leaveDesk() : logout())}>
                 <Icon name="logout" />
                 {venueDesk ? "Rời bàn" : "Đăng xuất"}
               </button>

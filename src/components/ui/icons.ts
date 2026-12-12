@@ -59,6 +59,15 @@ export const ICONS = {
   medal: { size: 14, nodes: [["path",{"d":"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"}],["circle",{"cx":12,"cy":17,"r":5}]] as IconNode[] },
   sort: { size: 14, nodes: [["path",{"d":"m3 16 4 4 4-4"}],["path",{"d":"M7 20V4"}],["path",{"d":"m21 8-4-4-4 4"}],["path",{"d":"M17 4v16"}]] as IconNode[] },
   grip: { size: 14, nodes: [["circle",{"cx":9,"cy":5,"r":1}],["circle",{"cx":9,"cy":12,"r":1}],["circle",{"cx":9,"cy":19,"r":1}],["circle",{"cx":15,"cy":5,"r":1}],["circle",{"cx":15,"cy":12,"r":1}],["circle",{"cx":15,"cy":19,"r":1}]] as IconNode[] },
+  // Bàn điều khiển, màn chiếu: chạy / dừng đồng hồ, trừ điểm, y tế, toàn màn hình, mở tab mới, video, nghỉ thở.
+  play: { size: 18, nodes: [["path",{"d":"M6 3l14 9-14 9V3z"}]] as IconNode[] },
+  pause: { size: 18, nodes: [["rect",{"x":6,"y":4,"width":4,"height":16}],["rect",{"x":14,"y":4,"width":4,"height":16}]] as IconNode[] },
+  minus: { size: 18, nodes: [["path",{"d":"M5 12h14"}]] as IconNode[] },
+  medical: { size: 18, nodes: [["rect",{"x":3,"y":3,"width":18,"height":18}],["path",{"d":"M12 8v8"}],["path",{"d":"M8 12h8"}]] as IconNode[] },
+  maximize: { size: 18, nodes: [["path",{"d":"M8 3H3v5"}],["path",{"d":"M21 8V3h-5"}],["path",{"d":"M3 16v5h5"}],["path",{"d":"M16 21h5v-5"}]] as IconNode[] },
+  external: { size: 16, nodes: [["path",{"d":"M15 3h6v6"}],["path",{"d":"M10 14 21 3"}],["path",{"d":"M18 13v8H3V6h8"}]] as IconNode[] },
+  video: { size: 18, nodes: [["rect",{"x":2,"y":6,"width":14,"height":12}],["path",{"d":"m16 10 6-3v10l-6-3"}]] as IconNode[] },
+  wind: { size: 18, nodes: [["path",{"d":"M12.8 19.6A2 2 0 1 0 14 16H2"}],["path",{"d":"M17.5 8a2.5 2.5 0 1 1 2 4H2"}],["path",{"d":"M9.8 4.4A2 2 0 1 1 11 8H2"}]] as IconNode[] },
 };
 
 export type IconName = keyof typeof ICONS;

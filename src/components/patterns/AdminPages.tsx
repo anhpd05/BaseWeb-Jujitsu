@@ -1,24 +1,26 @@
 "use client";
 
-import type { KeyboardEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
-  Alert,
   Badge,
   Button,
   Card,
   CardFooter,
-  ConfirmDialog,
+  CardHeader,
   EmptyState,
+  ErrorState,
   FilterBar,
   FilterItem,
   IconButton,
   KeyValue,
+  LoadingState,
   PageHeader,
   Pager,
   SearchInput,
   Select,
   SignatureBand,
   Table,
+  Tr,
   usePagination,
   type BadgeTone,
   type Stat,
@@ -74,13 +76,6 @@ function Cell({ cell, right }: { cell: AdminCell | string; right: boolean }) {
   );
 }
 
-const onRowKey = (e: KeyboardEvent, run: () => void) => {
-  if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-    e.preventDefault();
-    run();
-  }
-};
-
 /** Table of the admin pages: clickable rows (mouse + Enter/Space), right-aligned columns, optional delete column. */
 function DataTable({ cols, rows, minWidth }: { cols: AdminCol[]; rows: AdminRow[]; minWidth: number }) {
   const heads = cols.map(colOf);
@@ -103,13 +98,7 @@ function DataTable({ cols, rows, minWidth }: { cols: AdminCol[]; rows: AdminRow[
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr
-            key={r.key}
-            className={cn("hov", r.onClick && "clk")}
-            tabIndex={r.onClick ? 0 : undefined}
-            onClick={r.onClick}
-            onKeyDown={r.onClick ? (e) => onRowKey(e, r.onClick!) : undefined}
-          >
+          <Tr key={r.key} hover onActivate={r.onClick}>
             {r.cells.map((c, i) => (
               <Cell key={i} cell={c} right={!!heads[i]?.r} />
             ))}
@@ -118,7 +107,7 @@ function DataTable({ cols, rows, minWidth }: { cols: AdminCol[]; rows: AdminRow[
                 {r.onDelete && <IconButton icon="trash" tone="red" label={r.deleteLabel ?? "Xóa"} onClick={r.onDelete} />}
               </td>
             )}
-          </tr>
+          </Tr>
         ))}
       </tbody>
     </Table>
@@ -229,22 +218,11 @@ export function AdminList({
       {stats && !loading && !error && <SignatureBand kind={bandKind} stats={stats} />}
       {showBar && (tabs ? <div className="ad-bar">{tabs}{bar}</div> : bar)}
       {error ? (
-        <Alert
-          tone="err"
-          action={
-            <Button size="sm" onClick={onRetry}>
-              Thử lại
-            </Button>
-          }
-        >
-          Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.
-        </Alert>
+        <ErrorState onRetry={onRetry} />
       ) : (
         <Card>
           {loading ? (
-            <div className="empty" role="status">
-              Đang tải…
-            </div>
+            <LoadingState />
           ) : rows.length === 0 ? (
             filtered ? (
               <EmptyState title="Không có kết quả">
@@ -327,9 +305,7 @@ export function AdminDetail({
       <div className="ad-sections">
         {sections.map((s) => (
           <Card key={s.title}>
-            <div className="card-h">
-              <span className="h3">{s.title}</span>
-            </div>
+            <CardHeader title={s.title} />
             <div className="card-b">
               <KeyValue items={s.items} />
             </div>
@@ -338,9 +314,7 @@ export function AdminDetail({
       </div>
       {tables?.map((t) => (
         <Card key={t.title}>
-          <div className="card-h">
-            <span className="h3">{t.title}</span>
-          </div>
+          <CardHeader title={t.title} />
           {t.filterTabs && <div className="ad-tabs">{t.filterTabs}</div>}
           {t.rows.length === 0 ? (
             <EmptyState title={t.emptyText ?? "Chưa có dữ liệu"}>
@@ -364,43 +338,8 @@ export function AdminDetailError({ backLabel, onBack, eyebrow, title, onRetry }:
   return (
     <>
       <PageHeader back={{ label: backLabel, onClick: onBack }} eyebrow={eyebrow} title={title} />
-      <Alert
-        tone="err"
-        action={
-          <Button size="sm" onClick={onRetry}>
-            Thử lại
-          </Button>
-        }
-      >
-        Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.
-      </Alert>
+      <ErrorState onRetry={onRetry} />
     </>
   );
 }
 
-export type ConfirmAction = {
-  title: string;
-  eyebrow: string;
-  body: string;
-  ok: string;
-  run: () => void;
-};
-
-/** Danger confirmation driven by a `ConfirmAction` (null = closed). */
-export function ConfirmActionDialog({ c, onClose }: { c: ConfirmAction | null; onClose: () => void }) {
-  if (!c) return null;
-  return (
-    <ConfirmDialog
-      title={c.title}
-      eyebrow={c.eyebrow}
-      danger
-      confirmLabel={c.ok}
-      body={[c.body]}
-      onClose={onClose}
-      onConfirm={() => {
-        c.run();
-        onClose();
-      }}
-    />
-  );
-}

@@ -83,6 +83,5 @@
     /* số vô địch đỏ thương hiệu trên hero xanh sáng 2,6:1 */
     & .kq-sum>div:first-child b{color:var(--redTx);}
   }
-  & .syncbox{background:color-mix(in srgb,var(--panel) 85%,transparent);}
 }
 }

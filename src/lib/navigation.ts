@@ -101,7 +101,7 @@ export const NAV: Record<Role, NavGroup[]> = {
       group: "Màn phụ",
       items: [item("display1", "Trình chiếu 1", "monitor"), item("display2", "Trình chiếu 2", "monitor"), item("display3", "Đồng hồ", "clock"), item("tablet", "Tablet", "clock"), item("observer", "Observer", "eye")],
     },
-    { group: "Tài liệu", items: [item("sitemap", "Sitemap", "sheet", "Sitemap & quyết định")] },
+    { group: "Tài liệu", items: [item("sitemap", "Sitemap", "sheet")] },
   ],
   judge: [],
   admin: [
@@ -133,7 +133,7 @@ export const NAV: Record<Role, NavGroup[]> = {
         item("cmsAdmins", "Tài khoản & vai trò", "key", "Tài khoản nội bộ", PERMS.ADMINS_LIST),
         item("cmsRoles", "Vai trò", "lock", "Vai trò & quyền", PERMS.ROLES_LIST),
         item("cmsError", "Trang lỗi", "alert"),
-        item("sitemap", "Sitemap", "sheet", "Sitemap & quyết định"),
+        item("sitemap", "Sitemap", "sheet"),
       ],
     },
   ],

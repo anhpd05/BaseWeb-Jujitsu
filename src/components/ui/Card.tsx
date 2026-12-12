@@ -5,14 +5,16 @@ function CardRoot({ className, ...rest }: HTMLAttributes<HTMLElement>) {
   return <section className={cn("card", className)} {...rest} />;
 }
 
-/** Title row with the thick ink rule. `count` renders the small amber note next to the title. */
+/** Title row with the thick ink rule. `count` renders the small amber note next to the title. `level` là thẻ heading thật
+ *  (h2 dưới h1 của trang, h3 khi thẻ nằm trong một khối đã có h2). */
 export function CardHeader({ title, count, actions, level = "h2" }: { title: ReactNode; count?: ReactNode; actions?: ReactNode; level?: "h2" | "h3" }) {
+  const Heading = level;
   return (
     <div className="card-h">
-      <div className={level}>
+      <Heading className={level}>
         {title}
         {count != null && <small>{count}</small>}
-      </div>
+      </Heading>
       {actions}
     </div>
   );

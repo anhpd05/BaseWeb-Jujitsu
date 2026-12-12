@@ -35,3 +35,7 @@ export function initials(fullName: string): string {
 export const maskId = (id: string | null | undefined) => (id ? `${id.slice(0, 3)}•••••${id.slice(-4)}` : "—");
 
 export const percent = (part: number, total: number) => (total ? Math.round((part / total) * 100) : 0);
+
+// Số có dấu chấm ngăn hàng nghìn kiểu Việt Nam (12.480); dùng chung để mọi màn in số giống nhau.
+const NUMBER_VI = new Intl.NumberFormat("vi-VN");
+export const formatNumber = (n: number) => NUMBER_VI.format(n);

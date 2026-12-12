@@ -1,4 +1,4 @@
-import type { CSSProperties, HTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
+import type { CSSProperties, HTMLAttributes, KeyboardEvent, ReactNode, TableHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 /** Horizontally scrollable table with the design's header rule. Use plain <thead>/<tbody>/<tr>/<td> inside. */
@@ -10,9 +10,22 @@ export function Table({ minWidth, className, style, ...rest }: TableHTMLAttribut
   );
 }
 
-/** Row helpers: `hover` highlights on hover, `sub` is an indented child row. */
-export const Tr = ({ hover, sub, className, ...rest }: HTMLAttributes<HTMLTableRowElement> & { hover?: boolean; sub?: boolean }) => (
-  <tr className={cn(hover && "hov", sub && "sub", className)} {...rest} />
+/** Row helpers: `hover` highlights on hover, `sub` is an indented child row. `onActivate` makes the whole row open
+ *  something: click, Enter or Space (focusable with Tab). Buttons inside the row must call `e.stopPropagation()`. */
+export const Tr = ({ hover, sub, onActivate, className, ...rest }: HTMLAttributes<HTMLTableRowElement> & { hover?: boolean; sub?: boolean; onActivate?: () => void }) => (
+  <tr
+    className={cn((hover || onActivate) && "hov", onActivate && "clk", sub && "sub", className)}
+    {...(onActivate && {
+      tabIndex: 0,
+      onClick: onActivate,
+      onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        onActivate();
+      },
+    })}
+    {...rest}
+  />
 );
 
 /** Avatar square + name + meta line, the standard "who" cell. */

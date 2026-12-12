@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 import { Icon } from "./Icon";
 
@@ -13,7 +13,8 @@ export function Label({ children, hint, required }: { children: ReactNode; hint?
   );
 }
 
-/** Label + control + optional help/error, stacked. Renders a <label> so clicking the label focuses the control. */
+/** Label + control + optional help/error, stacked. Renders a <label> so clicking the label focuses the control. The
+ *  error line is `role="alert"` so it is announced when it appears; pass `invalid` to the Input to mark the control. */
 export function Field({ label, hint, required, error, help, full, as = "label", children }: {
   label: ReactNode;
   hint?: ReactNode;
@@ -32,7 +33,11 @@ export function Field({ label, hint, required, error, help, full, as = "label", 
         {label}
       </Label>
       {children}
-      {error && <span className="ferr">{error}</span>}
+      {error && (
+        <span className="ferr" role="alert">
+          {error}
+        </span>
+      )}
       {help && <span className="fhelp">{help}</span>}
     </Tag>
   );
@@ -45,7 +50,7 @@ export const FormGrid = ({ children, columns }: { children: ReactNode; columns?:
 );
 
 export function Input({ invalid, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
-  return <input className={cn("inp", invalid && "err", className)} {...rest} />;
+  return <input className={cn("inp", invalid && "err", className)} aria-invalid={invalid || undefined} {...rest} />;
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -77,9 +82,9 @@ export function SearchInput(props: InputHTMLAttributes<HTMLInputElement>) {
 }
 
 /** Segmented control (single choice). */
-export function Segmented<T extends string>({ value, options, onChange }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label?: string }) {
   return (
-    <div className="seg" role="radiogroup">
+    <div className="seg" role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className={o.value === value ? "on" : ""} onClick={() => onChange(o.value)}>
           {o.label}
@@ -92,10 +97,17 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 /** Horizontal filter bar. Children are FilterItem. */
 export const FilterBar = ({ children }: { children: ReactNode }) => <div className="filters">{children}</div>;
 
+// Một ô lọc: nhãn + control, gộp thành group mang tên nhãn để trình đọc màn hình đọc được ô đang lọc gì (cả khi control là
+// nhiều nút như Segmented, Chips). Ô nhập lẻ vẫn nên có aria-label riêng.
 export function FilterItem({ label, width = "md", children }: { label?: ReactNode; width?: "md" | "lg" | "auto"; children: ReactNode }) {
+  const id = useId();
   return (
-    <div className={cn("f", width === "lg" && "w2", width === "auto" && "auto")}>
-      {label && <span className="lbl">{label}</span>}
+    <div className={cn("f", width === "lg" && "w2", width === "auto" && "auto")} role={label ? "group" : undefined} aria-labelledby={label ? id : undefined}>
+      {label && (
+        <span className="lbl" id={id}>
+          {label}
+        </span>
+      )}
       {children}
     </div>
   );
