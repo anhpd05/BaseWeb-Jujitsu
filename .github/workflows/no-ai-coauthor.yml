@@ -1,0 +1,23 @@
+name: no-ai-coauthor
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject commits credited to an AI assistant
+        run: |
+          hits=$(git log --format='%h|%an <%ae>|%cn <%ce>|%B' HEAD \
+            | grep -iE 'noreply@anthropic\.com|co-authored-by:.*(claude|anthropic)' || true)
+          if [ -n "$hits" ]; then
+            echo "::error::History contains commits credited to an AI assistant."
+            echo "Old history was merged back in. Run: git fetch origin && git reset --hard origin/master"
+            echo "$hits"
+            exit 1
+          fi
