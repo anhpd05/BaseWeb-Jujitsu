@@ -14,13 +14,17 @@
   & .tb-av{background:var(--brand-navy-1);&:hover{background:var(--brand-navy-2);}}
   /* link đỏ nhạt lẫn với nền navy và nền hover sáng: link dùng cyan (sáng: navy) như Dashboard */
   & .link{color:var(--tealTx);}
+  /* nút "dark" lấy --ink làm nền: trên nền navy --ink gần trắng nên thành khối trắng lạc tông; dùng xanh thương hiệu như mục nav đang chọn */
+  & .btn.dark{background:var(--brand-navy-1);color:var(--white);}
+  & .btn.dark:hover{background:var(--brand-navy-2);color:var(--white);}
   /* dải số liệu (SignatureBand): bỏ ảnh võ sĩ VIMMA; mỗi số là một ô có vạch màu như KPI Dashboard. Đường chia vẽ bằng
      bóng trong của từng ô (không dùng gap trên nền --line: số ô lẻ để lộ một ô xám trống) */
   & .sigband{
     align-items:stretch;gap:0;min-height:0;padding:0;background:var(--ground);box-shadow:inset 0 0 0 1px var(--line);
     & .sigvis{padding:16px 24px;box-shadow:inset -1px -1px 0 var(--line);}
-    & .sigstats{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;}
-    & .st{position:relative;flex-direction:row;align-items:baseline;justify-content:center;gap:10px;padding:12px 20px 10px;box-shadow:inset -1px -1px 0 var(--line);}
+    /* ô số trải hết chiều cao của dải (gauge/ring/tiles cao hơn hàng số): không để khoảng trống dưới các ô */
+    & .sigstats{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;align-items:stretch;}
+    & .st{position:relative;flex-direction:row;flex-wrap:wrap;align-items:baseline;align-content:center;justify-content:center;gap:10px;padding:12px 20px 10px;box-shadow:inset -1px -1px 0 var(--line);}
     & .st::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--k,var(--brand-blue));}
     & .st b{font-size:26px;font-style:normal;}
     & .st span{font-size:11.5px;}
@@ -61,6 +65,8 @@
     & .wrap>.ph:first-child+.sigband{margin-inline:-16px;}
     /* gauge/ring rớt dòng riêng: chiếm trọn hàng thay vì để nửa phải trống */
     & .sigband .sigvis{flex-basis:100%;justify-content:center;}
+    /* dải số cũng chiếm trọn hàng dưới gauge/ring; flex-basis 0 của flex:1 khiến nó bị ép về 0 bên cạnh hình */
+    & .sigband .sigstats{flex-basis:100%;}
     & .sigband .st{padding:10px 16px;}
     & .sigband .st b{font-size:24px;}
   }

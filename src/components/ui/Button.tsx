@@ -39,7 +39,7 @@ export function Button({ variant = "default", fill, size = "md", icon, loading, 
     );
   }
   return (
-    <button type="button" className={cls} disabled={disabled || loading} {...rest}>
+    <button type="button" className={cls} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
       {content}
     </button>
   );
