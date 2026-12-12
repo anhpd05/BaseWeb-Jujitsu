@@ -145,9 +145,10 @@ export function WeightsView() {
                   )}
                 </EmptyState>
               ) : (
-                <Table minWidth={960} className="wt-compact">
+                <Table minWidth={1016} className="wt-compact">
                   <thead>
                     <tr>
+                      <th className="stt" scope="col">STT</th>
                       <th>Nội dung</th>
                       <th>Hình thức</th>
                       <th>Giới · Hạng · Lứa</th>
@@ -157,10 +158,11 @@ export function WeightsView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {list.map((c) => {
+                    {list.map((c, i) => {
                       const l = categoryLabels(c);
                       return (
                         <tr key={c.id} className="hov">
+                          <td className="stt">{i + 1}</td>
                           <td>
                             <b>{c.name}</b>
                             <div className="mono wt-sub">{c.code}</div>

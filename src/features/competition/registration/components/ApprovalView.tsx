@@ -179,9 +179,10 @@ export function ApprovalView() {
               {rows.length > 0 && (
                 <>
                   <CardHeader title="Danh sách hồ sơ" />
-                  <Table minWidth={860}>
+                  <Table minWidth={916}>
                     <thead>
                       <tr>
+                        <th className="stt" scope="col">STT</th>
                         <th>VĐV</th>
                         <th>Nội dung</th>
                         <th>CCCD</th>
@@ -191,11 +192,12 @@ export function ApprovalView() {
                       </tr>
                     </thead>
                     <tbody>
-                      {page.rows.map((r) => {
+                      {page.rows.map((r, i) => {
                         const v = registrationView(r);
                         const open = () => dialogs.open("review", r.id);
                         return (
                           <Tr key={r.id} className={dialogs.dialog?.registrationId === r.id ? "hl" : undefined} onActivate={open}>
+                            <td className="stt">{page.page * page.size + i + 1}</td>
                             <td>
                               <b>{v.name}</b>
                               <small className="ppl-sub">

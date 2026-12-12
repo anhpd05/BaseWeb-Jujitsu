@@ -84,9 +84,10 @@ export function MedalAdjustModal({ categoryId, name, roundRobin, bracket, matche
           Có điểm BTC trùng nhau — có thể tạo đồng hạng.
         </Alert>
       )}
-      <Table minWidth={760} className="dr-medal-table">
+      <Table minWidth={816} className="dr-medal-table">
           <thead>
             <tr>
+              <th className="stt" scope="col">STT</th>
               <th>VĐV</th>
               <th>Thắng do đối thủ bỏ cuộc</th>
               <th>Xét huy chương</th>
@@ -97,8 +98,9 @@ export function MedalAdjustModal({ categoryId, name, roundRobin, bracket, matche
             </tr>
           </thead>
           <tbody>
-            {list.map(({ p, r }) => (
+            {list.map(({ p, r }, i) => (
               <tr key={p.entryId}>
+                <td className="stt">{i + 1}</td>
                 <td>
                   <b>{p.name}</b>
                   <small>{p.unitShort}</small>

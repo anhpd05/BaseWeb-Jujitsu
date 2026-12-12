@@ -98,9 +98,10 @@ export function ClubsView() {
             ) : (
               <>
                 <CardHeader title="Danh sách CLB" />
-                <Table minWidth={860}>
+                <Table minWidth={916}>
                   <thead>
                     <tr>
+                      <th className="stt" scope="col">STT</th>
                       <th>CLB</th>
                       <th>Thành phố</th>
                       <th>Người liên hệ</th>
@@ -109,8 +110,9 @@ export function ClubsView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {page.rows.map((u) => (
+                    {page.rows.map((u, i) => (
                       <Tr key={u.id} hover onActivate={canViewAthletes ? () => router.push(`/btc/athletes?unitId=${u.id}`) : undefined}>
+                        <td className="stt">{page.page * page.size + i + 1}</td>
                         <td>
                           <PersonCell
                             initials={clubInitials(u.name)}

@@ -403,6 +403,7 @@ export function ScoreSystemView() {
               <Table className="ss-compact">
                   <thead>
                     <tr>
+                      <th className="stt" scope="col">STT</th>
                       <th scope="col">Thời gian</th>
                       <th scope="col">Người thực hiện</th>
                       <th scope="col">Vị trí</th>
@@ -412,6 +413,7 @@ export function ScoreSystemView() {
                   <tbody>
                     {l.logs.map((x, i) => (
                       <tr key={i}>
+                        <td className="stt">{i + 1}</td>
                         <td className="mono">{x[0]}</td>
                         <td>{x[1]}</td>
                         <td>{x[2]}</td>

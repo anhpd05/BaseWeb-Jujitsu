@@ -226,9 +226,10 @@ export function LockView() {
               ) : (
                 <>
                   <CardHeader title="Danh sách nội dung" />
-                  <Table minWidth={860}>
+                  <Table minWidth={916}>
                     <thead>
                       <tr>
+                        <th className="stt" scope="col">STT</th>
                         <th>Nội dung</th>
                         <th>Hình thức</th>
                         <th>Hạng cân</th>
@@ -238,11 +239,12 @@ export function LockView() {
                       </tr>
                     </thead>
                     <tbody>
-                      {page.rows.map((c) => {
+                      {page.rows.map((c, i) => {
                         const l = categoryLabels(c);
                         const pct = c.maxParticipants ? Math.min(100, Math.round((c.approved / c.maxParticipants) * 100)) : 0;
                         return (
                           <tr key={c.id} ref={c.id === targetId ? targetRow : undefined} className={cn("hov lk-row", c.id === targetId && "is-target")}>
+                            <td className="stt">{page.page * page.size + i + 1}</td>
                             <td className="lk-cell">
                               <b>{c.name}</b>
                               <small className="mono">

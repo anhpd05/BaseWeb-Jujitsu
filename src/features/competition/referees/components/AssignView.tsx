@@ -144,10 +144,13 @@ export function AssignView() {
           <EmptyState title="Ngày này chưa có sàn" />
         </Card>
       ) : (
-        <Card>
-          <Table className="seatgrid" minWidth={1000}>
+        <Card className="as-card">
+          <Table className="seatgrid">
               <thead>
                 <tr>
+                  <th className="stt" scope="col">
+                    STT
+                  </th>
                   <th>Trận</th>
                   <th>Nội dung · võ sĩ</th>
                   <th>{ROLE_LABEL.REF}</th>
@@ -158,9 +161,10 @@ export function AssignView() {
                 </tr>
               </thead>
               <tbody>
-                {slot.matches.map((m) => (
+                {slot.matches.map((m, i) => (
                   <tr key={m.id}>
-                    <td className="nw">
+                    <td className="stt as-c-stt">{i + 1}</td>
+                    <td className="nw as-c-bout">
                       <b className="num as-bout">{m.bout ? `#${m.bout}` : "—"}</b>
                       <div className="as-meta">
                         {m.time} · {m.roundLabel}
@@ -183,14 +187,14 @@ export function AssignView() {
                         {m.blue.name} <span className="as-dim">{m.blue.unitShort}</span>
                       </div>
                     </td>
-                    <td>
+                    <td className="as-c-ref" data-label={ROLE_LABEL.REF}>
                       <Select aria-label={`TT đài trận ${m.bout ? `#${m.bout}` : "chưa đánh số"}`} value={refOf(m)} options={refOptions} disabled={m.locked} onChange={(e) => setRefPick((p) => ({ ...p, [m.id]: e.target.value }))} />
                     </td>
                     {JUDGE_ROLES.map((k) => {
                       const id = m.seats[k];
                       const warn = id ? sameClubWarning(m, refs.get(id)) : "";
                       return (
-                        <td key={k} className="seatc">
+                        <td key={k} className={cn("seatc", `as-c-${k.toLowerCase()}`)} data-label={ROLE_LABEL[k]}>
                           <div className={cn("seat", !id && "empty", warn && "warn", m.locked && "prot")}>
                             <b>{id ? name(id) : "Ghế trống"}</b>
                             {warn && <span className="wchip">{warn}</span>}
@@ -198,7 +202,7 @@ export function AssignView() {
                         </td>
                       );
                     })}
-                    <td className="nw">
+                    <td className="nw as-c-act">
                       {!m.locked && (
                         <Access perm={PERMS.REFEREE_ASSIGNMENTS_DRAW} hide>
                           <Button

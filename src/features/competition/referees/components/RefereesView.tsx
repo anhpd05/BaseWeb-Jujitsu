@@ -154,9 +154,10 @@ export function RefereesView() {
               ) : (
                 <>
                   <CardHeader title="Danh sách trọng tài" />
-                  <Table minWidth={1050}>
+                  <Table minWidth={1106}>
                     <thead>
                       <tr>
+                        <th className="stt" scope="col">STT</th>
                         <th>Trọng tài (bản chụp)</th>
                         <th>Đơn vị (bản chụp)</th>
                         <th>Trung lập</th>
@@ -166,8 +167,9 @@ export function RefereesView() {
                       </tr>
                     </thead>
                     <tbody>
-                      {page.rows.map((r) => (
+                      {page.rows.map((r, i) => (
                         <Tr key={r.id} hover className={cn(justAdded.includes(r.id) && "hl")}>
+                          <td className="stt">{page.page * page.size + i + 1}</td>
                           <td>
                             <PersonCell
                               initials={initials(r.name)}

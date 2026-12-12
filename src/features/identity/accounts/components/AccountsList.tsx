@@ -129,9 +129,10 @@ export function AccountsList() {
           )
         ) : (
           <>
-            <Table minWidth={760}>
+            <Table minWidth={816}>
               <thead>
                 <tr>
+                  <th className="stt" scope="col">STT</th>
                   <th>Người dùng</th>
                   <th>Vai trò</th>
                   <th>Trạng thái</th>
@@ -142,11 +143,12 @@ export function AccountsList() {
                 </tr>
               </thead>
               <tbody>
-                {page.rows.map((a) => {
+                {page.rows.map((a, i) => {
                   const isMe = a.id === user?.id;
                   const protectedAcc = isMe || a.role.code === SUPER_ADMIN_ROLE;
                   return (
                     <Tr key={a.id} hover>
+                      <td className="stt">{page.page * page.size + i + 1}</td>
                       <td>
                         <PersonCell
                           initials={initials(a.full_name)}

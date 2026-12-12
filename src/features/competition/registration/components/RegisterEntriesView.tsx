@@ -258,9 +258,10 @@ export function RegisterEntriesView() {
                 {rows.length > 0 && (
                   <>
                     <CardHeader title="Hồ sơ đăng ký" />
-                    <Table minWidth={960} className="rg-table">
+                    <Table minWidth={1016} className="rg-table">
                       <thead>
                         <tr>
+                          <th className="stt" scope="col">STT</th>
                           <th>Vận động viên</th>
                           <th>Hình thức</th>
                           <th>Nội dung</th>
@@ -270,12 +271,13 @@ export function RegisterEntriesView() {
                         </tr>
                       </thead>
                       <tbody>
-                        {page.rows.map((r) => {
+                        {page.rows.map((r, row) => {
                           const v = registrationView(r);
                           const isOpen = open.has(r.id);
                           return (
                             <Fragment key={r.id}>
                               <Tr hover className={r.removed ? "is-removed" : undefined}>
+                                <td className="stt">{page.page * page.size + row + 1}</td>
                                 <td>
                                   <PersonCell initials={v.initials} color={r.unit.color} name={v.name} meta={`${v.year} · ${v.gender}`}>
                                     {v.warnings.length > 0 && (
@@ -336,7 +338,7 @@ export function RegisterEntriesView() {
                                 // Thành viên không có id riêng và có thể trùng tên: key kèm vị trí để React không gộp mất dòng.
                                 v.members.map((m, i) => (
                                   <Tr key={`${i}-${m.name}`} sub>
-                                    <td colSpan={6} className="rg-member">
+                                    <td colSpan={7} className="rg-member">
                                       <PersonCell initials={m.initials} size={28} name={m.name} meta={`Thành viên · ${m.gender} · ${m.year}`} />
                                     </td>
                                   </Tr>

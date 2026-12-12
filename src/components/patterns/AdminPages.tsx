@@ -82,13 +82,16 @@ function Cell({ cell, right }: { cell: AdminCell | string; right: boolean }) {
 }
 
 /** Table of the admin pages: clickable rows (mouse + Enter/Space), right-aligned columns, optional delete column. */
-function DataTable({ cols, rows, minWidth, className }: { cols: AdminCol[]; rows: AdminRow[]; minWidth: number; className?: string }) {
+function DataTable({ cols, rows, start, minWidth, className }: { cols: AdminCol[]; rows: AdminRow[]; start: number; minWidth: number; className?: string }) {
   const heads = cols.map(colOf);
   const hasActions = rows.some((r) => r.onDelete);
   return (
     <Table minWidth={minWidth} className={cn("adm-tbl", className)}>
       <thead>
         <tr>
+          <th className="stt" scope="col">
+            STT
+          </th>
           {heads.map((h) => (
             <th key={h.label} className={h.r ? "r" : undefined}>
               {h.label}
@@ -102,8 +105,9 @@ function DataTable({ cols, rows, minWidth, className }: { cols: AdminCol[]; rows
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
+        {rows.map((r, n) => (
           <Tr key={r.key} hover onActivate={r.onClick} className={r.className}>
+            <td className="stt">{start + n}</td>
             {r.cells.map((c, i) => (
               <Cell key={i} cell={c} right={!!heads[i]?.r} />
             ))}
@@ -271,7 +275,7 @@ export function AdminList({
             )
           ) : (
             <>
-              {grid ? <CardGrid rows={page.rows} /> : <DataTable cols={cols} rows={page.rows} minWidth={minWidth} className={tableClass} />}
+              {grid ? <CardGrid rows={page.rows} /> : <DataTable cols={cols} rows={page.rows} start={page.page * page.size + 1} minWidth={minWidth} className={tableClass} />}
               <CardFooter className="adm-foot">
                 <Pager p={page} always />
               </CardFooter>
@@ -353,7 +357,7 @@ export function AdminDetail({
               )}
             </EmptyState>
           ) : (
-            <DataTable cols={t.cols} rows={t.rows} minWidth={t.minWidth ?? 720} />
+            <DataTable cols={t.cols} rows={t.rows} start={1} minWidth={t.minWidth ?? 720} />
           )}
         </Card>
       ))}
