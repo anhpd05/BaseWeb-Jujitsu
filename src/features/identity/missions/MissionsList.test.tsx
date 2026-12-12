@@ -51,7 +51,7 @@ describe("MissionsList", () => {
 
   it("filters by search text", async () => {
     render(<MissionsList />);
-    await userEvent.type(screen.getByLabelText("Tìm nhiệm vụ"), "luật");
+    await userEvent.type(screen.getByRole("textbox", { name: "Tìm nhiệm vụ" }), "luật");
     expect(screen.queryByText("Đăng nhập hôm nay")).not.toBeInTheDocument();
     expect(screen.getByText("Đọc luật")).toBeInTheDocument();
   });
@@ -60,7 +60,7 @@ describe("MissionsList", () => {
     render(<MissionsList />);
     await userEvent.click(screen.getByRole("button", { name: "Xóa nhiệm vụ “Đọc luật”" }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Xóa nhiệm vụ" }));
-    expect(state.del).toHaveBeenCalledWith({ id: 2, title: "Đọc luật" });
+    expect(state.del).toHaveBeenCalledWith({ id: 2, title: "Đọc luật" }, expect.objectContaining({ onSettled: expect.any(Function) }));
   });
 
   it("shows the 403 screen without MISSIONS_LIST", () => {

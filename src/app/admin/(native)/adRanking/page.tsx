@@ -3,7 +3,7 @@ import { Access } from "@/components/layout/Access";
 import { PERMS } from "@/lib/permissions";
 import { RankingView } from "@/features/pro";
 
-export const metadata: Metadata = { title: "Xếp hạng · Admin CMS" };
+export const metadata: Metadata = { title: "Xếp hạng · Quản trị hệ thống" };
 
 export default function Page() {
   return (

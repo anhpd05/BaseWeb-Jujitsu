@@ -8,7 +8,7 @@ import { useCan } from "@/context/AuthContext";
 import { useToast } from "@/store/toast";
 import { downloadCsv } from "@/lib/csv";
 import { AdminList } from "@/components/patterns";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { PERMS } from "@/lib/permissions";
 import type { OrderStatus } from "@/api/commerce/shop";
 import { useOrders, useProducts } from "../hooks";
@@ -61,7 +61,7 @@ export function ProductsList() {
           ["Sản phẩm", all.length, "ink"],
           ["Đang bán", all.filter((p) => p.active).length, "green"],
           ["Đã bán", all.reduce((n, p) => n + p.sold, 0), "blue"],
-          ["Lượt xem", all.reduce((n, p) => n + p.views, 0).toLocaleString("vi-VN"), "gold"],
+          ["Lượt xem", formatNumber(all.reduce((n, p) => n + p.views, 0)), "gold"],
         ]}
         cols={["Sản phẩm", { label: "Giá", r: true }, { label: "Đã bán", r: true }, { label: "Lượt xem", r: true }, { label: "Tồn kho", r: true }, "Trạng thái", { label: "Cập nhật", r: true }]}
         minWidth={960}
@@ -74,12 +74,12 @@ export function ProductsList() {
             cells: [
               {
                 t: (
-                  <span className="row" style={{ flexWrap: "nowrap", gap: 12 }}>
+                  <span className="ad-prod">
                     {p.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element -- link ảnh do BTC dán, domain bất kỳ nên không dùng next/image
-                      <img src={p.imageUrl} alt="" width={40} height={40} style={{ objectFit: "cover", flexShrink: 0 }} />
+                      <img className="ad-thumb" src={p.imageUrl} alt="" />
                     ) : (
-                      <span aria-hidden style={{ width: 40, height: 40, flexShrink: 0, background: "var(--raise)" }} />
+                      <span className="ad-thumb" aria-hidden="true" />
                     )}
                     <span>{p.name}</span>
                   </span>
@@ -88,8 +88,8 @@ export function ProductsList() {
               },
               { t: money(p.price), s: p.display > p.price ? `Gạch ${money(p.display)}` : undefined },
               { t: String(p.sold), num: true },
-              { t: p.views.toLocaleString("vi-VN"), num: true },
-              { t: stock.toLocaleString("vi-VN"), s: out ? `${out} biến thể hết hàng` : undefined },
+              { t: formatNumber(p.views), num: true },
+              { t: formatNumber(stock), s: out ? `${out} biến thể hết hàng` : undefined },
               { badge: [p.active ? { label: "Đang bán", tone: "ok" as const } : { label: "Ngừng bán", tone: "neutral" as const }, ...(label ? [label] : [])] },
               formatDate(p.updated),
             ],

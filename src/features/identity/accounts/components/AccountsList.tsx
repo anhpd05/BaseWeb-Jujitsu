@@ -4,16 +4,17 @@ import { useState } from "react";
 import { SchemaFormModal } from "@/components/patterns";
 import { Access } from "@/components/layout/Access";
 import {
-  Alert,
   Badge,
   Button,
   Card,
   CardFooter,
   ConfirmDialog,
   EmptyState,
+  ErrorState,
   FilterBar,
   FilterItem,
   IconButton,
+  LoadingState,
   PageHeader,
   Pager,
   PersonCell,
@@ -21,6 +22,7 @@ import {
   SignatureBand,
   Table,
   Tabs,
+  Tr,
   usePagination,
   type BadgeTone,
 } from "@/components/ui";
@@ -68,71 +70,61 @@ export function AccountsList() {
   return (
     <>
       <PageHeader
-        eyebrow="Hệ thống"
+        eyebrow="Hệ thống · Tài khoản"
         title="Tài khoản nội bộ"
         subtitle="Tài khoản của BTC, nhân viên và trọng tài chính. Quyền cấp theo vai trò, không theo từng người; tài khoản bị khóa không đăng nhập được."
         actions={
           <Access superOnly hide>
             <Button variant="primary" size="lg" icon="plus" onClick={() => setCreating(true)}>
-              {" Tạo tài khoản"}
+              Tạo tài khoản
             </Button>
           </Access>
         }
       />
-      <SignatureBand
-        kind="stats"
-        stats={[
-          ["Tài khoản", all.length, "ink"],
-          ["Vai trò đang dùng", new Set(all.map((a) => a.role.code)).size, "blue"],
-          ["Hoạt động", all.length - locked, "green"],
-          ["Đã khóa", locked, locked > 0 ? "red" : "ink"],
+      {!isPending && !isError && (
+        <SignatureBand
+          kind="stats"
+          stats={[
+            ["Tài khoản", all.length, "ink"],
+            ["Vai trò đang dùng", new Set(all.map((a) => a.role.code)).size, "blue"],
+            ["Hoạt động", all.length - locked, "green"],
+            ["Đã khóa", locked, locked > 0 ? "red" : "ink"],
+          ]}
+        />
+      )}
+      <Tabs<Tab>
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "all", label: "Tất cả", count: isPending ? undefined : count("all") },
+          { value: "ACTIVE", label: "Hoạt động", count: isPending ? undefined : count("ACTIVE") },
+          { value: "LOCKED", label: "Đã khóa", count: isPending ? undefined : count("LOCKED") },
         ]}
       />
-      {isError && (
-        <Alert
-          tone="err"
-          action={
-            <Button size="sm" onClick={() => refetch()}>
-              Thử lại
-            </Button>
-          }
-        >
-          Không tải được danh sách tài khoản.
-        </Alert>
-      )}
       <FilterBar>
         <FilterItem label="Tìm kiếm" width="lg">
           <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Họ tên, email" aria-label="Tìm tài khoản theo họ tên hoặc email" />
         </FilterItem>
       </FilterBar>
-      <Tabs<Tab>
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: "all", label: "Tất cả", count: count("all") },
-          { value: "ACTIVE", label: "Hoạt động", count: count("ACTIVE") },
-          { value: "LOCKED", label: "Đã khóa", count: count("LOCKED") },
-        ]}
-      />
+      {isError ? (
+        <ErrorState what="danh sách tài khoản" onRetry={() => refetch()} />
+      ) : (
       <Card>
         {isPending ? (
-          <EmptyState title="Đang tải tài khoản…" />
-        ) : isError ? null : rows.length === 0 ? (
+          <LoadingState />
+        ) : rows.length === 0 ? (
           all.length === 0 ? (
             <EmptyState title="Chưa có tài khoản nội bộ">
               <Access superOnly hide>
                 Tạo tài khoản đầu tiên rồi gán vai trò cho người đó.
-                <Button variant="ghost" size="sm" icon="plus" onClick={() => setCreating(true)}>
+                <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
                   Tạo tài khoản
                 </Button>
               </Access>
             </EmptyState>
           ) : (
             <EmptyState title={key ? `Không có tài khoản khớp “${q.trim()}”` : "Không có tài khoản ở mục này"}>
-              Đổi từ khóa hoặc chọn mục khác để xem tài khoản.
-              <Button variant="ghost" size="sm" onClick={clearFilters}>
-                Xóa bộ lọc
-              </Button>
+              <Button onClick={clearFilters}>Xóa bộ lọc</Button>
             </EmptyState>
           )
         ) : (
@@ -154,7 +146,7 @@ export function AccountsList() {
                   const isMe = a.id === user?.id;
                   const protectedAcc = isMe || a.role.code === SUPER_ADMIN_ROLE;
                   return (
-                    <tr key={a.id} className="hov">
+                    <Tr key={a.id} hover>
                       <td>
                         <PersonCell
                           initials={initials(a.full_name)}
@@ -204,7 +196,7 @@ export function AccountsList() {
                           </div>
                         </td>
                       </Access>
-                    </tr>
+                    </Tr>
                   );
                 })}
               </tbody>
@@ -215,6 +207,7 @@ export function AccountsList() {
           </>
         )}
       </Card>
+      )}
 
       {assign && <AssignRoleModal admin={assign} roles={roles} onClose={() => setAssign(null)} />}
       {creating && (
@@ -241,8 +234,8 @@ export function AccountsList() {
       )}
       {locking && (
         <ConfirmDialog
-          title={`Khóa ${locking.full_name}`}
-          eyebrow="Tài khoản"
+          title="Khóa tài khoản"
+          eyebrow={locking.full_name}
           body={[`${locking.email} sẽ không đăng nhập được cho tới khi được mở khóa. Phiên đang mở hết hạn trong tối đa 15 phút.`]}
           confirmLabel="Khóa tài khoản"
           danger

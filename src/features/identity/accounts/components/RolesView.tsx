@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
 import { SchemaFormModal } from "@/components/patterns";
-import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, Icon, IconButton, Modal, PageHeader, Progress, SignatureBand, Switch, Table, Tr, type Stat } from "@/components/ui";
+import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Icon, IconButton, LoadingState, Modal, PageHeader, Progress, SignatureBand, Switch, Table, Tr, type Stat } from "@/components/ui";
 import { useCan, useIsSuperAdmin } from "@/context/AuthContext";
 import { cn } from "@/lib/cn";
 import { SUPER_ADMIN_ROLE } from "@/lib/permissions";
@@ -23,8 +23,10 @@ export function RolesView() {
   const canListAdmins = useCan("ADMINS_LIST");
   const rolesQuery = useRoles();
   const roles = rolesQuery.data ?? [];
-  const { data: catalog = [] } = usePermissions({ enabled: useCan("PERMISSIONS_LIST") });
-  const { data: accounts = [] } = useAdmins({ enabled: canListAdmins });
+  const permsQuery = usePermissions({ enabled: useCan("PERMISSIONS_LIST") });
+  const catalog = permsQuery.data ?? [];
+  const adminsQuery = useAdmins({ enabled: canListAdmins });
+  const accounts = adminsQuery.data ?? [];
   const save = useSaveRolePermissions();
   const create = useCreateRole();
   const rename = useRenameRole();
@@ -41,34 +43,53 @@ export function RolesView() {
 
   const header = (
     <PageHeader
-      eyebrow="Hệ thống"
+      eyebrow="Hệ thống · Phân quyền"
       title="Vai trò & quyền"
       subtitle="Chọn vai trò, rồi bật quyền theo nhóm. Bật một quyền thì quyền nó cần tự bật; tắt thì quyền cần nó tự tắt."
       actions={
         <Access superOnly hide>
           <Button size="lg" icon="plus" onClick={() => setCreating(true)}>
-            {" Tạo vai trò"}
+            Tạo vai trò
           </Button>
         </Access>
       }
     />
   );
+  const createRoleModal = (
+    <SchemaFormModal
+      eyebrow="Vai trò & quyền"
+      title="Tạo vai trò"
+      note="Vai trò mới chưa có quyền nào — bật quyền rồi bấm Lưu quyền."
+      fields={[
+        { key: "code", label: "Mã vai trò", required: true, hint: "CHỮ_HOA, số, gạch dưới; 2–32 ký tự, bắt đầu bằng chữ" },
+        { key: "name", label: "Tên vai trò", required: true },
+      ]}
+      loading={create.isPending}
+      onClose={() => setCreating(false)}
+      onSubmit={(v) =>
+        create.mutate(
+          { code: String(v.code).trim().toUpperCase(), name: String(v.name).trim() },
+          {
+            onSuccess: (created) => {
+              setCreating(false);
+              setSelectedId(created.id);
+            },
+          },
+        )
+      }
+    />
+  );
   const role = roles.find((r) => r.id === selectedId) ?? roles.find((r) => r.code !== SUPER_ADMIN_ROLE) ?? roles[0];
   if (!role) {
-    if (!rolesQuery.isError) return null;
     return (
       <>
         {header}
-        <Alert
-          tone="err"
-          action={
-            <Button size="sm" onClick={() => rolesQuery.refetch()}>
-              Thử lại
-            </Button>
-          }
-        >
-          Không tải được danh sách vai trò.
-        </Alert>
+        {rolesQuery.isError ? (
+          <ErrorState what="danh sách vai trò" onRetry={() => rolesQuery.refetch()} />
+        ) : (
+          <Card>{rolesQuery.isPending ? <LoadingState /> : <EmptyState title="Chưa có vai trò" />}</Card>
+        )}
+        {creating && createRoleModal}
       </>
     );
   }
@@ -113,8 +134,8 @@ export function RolesView() {
 
   const stats: Stat[] = [
     ["Vai trò", roles.length, "ink"],
-    ["Quyền", catalog.length, "blue"],
-    ...(canListAdmins ? ([["Tài khoản", accounts.length, "ink"]] as Stat[]) : []),
+    ["Quyền", permsQuery.data ? catalog.length : "—", "blue"],
+    ...(canListAdmins ? ([["Tài khoản", adminsQuery.data ? accounts.length : "—", "ink"]] as Stat[]) : []),
     ["Vai trò tự tạo", roles.filter((r) => !r.is_system).length, "gold"],
   ];
 
@@ -141,10 +162,10 @@ export function RolesView() {
         </Card>
         <div className="stack">
           <div className="as-role-h">
-            <div className="h2">
+            <h2 className="h2">
               {role.name}
               <span className="mono">{role.code}</span>
-            </div>
+            </h2>
             {isRootRole && (
               <Badge tone="ink">
                 <Icon name="lockSm" />
@@ -154,7 +175,7 @@ export function RolesView() {
             <div className="as-role-acts">
               {canListAdmins && (
                 <Button size="sm" icon="users" onClick={() => setShowMembers(true)}>
-                  {`Thành viên (${members.length})`}
+                  {adminsQuery.data ? `Thành viên (${members.length})` : "Thành viên"}
                 </Button>
               )}
               {!role.is_system && (
@@ -173,7 +194,16 @@ export function RolesView() {
           </div>
           {isRootRole && <Alert tone="info">Quản trị cao nhất có mọi quyền, không cần gán.</Alert>}
           {!isRootRole && !isSuperAdmin && <Alert tone="info">Bạn chỉ xem được: chỉ Quản trị cao nhất sửa vai trò và quyền.</Alert>}
-          {!current && <Alert tone="warn">Chưa xem được danh mục quyền: tài khoản của bạn thiếu quyền “Xem danh mục quyền”.</Alert>}
+          {!current &&
+            (permsQuery.isError ? (
+              <ErrorState what="danh mục quyền" onRetry={() => permsQuery.refetch()} />
+            ) : permsQuery.isLoading ? (
+              <Card>
+                <LoadingState />
+              </Card>
+            ) : (
+              <Alert tone="warn">Chưa xem được danh mục quyền: tài khoản của bạn thiếu quyền “Xem danh mục quyền”.</Alert>
+            ))}
           {current && (
             <section className="rb" aria-label={`Bảng phân quyền của ${role.name}`}>
               <div className="rb-top">
@@ -244,7 +274,7 @@ export function RolesView() {
                   <div className="rb-perms-h">
                     <div>
                       <div className="lbl">{serviceLabel(current.service)}</div>
-                      <div className="h3">{moduleLabel(current.module)}</div>
+                      <h3 className="h3">{moduleLabel(current.module)}</h3>
                     </div>
                     <span className="tag">{`${current.ids.filter((id) => on.has(id)).length}/${current.ids.length} quyền`}</span>
                   </div>
@@ -314,8 +344,8 @@ export function RolesView() {
         <Modal
           open
           size="md"
-          eyebrow="Thành viên vai trò"
-          title={role.name}
+          eyebrow={role.name}
+          title="Thành viên"
           note={`${members.length} tài khoản`}
           actions={
             <Button variant="ghost" onClick={() => setShowMembers(false)}>
@@ -345,8 +375,8 @@ export function RolesView() {
       {assign && <AssignRoleModal admin={assign} roles={roles} onClose={() => setAssign(null)} />}
       {renaming && (
         <SchemaFormModal
-          eyebrow="CMS · Vai trò"
-          title={`Đổi tên ${role.code}`}
+          eyebrow={`${role.name} · ${role.code}`}
+          title="Đổi tên vai trò"
           note="Chỉ đổi tên hiển thị; mã vai trò giữ nguyên."
           fields={[{ key: "name", label: "Tên vai trò", required: true, value: role.name }]}
           loading={rename.isPending}
@@ -356,8 +386,8 @@ export function RolesView() {
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Xóa vai trò ${role.code}`}
-          eyebrow="Thao tác không hoàn tác"
+          title="Xóa vai trò"
+          eyebrow={`${role.name} · ${role.code}`}
           body={["Vai trò và cấu hình quyền của nó bị xóa; mã vai trò vẫn bị giữ nên không tạo lại cùng mã được. Không có tài khoản nào đang giữ vai trò này."]}
           confirmLabel="Xóa vai trò"
           danger
@@ -366,30 +396,7 @@ export function RolesView() {
           onClose={() => setDeleting(false)}
         />
       )}
-      {creating && (
-        <SchemaFormModal
-          eyebrow="CMS · Vai trò"
-          title="Tạo vai trò"
-          note="Vai trò mới chưa có quyền nào — bật quyền rồi bấm Lưu quyền."
-          fields={[
-            { key: "code", label: "Mã vai trò", required: true, hint: "CHỮ_HOA, số, gạch dưới; 2–32 ký tự, bắt đầu bằng chữ" },
-            { key: "name", label: "Tên vai trò", required: true },
-          ]}
-          loading={create.isPending}
-          onClose={() => setCreating(false)}
-          onSubmit={(v) =>
-            create.mutate(
-              { code: String(v.code).trim().toUpperCase(), name: String(v.name).trim() },
-              {
-                onSuccess: (created) => {
-                  setCreating(false);
-                  setSelectedId(created.id);
-                },
-              },
-            )
-          }
-        />
-      )}
+      {creating && createRoleModal}
     </>
   );
 }

@@ -2,15 +2,13 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import {
-  AdminList,
-  ConfirmActionDialog,
-  type ConfirmAction as Confirm,
-} from "@/components/patterns";
+import { AdminList } from "@/components/patterns";
+import { ConfirmDialog } from "@/components/ui";
+import type { Video } from "@/api/competition/content";
 import { useAthletes } from "@/features/competition/athletes";
 import { useCan } from "@/context/AuthContext";
 import { useEvents } from "@/features/competition/events";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { isNonEmptyString } from "@/lib/guards";
 import { PERMS } from "@/lib/permissions";
 import { useDeleteVideo, useVideos } from "../hooks";
@@ -33,7 +31,7 @@ export function VideosList() {
   const [st, setSt] = useState("all");
   const [ft, setFt] = useState("all");
   const [dialog, setDialog] = useState<{ id: string | null } | null>(null);
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [deleting, setDeleting] = useState<Video | null>(null);
   const key = q.trim().toLowerCase();
   const rows = useMemo(
     () =>
@@ -49,7 +47,7 @@ export function VideosList() {
   return (
     <>
       <AdminList
-        eyebrow="Nội dung · Video"
+        eyebrow="Tổng quan · Video"
         title="Video"
         subtitle="Thư viện video YouTube của giải. Mỗi video có thể gắn với một giải, một trận hoặc một VĐV."
         addLabel="Thêm video"
@@ -129,7 +127,7 @@ export function VideosList() {
           return {
             key: v.id,
             cells: [
-              { t: v.title, s: v.url },
+              { t: v.title, s: <span title={v.url}>{v.url}</span> },
               v.cat,
               links.length ? { t: links[0], s: links.slice(1) } : "—",
               {
@@ -139,19 +137,12 @@ export function VideosList() {
               },
               v.featured ? { badge: { label: "Nổi bật", tone: "ink" } } : "—",
               { t: formatDate(v.publish), s: `Tạo ${formatDate(v.created)}` },
-              { t: v.views.toLocaleString("vi-VN"), num: true },
+              { t: formatNumber(v.views), num: true },
             ],
             onClick: canUpdate ? () => setDialog({ id: v.id }) : undefined,
             deleteLabel: `Xóa video “${v.title}”`,
             onDelete: canDelete
-              ? () =>
-                  setConfirm({
-                    title: "Xóa video",
-                    eyebrow: v.title,
-                    body: "Xóa video khỏi thư viện nội dung. Thao tác không hoàn tác.",
-                    ok: "Xóa video",
-                    run: () => del.mutate(v.id),
-                  })
+              ? () => setDeleting(v)
               : undefined,
           };
         })}
@@ -165,7 +156,18 @@ export function VideosList() {
           onClose={() => setDialog(null)}
         />
       )}
-      <ConfirmActionDialog c={confirm} onClose={() => setConfirm(null)} />
+      {deleting && (
+        <ConfirmDialog
+          title="Xóa video"
+          eyebrow={deleting.title}
+          body={["Xóa video khỏi thư viện nội dung. Thao tác không hoàn tác."]}
+          confirmLabel="Xóa video"
+          danger
+          loading={del.isPending}
+          onConfirm={() => del.mutate(deleting.id, { onSettled: () => setDeleting(null) })}
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </>
   );
 }

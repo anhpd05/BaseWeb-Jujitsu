@@ -3,7 +3,7 @@ import { Access } from "@/components/layout/Access";
 import { PERMS } from "@/lib/permissions";
 import { ProEventsView } from "@/features/pro";
 
-export const metadata: Metadata = { title: "Event PRO · Admin CMS" };
+export const metadata: Metadata = { title: "Event PRO · Quản trị hệ thống" };
 
 export default function Page() {
   return (

@@ -1,9 +1,10 @@
 import type { BadgeTone } from "@/components/ui";
 import type { OrderAction, OrderStatus, ProductTag } from "@/api/commerce/shop";
+import { formatNumber } from "@/lib/format";
 import type { PermCode } from "@/lib/permissions";
 
 /** "1.280.000đ" — letter đ (in every font, upper-cases to Đ like the design), not the ₫ sign Barlow lacks. */
-export const money = (n: number) => `${Number(n).toLocaleString("vi-VN")}đ`;
+export const money = (n: number) => `${formatNumber(Number(n))}đ`;
 
 /** Nhãn và màu của từng trạng thái đơn (BE: BE-Jujitsu/Docs/api-commerce.md mục 5). */
 export const ORDER_STATUS: Record<OrderStatus, { label: string; tone: BadgeTone }> = {

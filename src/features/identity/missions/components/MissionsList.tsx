@@ -2,12 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
-import { AdminList, ConfirmActionDialog, type ConfirmAction } from "@/components/patterns";
+import { AdminList } from "@/components/patterns";
+import { ConfirmDialog } from "@/components/ui";
 import { withAccess } from "@/components/layout/withAccess";
 import type { IMission, MissionAction, MissionPeriod, MissionTracking } from "@/api/identity/missions";
 import { useCan } from "@/context/AuthContext";
 import { PERMS } from "@/lib/permissions";
 import { useDeleteMission, useMissions, useSaveMission } from "../hooks";
+import { formatNumber } from "@/lib/format";
 import { ACTION_LABEL, PERIOD_LABEL, TRACKING_LABEL } from "../model";
 
 // Form chỉ tải khi mở lần đầu: không đưa vào bundle của màn danh sách.
@@ -30,7 +32,7 @@ function MissionsListView() {
   const [q, setQ] = useState("");
   const [period, setPeriod] = useState("all");
   const [form, setForm] = useState<{ mission: IMission | null } | null>(null);
-  const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
+  const [deleting, setDeleting] = useState<IMission | null>(null);
   const key = q.trim().toLowerCase();
   const rows = useMemo(
     () => all.filter((m) => (!key || m.title.toLowerCase().includes(key) || m.code.toLowerCase().includes(key)) && (period === "all" || m.period === period)),
@@ -43,7 +45,7 @@ function MissionsListView() {
   return (
     <>
       <AdminList
-        eyebrow="Nội dung · Nhiệm vụ"
+        eyebrow="Tổng quan · Nhiệm vụ"
         title="Nhiệm vụ & Xu"
         subtitle="Nhiệm vụ ngày và tuần trên app fan. Xu thưởng chỉ để hiển thị, không đổi được quà hay tiền."
         addLabel="Thêm nhiệm vụ"
@@ -82,19 +84,12 @@ function MissionsListView() {
             { t: ACTION_LABEL[m.action], s: TRACKING_LABEL[m.tracking] },
             { badge: m.is_active ? { label: "Đang bật", tone: "ok" } : { label: "Đang tắt", tone: "neutral" } },
             { t: String(m.target), num: true },
-            { t: m.reward.toLocaleString("vi-VN"), num: true },
+            { t: formatNumber(m.reward), num: true },
           ],
           onClick: canUpdate ? () => setForm({ mission: m }) : undefined,
           deleteLabel: `Xóa nhiệm vụ “${m.title}”`,
           onDelete: canDelete
-            ? () =>
-                setConfirm({
-                  title: "Xóa nhiệm vụ",
-                  eyebrow: m.title,
-                  body: "Nhiệm vụ biến mất khỏi app. Nhiệm vụ đã có fan nhận thưởng thì không xóa được, hãy tắt.",
-                  ok: "Xóa nhiệm vụ",
-                  run: () => del.mutate({ id: m.id, title: m.title }),
-                })
+            ? () => setDeleting(m)
             : undefined,
         }))}
         emptyTitle="Chưa có nhiệm vụ"
@@ -102,8 +97,8 @@ function MissionsListView() {
       />
       {form && (
         <SchemaFormModal
-          eyebrow="Nhiệm vụ"
-          title={editing ? `Sửa ${editing.title}` : "Thêm nhiệm vụ"}
+          eyebrow={editing ? editing.title : "Nhiệm vụ"}
+          title={editing ? "Sửa nhiệm vụ" : "Thêm nhiệm vụ"}
           note={editing ? "Mã nhiệm vụ không đổi được sau khi tạo." : "App gọi nhiệm vụ theo mã."}
           loading={save.isPending}
           fields={[
@@ -141,7 +136,18 @@ function MissionsListView() {
           }
         />
       )}
-      <ConfirmActionDialog c={confirm} onClose={() => setConfirm(null)} />
+      {deleting && (
+        <ConfirmDialog
+          title="Xóa nhiệm vụ"
+          eyebrow={deleting.title}
+          body={["Nhiệm vụ biến mất khỏi app. Nhiệm vụ đã có fan nhận thưởng thì không xóa được, hãy tắt."]}
+          confirmLabel="Xóa nhiệm vụ"
+          danger
+          loading={del.isPending}
+          onConfirm={() => del.mutate({ id: deleting.id, title: deleting.title }, { onSettled: () => setDeleting(null) })}
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </>
   );
 }

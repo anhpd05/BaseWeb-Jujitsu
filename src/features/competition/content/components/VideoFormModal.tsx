@@ -70,7 +70,7 @@ export function VideoFormModal({ video, count, onClose }: { video: Video | null;
     <Modal
       open
       onClose={onClose}
-      eyebrow="Nội dung · Video"
+      eyebrow={video ? video.title : "Video"}
       title={video ? "Sửa video" : "Thêm video"}
       actions={
         <>

@@ -1,4 +1,4 @@
-/* /admin/adDash, adLeague, adEvents, adFighters, adRanking · Tổng quan hệ thống và nhánh PRO.
+/* /admin/adDash, adEvents, adFighters, adRanking · Tổng quan hệ thống và nhánh PRO.
    Tổng quan dùng lại .dash-* và .todo của dashboard.css (.ad-*). Bảng dùng ô tên hai dòng (.pr-two); bảng xếp hạng .pr-*;
    thẻ võ sĩ .pf-* giữ ảnh nền võ sĩ; thẻ đấu trong modal .pr-bout*. */
 @layer components {
@@ -17,11 +17,6 @@
 .ad-clear{margin:0;padding:16px 14px;font-size:13.5px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);}
 
 /* ---------- Bảng ---------- */
-.pr-cell{display:flex;align-items:center;gap:12px;min-width:0;}
-.pr-ico{
-  display:grid;place-items:center;flex:none;width:34px;height:34px;background:var(--raise);color:var(--ink);
-  &.is-pro{background:var(--brand-navy-1);color:var(--white);}
-}
 .pr-two{
   min-width:0;
   & b{display:block;font-weight:600;}
@@ -43,7 +38,7 @@
 .pr-medal{display:block;width:36px;height:auto;}
 .pr-pt{font:800 22px/1 var(--f-display);font-variant-numeric:tabular-nums;}
 .pr-mv{
-  font:700 13px var(--f-display);letter-spacing:.01em;white-space:nowrap;color:var(--muted);
+  display:inline-flex;align-items:center;gap:4px;font:700 13px var(--f-display);letter-spacing:.01em;white-space:nowrap;color:var(--muted);
   &.is-up{color:var(--greenTx);}
   &.is-down{color:var(--redTx);}
 }
@@ -85,8 +80,8 @@
   display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
   & span{display:flex;flex-direction:column;align-items:center;padding:6px 4px;background:var(--raise);font:700 11px var(--f-display);letter-spacing:.01em;color:var(--muted);}
   & b{font-size:22px;line-height:1.1;letter-spacing:0;color:var(--ink);font-variant-numeric:tabular-nums;}
-  & .is-win b{color:var(--greenTx);}
-  & .is-loss b{color:var(--redTx);}
+  & .is-won b{color:var(--greenTx);}
+  & .is-lost b{color:var(--redTx);}
 }
 .pf-acts{display:flex;justify-content:space-between;align-items:center;gap:8px;}
 
