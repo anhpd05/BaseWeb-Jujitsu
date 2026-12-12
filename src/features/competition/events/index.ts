@@ -9,3 +9,4 @@ export { EventBoundary } from "./components/EventBoundary";
 export { EventPoster } from "./components/EventPoster";
 export { EventsView } from "./components/EventsView";
 export { EventFormView } from "./components/EventFormView";
+export { NoEventState } from "./components/NoEventState";
