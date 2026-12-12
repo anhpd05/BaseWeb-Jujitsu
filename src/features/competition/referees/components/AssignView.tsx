@@ -199,11 +199,21 @@ export function AssignView() {
                       );
                     })}
                     <td className="nw">
-                      <Access perm={PERMS.REFEREE_ASSIGNMENTS_DRAW} hide>
-                        <Button variant="dark" size="sm" icon="shuffle" disabled={m.locked || !refOf(m)} loading={draw.isPending && draw.variables?.matchId === m.id} onClick={() => runDraw(m)}>
-                          Bốc thăm
-                        </Button>
-                      </Access>
+                      {!m.locked && (
+                        <Access perm={PERMS.REFEREE_ASSIGNMENTS_DRAW} hide>
+                          <Button
+                            variant="dark"
+                            size="sm"
+                            icon="shuffle"
+                            disabled={!refOf(m)}
+                            title={refOf(m) ? undefined : "Chọn TT đài trước khi bốc thăm"}
+                            loading={draw.isPending && draw.variables?.matchId === m.id}
+                            onClick={() => runDraw(m)}
+                          >
+                            Bốc thăm
+                          </Button>
+                        </Access>
+                      )}
                     </td>
                   </tr>
                 ))}
