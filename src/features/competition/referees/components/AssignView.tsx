@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Card, EmptyState, PageHeader, Ring, Scope, SignatureBand, Tabs } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Ring, Scope, SignatureBand, Tabs } from "@/components/ui";
 import { useToast } from "@/store/toast";
-import { useCurrentEvent } from "@/features/competition/events";
+import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { SeatRole } from "@/types/domain";
@@ -15,9 +15,9 @@ import { OfficialApproveModal, SeatPickerModal } from "./AssignModals";
 import { RosterTab } from "./AssignRosterTab";
 import { SeatsTab } from "./AssignSeatsTab";
 
-export type Job = { phase: "idle" | "queued" | "running" | "completed"; pct: number; elapsed: string };
+type Job = "idle" | "running" | "completed";
 
-/** Everything the two tabs share: drafts, proposal, dialogs. */
+/** Trạng thái lưu nháp, đề xuất và hộp thoại dùng chung giữa hai tab. */
 export type AssignState = {
   eventId: string;
   day: number;
@@ -37,34 +37,47 @@ export type AssignState = {
   name: (id: string | null | undefined) => string;
 };
 
+// Chỉ cho phép phân ghế khi danh sách trọng tài của sàn đã duyệt và còn hiệu lực.
 export const rosterReady = (s: AssignSlot) => s.roster.approved && !s.roster.stale.length;
 
-/** REF-02 · Phân công: roster per mat → fixed roles → seats (by hand or proposal) → official approval. */
+/** Phân công: duyệt danh sách trọng tài theo sàn, chỉ định vai, phân ghế rồi duyệt chính thức. */
 export function AssignView() {
   const router = useRouter();
   const toast = useToast();
-  const { event, eventId } = useCurrentEvent();
+  const ev = useCurrentEvent();
+  const { event, eventId } = ev;
   const [day, setDay] = useState(2);
-  const { data } = useAssignment(eventId, day);
+  const { data, isError, refetch } = useAssignment(eventId, day);
   const [slotId, setSlotId] = useState<string | null>(null);
   const [tab, setTab] = useState<"roster" | "seats">("roster");
   const [rosterDraft, setRD] = useState<Record<string, string[]>>({});
   const [seatDraft, setSeatDraft] = useState<SeatDrafts>({});
   const [proposal, setProposalState] = useState<Proposal | null>(null);
   const [overrides, setOverrides] = useState<Record<string, string | null>>({});
-  const [job, setJob] = useState<Job>({ phase: "idle", pct: 0, elapsed: "" });
+  const [job, setJob] = useState<Job>("idle");
   const [seat, setSeat] = useState<{ m: AssignMatch; k: SeatRole } | null>(null);
   const [official, setOfficial] = useState(false);
-  const timer = useRef<ReturnType<typeof setInterval>>(undefined);
-  useEffect(() => () => clearInterval(timer.current), []);
   const firstDay = data?.days[0]?.day;
   const dayMissing = !!data && !data.days.some((d) => d.day === day);
   useEffect(() => {
     if (dayMissing && firstDay != null) setDay(firstDay);
   }, [dayMissing, firstDay]);
-  if (!data) return null;
+  const ready = event && data && !ev.isError && !isError && !data.blocked && data.slots.length > 0;
+  const header = (
+    <PageHeader
+      eyebrow={<>
+        Vận hành thi đấu
+        {event && <> · <Scope>{event.name}{data?.publishedAt && <> · Lịch chốt {formatDateTime(data.publishedAt)}</>}</Scope></>}
+      </>}
+      title="Phân công"
+      subtitle={<>Duyệt danh sách → Lưu ghế → Duyệt đề xuất → <b>Duyệt chính thức</b>: bốn bước khác nhau.</>}
+      actions={ready && <Button variant="primary" size="lg" icon="checkcheck" onClick={() => setOfficial(true)}>Duyệt chính thức</Button>}
+    />
+  );
+  if (!event || ev.isError || ev.isPending) return <>{header}<EventBoundary ev={ev} /></>;
+  if (isError) return <>{header}<ErrorState what="dữ liệu phân công" onRetry={() => refetch()} /></>;
+  if (!data || dayMissing && firstDay != null) return <>{header}<Card><LoadingState label="Đang tải phân công…" /></Card></>;
 
-  const header = (sub?: React.ReactNode, actions?: React.ReactNode, eyebrow: React.ReactNode = "Trọng tài") => <PageHeader eyebrow={eyebrow} title="Phân công" subtitle={sub} actions={actions} />;
   const ring = (
     <SignatureBand
       kind="ring"
@@ -81,13 +94,13 @@ export function AssignView() {
   if (data.blocked)
     return (
       <>
-        {header()}
+        {header}
         <Card>
           <EmptyState title="Chưa thể phân công">
             {data.blocked === "no-schedule" ? (
               <>
                 Giải chưa chốt lịch thi đấu — phân công cần ngày/sàn đã chốt.
-                <Button variant="primary" onClick={() => router.push("/btc/schedule")}>
+                <Button variant="ghost" onClick={() => router.push("/btc/schedule")}>
                   Đi tới Lịch thi đấu
                 </Button>
               </>
@@ -100,6 +113,37 @@ export function AssignView() {
               </>
             )}
           </EmptyState>
+        </Card>
+      </>
+    );
+
+  const dayChips = (
+    <div className="chips" role="group" aria-label="Ngày thi đấu">
+      {data.days.map((d) => (
+        <button
+          key={d.day}
+          type="button"
+          className={cn("chip", d.day === day && "on")}
+          aria-pressed={d.day === day}
+          onClick={() => {
+            setDay(d.day);
+            setSlotId(null);
+          }}
+        >
+          Ngày {d.day} · {formatDate(d.date)}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (data.slots.length === 0)
+    return (
+      <>
+        {header}
+        {ring}
+        {dayChips}
+        <Card>
+          <EmptyState title="Ngày này chưa có sàn" />
         </Card>
       </>
     );
@@ -130,31 +174,21 @@ export function AssignView() {
     setProposal: (p) => {
       setProposalState(p);
       setOverrides({});
-      if (!p) setJob({ phase: "idle", pct: 0, elapsed: "" });
+      if (!p) setJob("idle");
     },
     job,
-    runProposal: (slotIds, mode) => {
-      const t0 = Date.now();
-      const elapsed = () => `${((Date.now() - t0) / 1000).toFixed(1)} giây`;
+    runProposal: async (slotIds, mode) => {
       setProposalState(null);
       setOverrides({});
-      setJob({ phase: "queued", pct: 0, elapsed: "" });
-      setTimeout(() => {
-        let pct = 5;
-        setJob({ phase: "running", pct, elapsed: elapsed() });
-        timer.current = setInterval(() => {
-          pct += 19;
-          setJob({ phase: "running", pct: Math.min(pct, 100), elapsed: elapsed() });
-          if (pct >= 95) {
-            clearInterval(timer.current);
-            computeProposal(eventId, day, slotIds, mode).then((p) => {
-              setProposalState(p);
-              setJob({ phase: "completed", pct: 100, elapsed: elapsed() });
-              toast('Đề xuất đã xong — kiểm tra rồi bấm "Duyệt đề xuất".');
-            });
-          }
-        }, 380);
-      }, 700);
+      setJob("running");
+      try {
+        setProposalState(await computeProposal(eventId, day, slotIds, mode));
+        setJob("completed");
+        toast('Đề xuất đã xong — kiểm tra rồi bấm "Duyệt đề xuất".');
+      } catch (error) {
+        setJob("idle");
+        toast(error instanceof Error ? error.message : "Không thể tính đề xuất. Thử lại.", "err");
+      }
     },
     openSeat: (m, k) => (m.locked ? toast(`Trận #${m.bout} đã/đang chấm — ghế được bảo vệ, không sửa ở đây.`, "err") : setSeat({ m, k })),
     name,
@@ -162,39 +196,9 @@ export function AssignView() {
 
   return (
     <>
-      {header(
-        <>
-          Duyệt danh sách → Lưu ghế → Duyệt đề xuất → <b>Duyệt chính thức</b>: bốn bước khác nhau.
-        </>,
-        <Button variant="primary" size="lg" icon="checkcheck" onClick={() => setOfficial(true)}>
-          Duyệt chính thức
-        </Button>,
-        <>
-          Trọng tài ·{" "}
-          <Scope>
-            <span>{event?.name}</span>
-            {" · lịch chốt "}
-            <span>{formatDateTime(data.publishedAt)}</span>
-          </Scope>
-        </>,
-      )}
+      {header}
       {ring}
-      <div className="chips" role="group" aria-label="Ngày thi đấu">
-        {data.days.map((d) => (
-          <button
-            key={d.day}
-            type="button"
-            className={cn("chip", d.day === day && "on")}
-            aria-pressed={d.day === day}
-            onClick={() => {
-              setDay(d.day);
-              setSlotId(null);
-            }}
-          >
-            Ngày {d.day} · {formatDate(d.date)}
-          </button>
-        ))}
-      </div>
+      {dayChips}
       <div className="slotbar" role="group" aria-label="Sàn thi đấu">
         {data.slots.map((s) => {
           const seats = s.matches.flatMap((m) => SEAT_ROLES.map((k) => m.seats[k]));
@@ -205,16 +209,16 @@ export function AssignView() {
             <button key={s.slotId} type="button" className={cn("slotcard", s === slot && "on")} aria-pressed={s === slot} onClick={() => setSlotId(s.slotId)}>
               <div className="row sb">
                 <b className="nm">{s.name}</b>
-                <span className="mono" style={{ fontSize: 11 }}>
+                <span className="mono as-meta">
                   {s.startTime}–{s.endTime}
                 </span>
               </div>
-              <div style={{ fontSize: 11.5, color: "var(--muted)" }}>
+              <div className="as-meta">
                 {s.matches.length} trận · {warns} cảnh báo
                 {pending > 0 && ` · ${pending} ô nháp`}
               </div>
-              <div className="row" style={{ gap: 4 }}>
-                {s.roster.stale.length ? <Badge tone="red">Roster cần xác nhận lại</Badge> : s.roster.approved ? <Badge tone="ok">Roster đã duyệt</Badge> : <Badge tone="pending">Roster chưa duyệt</Badge>}
+              <div className="row as-slot-badges">
+                {s.roster.stale.length ? <Badge tone="red">Danh sách cần xác nhận lại</Badge> : s.roster.approved ? <Badge tone="ok">Danh sách đã duyệt</Badge> : <Badge tone="pending">Danh sách chưa duyệt</Badge>}
                 <Badge tone={unapproved ? "pending" : "teal"}>{unapproved ? `${unapproved} ghế chưa duyệt` : "Đã duyệt chính thức"}</Badge>
               </div>
             </button>

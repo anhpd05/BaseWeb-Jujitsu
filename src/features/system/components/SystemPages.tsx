@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card, CardHeader, PageHeader, Tabs } from "@/components/ui";
+import { Card, CardHeader, PageHeader, Tabs } from "@/components/ui";
 
 const ERRORS = {
   "403": {
@@ -34,7 +34,7 @@ const ERRORS = {
   },
 } as const;
 
-/** Hệ thống · Trang lỗi: bản xem trước các trang lỗi người dùng gặp, mỗi loại một tab. Khung xem trước không bấm được. */
+/** Hệ thống · Trang lỗi: thông báo và cách xử lý cho từng tình huống người dùng có thể gặp. */
 export function ErrorPagesView() {
   const [kind, setKind] = useState<keyof typeof ERRORS>("403");
   const e = ERRORS[kind];
@@ -43,7 +43,7 @@ export function ErrorPagesView() {
       <PageHeader
         eyebrow="Hệ thống"
         title="Trang lỗi"
-        subtitle="Các trang người dùng thấy khi bị từ chối quyền, hết phiên đăng nhập hoặc máy chủ gặp sự cố. Chọn một loại để xem trước nội dung."
+        subtitle="Xem cách xử lý khi không có quyền, hết phiên đăng nhập hoặc máy chủ gặp sự cố."
       />
       <Tabs
         value={kind}
@@ -53,17 +53,14 @@ export function ErrorPagesView() {
           label: ERRORS[k].label,
         }))}
       />
-      <Card role="tabpanel" aria-label={`Bản xem trước: ${e.label}`}>
-        <CardHeader title="Bản xem trước" actions={<Badge tone="outline">Chỉ xem, nút không bấm được</Badge>} />
+      <Card role="tabpanel" aria-label={`Cách xử lý: ${e.label}`}>
+        <CardHeader title={e.title} />
         <div className="as-err">
           <div className="as-err-code" aria-hidden="true">
             {e.code}
           </div>
-          <p className="as-err-title">{e.title}</p>
           <p className="as-err-desc">{e.desc}</p>
-          <Button variant="primary" size="lg" disabled>
-            {e.action}
-          </Button>
+          <p className="as-err-desc">Việc cần làm: <b>{e.action}</b></p>
         </div>
       </Card>
     </>

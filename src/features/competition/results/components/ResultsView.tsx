@@ -1,13 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Card, EmptyState, FilterBar, FilterItem, PageHeader, Select, SignatureBand, Tabs } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, EmptyState, ErrorState, FilterBar, FilterItem, LoadingState, PageHeader, Select, SignatureBand, Table, Tabs } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { MedalAdjustDialog } from "@/features/competition/brackets";
 import { useCategories, useDisciplines } from "@/features/competition/categories";
-import { EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
+import { EventBoundary, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { genderLabel } from "@/lib/format";
 import { getResults } from "@/api/competition/results";
 import { MedalIcon } from "./MedalIcon";
@@ -16,31 +15,36 @@ type Tab = "podium" | "detail" | "overall";
 
 const NO_FILTER = { disc: "all", g: "all", age: "all" };
 
-/** Kết quả giải: podiums, detail table and the medal table by club. */
+/** Kết quả giải: bục trao huy chương, bảng chi tiết từng nội dung và tổng sắp theo đơn vị. */
 export function ResultsView() {
-  const router = useRouter();
   const toast = useToast();
-  const { event, eventId } = useCurrentEvent();
-  const { data: r, isError, refetch } = useQuery({ queryKey: ["results", eventId], queryFn: () => getResults(eventId) });
-  const { data: discs = [] } = useDisciplines();
-  const { data: cats = [] } = useCategories(eventId);
+  const ev = useCurrentEvent();
+  const { event, eventId } = ev;
+  const resultsQ = useQuery({ queryKey: ["results", eventId], queryFn: () => getResults(eventId), enabled: !!eventId });
+  const discsQ = useDisciplines();
+  const catsQ = useCategories(eventId);
   const [tab, setTab] = useState<Tab>("podium");
   const [f, setF] = useState(NO_FILTER);
   const [medalFor, setMedalFor] = useState<string | null>(null);
 
-  if (!r && isError) {
+  const r = resultsQ.data;
+  const discs = discsQ.data ?? [];
+  const cats = catsQ.data ?? [];
+  const failed = resultsQ.isError;
+  if (!event || ev.isError || failed || !r) {
     return (
       <>
-        <PageHeader eyebrow="Kết quả chính thức" title="Kết quả giải" subtitle={event?.name} />
-        <Card>
-          <Alert tone="err" action={<Button size="sm" onClick={() => refetch()}>Thử lại</Button>}>
-            Không tải được kết quả.
-          </Alert>
-        </Card>
+        <PageHeader eyebrow="Vận hành thi đấu" title="Kết quả" subtitle={event?.name} />
+        <EventBoundary ev={ev}>
+          {failed ? (
+            <ErrorState what="kết quả giải" onRetry={() => resultsQ.refetch()} />
+          ) : (
+            <Card><LoadingState /></Card>
+          )}
+        </EventBoundary>
       </>
     );
   }
-  if (!r || !event) return null;
 
   const podiums = r.podiums.filter((p) => (f.disc === "all" || String(p.disciplineId) === f.disc) && (f.g === "all" || String(p.gender) === f.g) && (f.age === "all" || p.ageGroup === f.age));
   const tally = r.tally.map((t, i) => ({ ...t, rank: i + 1 }));
@@ -59,16 +63,19 @@ export function ResultsView() {
   return (
     <>
       <PageHeader
-        eyebrow="Kết quả chính thức"
-        title="Kết quả giải"
+        eyebrow="Vận hành thi đấu"
+        title="Kết quả"
         subtitle={event.name}
         actions={
           <>
             <EventStatusBadge status={event.status} />
-            <Button variant="ghost" icon="monitor" onClick={() => router.push(`/ket-qua?eventId=${eventId}`)}>
+            <Button variant="ghost" icon="monitor" href={`/ket-qua?eventId=${eventId}`}>
               Trang kết quả công khai
             </Button>
-            <Button variant="ghost" icon="refresh" onClick={() => refetch().then(() => toast("Đã tải lại kết quả."))}>
+            <Button variant="ghost" icon="refresh" onClick={async () => {
+              const result = await resultsQ.refetch();
+              if (!result.isError) toast("Đã làm mới kết quả.");
+            }}>
               Làm mới
             </Button>
           </>
@@ -78,18 +85,18 @@ export function ResultsView() {
         kind="podium"
         stats={[
           ["Nội dung có kết quả", `${r.podiums.length}/${r.categoryCount}`, "ink"],
-          ["HCV đã trao", sum("gold"), "gold"],
-          ["HCB đã trao", sum("silver"), "ink"],
-          ["HCĐ đã trao", sum("bronze"), "ink"],
+          ["Huy chương vàng", sum("gold"), "gold"],
+          ["Huy chương bạc", sum("silver"), "ink"],
+          ["Huy chương đồng", sum("bronze"), "ink"],
         ]}
       />
       {r.walkovers.length > 0 && (
         <Alert tone="warn">
-          <b>VĐV thắng/thua WO cần rà huy chương.</b>
+          <b>Kiểm tra huy chương ở các nội dung có trận xử thắng do bỏ cuộc hoặc rớt cân.</b>
           <div className="row rs-wo">
             {r.walkovers.map((w) => (
               <Button key={w.categoryId} variant="ghost" size="sm" icon="medal" onClick={() => setMedalFor(w.categoryId)}>
-                {w.category} · {w.count} trận WO
+                {w.category} · {w.count} trận xử thắng
               </Button>
             ))}
           </div>
@@ -100,7 +107,7 @@ export function ResultsView() {
         onChange={setTab}
         items={[
           { value: "podium", label: "Bục trao giải", count: podiums.length },
-          { value: "detail", label: "Chi tiết", count: podiums.length },
+          { value: "detail", label: "Chi tiết", count: r.podiums.length + r.unsupported.length },
           { value: "overall", label: "Bảng tổng sắp", count: tally.length },
         ]}
       />
@@ -128,7 +135,7 @@ export function ResultsView() {
           {filtered && (
             <FilterItem width="auto">
               <Button variant="ghost" onClick={() => setF(NO_FILTER)}>
-                Xóa lọc
+                Xóa bộ lọc
               </Button>
             </FilterItem>
           )}
@@ -161,9 +168,9 @@ export function ResultsView() {
       {tab === "podium" && podiums.length > 0 && (
         <div className="grid-cards rs-grid">
           {podiums.map((p) => (
-            <div key={p.categoryId} className="card rs-card">
+            <Card key={p.categoryId} className="rs-card">
               <div>
-                <div className="rs-card-t">{p.name}</div>
+                <h2 className="rs-card-t">{p.name}</h2>
                 <div className="rs-card-m">
                   {meta(p)}
                   {p.roundRobin && " · vòng tròn"}
@@ -195,15 +202,15 @@ export function ResultsView() {
                   <div className="blk">3</div>
                 </div>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
 
       {tab === "detail" && !noPodiums && (
         <Card>
-          <div className="tw">
-            <table className="tbl">
+          <CardHeader title="Kết quả theo nội dung" />
+          <Table minWidth={520}>
               <thead>
                 <tr>
                   <th>Nội dung</th>
@@ -234,7 +241,7 @@ export function ResultsView() {
                       <b>{u.name}</b>
                     </td>
                     <td colSpan={3}>
-                      <span className="badge b-line">Chưa hỗ trợ</span>
+                      <Badge tone="outline">Chưa hỗ trợ</Badge>
                       <span className="rs-why">{u.why}</span>
                     </td>
                   </tr>
@@ -266,20 +273,22 @@ export function ResultsView() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </Table>
         </Card>
       )}
 
       {tab === "overall" &&
         (tally.length === 0 ? (
           <Card>
-            <EmptyState title="Chưa có đơn vị nào có huy chương">Bảng tổng sắp hiện khi có nội dung đấu xong.</EmptyState>
+            <EmptyState title="Chưa có đơn vị nào có huy chương">
+              Bảng tổng sắp hiện khi có nội dung đấu xong.
+              <Button href="/btc/matches">Mở trận đấu</Button>
+            </EmptyState>
           </Card>
         ) : (
           <Card>
-            <div className="tw">
-              <table className="tbl inv">
+            <CardHeader title="Bảng tổng sắp huy chương" />
+            <Table minWidth={520}>
                 <thead>
                   <tr>
                     <th className="rs-rk">Hạng</th>
@@ -327,8 +336,7 @@ export function ResultsView() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </Table>
           </Card>
         ))}
       {medalFor && <MedalAdjustDialog categoryId={medalFor} onClose={() => setMedalFor(null)} />}

@@ -6,7 +6,8 @@ import * as api from "@/api/competition/assignments";
 
 export const assignKeys = { day: (eventId: string, day: number) => ["assignment", eventId, day] as const };
 
-export const useAssignment = (eventId: string, day: number) => useQuery({ queryKey: assignKeys.day(eventId, day), queryFn: () => api.getAssignment(eventId, day) });
+// Tải phân công theo ngày khi đã chọn giải.
+export const useAssignment = (eventId: string, day: number) => useQuery({ queryKey: assignKeys.day(eventId, day), queryFn: () => api.getAssignment(eventId, day), enabled: !!eventId });
 
 export const useSaveRoster = () =>
   useApiMutation((v: { slotId: string; name: string; members: string[] }) => api.saveRoster(v.slotId, v.members), {

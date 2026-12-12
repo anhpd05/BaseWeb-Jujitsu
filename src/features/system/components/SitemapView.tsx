@@ -2,33 +2,30 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, CardHeader, EmptyState, FilterBar, FilterItem, Icon, PageHeader, SearchInput, SignatureBand, Table, Tabs, type BadgeTone, type TabItem } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, FilterBar, FilterItem, IconButton, PageHeader, SearchInput, Table, Tabs, Tr } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
 import { pad2 } from "@/lib/format";
-import { screenUrl, type Role } from "@/lib/navigation";
-import { OPEN_DECISIONS, SITEMAP, type SitemapRole } from "../sitemap-data";
+import { areaAllows, OPEN_HEADJUDGE_SCREENS, ROLE_INFO, type Role } from "@/lib/navigation";
+import { hasPermission } from "@/lib/permissions";
+import { OPEN_DECISIONS, SITEMAP, type SitemapArea } from "../sitemap-data";
 
-type Kind = "ok" | "pending" | "off" | "todo";
+const AREAS = ["btc", "admin", "headjudge", "judge", "public"] as const;
+const AREA_LABEL: Record<SitemapArea, string> = { btc: ROLE_INFO.btc.label, admin: ROLE_INFO.admin.label, headjudge: ROLE_INFO.headjudge.label, judge: ROLE_INFO.judge.label, public: "Công khai" };
 
-/** One classification drives both the status badge and the "chưa dựng" count. */
-const kindOf = (st: string): Kind => (st.startsWith("Có") ? (st.includes("MMA") ? "pending" : "ok") : /^(Legacy|Bỏ)/.test(st) ? "off" : "todo");
-const BADGE: Record<Kind, BadgeTone> = { ok: "ok", pending: "pending", off: "outline", todo: "red" };
-
-const PROD_ROUTES = SITEMAP.filter((r) => !r[0].startsWith("(")).length;
-const BUILT = SITEMAP.filter((r) => r[2]).length;
-const TODO = SITEMAP.filter((r) => kindOf(r[3]) === "todo").length;
-const ROLE_COUNTS = SITEMAP.reduce((m, r) => m.set(r[1], (m.get(r[1]) ?? 0) + 1), new Map<SitemapRole, number>());
-const TABS: TabItem<SitemapRole | "all">[] = [
-  { value: "all", label: "Tất cả", count: SITEMAP.length },
-  ...[...ROLE_COUNTS].map(([value, count]) => ({ value, label: value, count })),
-];
-
-/** Hand-off sitemap: source routes ↔ screens, with open business decisions. The button at the end of a row opens the matching screen. */
+/** Danh mục màn hình VIMMA mà tài khoản có thể mở, tìm theo tên hoặc nhóm sử dụng. */
 export function SitemapView({ role }: { role: Role }) {
+  const { user } = useAuth();
   const router = useRouter();
-  const [tab, setTab] = useState<SitemapRole | "all">("all");
+  const [tab, setTab] = useState<SitemapArea | "all">("all");
   const [q, setQ] = useState("");
   const kw = q.trim().toLowerCase();
-  const rows = SITEMAP.filter((r) => (tab === "all" || r[1] === tab) && (!kw || r[0].toLowerCase().includes(kw)));
+  const entries = SITEMAP.filter(({ area, href, perm }) =>
+    (area === "public" || areaAllows(area, user?.roles ?? []) || (area === "headjudge" && OPEN_HEADJUDGE_SCREENS.some((screen) => href === `/headjudge/${screen}`))) &&
+    (!perm || hasPermission(user, perm)),
+  );
+  const counts = new Map<SitemapArea, number>();
+  for (const { area } of entries) counts.set(area, (counts.get(area) ?? 0) + 1);
+  const rows = entries.filter(({ area, title, group }) => (tab === "all" || area === tab) && (!kw || `${title} ${group}`.toLowerCase().includes(kw)));
   const reset = () => {
     setQ("");
     setTab("all");
@@ -37,99 +34,63 @@ export function SitemapView({ role }: { role: Role }) {
   return (
     <>
       <PageHeader
-        eyebrow="Tài liệu bàn giao"
-        title="Sitemap & quyết định"
-        subtitle={`${PROD_ROUTES} route trong source cũ, kèm màn mới “(mới)” và màn chưa dựng “(chưa có)”. Bấm “Mở màn” ở cuối dòng để mở đúng màn.`}
+        eyebrow={role === "admin" ? "Hệ thống · VIMMA" : "Tài liệu · VIMMA"}
+        title="Sitemap"
+        subtitle="Tìm và mở nhanh các trang của VIMMA theo công việc của bạn."
       />
-      <SignatureBand
-        kind="stamp"
-        stats={[
-          ["Route trong source", PROD_ROUTES, "ink"],
-          ["Có màn tương ứng", BUILT, "green"],
-          ["Mock / chưa dựng", TODO, "red"],
-          ["Quyết định chưa chốt", OPEN_DECISIONS.length, "amber"],
-        ]}
-      />
-      <div className="split sm-split">
-        <div className="stack">
-          <Tabs items={TABS} value={tab} onChange={setTab} />
-          <FilterBar>
-            <FilterItem label="Tìm route" width="lg">
-              <SearchInput aria-label="Tìm route" value={q} onChange={(e) => setQ(e.target.value)} placeholder="/btc/…" />
-            </FilterItem>
-            {q && (
-              <FilterItem width="auto">
-                <Button variant="ghost" size="sm" onClick={() => setQ("")}>
-                  Xóa tìm
-                </Button>
-              </FilterItem>
-            )}
-          </FilterBar>
-          <Card>
-            {rows.length === 0 ? (
-              <EmptyState title={kw ? `Không có route khớp “${q.trim()}”${tab !== "all" ? ` trong nhóm ${tab}` : ""}` : `Không có route nào trong nhóm ${tab}`}>
-                Đổi từ khóa hoặc nhóm vai trò.
-                <div className="sm-empty-act">
-                  <Button variant="ghost" onClick={reset}>
-                    Xóa tìm kiếm
-                  </Button>
-                </div>
-              </EmptyState>
-            ) : (
-              <Table minWidth={560}>
-                <thead>
-                  <tr>
-                    <th>Route</th>
-                    <th>Vai</th>
-                    <th>Trạng thái</th>
-                    <th>
-                      <span className="sr-only">Thao tác</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(([route, r, screen, st]) => (
-                    <tr key={route} className="hov">
-                      <td className="mono">{route}</td>
-                      <td>
-                        <span className="tag">{r}</span>
-                      </td>
-                      <td>
-                        <Badge tone={BADGE[kindOf(st)]}>{st}</Badge>
-                      </td>
-                      <td className="r">
-                        {screen && screen !== "login" && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Mở màn ${route}`}
-                            onClick={() => router.push(screenUrl(r === "PUBLIC" || r === "SYS" ? role : (r.toLowerCase() as Role), screen))}
-                          >
-                            {"Mở màn "}
-                            <Icon name="chevron" />
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-          </Card>
-        </div>
-        <Card className="sm-aside">
-          <CardHeader title="Chưa chốt nghiệp vụ" actions={<Badge tone="red">{OPEN_DECISIONS.length} mục</Badge>} />
-          {OPEN_DECISIONS.map(([k, v], i) => (
-            <div key={k} className="lrow sm-dec">
-              <b>{pad2(i + 1)}</b>
-              <div className="grow">
-                <strong>{k}</strong>
-                <p>{v}</p>
-              </div>
+      <Tabs<SitemapArea | "all"> value={tab} onChange={setTab} items={[
+        { value: "all", label: "Tất cả", count: entries.length },
+        ...AREAS.flatMap((area) => counts.has(area) ? [{ value: area, label: AREA_LABEL[area], count: counts.get(area) }] : []),
+      ]} />
+      <FilterBar>
+        <FilterItem label="Tìm trang" width="lg">
+          <SearchInput aria-label="Tìm trang" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên trang hoặc nhóm chức năng" />
+        </FilterItem>
+        {(q || tab !== "all") && (
+          <FilterItem width="auto">
+            <Button variant="ghost" icon="x" onClick={reset}>Xóa bộ lọc</Button>
+          </FilterItem>
+        )}
+      </FilterBar>
+      <Card>
+        <CardHeader title="Danh sách trang" count={rows.length} />
+        {rows.length === 0 ? (
+          <EmptyState title={kw ? `Không có trang khớp “${q.trim()}”` : "Không có trang trong nhóm này"}>
+            <Button onClick={reset}>Xóa bộ lọc</Button>
+          </EmptyState>
+        ) : (
+          <Table minWidth={520} className="sm-table">
+            <thead>
+              <tr>
+                <th>Trang</th>
+                <th>Khu vực</th>
+                <th className="r">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ area, title, group, href }) => (
+                <Tr key={href} hover>
+                  <td><b>{title}</b><small>{group}</small></td>
+                  <td><Badge tone={area === "public" ? "teal" : "outline"}>{AREA_LABEL[area]}</Badge></td>
+                  <td className="r"><IconButton icon="external" label={`Mở ${title}`} onClick={() => router.push(href)} /></td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
+      <Card>
+        <CardHeader title="Chưa chốt nghiệp vụ" actions={<Badge tone="red">{OPEN_DECISIONS.length} mục</Badge>} />
+        {OPEN_DECISIONS.map(([name, note], i) => (
+          <div key={name} className="lrow sm-dec">
+            <b>{pad2(i + 1)}</b>
+            <div className="grow">
+              <strong>{name}</strong>
+              <p>{note}</p>
             </div>
-          ))}
-        </Card>
-      </div>
+          </div>
+        ))}
+      </Card>
     </>
   );
 }

@@ -1,18 +1,26 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { Alert, Button, Field, FormGrid, Icon, Input, Label, Modal, Segmented, Select, Steps, Textarea } from "@/components/ui";
+import { Alert, Button, ErrorState, Field, FormGrid, Icon, Input, LoadingState, Modal, Segmented, Select, Steps, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { MatchDTO, Notice } from "@/api/competition/matches";
 import { useMatch, useRecordResult } from "../hooks";
 import { boutLabel, MATCH_STATUS, RESULT_TYPES, resultTypeOptions } from "../model";
+import { Corner } from "./Corner";
 
 type Win = "RED" | "BLUE";
 
-/** Correct a result in 3 steps: enter → review the diff → saved (with bracket consequences). */
+/** Sửa kết quả qua ba bước: nhập, xem lại thay đổi và xem ảnh hưởng sau khi lưu. */
 export function EditResultModal({ matchId, onClose }: { matchId: string; onClose: () => void }) {
-  const { data: m } = useMatch(matchId);
-  if (!m) return null;
+  const matchQ = useMatch(matchId);
+  const m = matchQ.data;
+  if (!m) {
+    return (
+      <Modal open onClose={onClose} title="Sửa kết quả">
+        {matchQ.isError ? <ErrorState what="chi tiết trận" onRetry={() => matchQ.refetch()} /> : <LoadingState />}
+      </Modal>
+    );
+  }
   return <EditResult m={m} onClose={onClose} />;
 }
 
@@ -54,8 +62,8 @@ function EditResult({ m, onClose }: { m: MatchDTO; onClose: () => void }) {
       open
       onClose={onClose}
       size="md"
-      eyebrow={`Sửa kết quả · Trận ${boutLabel(m, "chưa có số")} · ${m.roundLabel}`}
-      title={m.categoryName}
+      eyebrow={`Trận ${boutLabel(m, "chưa có số")} · ${m.categoryName} · ${m.roundLabel}`}
+      title="Sửa kết quả"
       footerStart={
         step === 1 && (
           <Button variant="ghost" icon="back" onClick={() => setStep(0)}>
@@ -91,32 +99,24 @@ function EditResult({ m, onClose }: { m: MatchDTO; onClose: () => void }) {
       }
     >
       <Steps steps={["Nhập kết quả", "Xem lại", "Đã lưu"]} current={step} />
-      <div className="split even" style={{ fontSize: 13 }}>
-        <div className="cnr red">
-          <span className="bar" />
-          <b>{m.red.name}</b>
-        </div>
-        <div className="cnr blue">
-          <span className="bar" />
-          <b>{m.blue.name}</b>
-        </div>
+      <div className="split even match-corners">
+        <Corner corner="red" side={m.red} />
+        <Corner corner="blue" side={m.blue} />
       </div>
 
       {step === 0 && (
         <>
-          <div className="field">
-            <Label>Góc thắng</Label>
-            <div style={{ maxWidth: 420 }}>
-              <Segmented<Win>
-                value={f.win}
-                onChange={(w) => set("win", w)}
-                options={[
-                  { value: "RED", label: "Đỏ thắng" },
-                  { value: "BLUE", label: "Xanh thắng" },
-                ]}
-              />
-            </div>
-          </div>
+          <Field as="div" label="Góc thắng" required help={!f.win ? "Chọn góc thắng để xem lại thay đổi." : undefined}>
+            <Segmented<Win>
+              label="Góc thắng"
+              value={f.win}
+              onChange={(w) => set("win", w)}
+              options={[
+                { value: "RED", label: "Đỏ thắng" },
+                { value: "BLUE", label: "Xanh thắng" },
+              ]}
+            />
+          </Field>
           <FormGrid>
             <Field label="Phương thức" full as="div">
               <Select value={f.type} onChange={(e) => set("type", e.target.value)} options={resultTypeOptions(m.resultType ?? "")} />
@@ -128,7 +128,7 @@ function EditResult({ m, onClose }: { m: MatchDTO; onClose: () => void }) {
               <Input value={f.time} onChange={(e) => set("time", e.target.value)} placeholder="mm:ss" />
             </Field>
             <Field label="Mô tả" full>
-              <Textarea style={{ minHeight: 70 }} value={f.desc} onChange={(e) => set("desc", e.target.value)} placeholder="VD: Khóa tay (Armbar)" />
+              <Textarea rows={3} value={f.desc} onChange={(e) => set("desc", e.target.value)} placeholder="VD: Khóa tay" />
             </Field>
           </FormGrid>
           {m.status !== "FINISHED" && <Alert tone="info">Trận chưa kết thúc — khi xác nhận sẽ được đánh dấu kết thúc.</Alert>}
@@ -149,7 +149,7 @@ function EditResult({ m, onClose }: { m: MatchDTO; onClose: () => void }) {
               </Fragment>
             ))}
           </div>
-          <div style={{ fontSize: 13 }}>
+          <div className="match-modal-copy">
             Người thắng sau khi lưu: <b>{winLabel(f.win)}</b>
           </div>
           {!changed && <div className="fhelp">Không có thay đổi nào — không cần lưu.</div>}

@@ -1,106 +1,58 @@
-// Hand-off document: every page.tsx of the production source and the matching screen key here.
-// [route in source, role, screen key (empty = not built / dropped), status]
-// Rows whose route starts with "(" are not production routes: "(mới)" = screen added by this prototype, "(chưa có)" = not built.
-// Scope follows Docs/thay-doi-quan-trong/quyet-dinh-thu-gon-business-va-dong-bo-ui-2026-10-19.md:
-// no CLB portal/accounts (BTC enters on behalf of clubs), no PRO branch, commerce kept.
-// Role "CLB" only tags source routes of the dropped club portal; it is not a sign-in role any more.
-export type SitemapRole = "BTC" | "CLB" | "SYS" | "ADMIN" | "HEADJUDGE" | "JUDGE" | "PUBLIC";
-export type SitemapRow = [route: string, role: SitemapRole, screen: string, status: string];
+import { NAV, screenUrl, type Role } from "@/lib/navigation";
+import type { PermCode } from "@/lib/permissions";
 
-export const SITEMAP: SitemapRow[] = [
-  ["/btc/admin/clubs", "BTC", "clubs", "Có · bỏ tài khoản CLB"],
-  ["/btc/admin/events/[id]/edit", "BTC", "events", "Có"],
-  ["/btc/admin/events/new", "BTC", "events", "Có"],
-  ["/btc/admin/events", "BTC", "events", "Có"],
-  ["/btc/admin/weight-classes", "BTC", "weights", "Có"],
-  ["/btc/announcements", "ADMIN", "ann", "Có · chuyển sang Nội dung"],
-  ["/btc/approval", "BTC", "approval", "Có"],
-  ["/btc/brackets/[id]", "BTC", "bracket", "Có"],
-  ["/btc/dashboard", "BTC", "dash", "Có"],
-  ["/btc/draw/[id]/config", "BTC", "draw", "Có"],
-  ["/btc/draw/[id]/confirm", "BTC", "draw", "Có"],
-  ["/btc/draw/[id]/seeding", "BTC", "draw", "Mock — không dựng"],
-  ["/btc/draw", "BTC", "draw", "Có"],
-  ["/btc/lock", "BTC", "lock", "Có"],
-  ["/btc/matches", "BTC", "matches", "Có"],
-  ["/btc/referee-assignment", "BTC", "assign", "Có"],
-  ["/btc/referees", "BTC", "referees", "Có"],
-  ["/btc/schedule", "BTC", "schedule", "Có"],
-  ["/btc/standings", "BTC", "standings", "Có"],
-  ["/btc/weigh-in/[day]", "BTC", "weighList", "Có"],
-  ["/btc/weigh-in", "BTC", "weighList", "Có"],
-  ["/clb/roster", "BTC", "athletes", "Có · chuyển sang BTC (VĐV mọi CLB)"],
-  ["/clb/competitions/[id]/register", "BTC", "register", "Có · BTC nhập thay CLB"],
-  ["/clb/brackets/[id]", "PUBLIC", "pubBD", "Có · chuyển sang trang công khai"],
-  ["/clb/draw", "PUBLIC", "pubBD", "Có · chuyển sang trang công khai"],
-  ["/clb/schedule", "PUBLIC", "pubLich", "Có · chuyển sang trang công khai"],
-  ["/clb/standings", "PUBLIC", "pubKQ", "Có · chuyển sang trang công khai"],
-  ["/clb/dashboard", "CLB", "", "Bỏ — không còn portal CLB (D2)"],
-  ["/clb/competitions", "CLB", "", "Bỏ — không còn portal CLB (D2)"],
-  ["/clb/announcements", "CLB", "", "Bỏ — không còn portal CLB (D2)"],
-  ["/clb/draw/[id]/config", "CLB", "", "Bỏ — không còn portal CLB (D2)"],
-  ["/clb/draw/[id]/confirm", "CLB", "", "Bỏ — không còn portal CLB (D2)"],
-  ["/clb/draw/[id]/seeding", "CLB", "", "Bỏ — không còn portal CLB (D2)"],
-  ["/ (vimma-shell)", "SYS", "", "Redirect theo session"],
-  ["/admins", "ADMIN", "cmsAdmins", "Có · tài khoản nội bộ"],
-  ["/dashboard", "ADMIN", "", "Bỏ — dashboard mẫu số liệu cứng"],
-  ["/athletes/[id]", "ADMIN", "", "Bỏ — VĐV PRO (D3)"],
-  ["/athletes", "ADMIN", "", "Bỏ — VĐV PRO (D3)"],
-  ["/events/[id]", "ADMIN", "", "Bỏ — event PRO (D3)"],
-  ["/events", "ADMIN", "", "Bỏ — event PRO (D3)"],
-  ["/leagues/[id]", "ADMIN", "", "Bỏ — league PRO (D3)"],
-  ["/leagues", "ADMIN", "", "Bỏ — league PRO (D3)"],
-  ["/matches/[id]", "ADMIN", "", "Bỏ — trận PRO (D3)"],
-  ["/rankings/[id]", "ADMIN", "", "Bỏ — xếp hạng PRO (D3)"],
-  ["/rankings", "ADMIN", "", "Bỏ — xếp hạng PRO (D3)"],
-  ["/referees/[id]", "BTC", "refCatalog", "Có · chuyển sang BTC (hồ sơ trọng tài)"],
-  ["/referees", "BTC", "refCatalog", "Có · chuyển sang BTC (hồ sơ trọng tài)"],
-  ["/display-scoreboard1-mainscreen", "HEADJUDGE", "display1", "Có · engine MMA"],
-  ["/display-scoreboard2-mainscreen", "HEADJUDGE", "display2", "Có · engine MMA"],
-  ["/display-scoreboard3-mainscreen", "HEADJUDGE", "display3", "Có"],
-  ["/head-judge", "HEADJUDGE", "headJudge", "Có · engine MMA"],
-  ["/orders/[id]", "ADMIN", "cmsOrders", "Có · trạng thái theo commerce"],
-  ["/orders", "ADMIN", "cmsOrders", "Có · trạng thái theo commerce"],
-  ["/products/[id]", "ADMIN", "cmsProducts", "Có"],
-  ["/products/create", "ADMIN", "cmsProductNew", "Có"],
-  ["/products", "ADMIN", "cmsProducts", "Có"],
-  ["(chưa có) Loại vé", "ADMIN", "", "Chưa dựng — loại vé theo ngày thi đấu"],
-  ["(chưa có) Đơn vé", "ADMIN", "", "Chưa dựng — đơn vé, xử lý tay REFUND_FAILED"],
-  ["(chưa có) Soát vé", "ADMIN", "", "Chưa dựng — check-in vé QR (STAFF)"],
-  ["/roles", "ADMIN", "cmsRoles", "Có"],
-  ["/score-observer", "HEADJUDGE", "observer", "Điểm mock"],
-  ["/score-system", "HEADJUDGE", "scoreSystem", "Có · engine MMA"],
-  ["/tournaments", "HEADJUDGE", "tournaments", "Có · engine MMA"],
-  ["/videos", "ADMIN", "cmsVideos", "Có"],
-  ["/judge-scoreboard", "JUDGE", "judgeBoard", "Có · engine MMA"],
-  ["/ket-qua", "PUBLIC", "pubKQ", "Có"],
-  ["(mới) /bang-dau", "PUBLIC", "pubBD", "Có · thay bảng đấu của CLB"],
-  ["/lich-thi-dau", "PUBLIC", "pubLich", "Có · demo khi thiếu eventId"],
-  ["/login", "SYS", "login", "Có"],
-  ["/ (root)", "SYS", "", "Template Next — xung đột route ghi nhận"],
-  ["/paring-score", "JUDGE", "pairing", "Có"],
-  ["/tablet-time-control", "HEADJUDGE", "tablet", "Có · engine MMA"],
+// Nhóm màn hình theo khu vực sử dụng, gồm cả các trang dành cho khán giả.
+export type SitemapArea = Role | "public";
+
+interface ISitemapEntry {
+  area: SitemapArea;
+  title: string;
+  group: string;
+  href: string;
+  perm?: PermCode;
+}
+
+const SCREEN_NAMES: Record<string, string> = {
+  adEvents: "Giải đấu PRO",
+  tablet: "Điều khiển đồng hồ trên máy tính bảng",
+  observer: "Theo dõi điểm",
+};
+
+// Danh sách đường dẫn hiện hành: dùng danh mục điều hướng chung, bổ sung các trang không có trong thanh bên.
+export const SITEMAP: ISitemapEntry[] = [
+  ...(["btc", "admin", "headjudge"] as const).flatMap((area) =>
+    NAV[area].flatMap(({ group, items }) => items.filter(({ key }) => key !== "sitemap").map(({ key, title, perm }) => ({
+      area,
+      title: SCREEN_NAMES[key] ?? title,
+      group,
+      href: screenUrl(area, key),
+      perm,
+    }))),
+  ),
+  { area: "judge", title: "Đăng nhập giám định", group: "Điều hành trận", href: "/judge/login" },
+  { area: "judge", title: "Ghép thiết bị chấm điểm", group: "Điều hành trận", href: "/judge/pairing" },
+  { area: "judge", title: "Bảng chấm điểm", group: "Điều hành trận", href: "/judge/judgeBoard" },
+  { area: "public", title: "Lịch thi đấu", group: "Theo dõi giải", href: "/lich-thi-dau" },
+  { area: "public", title: "Bảng đấu", group: "Theo dõi giải", href: "/bang-dau" },
+  { area: "public", title: "Kết quả", group: "Theo dõi giải", href: "/ket-qua" },
 ];
 
-/** Business rules still to be decided with the federation (shown next to the sitemap). */
+// Các nội dung nghiệp vụ còn chờ chốt với liên đoàn, hiển thị cùng danh mục trang ở màn Sitemap (tên, mô tả).
 export const OPEN_DECISIONS: [string, string][] = [
-  ["Bộ luật", "Liên đoàn / version, gi hoặc no-gi theo từng discipline"],
-  ["Cấu trúc nội dung", "Có thêm đai, cấp kỹ năng, master, open-weight?"],
-  ["Đội / Duo", "Số người, eligibility, cùng/khác đơn vị, thay người"],
-  ["Hồ sơ", "Giấy tờ bắt buộc, VĐV vị thành niên, che PII"],
-  ["Nhiều nội dung", "Số nội dung tối đa, cross-discipline, xung đột lịch/cân"],
-  ["Loại bracket", "Một hay hai HCĐ, repechage, pool, double elimination"],
-  ["Seeding", "Theo ranking/đai/CLB, separation"],
-  ["Cân", "Theo giải/ngày/trận, allowance, võ phục, cân lại, ai override"],
-  ["Vai trọng tài", "Phân công J1–J3 nhưng chấm J1–J5 — chốt số và tên vai"],
-  ["Điểm", "Point, advantage, penalty, Ippon, submission, DQ, tie-break"],
-  ["Timer", "Thời lượng theo tuổi/môn, nghỉ, y tế, OT — không bê số MMA"],
-  ["Kết quả", "Danh mục thắng/thua/NC/DQ/withdrawal và logic đi tiếp"],
-  ["Approval", "BTC nhập đăng ký (PENDING) rồi xác nhận (CONFIRMED). Chưa chốt ai được chuyển từng trạng thái, có thêm trạng thái hay không, audit"],
-  ["Huy chương", "Đồng hạng, số HCĐ, WO có HC, tie-break tổng sắp"],
-  ["Vé & SePay", "Chưa dựng màn loại vé/đơn vé/check-in. Làm được trên mock trong phạm vi CMS; thanh toán/hoàn tiền thật cần commerce + IPN SePay (W1)"],
-  [
-    "CMS / Fan App",
-    "Theo báo cáo kiến trúc: người hâm mộ dùng App (React Native), không dùng Web quản trị. Trang công khai /lich-thi-dau, /bang-dau, /ket-qua giữ lại để trình diễn; công nghệ App và tablet chấm điểm chờ nhóm xác nhận",
-  ],
+  ["Bộ luật", "Dùng luật của liên đoàn nào, phiên bản nào; thi đấu có đai (gi) hay không đai (no-gi) theo từng loại hình."],
+  ["Cấu trúc nội dung", "Có thêm đai, cấp kỹ năng, nhóm master hay hạng mở (không giới hạn cân) không."],
+  ["Đội / Duo", "Số người mỗi đội, điều kiện tham gia, cùng hay khác đơn vị, cách thay người."],
+  ["Hồ sơ", "Giấy tờ bắt buộc, quy định với VĐV chưa đủ tuổi, cách che thông tin cá nhân."],
+  ["Nhiều nội dung", "Mỗi VĐV được đăng ký tối đa bao nhiêu nội dung, có được thi khác loại hình, xử lý trùng lịch thi hoặc trùng giờ cân."],
+  ["Loại sơ đồ", "Một hay hai huy chương đồng, có vòng vớt, chia bảng hay loại kép."],
+  ["Xếp hạt giống", "Xếp theo xếp hạng, đai hay đơn vị; quy tắc tách các VĐV cùng đơn vị."],
+  ["Cân", "Cân theo giải, theo ngày hay theo trận; mức dung sai, võ phục khi cân, cân lại, ai được quyết định ngoại lệ."],
+  ["Vai trò trọng tài", "Hiện phân công 3 trọng tài nhưng bảng chấm có 5 vị trí. Cần chốt số lượng và tên vai trò."],
+  ["Cách tính điểm", "Điểm, lợi thế, phạt, thắng tuyệt đối, khóa siết, xử thua và cách phân định khi hòa."],
+  ["Đồng hồ", "Thời lượng theo độ tuổi và loại hình, thời gian nghỉ, tạm dừng y tế, hiệp phụ. Không dùng lại số liệu của MMA."],
+  ["Kết quả", "Danh mục thắng, thua, không có kết quả, xử thua, bỏ cuộc và cách xác định người đi tiếp."],
+  ["Duyệt đăng ký", "BTC nhập đăng ký thay đơn vị rồi xác nhận. Cần chốt ai được chuyển từng trạng thái, có thêm trạng thái nào không và cách lưu lịch sử thao tác."],
+  ["Huy chương", "Cách xử lý đồng hạng, số huy chương đồng, thắng do đối thủ vắng mặt có được huy chương không, cách xếp khi bằng điểm tổng sắp."],
+  ["Vé và thanh toán", "Chưa có màn loại vé, đơn vé và soát vé. Phần giao diện làm được trên dữ liệu mẫu; thanh toán và hoàn tiền thật cần nối với cổng thanh toán SePay."],
+  ["Ứng dụng người hâm mộ", "Theo báo cáo kiến trúc, người hâm mộ dùng ứng dụng di động thay vì web quản trị. Các trang công khai (lịch thi đấu, bảng đấu, kết quả) giữ lại để trình diễn; công nghệ ứng dụng và máy tính bảng chấm điểm chờ nhóm xác nhận."],
 ];

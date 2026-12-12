@@ -2,10 +2,10 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type CSSProperties } from "react";
-import { Badge, Button, Card, EmptyState, FilterBar, FilterItem, PageHeader, SearchInput, Select, SignatureBand, Tabs, WarnChip } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, FilterBar, FilterItem, LoadingState, PageHeader, SearchInput, Select, SignatureBand, Tabs, WarnChip } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { bracketBadge, categoryLabels, LockRequiredModal, progressBadge, stageOf, STAGES, useCategories, useDisciplines, type CategoryStage, type CategorySummary } from "@/features/competition/categories";
-import { useCurrentEvent } from "@/features/competition/events";
+import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
 import { MatchDialogs, useMatchDialogs, useMatches } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
 import { useBracket } from "../hooks";
@@ -22,7 +22,7 @@ const ACTION: Record<CategoryStage, string> = {
 };
 
 /** The six steps every category goes through; `step` of a stage (see STAGES) is the one it is in now. */
-const STEPS = ["Khóa DS", "Cấu hình", "Nháp", "Công khai", "Thi đấu", "Kết thúc"];
+const STEPS = ["Khóa danh sách", "Cấu hình", "Nháp", "Công khai", "Thi đấu", "Kết thúc"];
 
 /** Tabs and lists show the stages in workflow order; STAGES itself is ordered for the dashboard belt. */
 const FLOW = [...STAGES].reverse();
@@ -35,7 +35,8 @@ const NARROW = "(max-width:1100px)";
 /** Right-hand side of the draw screen: the selected category's stage strip and its bracket. */
 function CategoryBracket({ c, matchCount, onAction }: { c: CategorySummary; matchCount: number; onAction: () => void }) {
   const st = stageOf(c);
-  const { data: b } = useBracket(c.bracket !== "none" ? c.id : undefined);
+  const bracketQ = useBracket(c.bracket !== "none" ? c.id : undefined);
+  const b = bracketQ.data;
   const dialogs = useMatchDialogs();
   const prog = progressBadge(c);
   const badge = prog ?? bracketBadge(c);
@@ -43,7 +44,7 @@ function CategoryBracket({ c, matchCount, onAction }: { c: CategorySummary; matc
   const now = META[st].step;
   return (
     <div className="stack dr-panel" id={PANEL_ID}>
-      <section className="panel dr-head">
+      <Card className="dr-head">
         <div className="dr-head-row">
           <div className="dr-head-tx">
             <div className="dr-meta">
@@ -52,12 +53,12 @@ function CategoryBracket({ c, matchCount, onAction }: { c: CategorySummary; matc
                 {l.formatLabel} · {c.approved} VĐV · {matchCount} trận
               </span>
             </div>
-            <div className="dr-title">{c.name}</div>
+            <h2 className="dr-title">{c.name}</h2>
           </div>
           <div className="dr-acts">
             {c.bracket !== "none" && (
               <Button icon="monitor" href={`/bang-dau?eventId=${c.eventId}`}>
-                Màn khán giả
+                Mở màn khán giả
               </Button>
             )}
             <Button variant={st === "nolock" || st === "locked" || st === "draft" ? "primary" : "default"} icon="chevron" onClick={onAction}>
@@ -81,18 +82,24 @@ function CategoryBracket({ c, matchCount, onAction }: { c: CategorySummary; matc
             <WarnChip>{c.pending} hồ sơ còn chờ duyệt</WarnChip>
           </div>
         )}
-      </section>
-      <section className="panel">
-        {!b ? (
-          <EmptyState title={c.bracket === "none" ? "Chưa có sơ đồ" : "Đang tải sơ đồ…"}>
-            {c.bracket === "none" ? (st === "nolock" ? "Khóa danh sách nội dung này trước khi tạo sơ đồ." : "Cấu hình và bốc thăm để tạo sơ đồ.") : null}
-          </EmptyState>
-        ) : b.type === "KO" ? (
-          <KnockoutTree bracket={b} onMatchClick={(m) => dialogs.open("detail", m)} />
-        ) : (
-          <RoundRobinRounds bracket={b} onMatchClick={(m) => dialogs.open("detail", m)} />
-        )}
-      </section>
+      </Card>
+      {bracketQ.isError ? (
+        <ErrorState what="sơ đồ của nội dung này" onRetry={() => bracketQ.refetch()} />
+      ) : (
+        <Card>
+          {c.bracket !== "none" && bracketQ.isPending ? (
+            <LoadingState label="Đang tải sơ đồ…" />
+          ) : !b ? (
+            <EmptyState title="Chưa có sơ đồ">
+              {st === "nolock" ? "Khóa danh sách nội dung này trước khi tạo sơ đồ." : "Cấu hình và bốc thăm để tạo sơ đồ."}
+            </EmptyState>
+          ) : b.type === "KO" ? (
+            <KnockoutTree bracket={b} onMatchClick={(m) => dialogs.open("detail", m)} />
+          ) : (
+            <RoundRobinRounds bracket={b} onMatchClick={(m) => dialogs.open("detail", m)} />
+          )}
+        </Card>
+      )}
       <MatchDialogs eventId={c.eventId} state={dialogs} />
     </div>
   );
@@ -104,27 +111,65 @@ const bracketRoute = (c: Pick<CategorySummary, "id">, stage: CategoryStage) =>
 
 const NO_FILTER = { q: "", disc: "all", g: "all", kg: "all" };
 
-/** OPS-01 · Sơ đồ thi đấu (overview of every category's bracket stage) */
+/** Tổng quan tình trạng sơ đồ theo nội dung, từ khóa danh sách đến khi có kết quả. */
 export function DrawView() {
   const router = useRouter();
   const pathname = usePathname();
   const selId = useSearchParams().get("cat");
   const toast = useToast();
-  const { eventId } = useCurrentEvent();
-  const { data: cats = [], refetch } = useCategories(eventId);
-  const { data: discs = [] } = useDisciplines();
-  const { data: matches = [] } = useMatches(eventId);
+  const ev = useCurrentEvent();
+  const { eventId } = ev;
+  const catsQ = useCategories(eventId);
+  const discsQ = useDisciplines();
+  const matchesQ = useMatches(eventId);
   const [f, setF] = useState(NO_FILTER);
   const [stage, setStage] = useState<CategoryStage | "all">("all");
   const [lockFor, setLockFor] = useState<CategorySummary | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
 
+  const failed = catsQ.isError || discsQ.isError || matchesQ.isError;
+  const ready = !!ev.event && !ev.isError && !failed && !!catsQ.data && !!discsQ.data && !!matchesQ.data;
+  const header = (
+    <PageHeader
+      eyebrow={ev.event ? `Tổ chức giải · ${ev.event.name}` : "Tổ chức giải"}
+      title="Sơ đồ thi đấu"
+      subtitle="Quy trình mỗi nội dung: khóa danh sách → cấu hình → bản nháp → công khai. Khóa danh sách và công khai sơ đồ là hai bước khác nhau."
+      actions={ready && (
+        <Button variant="ghost" icon="refresh" onClick={async () => {
+          const result = await catsQ.refetch();
+          if (!result.isError) toast("Đã làm mới tình trạng sơ đồ.");
+        }}>
+          Làm mới
+        </Button>
+      )}
+    />
+  );
+  if (!ready) {
+    return (
+      <>
+        {header}
+        <EventBoundary ev={ev}>
+          {failed ? (
+            <ErrorState what="danh sách nội dung" onRetry={() => {
+              if (catsQ.isError) catsQ.refetch();
+              if (discsQ.isError) discsQ.refetch();
+              if (matchesQ.isError) matchesQ.refetch();
+            }} />
+          ) : (
+            <Card><LoadingState /></Card>
+          )}
+        </EventBoundary>
+      </>
+    );
+  }
+  const cats = catsQ.data;
+  const discs = discsQ.data;
+  const matches = matchesQ.data;
   const q = f.q.trim().toLowerCase();
   const pre = cats.filter(
     (c) => (!q || c.name.toLowerCase().includes(q)) && (f.disc === "all" || String(c.disciplineId) === f.disc) && (f.g === "all" || String(c.gender) === f.g) && (f.kg === "all" || String(c.kg) === f.kg),
   );
   const list = pre.filter((c) => stage === "all" || stageOf(c) === stage);
-  const count = (s: CategoryStage) => pre.filter((c) => stageOf(c) === s).length;
   const all = (s: CategoryStage) => cats.filter((c) => stageOf(c) === s).length;
   const groups = new Map<string, CategorySummary[]>();
   list.forEach((c) => {
@@ -153,35 +198,32 @@ export function DrawView() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Sắp xếp & Thi đấu"
-        title="Sơ đồ thi đấu"
-        subtitle="Quy trình mỗi nội dung: khóa danh sách → cấu hình → bản nháp → công khai. Khóa danh sách và công khai sơ đồ là hai bước khác nhau."
-        actions={
-          <Button variant="ghost" icon="refresh" onClick={() => refetch().then(() => toast("Đã làm mới tình trạng sơ đồ."))}>
-            Làm mới
-          </Button>
-        }
-      />
+      {header}
       <SignatureBand
         kind="belt"
         stats={[
-          ["Chưa khóa DS", all("nolock"), "red"],
+          ["Chưa khóa danh sách", all("nolock"), "red"],
           ["Chờ tạo sơ đồ", all("locked"), "amber"],
           ["Đã có sơ đồ", cats.filter((c) => c.bracket !== "none").length, "green"],
           ["Đang đấu", all("live"), "red"],
         ]}
       />
+      <Tabs<CategoryStage | "all">
+        value={stage}
+        onChange={setStage}
+        items={[{ value: "all", label: "Tất cả", count: pre.length }, ...FLOW.map((s) => ({ value: s.stage, label: s.label, count: pre.filter((c) => stageOf(c) === s.stage).length }))]}
+      />
       <FilterBar>
         <FilterItem label="Tên nội dung" width="lg">
-          <SearchInput value={f.q} onChange={(e) => set("q")(e.target.value)} placeholder="Tìm nội dung" />
+          <SearchInput value={f.q} onChange={(e) => set("q")(e.target.value)} placeholder="Tìm nội dung" aria-label="Tên nội dung" />
         </FilterItem>
         <FilterItem label="Loại hình">
-          <Select value={f.disc} onChange={(e) => set("disc")(e.target.value)} options={[{ value: "all", label: "Mọi loại hình" }, ...discs.map((d) => ({ value: String(d.id), label: d.name }))]} />
+          <Select value={f.disc} aria-label="Loại hình" onChange={(e) => set("disc")(e.target.value)} options={[{ value: "all", label: "Mọi loại hình" }, ...discs.map((d) => ({ value: String(d.id), label: d.name }))]} />
         </FilterItem>
         <FilterItem label="Giới tính">
           <Select
             value={f.g}
+            aria-label="Giới tính"
             onChange={(e) => set("g")(e.target.value)}
             options={[
               { value: "all", label: "Mọi giới tính" },
@@ -194,6 +236,7 @@ export function DrawView() {
         <FilterItem label="Hạng cân">
           <Select
             value={f.kg}
+            aria-label="Hạng cân"
             onChange={(e) => set("kg")(e.target.value)}
             options={[{ value: "all", label: "Mọi hạng cân" }, ...[...new Set(cats.flatMap((c) => (c.kg ? [c.kg] : [])))].sort((a, b) => a - b).map((k) => ({ value: String(k), label: `${k} kg` }))]}
           />
@@ -206,11 +249,6 @@ export function DrawView() {
           </FilterItem>
         )}
       </FilterBar>
-      <Tabs<CategoryStage | "all">
-        value={stage}
-        onChange={setStage}
-        items={[{ value: "all", label: "Tất cả", count: pre.length }, ...FLOW.map((s) => ({ value: s.stage, label: s.label, count: count(s.stage) }))]}
-      />
       {cats.length === 0 ? (
         <Card>
           <EmptyState title="Giải chưa có nội dung">
@@ -231,7 +269,8 @@ export function DrawView() {
         </Card>
       ) : (
         <div className="mdv side">
-          <section className="panel catlist" aria-label="Danh sách nội dung">
+          <Card className="catlist">
+            <CardHeader title="Danh sách nội dung" count={list.length} />
             {[...groups].map(([title, items]) => (
               <div key={title} className="cl-g">
                 <span className="cl-gh">{title}</span>
@@ -249,7 +288,7 @@ export function DrawView() {
                 })}
               </div>
             ))}
-          </section>
+          </Card>
           {sel && <CategoryBracket c={sel} matchCount={matches.filter((m) => m.categoryId === sel.id && !m.bye).length} onAction={() => open(sel)} />}
         </div>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
-import { Badge, Icon } from "@/components/ui";
+import { Badge, Icon, Table, Tr } from "@/components/ui";
 import { boutLabel, Corner, MATCH_STATUS, scoreLabel, type MatchDTO, type Side } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
 import type { BracketDTO } from "@/api/competition/brackets";
@@ -23,7 +23,7 @@ function BoxSide({ m, k }: { m: MatchDTO; k: "red" | "blue" }) {
   );
 }
 
-/** Knockout tree with a champion column. A match box is a button only when the caller handles clicks. */
+/** Cây đấu loại trực tiếp và ô vô địch, cho mở chi tiết trận nếu có hàm xử lý. */
 export function KnockoutTree({ bracket, onMatchClick }: { bracket: BracketDTO; onMatchClick?: (m: MatchDTO) => void }) {
   const champ = bracket.champion;
   const open = (e: KeyboardEvent, m: MatchDTO) => {
@@ -33,7 +33,7 @@ export function KnockoutTree({ bracket, onMatchClick }: { bracket: BracketDTO; o
   };
   return (
     <div className="tw bk-wrap">
-      <div className="bk" style={{ gridTemplateColumns: `repeat(${bracket.rounds.length + 1},max-content)` }}>
+      <div className="bk dr-tree">
         {bracket.rounds.map((rd) => (
           <div key={rd.label} className="bk-col">
             <div className="hd">
@@ -57,8 +57,8 @@ export function KnockoutTree({ bracket, onMatchClick }: { bracket: BracketDTO; o
                     })}
                   >
                     <div className="mh2">
-                      <span>{m.bye ? "ĐẶC CÁCH" : `TRẬN ${m.bout ? `#${m.bout}` : "· chưa có số"}`}</span>
-                      <span className={m.status === "FIGHTING" ? "c-red" : ""}>{m.bye ? "BYE" : MATCH_STATUS[m.status].label}</span>
+                      <span>{m.bye ? "Đặc cách" : `Trận ${m.bout ? `#${m.bout}` : "· chưa có số"}`}</span>
+                      <span className={m.status === "FIGHTING" ? "c-red" : ""}>{m.bye ? "Miễn đấu" : MATCH_STATUS[m.status].label}</span>
                     </div>
                     <BoxSide m={m} k="red" />
                     <BoxSide m={m} k="blue" />
@@ -85,15 +85,14 @@ export function KnockoutTree({ bracket, onMatchClick }: { bracket: BracketDTO; o
   );
 }
 
-/** Round-robin rounds as tables. With a click handler the bout cell is a button (keyboard) and the whole row opens the match. */
+/** Các vòng đấu vòng tròn; mỗi hàng mở được chi tiết trận khi có hàm xử lý. */
 export function RoundRobinRounds({ bracket, onMatchClick }: { bracket: BracketDTO; onMatchClick?: (m: MatchDTO) => void }) {
   return (
     <div className="stack bk-rr">
       {bracket.rounds.map((rd) => (
         <div key={rd.label} className="stack bk-rr-round">
-          <div className="h3 bk-rr-h">{rd.label}</div>
-          <div className="tw">
-            <table className="tbl bk-rr-tbl">
+          <h3 className="h3 bk-rr-h">{rd.label}</h3>
+          <Table className="bk-rr-tbl" minWidth={720}>
               <thead className="sr-only">
                 <tr>
                   <th>Trận</th>
@@ -106,18 +105,8 @@ export function RoundRobinRounds({ bracket, onMatchClick }: { bracket: BracketDT
               </thead>
               <tbody>
                 {rd.matches.map((m) => (
-                  <tr key={m.id} className={cn("hov", onMatchClick && "clk")} onClick={() => onMatchClick?.(m)}>
-                    <td className="nw bk-rr-bout">
-                      {onMatchClick ? (
-                        <button type="button" className="bk-open" aria-label={`Xem chi tiết trận ${boutLabel(m, "chưa có số")}: ${m.red.name} gặp ${m.blue.name}`}>
-                          {m.bout ? `#${m.bout}` : "Chưa có số"}
-                        </button>
-                      ) : m.bout ? (
-                        `#${m.bout}`
-                      ) : (
-                        "Chưa có số"
-                      )}
-                    </td>
+                  <Tr key={m.id} hover onActivate={onMatchClick ? () => onMatchClick(m) : undefined}>
+                    <td className="nw bk-rr-bout">{boutLabel(m, "Chưa có số")}</td>
                     <td>
                       <Corner corner="red" side={{ ...m.red, state: "" }} nameStyle={{ fontWeight: m.red.state === "win" ? 700 : 500 }} />
                     </td>
@@ -131,11 +120,10 @@ export function RoundRobinRounds({ bracket, onMatchClick }: { bracket: BracketDT
                     <td className="r">
                       <Badge tone={MATCH_STATUS[m.status].tone}>{MATCH_STATUS[m.status].label}</Badge>
                     </td>
-                  </tr>
+                  </Tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </Table>
         </div>
       ))}
     </div>

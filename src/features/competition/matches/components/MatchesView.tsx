@@ -1,14 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, EmptyState, FilterBar, FilterItem, IconButton, Input, LinkButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Tabs, usePagination } from "@/components/ui";
+import { Button, Card, CardFooter, CardHeader, EmptyState, ErrorState, FilterBar, FilterItem, Icon, IconButton, Input, LinkButton, LoadingState, PageHeader, Pager, SearchInput, Select, SignatureBand, Tabs, usePagination } from "@/components/ui";
 import { Access } from "@/components/layout/Access";
-import { useCurrentEvent } from "@/features/competition/events";
+import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
 import { formatDate } from "@/lib/format";
 import { PERMS } from "@/lib/permissions";
 import type { MatchDTO } from "@/api/competition/matches";
 import { useDays, useMatches } from "../hooks";
+import { MATCH_STATUS } from "../model";
 import { ExportScoreModal } from "./ExportScoreModal";
 import { kgOf } from "./FightRow";
 import { MatchDialogs, useMatchDialogs } from "./MatchDialogs";
@@ -27,11 +27,12 @@ const SORT_KEY: Record<Sort, (m: MatchDTO) => number> = {
   status: (m) => ({ FIGHTING: 0, SCHEDULED: 1, FINISHED: 2, BYE: 3 })[m.status] * 1e6 + (m.day ?? 9) * 1e5 + (m.time ? toMin(m.time) : 99999),
 };
 
-/** OPS-06 · Trận đấu: live fight cards on top, then every match as an MMA-style table (STT, red over blue). */
+/** Trận đấu: tab trạng thái và bộ lọc, thẻ trận đang đấu, bảng trận (góc đỏ trên góc xanh) và các hộp tra cứu/sửa. */
 export function MatchesView() {
-  const router = useRouter();
-  const { eventId } = useCurrentEvent();
-  const { data: all = [] } = useMatches(eventId, { publishedOnly: true });
+  const ev = useCurrentEvent();
+  const { eventId } = ev;
+  const matchesQ = useMatches(eventId, { publishedOnly: true });
+  const all = matchesQ.data ?? [];
   const { data: days = [] } = useDays(eventId);
   const dialogs = useMatchDialogs();
   const [exporting, setExporting] = useState(false);
@@ -54,7 +55,8 @@ export function MatchesView() {
     .sort((a, b) => SORT_KEY[f.sort](a) - SORT_KEY[f.sort](b));
   const rows = tab === "all" ? filtered : filtered.filter((m) => m.status === tab);
   const page = usePagination(rows, 12, JSON.stringify([f, tab]));
-  const count = (t: Tab) => (t === "all" ? filtered.length : filtered.filter((m) => m.status === t).length);
+  const count = (t: Tab) => (t === "all" ? real.length : real.filter((m) => m.status === t).length);
+  const shownCount = (t: Tab) => (t === "all" ? filtered.length : filtered.filter((m) => m.status === t).length);
   const live = filtered.filter((m) => m.status === "FIGHTING");
   const categories = [...new Map(all.map((m) => [m.categoryId, [m.categoryName, m.categoryOrder] as const])).entries()].sort((a, b) => a[1][1] - b[1][1]);
 
@@ -69,64 +71,88 @@ export function MatchesView() {
   if (f.t2) chips.push({ key: "t2", label: `Đến ${f.t2}` });
   if (f.sort !== "status") chips.push({ key: "sort", label: SORT_LABEL[f.sort] });
   const filtering = chips.length > 0 || !!q;
+  const ready = !!ev.event && !ev.isError && !matchesQ.isError && !!matchesQ.data;
+
+  const header = (
+      <PageHeader
+        eyebrow={ev.event ? `Vận hành thi đấu · ${ev.event.name}` : "Vận hành thi đấu"}
+        title="Trận đấu"
+        subtitle="Tất cả trận của nội dung đã công khai sơ đồ. Bấm một trận để xem chi tiết, sửa kết quả hoặc truy xuất điểm."
+        actions={ready && (
+          <>
+            <Access perm={PERMS.SCHEDULES_DAYS} hide>
+              <Button variant="ghost" icon="download" onClick={() => setExporting(true)}>
+                Xuất lịch sử điểm
+              </Button>
+            </Access>
+            <Button icon="monitor" href={`/lich-thi-dau?eventId=${eventId}`}>
+              Mở màn khán giả
+            </Button>
+          </>
+        )}
+      />
+  );
+
+  if (!ready) {
+    return (
+      <>
+        {header}
+        <EventBoundary ev={ev}>
+          {matchesQ.isError ? (
+            <ErrorState what="danh sách trận" onRetry={() => matchesQ.refetch()} />
+          ) : (
+            <Card>
+              <LoadingState label="Đang tải danh sách trận…" />
+            </Card>
+          )}
+        </EventBoundary>
+      </>
+    );
+  }
 
   return (
     <>
-      <PageHeader
-        eyebrow="Sắp xếp thi đấu"
-        title="Trận đấu"
-        subtitle="Tất cả trận của nội dung đã công khai sơ đồ. Bấm một trận để xem chi tiết, sửa kết quả hoặc truy xuất điểm."
-        actions={
-          <>
-            <Button variant="ghost" icon="download" onClick={() => setExporting(true)}>
-              Xuất lịch sử điểm
-            </Button>
-            <Button icon="monitor" href={`/lich-thi-dau?eventId=${eventId}`}>
-              Màn khán giả
-            </Button>
-          </>
-        }
-      />
+      {header}
       <SignatureBand
         kind="stats"
         stats={[
-          ["Đang đấu", real.filter((m) => m.status === "FIGHTING").length, "red"],
-          ["Đã xong", real.filter((m) => m.status === "FINISHED").length, "green"],
-          ["Sắp tới", real.filter((m) => m.status === "SCHEDULED").length, "ink"],
+          [MATCH_STATUS.FIGHTING.label, count("FIGHTING"), "red"],
+          [MATCH_STATUS.FINISHED.label, count("FINISHED"), "green"],
+          [MATCH_STATUS.SCHEDULED.label, count("SCHEDULED"), "ink"],
           ["Chưa có số trận", real.filter((m) => !m.bout).length, "gold"],
         ]}
       />
-      <div className="toolbar">
-        <Tabs<Tab>
-          value={tab}
-          onChange={setTab}
-          items={[
-            { value: "FIGHTING", label: "Đang đấu", count: count("FIGHTING") },
-            { value: "SCHEDULED", label: "Sắp tới", count: count("SCHEDULED") },
-            { value: "FINISHED", label: "Đã xong", count: count("FINISHED") },
-            { value: "all", label: "Tất cả", count: count("all") },
-          ]}
-        />
-        <div className="mt-bar">
-          <div className="mt-search">
-            <SearchInput value={f.q} onChange={(e) => set("q")(e.target.value)} placeholder="Tên võ sĩ, số trận" aria-label="Tìm trận theo tên võ sĩ hoặc số trận" />
-          </div>
+      <Tabs<Tab>
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "FIGHTING", label: MATCH_STATUS.FIGHTING.label, count: shownCount("FIGHTING") },
+          { value: "SCHEDULED", label: MATCH_STATUS.SCHEDULED.label, count: shownCount("SCHEDULED") },
+          { value: "FINISHED", label: MATCH_STATUS.FINISHED.label, count: shownCount("FINISHED") },
+          { value: "all", label: "Tất cả", count: shownCount("all") },
+        ]}
+      />
+      <FilterBar>
+        <FilterItem label="Tìm trận" width="lg">
+          <SearchInput value={f.q} onChange={(e) => set("q")(e.target.value)} placeholder="Tên võ sĩ, số trận" aria-label="Tìm trận theo tên võ sĩ hoặc số trận" />
+        </FilterItem>
+        <FilterItem width="auto">
           <Button variant="ghost" icon={showFilters ? "chevU" : "chevD"} aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
             {chips.length > 0 ? `Bộ lọc · ${chips.length}` : "Bộ lọc"}
           </Button>
-        </div>
-      </div>
+        </FilterItem>
+      </FilterBar>
       {filtering && (
         <div className="mt-chips">
           <span className="mt-chips-t">Đang lọc:</span>
           {q && (
             <button type="button" className="mt-chip" aria-label={`Bỏ từ khóa ${f.q.trim()}`} onClick={() => set("q")("")}>
-              Từ khóa “{f.q.trim()}” <span aria-hidden>×</span>
+              Từ khóa “{f.q.trim()}” <Icon name="x" />
             </button>
           )}
           {chips.map((c) => (
             <button key={c.key} type="button" className="mt-chip" aria-label={`Bỏ lọc ${c.label}`} onClick={() => setF((x) => ({ ...x, [c.key]: EMPTY[c.key] }))}>
-              {c.label} <span aria-hidden>×</span>
+              {c.label} <Icon name="x" />
             </button>
           ))}
           <LinkButton onClick={() => setF(EMPTY)}>Xóa bộ lọc</LinkButton>
@@ -135,31 +161,33 @@ export function MatchesView() {
       {showFilters && (
         <FilterBar>
           <FilterItem label="Nội dung" width="lg">
-            <Select value={f.cat} onChange={(e) => set("cat")(e.target.value)} options={[{ value: "all", label: "Mọi nội dung" }, ...categories.map(([value, [label]]) => ({ value, label }))]} />
+            <Select value={f.cat} onChange={(e) => set("cat")(e.target.value)} aria-label="Nội dung" options={[{ value: "all", label: "Mọi nội dung" }, ...categories.map(([value, [label]]) => ({ value, label }))]} />
           </FilterItem>
           <FilterItem label="Ngày thi đấu">
             <Select
               value={f.day}
+              aria-label="Ngày thi đấu"
               onChange={(e) => set("day")(e.target.value)}
               options={[{ value: "all", label: "Mọi ngày" }, ...days.map((d) => ({ value: String(d.day), label: `Ngày ${d.day} · ${formatDate(d.date)}` })), { value: "none", label: "Chưa xếp ngày" }]}
             />
           </FilterItem>
           <FilterItem label="Từ giờ">
-            <Input type="time" value={f.t1} onChange={(e) => set("t1")(e.target.value)} />
+            <Input type="time" aria-label="Từ giờ" value={f.t1} onChange={(e) => set("t1")(e.target.value)} />
           </FilterItem>
           <FilterItem label="Đến giờ">
-            <Input type="time" value={f.t2} onChange={(e) => set("t2")(e.target.value)} />
+            <Input type="time" aria-label="Đến giờ" value={f.t2} onChange={(e) => set("t2")(e.target.value)} />
           </FilterItem>
           <FilterItem label="Sắp xếp">
             <Select
               value={f.sort}
+              aria-label="Sắp xếp"
               onChange={(e) => set("sort")(e.target.value as Sort)}
               options={(Object.keys(SORT_LABEL) as Sort[]).map((value) => ({ value, label: SORT_LABEL[value] }))}
             />
           </FilterItem>
           <FilterItem width="auto">
             <Button variant="ghost" icon="refresh" onClick={() => setF(EMPTY)}>
-              Đặt lại
+              Xóa bộ lọc
             </Button>
           </FilterItem>
         </FilterBar>
@@ -203,20 +231,17 @@ export function MatchesView() {
         </div>
       )}
 
-      <section className="panel">
-        <div className="panel-h">
-          <b className="h2">Danh sách trận</b>
-          <span className="badge">{rows.length} trận</span>
-        </div>
-        {all.length === 0 && (
+      <Card>
+        <CardHeader title="Danh sách trận" count={`${rows.length} trận`} />
+        {real.length === 0 && (
           <EmptyState title="Chưa có trận công khai">
             Công khai sơ đồ của ít nhất một nội dung để trận xuất hiện ở đây.
-            <Button variant="primary" onClick={() => router.push("/btc/draw")}>
+            <Button variant="primary" href="/btc/draw">
               Đi tới Sơ đồ thi đấu
             </Button>
           </EmptyState>
         )}
-        {all.length > 0 && rows.length === 0 && (
+        {real.length > 0 && rows.length === 0 && (
           <EmptyState title="Không có trận">
             {filtering && filtered.length === 0
               ? q
@@ -244,13 +269,12 @@ export function MatchesView() {
             )}
           />
         )}
-        {rows.length > 0 && (
-          <div className="card-f">
-            <span>Bấm vào trận hoặc nút mắt để xem chi tiết · bút: sửa kết quả · tệp: truy xuất điểm</span>
+        {page.pages > 1 && (
+          <CardFooter className="mt-footer">
             <Pager p={page} />
-          </div>
+          </CardFooter>
         )}
-      </section>
+      </Card>
       <MatchDialogs eventId={eventId} state={dialogs} />
       {exporting && <ExportScoreModal eventId={eventId} onClose={() => setExporting(false)} />}
     </>

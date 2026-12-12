@@ -17,7 +17,8 @@ export const useCategories = (eventId: string) =>
 
 export const useDisciplines = () => useQuery({ queryKey: categoryKeys.disciplines, queryFn: listDisciplines });
 
-export const useApprovedList = (categoryId: string) => useQuery({ queryKey: categoryKeys.approved(categoryId), queryFn: () => listApproved(categoryId) });
+// Danh sách đã duyệt chỉ tải khi có mã nội dung.
+export const useApprovedList = (categoryId: string) => useQuery({ queryKey: categoryKeys.approved(categoryId), queryFn: () => listApproved(categoryId), enabled: !!categoryId });
 
 export const useSetLocked = () =>
   useApiMutation((v: { id: string; name: string; locked: boolean }) => setCategoryLocked(v.id, v.locked), {
@@ -49,4 +50,5 @@ export const useToggleRegistration = () =>
     success: (v) => `${v.locked ? "Đã khóa đăng ký" : "Đã mở đăng ký"} ${v.name}.`,
   });
 
-export const useCategory = (id: string) => useQuery({ queryKey: ["categories", "one", id], queryFn: () => api.getCategory(id) });
+// Chi tiết nội dung chỉ tải khi có mã nội dung.
+export const useCategory = (id: string) => useQuery({ queryKey: ["categories", "one", id], queryFn: () => api.getCategory(id), enabled: !!id });

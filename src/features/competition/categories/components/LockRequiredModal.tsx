@@ -1,20 +1,18 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Button, KeyValue, LinkButton, Modal } from "@/components/ui";
+import { Button, KeyValue, Modal } from "@/components/ui";
 import type { CategorySummary } from "@/api/competition/categories";
 import { useSetLocked } from "../hooks";
 
-/** Shown when BTC tries to build a bracket for a category whose entry list is still open. */
+/** Nhắc BTC khóa danh sách đã duyệt trước khi tạo sơ đồ cho nội dung. */
 export function LockRequiredModal({ category: c, onClose, onLocked }: { category: CategorySummary; onClose: () => void; onLocked: () => void }) {
-  const router = useRouter();
   const setLocked = useSetLocked();
   return (
     <Modal
       open
       onClose={onClose}
-      eyebrow="Cần khóa danh sách"
-      title={c.name}
+      eyebrow={c.name}
+      title="Khóa danh sách trước khi tạo sơ đồ"
       note=""
       actions={
         <>
@@ -32,7 +30,7 @@ export function LockRequiredModal({ category: c, onClose, onLocked }: { category
         </>
       }
     >
-      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55 }}>
+      <p className="confirm-p">
         Sơ đồ được tạo từ danh sách VĐV đã duyệt. Cần chốt (khóa) danh sách trước khi tạo sơ đồ để đăng ký không thay đổi giữa chừng.
       </p>
       <KeyValue
@@ -41,7 +39,7 @@ export function LockRequiredModal({ category: c, onClose, onLocked }: { category
           ["Chờ duyệt", `${c.pending} hồ sơ`],
         ]}
       />
-      <LinkButton onClick={() => router.push(`/btc/lock?target=${c.id}`)}>Mở màn Khóa danh sách với nội dung này →</LinkButton>
+      <Button variant="ghost" icon="chevron" href={`/btc/lock?target=${c.id}`}>Mở màn Khóa danh sách</Button>
     </Modal>
   );
 }

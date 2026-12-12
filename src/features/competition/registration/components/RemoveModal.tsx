@@ -14,8 +14,8 @@ export function RemoveModal({ registration: r, actions, onClose }: { registratio
     <Modal
       open
       onClose={onClose}
-      eyebrow="Gỡ hồ sơ khỏi giải"
-      title={r.athlete.fullName}
+      eyebrow={r.athlete.fullName}
+      title="Gỡ hồ sơ khỏi giải"
       note="Khác với “Loại khỏi nội dung”."
       actions={
         <>

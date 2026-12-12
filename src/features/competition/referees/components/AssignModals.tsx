@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, LinkButton, Modal } from "@/components/ui";
+import { Alert, Badge, Button, KpiStrip, LinkButton, Modal, WarnChip } from "@/components/ui";
 import type { SeatRole } from "@/types/domain";
 import type { EventRefereeDTO } from "@/api/competition/referees";
 import { ROLE_LABEL, SEAT_ROLES, sameClubWarning, type AssignMatch, type AssignSlot, type OfficialResult } from "@/api/competition/assignments";
 import { useApproveOfficial } from "../assign-hooks";
 
-/** Who can sit in a seat: suitable / with warnings / not allowed (fixed role in the same match). */
+/** Chọn trọng tài cho ghế: phân nhóm phù hợp, có cảnh báo và không chọn được. */
 export function SeatPickerModal({ match: m, role, roster, daySlots, refs, seatOf, onPick, onClose, inProposal }: {
   match: AssignMatch;
   role: SeatRole;
@@ -40,7 +40,7 @@ export function SeatPickerModal({ match: m, role, roster, daySlots, refs, seatOf
       onClose={onClose}
       size="md"
       eyebrow={m.categoryName}
-      title={`Ghế ${ROLE_LABEL[role]} · Trận #${m.bout}`}
+      title={`Chọn trọng tài · ${ROLE_LABEL[role]} · Trận #${m.bout}`}
       footerStart={
         <Button variant="ghost" onClick={() => onPick(null)}>
           Để trống ghế
@@ -52,7 +52,7 @@ export function SeatPickerModal({ match: m, role, roster, daySlots, refs, seatOf
         </Button>
       }
     >
-      <div className="row" style={{ fontSize: 13 }}>
+      <div className="row as-cell">
         <span className="cnr red">
           <span className="bar" />
           <span className="n">{side(m.red)}</span>
@@ -81,7 +81,7 @@ export function SeatPickerModal({ match: m, role, roster, daySlots, refs, seatOf
           <button key={r.id} type="button" className="pick-row warn" onClick={() => onPick(r.id)}>
             <b>{r.name}</b>
             <span className="tag">{r.unit}</span>
-            <span className="wchip">{r.ws}</span>
+            <WarnChip icon={false}>{r.ws}</WarnChip>
             <span className="m">{r.load}</span>
           </button>
         ))}
@@ -92,14 +92,14 @@ export function SeatPickerModal({ match: m, role, roster, daySlots, refs, seatOf
           <div key={r.id} className="pick-row dis">
             <b>{r.name}</b>
             <span className="tag">{r.unit}</span>
-            <span className="wchip red">{r.hard}</span>
+            <WarnChip tone="red" icon={false}>{r.hard}</WarnChip>
           </div>
         ))}
     </Modal>
   );
 }
 
-/** Official approval per mat: approves every seat of matches not yet started. */
+/** Duyệt chính thức theo sàn, chỉ áp dụng cho ghế của trận chưa diễn ra. */
 export function OfficialApproveModal({ slots, drafts, onClose }: { slots: AssignSlot[]; drafts: number; onClose: () => void }) {
   const approve = useApproveOfficial();
   const [pick, setPick] = useState<string[]>(slots.map((s) => s.slotId));
@@ -132,25 +132,18 @@ export function OfficialApproveModal({ slots, drafts, onClose }: { slots: Assign
         <LinkButton onClick={() => setPick(slots.map((s) => s.slotId))}>Chọn tất cả</LinkButton>
       </div>
       {slots.map((s) => (
-        <label key={s.slotId} className="row" style={{ fontSize: 13 }}>
+        <label key={s.slotId} className="check as-cell">
           <input type="checkbox" checked={pick.includes(s.slotId)} onChange={() => setPick(pick.includes(s.slotId) ? pick.filter((x) => x !== s.slotId) : [...pick, s.slotId])} />
           {s.name} · {s.matches.length} trận
         </label>
       ))}
-      <div className="kpis" style={{ gridTemplateColumns: "repeat(4,1fr)" }}>
-        {(
-          [
-            ["Ghế sẽ duyệt", seats.filter((x) => !x.ok).length, ""],
-            ["Vai cố định", fixed.length, ""],
-            ["Ghế trống", seats.filter((x) => !x.rid).length, "c-red"],
-            ["Nháp chưa lưu", drafts, ""],
-          ] as const
-        ).map(([l, v, c]) => (
-          <div key={l} className="kpi">
-            <span className="kl">{l}</span>
-            <span className={`kval ${c}`}>{v}</span>
-          </div>
-        ))}
+      <div className="as-approve-kpis">
+        <KpiStrip items={[
+          { label: "Ghế sẽ duyệt", value: seats.filter((x) => !x.ok).length },
+          { label: "Vai cố định", value: fixed.length },
+          { label: "Ghế trống", value: seats.filter((x) => !x.rid).length, tone: "red" },
+          { label: "Nháp chưa lưu", value: drafts },
+        ]} />
       </div>
       <div className="fhelp">Chỉ áp dụng cho trận chưa diễn ra. Trận đã/đang đấu bị bỏ qua. Duyệt không xóa ghế trống.</div>
       {result && (

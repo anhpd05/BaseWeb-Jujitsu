@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Badge, Button, Card, CardHeader, EmptyState, FilterBar, FilterItem, Icon, IconButton, PageHeader, Select, Table } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, EmptyState, FilterBar, FilterItem, IconButton, PageHeader, Select, Table } from "@/components/ui";
 import { bracketBadge, categoryLabels, progressBadge, useCategories, useCategory } from "@/features/competition/categories";
 import { Corner, MATCH_STATUS, MatchDialogs, scoreLabel, useMatchDialogs, useMatches, dayLabel } from "@/features/competition/matches";
 import { medalImage } from "@/lib/dai-hoi-assets";
@@ -13,33 +13,34 @@ import { useBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
 import { KnockoutTree, RoundRobinRounds } from "./BracketTree";
 import { MedalAdjustModal } from "./MedalAdjustModal";
-import { DrawLoadError } from "./DrawLoadError";
+import { DrawLoadError, DrawLoading } from "./DrawLoadError";
 
 const BASE = "/btc/draw";
 
-/** OPS-04 · Chi tiết sơ đồ. BTC sees drafts and can correct results / adjust medals. */
+/** Chi tiết sơ đồ và kết quả theo vòng; BTC có thể xem bản nháp và điều chỉnh huy chương. */
 export function BracketDetailView({ categoryId }: { categoryId: string }) {
   const router = useRouter();
   const { data: c, isError: cErr, refetch: refetchCategory } = useCategory(categoryId);
   const { data: siblings = [] } = useCategories(c?.eventId ?? "");
   const { data: b, isError: bErr, refetch: refetchBracket } = useBracket(categoryId);
-  const { data: allMatches = [] } = useMatches(c?.eventId ?? "");
+  const matchesQ = useMatches(c?.eventId ?? "");
   const dialogs = useMatchDialogs();
   const [medals, setMedals] = useState(false);
-  if (cErr || bErr)
+  if (cErr || bErr || matchesQ.isError)
     return (
       <DrawLoadError
         onRetry={() => {
-          refetchCategory();
-          refetchBracket();
+          if (cErr) refetchCategory();
+          if (bErr) refetchBracket();
+          if (matchesQ.isError) matchesQ.refetch();
         }}
       />
     );
-  if (!c || b === undefined) return null;
+  if (!c || b === undefined || !matchesQ.data) return <DrawLoading title="Chi tiết sơ đồ" />;
 
   // Nội dung chưa có sơ đồ vẫn phải có trong danh sách, không thì ô chọn hiện nhầm nội dung đầu tiên.
-  const options = siblings.filter((x) => x.bracket !== "none" || x.id === c.id);
-  const matches = allMatches.filter((m) => m.categoryId === c.id).sort((x, y) => x.roundNumber - y.roundNumber || (x.bout ?? 999) - (y.bout ?? 999));
+  const options = siblings.length ? siblings.filter((x) => x.bracket !== "none" || x.id === c.id) : [c];
+  const matches = matchesQ.data.filter((m) => m.categoryId === c.id).sort((x, y) => x.roundNumber - y.roundNumber || (x.bout ?? 999) - (y.bout ?? 999));
   const byRound = new Map<string, typeof matches>();
   matches.forEach((m) => byRound.set(m.roundLabel, [...(byRound.get(m.roundLabel) ?? []), m]));
   const prog = progressBadge(c);
@@ -61,7 +62,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
   if (!b)
     return (
       <>
-        <PageHeader back={back} eyebrow={categoryLabels(c).meta} title={c.name} />
+        <PageHeader back={back} eyebrow={`Tổ chức giải · ${c.name}`} title="Chi tiết sơ đồ" subtitle={categoryLabels(c).meta} />
         {picker}
         <Card>
           <EmptyState title="Chưa có sơ đồ">
@@ -81,8 +82,8 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
     <>
       <PageHeader
         back={back}
-        eyebrow={categoryLabels(c).meta}
-        title={c.name}
+        eyebrow={`Tổ chức giải · ${c.name}`}
+        title="Chi tiết sơ đồ"
         subtitle={
           <>
             {b.type === "KO" ? "Loại trực tiếp" : "Vòng tròn"}
@@ -108,15 +109,9 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
       />
       <BracketBand athletes={b.participants.length} matches={matches} />
       {picker}
-      {c.bracket === "draft" && (
-        <div className="draft-band">
-          <Icon name="eyeOff" />
-          {" Bản nháp — chưa công khai"}
-        </div>
-      )}
+      {c.bracket === "draft" && <Alert tone="warn" icon="eyeOff">Bản nháp — chưa công khai</Alert>}
       <Card>
-        <div className="card-h">
-          <div className="h2">Sơ đồ</div>
+        <CardHeader title="Sơ đồ" actions={
           <div className="legend">
             <span>
               <i className="dot r" />
@@ -134,7 +129,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
               <Badge tone="live">Đang đấu</Badge>
             </span>
           </div>
-        </div>
+        } />
         {b.type === "KO" ? <KnockoutTree bracket={b} onMatchClick={openMatch} /> : <RoundRobinRounds bracket={b} onMatchClick={openMatch} />}
       </Card>
       <div className="split">

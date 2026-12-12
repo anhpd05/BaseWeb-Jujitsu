@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, IconButton, Modal } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, IconButton, Modal } from "@/components/ui";
 import type { BracketDTO, Participant } from "@/api/competition/brackets";
 import { useSaveKnockoutSlots, useSwapCorners } from "../hooks";
 
-/** Manual KO order: move athletes between first-round slots. Two byes in one pair blocks saving. */
+/** Xếp tay vị trí vòng đầu của sơ đồ loại trực tiếp, không cho ghép hai suất miễn đấu. */
 export function ManualKnockoutModal({ categoryId, name, bracket, onClose }: { categoryId: string; name: string; bracket: BracketDTO; onClose: () => void }) {
   const byId = new Map(bracket.participants.map((p) => [p.entryId, p]));
   const original = bracket.rounds[0].matches.flatMap((m) => [m.redEntryId, m.bye ? null : m.blueEntryId]);
@@ -25,41 +25,38 @@ export function ManualKnockoutModal({ categoryId, name, bracket, onClose }: { ca
     const a = slots[i * 2] != null ? byId.get(slots[i * 2]!) : undefined;
     const b = slots[i * 2 + 1] != null ? byId.get(slots[i * 2 + 1]!) : undefined;
     const sameClub = !!a && !!b && a.unitId === b.unitId;
-    if (!a && !b) errs.push(`Cặp ${i + 1} có hai Bye.`);
+    if (!a && !b) errs.push(`Cặp ${i + 1} có hai suất miễn đấu.`);
     if (sameClub) warns.push(`Cặp ${i + 1}: cùng đơn vị ${a!.unitShort}.`);
-    pairs.push({ n: i + 1, a, b, border: !a && !b ? "var(--red)" : sameClub ? "var(--amber)" : "var(--line)", flag: !a && !b ? "HAI BYE · LỖI" : sameClub ? "CÙNG ĐƠN VỊ" : "" });
+    pairs.push({ n: i + 1, a, b, sameClub });
   }
 
-  const slotRow = (p: Participant | undefined, k: number, color: string) => (
-    <div className="row" style={{ padding: "8px 10px", borderTop: "1px solid var(--line)", flexWrap: "nowrap", gap: 8 }}>
-      <span style={{ width: 4, height: 30, background: color, flexShrink: 0 }} />
-      <div className="grow">
-        <div style={{ fontWeight: 600, fontSize: 13 }}>{p?.name ?? "BYE"}</div>
-        <div style={{ fontSize: 11, color: "var(--muted)" }}>
-          {p?.unit ?? "Miễn đấu"}{" "}
-          <span className="mono" style={{ fontSize: 10 }}>
-            {p ? `REG ${p.entryId}` : ""}
-          </span>
+  const slotRow = (p: Participant | undefined, k: number, corner: "red" | "blue") => {
+    const label = `${p?.name ?? "Suất miễn đấu"}, góc ${corner === "red" ? "đỏ" : "xanh"}`;
+    return (
+      <div className={`row dr-manual-slot is-${corner}`}>
+        <div className="grow">
+          <b>{p?.name ?? "Suất miễn đấu"}</b>
+          {p && <small>{p.unit}</small>}
         </div>
+        <IconButton icon="up" label={`Đưa ${label} lên một vị trí`} size={28} disabled={k === 0} onClick={() => swap(k, k - 1)} />
+        <IconButton icon="down" label={`Đưa ${label} xuống một vị trí`} size={28} disabled={k === slots.length - 1} onClick={() => swap(k, k + 1)} />
       </div>
-      <IconButton icon="up" label="Lên một slot" size={28} disabled={k === 0} onClick={() => swap(k, k - 1)} />
-      <IconButton icon="down" label="Xuống một slot" size={28} disabled={k === slots.length - 1} onClick={() => swap(k, k + 1)} />
-    </div>
-  );
+    );
+  };
 
   return (
     <Modal
       open
       onClose={onClose}
       size="lg"
-      eyebrow="Xếp tay · loại trực tiếp"
-      title={name}
+      eyebrow={name}
+      title="Xếp tay sơ đồ loại trực tiếp"
       footerStart={
         <Button variant="ghost" icon="refresh" onClick={() => setSlots(original)}>
           Đặt lại
         </Button>
       }
-      note="Slot giữ mã hồ sơ đăng ký, không chỉ tên."
+      note={errs.length > 0 ? "Sửa các cặp có hai suất miễn đấu trước khi lưu." : undefined}
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -71,16 +68,10 @@ export function ManualKnockoutModal({ categoryId, name, bracket, onClose }: { ca
         </>
       }
     >
-      <div className="row" style={{ gap: 18, fontSize: 13 }}>
-        <span>
-          <b>{slots.length}</b> slot
-        </span>
-        <span>
-          <b>{slots.filter((x) => x != null).length}</b> VĐV
-        </span>
-        <span>
-          <b>{slots.filter((x) => x == null).length}</b> Bye
-        </span>
+      <div className="row dr-manual-meta">
+        <span><b>{slots.length}</b> vị trí</span>
+        <span><b>{bracket.participants.length}</b> VĐV</span>
+        <span><b>{slots.filter((x) => x == null).length}</b> suất miễn đấu</span>
       </div>
       {errs.length > 0 && (
         <Alert tone="err">
@@ -98,23 +89,23 @@ export function ManualKnockoutModal({ categoryId, name, bracket, onClose }: { ca
           ))}
         </Alert>
       )}
-      <div className="grid-cards" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 10 }}>
+      <div className="dr-manual-pairs">
         {pairs.map((p) => (
-          <div key={p.n} className="card" style={{ borderColor: p.border }}>
-            <div className="mh2" style={{ display: "flex", justifyContent: "space-between", padding: "5px 10px", background: "var(--raise)", fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", color: "var(--muted)" }}>
-              <span>CẶP {p.n}</span>
-              <span>{p.flag}</span>
-            </div>
-            {slotRow(p.a, (p.n - 1) * 2, "var(--red)")}
-            {slotRow(p.b, (p.n - 1) * 2 + 1, "var(--blue)")}
-          </div>
+          <Card key={p.n}>
+            <CardHeader level="h3" title={`Cặp ${p.n}`} actions={
+              !p.a && !p.b ? <Badge tone="red">Hai suất miễn đấu</Badge> :
+              p.sameClub ? <Badge tone="pending">Cùng đơn vị</Badge> : undefined
+            } />
+            {slotRow(p.a, (p.n - 1) * 2, "red")}
+            {slotRow(p.b, (p.n - 1) * 2 + 1, "blue")}
+          </Card>
         ))}
       </div>
     </Modal>
   );
 }
 
-/** Round-robin: swap corners per match, and check the round-robin rules. */
+/** Đổi góc theo từng trận vòng tròn; hiện cảnh báo nếu các cặp hoặc số trận mỗi vòng sai quy tắc. */
 export function ManualRoundRobinModal({ categoryId, name, bracket, onClose }: { categoryId: string; name: string; bracket: BracketDTO; onClose: () => void }) {
   const [swapped, setSwapped] = useState<Set<string>>(new Set());
   const save = useSwapCorners();
@@ -137,45 +128,39 @@ export function ManualRoundRobinModal({ categoryId, name, bracket, onClose }: { 
       open
       onClose={onClose}
       size="md"
-      eyebrow="Xếp tay · vòng tròn"
-      title={name}
-      note="Kiểm tra theo luật vòng tròn, không áp luật slot KO."
+      eyebrow={name}
+      title="Đổi góc ở vòng tròn"
+      note={!swapped.size ? "Chưa chọn trận cần đổi góc." : undefined}
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="primary" loading={save.isPending} onClick={() => save.mutate({ categoryId, matchIds: [...swapped] }, { onSuccess: onClose })}>
+          <Button variant="primary" disabled={!swapped.size} loading={save.isPending} onClick={() => save.mutate({ categoryId, matchIds: [...swapped] }, { onSuccess: onClose })}>
             Xác nhận
           </Button>
         </>
       }
     >
-      <div className="row" style={{ gap: 10 }}>
+      <div className="row">
         <Badge tone={oneMatchPerRound ? "ok" : "red"}>Mỗi VĐV một trận/vòng</Badge>
         <Badge tone={uniquePairs ? "ok" : "red"}>Mỗi cặp gặp một lần</Badge>
-        <span style={{ fontSize: 12, color: "var(--muted)" }}>
+        <span className="dr-manual-meta">
           {bracket.rounds.length} vòng · {pairs.length} trận
         </span>
       </div>
       {bracket.rounds.map((rd) => (
-        <div key={rd.label} className="stack" style={{ gap: 6 }}>
-          <span className="lbl">{rd.label}</span>
+        <div key={rd.label} className="stack">
+          <h3 className="h3">{rd.label}</h3>
           {rd.matches.map((m) => {
             const [red, blue] = swapped.has(m.id) ? [m.blue, m.red] : [m.red, m.blue];
             return (
-              <div key={m.id} className="row" style={{ flexWrap: "nowrap", fontSize: 13 }}>
-                <span className="grow">
-                  <i className="dot r" />
-                  {red.name}
-                </span>
-                <Button variant="ghost" size="sm" onClick={() => toggle(m.id)}>
-                  ⇄ Đổi góc
+              <div key={m.id} className="dr-swap">
+                <span><i className="dot r" />{red.name}</span>
+                <Button variant="ghost" size="sm" icon="shuffle" aria-pressed={swapped.has(m.id)} onClick={() => toggle(m.id)}>
+                  Đổi góc
                 </Button>
-                <span className="grow" style={{ textAlign: "right" }}>
-                  {blue.name}
-                  <i className="dot b" style={{ margin: "0 0 0 6px" }} />
-                </span>
+                <span><i className="dot b" />{blue.name}</span>
               </div>
             );
           })}

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Switch, Table, Tabs, type StatTone } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, IconButton, LoadingState, PageHeader, Switch, Table, Tabs, type StatTone } from "@/components/ui";
 import { useToast } from "@/store/toast";
-import { useCurrentEvent } from "@/features/competition/events";
+import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
 import { PERMS } from "@/lib/permissions";
 import type { CategorySummary, DisciplineSummary } from "@/api/competition/categories";
 import { useCategories, useDeleteCategory, useDeleteDiscipline, useDisciplines, useSetDisciplineActive, useToggleRegistration } from "../hooks";
@@ -31,9 +31,12 @@ type Dialog =
 
 /** BTC-05 · Hạng cân & Nội dung */
 export function WeightsView() {
-  const { eventId } = useCurrentEvent();
-  const { data: cats = [] } = useCategories(eventId);
-  const { data: discs = [], refetch } = useDisciplines();
+  const ev = useCurrentEvent();
+  const { eventId } = ev;
+  const catsQ = useCategories(eventId);
+  const discsQ = useDisciplines();
+  const cats = catsQ.data ?? [];
+  const discs = discsQ.data ?? [];
   const toast = useToast();
   const toggleReg = useToggleRegistration();
   const delCat = useDeleteCategory();
@@ -43,73 +46,106 @@ export function WeightsView() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
   const order = new Map(discs.map((d, i) => [d.id, i]));
+  const discsReady = !discsQ.isError && !!discsQ.data;
+  const catsReady = !!ev.event && !ev.isError && !catsQ.isError && !!catsQ.data;
+  const ready = discsReady && (tab === "disc" || catsReady);
+  const stats = discs.slice(0, discs.length > 4 ? 3 : 4).map((d, i) => [d.name, cats.filter((c) => c.disciplineId === d.id).length, palette(i).tone] as [string, number, StatTone]);
+  if (discs.length > 4) stats.push(["Loại hình khác", cats.filter((c) => (order.get(c.disciplineId) ?? -1) >= 3).length, "ink"]);
 
   return (
     <Access perm={PERMS.CATEGORIES_LIST}>
       <PageHeader
-        eyebrow="Quản trị"
+        eyebrow={ev.event ? `Tổ chức giải · ${ev.event.name}` : "Tổ chức giải"}
         title="Hạng cân & Nội dung"
         subtitle="Nội dung = loại hình × giới tính × hạng cân × lứa tuổi, kèm cá nhân/đội và thể thức. Danh sách thuộc giải đang chọn."
         actions={
-          tab === "cats" ? (
+          ready && (tab === "cats" ? (
             <Access perm={PERMS.CATEGORIES_CREATE} hide>
-              <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "wizard" })}>
-                {" Tạo nội dung hàng loạt"}
-              </Button>
+              {discs.some((d) => d.isActive) && (
+                <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "wizard" })}>
+                  Tạo nội dung hàng loạt
+                </Button>
+              )}
             </Access>
           ) : (
             <>
-              <Button variant="ghost" icon="refresh" onClick={() => refetch().then(() => toast("Đã tải lại danh mục loại hình."))}>
-                Tải lại
+              <Button variant="ghost" icon="refresh" onClick={async () => {
+                const result = await discsQ.refetch();
+                if (!result.isError) toast("Đã làm mới danh mục loại hình.");
+              }}>
+                Làm mới
               </Button>
               <Access perm={PERMS.DISCIPLINES_CREATE} hide>
                 <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "newDisc" })}>
-                  {" Thêm loại hình"}
+                  Thêm loại hình
                 </Button>
               </Access>
             </>
-          )
+          ))
         }
       />
-      <CategoryTiles
-        tiles={cats.map((c) => ({ color: order.has(c.disciplineId) ? palette(order.get(c.disciplineId)!).color : "var(--muted)", ink: "var(--black)", title: c.name, label: c.kg ?? "D" }))}
-        stats={discs.map((d, i) => [d.name, cats.filter((c) => c.disciplineId === d.id).length, palette(i).tone])}
-        caption="Mỗi ô là một nội dung, cùng màu với loại hình ở dải số bên cạnh"
-      />
+      {discsReady && catsReady && (
+        <CategoryTiles
+          tiles={cats.map((c) => ({ color: order.has(c.disciplineId) ? palette(order.get(c.disciplineId)!).color : "var(--muted)", ink: "var(--black)", title: c.name, label: c.kg ?? "D" }))}
+          stats={stats}
+          caption="Mỗi ô là một nội dung; màu biểu thị loại hình thi đấu."
+        />
+      )}
       <Tabs
         value={tab}
         onChange={setTab}
         items={[
-          { value: "cats", label: "Hạng cân & Nội dung", count: cats.length },
-          { value: "disc", label: "Loại hình thi đấu", count: discs.length },
+          { value: "cats", label: "Hạng cân & Nội dung", count: catsReady ? cats.length : undefined },
+          { value: "disc", label: "Loại hình thi đấu", count: discsReady ? discs.length : undefined },
         ]}
       />
 
-      {tab === "cats" &&
+      {!ready && (discsQ.isError ? (
+        <ErrorState what="danh mục loại hình" onRetry={() => discsQ.refetch()} />
+      ) : tab === "cats" ? (
+        <EventBoundary ev={ev}>
+          {catsQ.isError ? <ErrorState what="nội dung thi đấu" onRetry={() => catsQ.refetch()} /> : <Card><LoadingState /></Card>}
+        </EventBoundary>
+      ) : (
+        <Card><LoadingState /></Card>
+      ))}
+      {ready && tab === "cats" && discs.length === 0 && (
+        <Card>
+          <EmptyState title="Chưa có loại hình thi đấu">
+            Thêm loại hình trước khi tạo nội dung.
+            <Button onClick={() => setTab("disc")}>Mở loại hình thi đấu</Button>
+          </EmptyState>
+        </Card>
+      )}
+      {ready && tab === "cats" &&
         discs.map((d, i) => {
           const list = cats.filter((c) => c.disciplineId === d.id);
           return (
-            <Card key={d.id}>
-              <div className={`card-h wt-disc is-k${i % DISC_PALETTE.length}`}>
-                <div className="row" style={{ gap: 12 }}>
-                  <span className="h2">{d.name}</span>
-                  <span className="tag">{d.shortCode}</span>
-                  <span className="wt-desc">{d.description}</span>
-                  {!d.isActive && <Badge>Loại hình đang tắt</Badge>}
-                </div>
-                <span className="wt-count">{list.length} nội dung</span>
-              </div>
+            <Card key={d.id} className={`wt-disc is-k${i % DISC_PALETTE.length}`}>
+              <CardHeader
+                title={d.name}
+                count={`${list.length} nội dung`}
+                actions={
+                  <div className="row">
+                    <span className="tag">{d.shortCode}</span>
+                    <span className="wt-desc">{d.description}</span>
+                    {!d.isActive && <Badge>Loại hình đang tắt</Badge>}
+                  </div>
+                }
+              />
               {list.length === 0 ? (
-                <div className="wt-empty">
+                <EmptyState title="Chưa có nội dung">
                   Chưa có nội dung nào của loại hình này trong giải.
-                  <Access perm={PERMS.CATEGORIES_CREATE} hide>
-                    <Button variant="ghost" size="sm" icon="plus" onClick={() => setDialog({ kind: "wizard" })}>
-                      Tạo nội dung
-                    </Button>
-                  </Access>
-                </div>
+                  {discs.some((disc) => disc.isActive) && (
+                    <Access perm={PERMS.CATEGORIES_CREATE} hide>
+                      <Button variant="ghost" size="sm" icon="plus" onClick={() => setDialog({ kind: "wizard" })}>
+                        Tạo nội dung
+                      </Button>
+                    </Access>
+                  )}
+                </EmptyState>
               ) : (
-                <Table minWidth={960}>
+                <Table minWidth={960} className="wt-compact">
                   <thead>
                     <tr>
                       <th>Nội dung</th>
@@ -126,19 +162,19 @@ export function WeightsView() {
                       return (
                         <tr key={c.id} className="hov">
                           <td>
-                            <div style={{ fontWeight: 600 }}>{c.name}</div>
+                            <b>{c.name}</b>
                             <div className="mono wt-sub">{c.code}</div>
                           </td>
                           <td>{l.typeLabel}</td>
                           <td>
-                            <div className="row" style={{ gap: 6 }}>
+                            <div className="row">
                               <span className="tagk">{l.kgLabel}</span>
                               <span>{l.genderLabel}</span>
                               <span className="tag">{c.ageGroup}</span>
                             </div>
                             <div className="wt-sub">{ageRange(c.ageMin, c.ageMax)}</div>
                           </td>
-                          <td style={{ fontSize: 12 }}>{l.formatLabel}</td>
+                          <td>{l.formatLabel}</td>
                           <td className="wt-reg">
                             <Badge tone={lockBadge(c).tone}>{lockBadge(c).label}</Badge>
                             <small>
@@ -146,7 +182,7 @@ export function WeightsView() {
                             </small>
                           </td>
                           <td>
-                            <div className="acts" style={{ flexWrap: "nowrap" }}>
+                            <div className="acts">
                               <Access perm={PERMS.CATEGORIES_UPDATE} hide>
                                 <IconButton icon="edit" label="Sửa nội dung" onClick={() => setDialog({ kind: "editCat", cat: c })} />
                               </Access>
@@ -177,14 +213,20 @@ export function WeightsView() {
           );
         })}
 
-      {tab === "disc" && (
+      {ready && tab === "disc" && (
         <Card>
-          {discs.length === 0 && <EmptyState title="Chưa có loại hình" />}
-          <Table minWidth={900}>
+          <CardHeader title="Danh mục loại hình" count={discs.length} />
+          {discs.length === 0 ? (
+            <EmptyState title="Chưa có loại hình">
+              <Access perm={PERMS.DISCIPLINES_CREATE} hide>
+                <Button icon="plus" onClick={() => setDialog({ kind: "newDisc" })}>Thêm loại hình</Button>
+              </Access>
+            </EmptyState>
+          ) : <Table minWidth={900}>
             <thead>
               <tr>
                 <th>Thứ tự</th>
-                <th>Tên · Code · Viết tắt</th>
+                <th>Tên, mã và tên viết tắt</th>
                 <th>Mô tả</th>
                 <th>Đang dùng</th>
                 <th>Bật/tắt</th>
@@ -196,12 +238,12 @@ export function WeightsView() {
                 <tr key={d.id} className="hov">
                   <td className="num">{d.displayOrder}</td>
                   <td>
-                    <div style={{ fontWeight: 600 }}>{d.name}</div>
-                    <div className="mono" style={{ fontSize: 11 }}>
+                    <b>{d.name}</b>
+                    <div className="mono wt-sub">
                       {d.code} · {d.shortCode}
                     </div>
                   </td>
-                  <td style={{ fontSize: 12.5, color: "var(--ink2)", maxWidth: 360 }}>{d.description}</td>
+                  <td className="wt-discipline-desc">{d.description}</td>
                   <td>{d.usedBy} nội dung</td>
                   <td>
                     <Access perm={PERMS.DISCIPLINES_UPDATE} hide>
@@ -221,7 +263,7 @@ export function WeightsView() {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </Table>}
         </Card>
       )}
 

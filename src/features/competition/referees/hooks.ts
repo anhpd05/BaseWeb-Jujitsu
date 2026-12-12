@@ -12,11 +12,15 @@ export const refereeKeys = {
   profile: (id: number) => ["referees", "profile", id] as const,
 };
 
-export const useEventReferees = (eventId: string) => useQuery({ queryKey: refereeKeys.event(eventId), queryFn: () => api.listEventReferees(eventId) });
-export const useCatalog = (eventId: string) => useQuery({ queryKey: refereeKeys.catalog(eventId), queryFn: () => api.listCatalog(eventId) });
-export const useRefereeAssignments = (id: string) => useQuery({ queryKey: refereeKeys.assignments(id), queryFn: () => api.getAssignments(id) });
+// Lấy trọng tài tham gia giải khi đã chọn giải.
+export const useEventReferees = (eventId: string) => useQuery({ queryKey: refereeKeys.event(eventId), queryFn: () => api.listEventReferees(eventId), enabled: !!eventId });
+// Lấy danh mục kèm trạng thái tham gia của trọng tài trong giải.
+export const useCatalog = (eventId: string) => useQuery({ queryKey: refereeKeys.catalog(eventId), queryFn: () => api.listCatalog(eventId), enabled: !!eventId });
+// Kiểm tra ghế đã phân cho trọng tài trước khi gỡ khỏi giải.
+export const useRefereeAssignments = (id: string) => useQuery({ queryKey: refereeKeys.assignments(id), queryFn: () => api.getAssignments(id), enabled: !!id });
 export const useRefereeProfiles = () => useQuery({ queryKey: refereeKeys.profiles, queryFn: api.listRefereeProfiles });
-export const useRefereeProfile = (id: number) => useQuery({ queryKey: refereeKeys.profile(id), queryFn: () => api.getRefereeProfile(id) });
+// Lấy chi tiết hồ sơ khi đường dẫn có ID hợp lệ.
+export const useRefereeProfile = (id: number) => useQuery({ queryKey: refereeKeys.profile(id), queryFn: () => api.getRefereeProfile(id), enabled: Number.isSafeInteger(id) && id > 0 });
 
 export const useAddReferees = () =>
   useApiMutation((v: { eventId: string; picks: api.AddPick[] }) => api.addReferees(v.eventId, v.picks), {

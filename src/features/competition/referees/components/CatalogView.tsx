@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, CardBody, CardFooter, EmptyState, FilterBar, FilterItem, FormGrid, Field, IconButton, Input, KeyValue, Modal, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination, type BadgeTone } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardFooter, CardHeader, EmptyState, ErrorState, LoadingState, PersonCell, Tr, FilterBar, FilterItem, FormGrid, Field, IconButton, Input, KeyValue, Modal, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination, type BadgeTone } from "@/components/ui";
+import { ApiError } from "@/lib/http/errors";
+import { useCan } from "@/context/AuthContext";
 import { Access } from "@/components/layout/Access";
 import { NOW } from "@/lib/clock";
 import { initials } from "@/lib/format";
@@ -16,10 +18,11 @@ const age = (birthYear: number | null) => (birthYear ? `${new Date(NOW).getFullY
 
 const LEVEL_TONE: Record<string, BadgeTone> = { "Quốc tế": "red", "Quốc gia": "pending", "Cấp 1": "neutral", "Cấp 2": "neutral" };
 
-/** REF-02 · Hồ sơ trọng tài: the system catalog, independent of any event. `base` is the route of this list (BTC or Admin CMS). */
-export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọng tài · Hồ sơ hệ thống", title = "Hồ sơ trọng tài" }: { base?: string; eyebrow?: string; title?: string }) {
+/** Danh mục hồ sơ trọng tài toàn hệ thống, dùng chung cho BTC và Admin. */
+export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Vận hành thi đấu · Hồ sơ hệ thống", title = "Hồ sơ trọng tài" }: { base?: string; eyebrow?: string; title?: string }) {
   const router = useRouter();
-  const { data: all = [] } = useRefereeProfiles();
+  const { data: all = [], isPending, isError, refetch } = useRefereeProfiles();
+  const canOpen = useCan(PERMS.REFEREES_DETAIL);
   const [q, setQ] = useState("");
   const [level, setLevel] = useState("all");
   const [creating, setCreating] = useState(false);
@@ -38,27 +41,30 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
         subtitle="Hồ sơ trọng tài toàn hệ thống: cấp bậc, đơn vị gốc, quốc tịch — khác bản chụp trong từng giải."
         actions={
           <Access perm={PERMS.REFEREES_CREATE} hide>
-            <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
+            <Button variant="primary" size="lg" icon="plus" onClick={() => setCreating(true)}>
               Thêm trọng tài
             </Button>
           </Access>
         }
       />
+      {isError ? <ErrorState what="danh mục trọng tài" onRetry={() => refetch()} /> : isPending ? (
+        <Card><LoadingState label="Đang tải danh mục trọng tài…" /></Card>
+      ) : (<>
       <SignatureBand
         kind="belt"
         stats={[
           ["Hồ sơ", all.length, "ink"],
           ["Quốc tế", countLevel("Quốc tế"), "gold"],
-          ["Quốc gia", countLevel("Quốc gia"), "gold"],
+          ["Quốc gia", countLevel("Quốc gia"), "amber"],
           ["Chưa có đơn vị", noUnit, "amber"],
         ]}
       />
       <FilterBar>
         <FilterItem label="Tìm kiếm" width="lg">
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, đơn vị" />
+          <SearchInput aria-label="Tìm hồ sơ trọng tài" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, đơn vị" />
         </FilterItem>
         <FilterItem label="Cấp">
-          <Select value={level} onChange={(e) => setLevel(e.target.value)} options={[{ value: "all", label: "Mọi cấp" }, ...levels.map((l) => ({ value: l, label: `${l} · ${countLevel(l)}` }))]} />
+          <Select aria-label="Cấp trọng tài" value={level} onChange={(e) => setLevel(e.target.value)} options={[{ value: "all", label: "Mọi cấp" }, ...levels.map((l) => ({ value: l, label: `${l} · ${countLevel(l)}` }))]} />
         </FilterItem>
       </FilterBar>
       <Card>
@@ -66,7 +72,7 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
           <EmptyState title="Chưa có hồ sơ trọng tài">
             Tạo hồ sơ đầu tiên để đưa trọng tài vào giải.
             <Access perm={PERMS.REFEREES_CREATE} hide>
-              <Button variant="primary" onClick={() => setCreating(true)}>
+              <Button variant="ghost" icon="plus" onClick={() => setCreating(true)}>
                 Thêm trọng tài
               </Button>
             </Access>
@@ -80,11 +86,12 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
                 setLevel("all");
               }}
             >
-              Xóa lọc
+              Xóa bộ lọc
             </Button>
           </EmptyState>
         ) : (
           <>
+            <CardHeader title="Danh mục trọng tài" />
             <Table minWidth={760}>
               <thead>
                 <tr>
@@ -100,69 +107,67 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
                 {page.rows.map((r) => {
                   const open = () => router.push(`${base}/${r.id}`);
                   return (
-                    <tr key={r.id} className="hov clk" onClick={open}>
+                    <Tr key={r.id} hover onActivate={canOpen ? open : undefined}>
                       <td>
-                        <div className="who">
-                          <div className="av" aria-hidden="true">
-                            {initials(r.name)}
-                          </div>
-                          <div className="n">{r.name}</div>
-                        </div>
+                        <PersonCell initials={initials(r.name)} name={r.name} />
                       </td>
                       <td>
                         <Badge tone={LEVEL_TONE[r.level] ?? "neutral"}>{r.level}</Badge>
                       </td>
                       <td>{r.unitName ?? <Badge tone="pending">Chưa có đơn vị</Badge>}</td>
                       <td>{r.nationality}</td>
-                      <td className="r rf-year">
+                      <td className="r ppl-num">
                         {r.birthYear ?? "—"}
-                        <small>{age(r.birthYear)}</small>
+                        <small className="ppl-sub">{age(r.birthYear)}</small>
                       </td>
                       <td className="r" onClick={(e) => e.stopPropagation()}>
-                        <IconButton icon="chevron" label={`Mở hồ sơ ${r.name}`} onClick={open} />
+                        {canOpen && <IconButton icon="chevron" label={`Mở hồ sơ ${r.name}`} onClick={open} />}
                       </td>
-                    </tr>
+                    </Tr>
                   );
                 })}
               </tbody>
             </Table>
-            <CardFooter className="rf-foot">
+            <CardFooter className="is-end">
               <Pager p={page} always />
             </CardFooter>
           </>
         )}
       </Card>
+      </>)}
       {creating && <CreateCatalogRefereeModal onClose={() => setCreating(false)} />}
     </>
   );
 }
 
-/** REF-03 · Chi tiết hồ sơ trọng tài. */
-export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: number; base?: string }) {
+/** Chi tiết hồ sơ trọng tài: phân biệt hồ sơ không tồn tại với lỗi tải từ máy chủ. */
+export function CatalogRefereeDetail({ id, base = "/btc/refCatalog", eyebrow = "Vận hành thi đấu · Hồ sơ hệ thống" }: { id: number; base?: string; eyebrow?: string }) {
   const router = useRouter();
-  const { data: r, isPending } = useRefereeProfile(id);
+  const { data: r, isPending, isError, error, refetch } = useRefereeProfile(id);
   const [editing, setEditing] = useState(false);
-  if (isPending) return null;
-  if (!r) {
+  const validId = Number.isSafeInteger(id) && id > 0;
+  const notFound = !validId || (error instanceof ApiError && error.status === 404);
+  const back = { label: "Hồ sơ trọng tài", onClick: () => router.push(base) };
+  if (notFound || isPending || isError || !r) {
     return (
       <>
-        <PageHeader back={{ label: "Hồ sơ trọng tài", onClick: () => router.push(base) }} eyebrow="Trọng tài · Hồ sơ hệ thống" title="Không tìm thấy hồ sơ" />
-        <Card>
+        <PageHeader back={back} eyebrow={eyebrow} title="Hồ sơ trọng tài" />
+        {notFound || (!isPending && !isError) ? <Card>
           <EmptyState title="Không tìm thấy hồ sơ trọng tài">
             Hồ sơ này không còn trong hệ thống hoặc đường dẫn không đúng.
             <Button variant="primary" onClick={() => router.push(base)}>
               Về danh sách hồ sơ
             </Button>
           </EmptyState>
-        </Card>
+        </Card> : isError ? <ErrorState what="hồ sơ trọng tài" onRetry={() => refetch()} /> : <Card><LoadingState label="Đang tải hồ sơ…" /></Card>}
       </>
     );
   }
   return (
     <>
       <PageHeader
-        back={{ label: "Hồ sơ trọng tài", onClick: () => router.push(base) }}
-        eyebrow="Trọng tài · Hồ sơ hệ thống"
+        back={back}
+        eyebrow={eyebrow}
         title={r.name}
         subtitle={<span className="mono">ID {r.id}</span>}
         actions={
@@ -193,13 +198,14 @@ export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: num
 function EditProfileModal({ referee: r, onClose }: { referee: RefereeProfileDTO; onClose: () => void }) {
   const save = useSaveRefereeProfile();
   const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality, birthYear: r.birthYear ? String(r.birthYear) : "" });
+  const [tried, setTried] = useState(false);
   const invalid = !f.name.trim();
   return (
     <Modal
       open
       onClose={onClose}
       size="md"
-      eyebrow="Hồ sơ hệ thống"
+      eyebrow={r.name}
       title="Sửa hồ sơ trọng tài"
       note="Chỉ sửa hồ sơ hệ thống — bản chụp trong các giải đã thêm giữ nguyên."
       actions={
@@ -207,17 +213,21 @@ function EditProfileModal({ referee: r, onClose }: { referee: RefereeProfileDTO;
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="primary" disabled={invalid} loading={save.isPending} onClick={() => save.mutate({ id: r.id, input: { name: f.name.trim(), level: f.level, nationality: f.nationality, birthYear: f.birthYear ? +f.birthYear : null } }, { onSuccess: onClose })}>
+          <Button variant="primary" loading={save.isPending} onClick={() => {
+            setTried(true);
+            if (invalid) return;
+            save.mutate({ id: r.id, input: { name: f.name.trim(), level: f.level, nationality: f.nationality, birthYear: f.birthYear ? +f.birthYear : null } }, { onSuccess: onClose });
+          }}>
             Lưu hồ sơ
           </Button>
         </>
       }
     >
       <FormGrid>
-        <Field label="Họ tên *" full>
-          <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <Field label="Họ tên" required full error={tried && invalid ? "Nhập họ tên." : undefined}>
+          <Input invalid={tried && invalid} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         </Field>
-        <Field label="Cấp" as="div">
+        <Field label="Cấp">
           <Select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} options={[...new Set([f.level, ...LEVELS])].map((l) => ({ value: l, label: l }))} />
         </Field>
         <Field label="Quốc tịch">

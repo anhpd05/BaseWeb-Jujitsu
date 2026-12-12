@@ -9,13 +9,13 @@ export const entryKeys = {
   athleteEntries: (eventId: string, unitId: number) => ["registrations", eventId, "unit", unitId, "athletes"] as const,
 };
 
-/** Entries of one club in an event. Disabled until a club is chosen (`unitId` null). */
+/** Tải hồ sơ khi đã chọn giải và CLB; không gọi API nếu thiếu một trong hai. */
 export const useClubEntries = (eventId: string, unitId: number | null) =>
-  useQuery({ queryKey: entryKeys.entries(eventId, unitId ?? 0), queryFn: () => api.listClubEntries(eventId, unitId!), enabled: unitId !== null });
+  useQuery({ queryKey: entryKeys.entries(eventId, unitId ?? 0), queryFn: () => api.listClubEntries(eventId, unitId!), enabled: !!eventId && unitId !== null });
 
-/** Person-level entries of one club's athletes in an event (team members included). Disabled until a club is chosen. */
+/** Tải đăng ký theo từng VĐV (gồm thành viên đội) khi đã chọn giải và CLB. */
 export const useAthleteEntries = (eventId: string, unitId: number | null) =>
-  useQuery({ queryKey: entryKeys.athleteEntries(eventId, unitId ?? 0), queryFn: () => api.listAthleteEntries(eventId, unitId!), enabled: unitId !== null });
+  useQuery({ queryKey: entryKeys.athleteEntries(eventId, unitId ?? 0), queryFn: () => api.listAthleteEntries(eventId, unitId!), enabled: !!eventId && unitId !== null });
 
 export const useRegisterIndividual = () =>
   useApiMutation((v: { eventId: string; categoryId: string; athleteId: number; athleteName: string; categoryName: string }) => api.registerIndividual(v.eventId, v.categoryId, v.athleteId), {

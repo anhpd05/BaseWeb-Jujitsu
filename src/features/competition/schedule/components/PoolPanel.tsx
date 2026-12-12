@@ -2,7 +2,7 @@
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useState } from "react";
-import { Badge, Icon, LinkButton, Select } from "@/components/ui";
+import { Badge, Icon, LinkButton, Select, WarnChip } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import type { MatchDTO } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
@@ -37,9 +37,9 @@ export function PoolPanel({ pool, visible, mats, started, board, noMatch, onClea
   const nWait = pool.filter((m) => !ready(m)).length;
 
   return (
-    <aside ref={setNodeRef} className={cn("sb-pool", isOver && "over")} aria-label="Trận chưa xếp sàn">
+    <aside ref={setNodeRef} className={cn("sb-pool", isOver && "is-over")} aria-label="Trận chưa xếp sàn">
       <div className="sb-pool-h">
-        <h3>Chưa xếp sàn</h3>
+        <h2>Chưa xếp sàn</h2>
         <span className="sc-count">
           {nReady} sẵn sàng · {nWait} chờ vòng trước
         </span>
@@ -48,10 +48,10 @@ export function PoolPanel({ pool, visible, mats, started, board, noMatch, onClea
         {shown.length === 0 && (
           <div className="sc-empty">
             {pool.length === 0 ? (
-              "Mọi trận đã được xếp sàn."
+              "Không có trận chưa xếp sàn."
             ) : (
               <>
-                {noMatch} <LinkButton onClick={onClear}>Xóa lọc</LinkButton>
+                {noMatch} <LinkButton onClick={onClear}>Xóa bộ lọc</LinkButton>
               </>
             )}
           </div>
@@ -81,10 +81,10 @@ function PoolGroup({ groupKey, matches, mats, started, board }: { groupKey: stri
   };
 
   return (
-    <div className={cn("sb-g", isDragging && "drag")}>
+    <div className={cn("sb-g", isDragging && "is-drag")}>
       <div
         ref={setNodeRef}
-        className={cn("sb-g-h", !fixed && "can-drag")}
+        className={cn("sb-g-h", !fixed && "is-draggable")}
         {...(fixed ? {} : { ...attributes, ...listeners, "aria-label": `Kéo cả ${label} (${ids.length} trận) vào sàn` })}
       >
         <span className="sb-grip" aria-hidden title={fixed ? (draft ? "Công khai sơ đồ trước khi xếp sàn" : "Các trận của vòng này đã đấu") : undefined}>
@@ -121,7 +121,7 @@ function PoolMatch({ m, disabled }: { m: MatchDTO; disabled: boolean }) {
   return (
     <div
       ref={setNodeRef}
-      className={cn("sb-it", !disabled && "can-drag", !ready(m) && "wait", isDragging && "drag")}
+      className={cn("sb-it", !disabled && "is-draggable", !ready(m) && "is-wait", isDragging && "is-drag")}
       {...(disabled ? {} : { ...attributes, ...listeners, "aria-label": `Kéo trận ${m.roundLabel} ${m.categoryName}: ${m.red.name} gặp ${m.blue.name}` })}
     >
       {!disabled && (
@@ -132,7 +132,7 @@ function PoolMatch({ m, disabled }: { m: MatchDTO; disabled: boolean }) {
       <div className="sb-it-b">
         <MatchPair m={m} />
         {isLocked(m) ? <Badge>Đã đấu, không xếp sàn</Badge> : !ready(m) && <Badge>Chờ vòng trước</Badge>}
-        {m.bout && <span className="wchip grey">Lịch cũ #{m.bout} · cần xếp lại</span>}
+        {m.bout && <WarnChip tone="grey" icon={false}>Lịch cũ #{m.bout} · cần xếp lại</WarnChip>}
       </div>
     </div>
   );

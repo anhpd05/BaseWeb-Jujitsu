@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, Card, Icon, LinkButton } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardFooter, CardHeader, EmptyState, Icon, KpiStrip, LinkButton, LoadingState, Table, Tabs, WarnChip } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { cn } from "@/lib/cn";
-import { formatDateTime } from "@/lib/format";
-import { NOW } from "@/lib/clock";
 import type { SeatRole } from "@/types/domain";
 import { ROLE_LABEL, SEAT_ROLES, sameClubWarning, type AssignMatch, type ProposalMode } from "@/api/competition/assignments";
 import { useApproveProposal, useSaveSeats } from "../assign-hooks";
@@ -18,21 +16,20 @@ const MODES: { code: ProposalMode; label: string; desc: string }[] = [
 ];
 
 const MISSING_TEXT = {
-  NO_CANDIDATES: "Không có ứng viên trong roster",
+  NO_CANDIDATES: "Không có ứng viên trong danh sách trọng tài",
   INSUFFICIENT_REFEREES: "Thiếu người sau khi loại cùng đơn vị/trùng giờ",
   SEARCH_LIMIT: "Chạm giới hạn tìm kiếm — chưa chắc thiếu người",
 };
 
 const JOB = {
-  idle: { label: "Chưa chạy", cls: "b-line" },
-  queued: { label: "Đang xếp hàng", cls: "b-blue" },
-  running: { label: "Đang tính", cls: "b-live live" },
-  completed: { label: "Hoàn tất", cls: "b-ok" },
-};
+  idle: { label: "Chưa chạy", tone: "outline" },
+  running: { label: "Đang tính", tone: "live" },
+  completed: { label: "Hoàn tất", tone: "ok" },
+} as const;
 
 type Cell = { rid: string | null; src: string; ok: boolean; draft: boolean; drift: boolean; newTag: string; miss: string };
 
-/** Tab 2: seat grid (hand edits as a draft), proposal job and its review. */
+/** Tab phân ghế: chỉnh bản nháp, tạo và duyệt đề xuất phân công trọng tài. */
 export function SeatsTab({ s }: { s: AssignState }) {
   const toast = useToast();
   const sl = s.slot;
@@ -45,7 +42,7 @@ export function SeatsTab({ s }: { s: AssignState }) {
   const lockWrite = !rosterReady(sl);
   const draftN = Object.keys(s.seatDraft).length;
   const blocked = s.slots.filter((x) => pick.includes(x.slotId) && !rosterReady(x));
-  const busy = s.job.phase === "queued" || s.job.phase === "running";
+  const busy = s.job === "running";
 
   const cell = (m: AssignMatch, k: SeatRole): Cell => {
     const d = s.seatDraft[m.id];
@@ -55,7 +52,8 @@ export function SeatsTab({ s }: { s: AssignState }) {
       const a = p.assign[m.id]?.[k];
       if (key in s.overrides) c = { rid: s.overrides[key], src: "manual", ok: false, draft: true, drift: false, newTag: "", miss: "" };
       else if (a) c = { rid: a.rid, src: a.kind === "kept" ? "kept" : "auto", ok: false, draft: false, drift: false, newTag: a.kind === "new" ? "Mới" : "Giữ", miss: "" };
-      c.miss = p.missing.find((x) => x.matchId === m.id && x.role === k)?.reason ?? "";
+      const missing = p.missing.find((x) => x.matchId === m.id && x.role === k);
+      c.miss = missing ? MISSING_TEXT[missing.reason] : "";
     }
     return c;
   };
@@ -85,56 +83,32 @@ export function SeatsTab({ s }: { s: AssignState }) {
     <>
       {lockWrite && (
         <Alert tone="warn" icon="lockSm">
-          Roster {sl.name} chưa duyệt hoặc cần xác nhận lại — lưới vẫn xem được nhưng <b>khóa ghi</b>.
+          Danh sách trọng tài của {sl.name} chưa duyệt hoặc cần xác nhận lại. Duyệt danh sách trước khi lưu phân công.
         </Alert>
       )}
       <div className="as-split is-seats">
         <div className="stack">
           {p && (
             <>
-              <Card style={{ borderColor: "var(--amber)" }}>
-                <div className="card-h">
-                  <div className="row">
-                    <div className="h3">Đề xuất · {MODES.find((m) => m.code === p.mode)?.label}</div>
-                    <Badge tone="pending">Chưa chính thức</Badge>
-                  </div>
-                  <span className="fhelp">
-                    Tính lúc {formatDateTime(`${NOW.slice(0, 14)}${p.minute}`)}
-                  </span>
-                </div>
-                <div className="kpis" style={{ borderTop: 0 }}>
-                  {(
-                    [
-                      ["Trận được xếp", `${p.matched}/${p.total}`],
-                      ["Ghế mới", p.newSeats],
-                      ["Ghế giữ nguyên", p.keptSeats],
-                      ["Ghế trống", p.missing.length],
-                      ["Trận bỏ qua", p.skipped.length],
-                    ] as const
-                  ).map(([l, v]) => (
-                    <div key={l} className="kpi">
-                      <span className="kl">{l}</span>
-                      <span className="kval" style={{ fontSize: 34 }}>
-                        {v}
-                      </span>
-                    </div>
-                  ))}
+              <Card className="as-proposal">
+                <CardHeader title={`Đề xuất · ${MODES.find((m) => m.code === p.mode)?.label}`} actions={
+                  <Badge tone="pending">Chưa chính thức</Badge>
+                } />
+                <div className="as-proposal-kpis">
+                  <KpiStrip items={[
+                    { label: "Trận được xếp", value: `${p.matched}/${p.total}` },
+                    { label: "Ghế mới", value: p.newSeats },
+                    { label: "Ghế giữ nguyên", value: p.keptSeats },
+                    { label: "Ghế trống", value: p.missing.length },
+                    { label: "Trận bỏ qua", value: p.skipped.length },
+                  ]} />
                 </div>
                 <div className="card-b row sb">
-                  <div className="tabs" style={{ border: 0 }}>
-                    {(
-                      [
-                        ["grid", "Phân công", undefined],
-                        ["warn", "Cảnh báo", p.warnings.length + p.missing.length],
-                        ["load", "Lượt làm mỗi trọng tài", undefined],
-                      ] as const
-                    ).map(([k, l, n]) => (
-                      <button key={k} type="button" className={cn("tab", pTab === k && "on")} onClick={() => setPTab(k)}>
-                        {l}
-                        <span className="n">{n ?? ""}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <Tabs value={pTab} onChange={setPTab} items={[
+                    { value: "grid", label: "Phân công" },
+                    { value: "warn", label: "Cảnh báo", count: p.warnings.length + p.missing.length },
+                    { value: "load", label: "Lượt làm mỗi trọng tài" },
+                  ]} />
                   <div className="row">
                     <Button
                       variant="ghost"
@@ -153,9 +127,8 @@ export function SeatsTab({ s }: { s: AssignState }) {
               </Card>
               {pTab === "warn" && (
                 <Card>
-                  <div className="card-h">
-                    <div className="h3">Ghế trống & cảnh báo</div>
-                  </div>
+                  <CardHeader title="Ghế trống & cảnh báo" />
+                  {!p.missing.length && !p.warnings.length && <EmptyState title="Không có cảnh báo">Mọi ghế trong đề xuất đã có người.</EmptyState>}
                   {p.missing.map((x) => (
                     <div key={x.matchId + x.role} className="lrow">
                       <b className="as-boutno">{x.bout}</b>
@@ -165,20 +138,16 @@ export function SeatsTab({ s }: { s: AssignState }) {
                   ))}
                   {p.warnings.map((w) => (
                     <div key={w} className="lrow">
-                      <span className="wchip">
-                        <Icon name="alert" />
-                        Cảnh báo
-                      </span>
+                      <WarnChip>Cảnh báo</WarnChip>
                       <span className="grow as-cell">{w}</span>
                     </div>
                   ))}
-                  <div className="card-f">Trận bỏ qua (đã/đang chấm): {p.skipped.join(", ") || "Không có"}</div>
+                  <CardFooter>Trận bỏ qua (đã/đang chấm): {p.skipped.join(", ") || "Không có"}</CardFooter>
                 </Card>
               )}
               {pTab === "load" && (
                 <Card>
-                  <div className="tw">
-                    <table className="tbl">
+                  <Table minWidth={600}>
                       <thead>
                         <tr>
                           <th>Trọng tài</th>
@@ -202,14 +171,13 @@ export function SeatsTab({ s }: { s: AssignState }) {
                               <td className="c num">{x.r}</td>
                               <td className="c num">{x.mat}</td>
                               <td className="c num">{x.var}</td>
-                              <td className="c num" style={{ color: "var(--redTx)" }}>
+                              <td className="c num c-red">
                                 {x.t}
                               </td>
                             </tr>
                           ))}
                       </tbody>
-                    </table>
-                  </div>
+                    </Table>
                 </Card>
               )}
             </>
@@ -217,7 +185,7 @@ export function SeatsTab({ s }: { s: AssignState }) {
           {!p && (
             <div className="row sb">
               <div className="row">
-                <span className="h3">Ghế đã lưu · {sl.name}</span>
+                <h2 className="h3">Ghế đã lưu · {sl.name}</h2>
                 <Badge tone="pending">Bản nháp · chưa duyệt chính thức với ô chưa khóa</Badge>
               </div>
               {draftN > 0 && (
@@ -235,8 +203,7 @@ export function SeatsTab({ s }: { s: AssignState }) {
           )}
           {(!p || pTab === "grid") && (
             <Card>
-              <div className="tw">
-                <table className="tbl seatgrid" style={{ minWidth: 1000 }}>
+              <Table minWidth={1000} className="seatgrid">
                   <thead>
                     <tr>
                       <th>Trận</th>
@@ -256,10 +223,10 @@ export function SeatsTab({ s }: { s: AssignState }) {
                             {m.time} · {m.roundLabel}
                           </div>
                           {m.locked && (
-                            <span className="badge as-guard">
+                            <Badge tone="outline" className="as-guard">
                               <Icon name="lockSm" />
                               Bảo vệ
-                            </span>
+                            </Badge>
                           )}
                         </td>
                         <td className="as-fighters">
@@ -290,9 +257,9 @@ export function SeatsTab({ s }: { s: AssignState }) {
                                   {c.ok && <Icon name="lockSm" />}
                                   {c.draft && <i className="tag as-draft">nháp</i>}
                                 </span>
-                                {warn && <span className="wchip">{warn}</span>}
-                                {c.drift && <span className="wchip grey">Lệch sàn/ngày</span>}
-                                {c.miss && <span className="wchip red">{c.miss}</span>}
+                                {warn && <WarnChip icon={false}>{warn}</WarnChip>}
+                                {c.drift && <WarnChip icon={false} tone="grey">Lệch sàn/ngày</WarnChip>}
+                                {c.miss && <WarnChip icon={false} tone="red">{c.miss}</WarnChip>}
                               </button>
                             </td>
                           );
@@ -300,9 +267,8 @@ export function SeatsTab({ s }: { s: AssignState }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
-              <div className="card-f">
+                </Table>
+              <CardFooter>
                 <div className="legend">
                   <span>
                     <span className="seatkey ok" />
@@ -321,16 +287,13 @@ export function SeatsTab({ s }: { s: AssignState }) {
                     Cảnh báo (vẫn chọn được)
                   </span>
                 </div>
-              </div>
+              </CardFooter>
             </Card>
           )}
         </div>
         <div className="stack">
           <Card>
-            <div className="card-h">
-              <div className="h3">Tạo đề xuất</div>
-              <span className={`badge ${JOB[s.job.phase].cls}`}>{JOB[s.job.phase].label}</span>
-            </div>
+            <CardHeader title="Tạo đề xuất" actions={<Badge tone={JOB[s.job].tone}>{JOB[s.job].label}</Badge>} />
             <div className="card-b stack as-form">
               <div className="row sb">
                 <span className="lbl">Sàn-buổi cần xếp</span>
@@ -340,7 +303,7 @@ export function SeatsTab({ s }: { s: AssignState }) {
                 <label key={x.slotId} className="check">
                   <input type="checkbox" checked={pick.includes(x.slotId)} onChange={() => setPick(pick.includes(x.slotId) ? pick.filter((z) => z !== x.slotId) : [...pick, x.slotId])} />
                   {x.name} · {x.matches.length} trận
-                  {!rosterReady(x) && <span className="wchip red">{x.roster.stale.length ? "Roster cần xác nhận" : "Roster chưa duyệt"}</span>}
+                  {!rosterReady(x) && <WarnChip tone="red">{x.roster.stale.length ? "Danh sách cần xác nhận" : "Danh sách chưa duyệt"}</WarnChip>}
                 </label>
               ))}
               <span className="lbl">
@@ -358,15 +321,8 @@ export function SeatsTab({ s }: { s: AssignState }) {
               <div className="fhelp">
                 Trưởng sàn/Checkvar giữ nguyên ở cả ba chế độ. Luật: khác đơn vị trừ trung lập · tránh trùng giờ · một người một vai/trận · cân bằng tải ở mức tốt nhất có thể · bỏ trận đã bắt đầu.
               </div>
-              {blocked.length > 0 && <div className="wchip red">Roster chưa sẵn sàng: {blocked.map((x) => x.name).join(", ")}</div>}
-              {busy && (
-                <>
-                  <div className="prog" style={{ height: 8 }}>
-                    <i style={{ width: `${s.job.pct}%`, background: "var(--red)" }} />
-                  </div>
-                  <div className="fhelp">Đang chạy {s.job.elapsed} · kết quả giữ 1 giờ theo tài khoản.</div>
-                </>
-              )}
+              {blocked.length > 0 && <WarnChip tone="red">Chưa duyệt danh sách trọng tài: {blocked.map((x) => x.name).join(", ")}</WarnChip>}
+              {busy && <LoadingState label="Đang tính đề xuất…" />}
               <Button variant="dark" icon="wand" disabled={!pick.length || !mode || busy || blocked.length > 0} onClick={() => mode && s.runProposal(pick, mode)}>
                 Tạo đề xuất
               </Button>

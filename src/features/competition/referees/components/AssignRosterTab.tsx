@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { Alert, Badge, Button, Card, Icon, LinkButton, SearchInput, Select, Table } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, FilterBar, FilterItem, Icon, LinkButton, SearchInput, Select, Table, WarnChip } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { cn } from "@/lib/cn";
 import type { FixedRole } from "@/types/domain";
@@ -10,7 +10,7 @@ import { useApplyFixed, useSaveRoster } from "../assign-hooks";
 import { MATCH_STATUS_BADGE } from "./assignShared";
 import { rosterReady, type AssignState } from "./AssignView";
 
-/** Tab 1: the mat's referee roster, fixed roles (mat chief / video check) and the match list. */
+/** Tab trận và trọng tài: duyệt danh sách trọng tài của sàn rồi chỉ định Trưởng sàn, Checkvar cho các trận. */
 export function RosterTab({ s }: { s: AssignState }) {
   const toast = useToast();
   const sl = s.slot;
@@ -31,7 +31,7 @@ export function RosterTab({ s }: { s: AssignState }) {
   const bouts = sl.matches.map((m, i) => ({ value: String(i), label: `#${m.bout ?? "?"} · ${m.time}` }));
 
   const runFixed = (clear: boolean) => {
-    if (!rosterReady(sl)) return toast("Cần lưu và duyệt roster sàn trước khi chỉ định cố định.", "err");
+    if (!rosterReady(sl)) return toast("Cần lưu và duyệt danh sách trọng tài của sàn trước khi chỉ định cố định.", "err");
     apply.mutate(
       { eventId: s.eventId, slotId: sl.slotId, input: { role: fx.role, who: fx.who, whole: fx.whole, from: +fx.from, to: +fx.to, clear } },
       { onSuccess: (r) => setFxRes({ ...r, role: ROLE_LABEL[fx.role], who: clear ? "—" : s.name(fx.who) }) },
@@ -42,17 +42,14 @@ export function RosterTab({ s }: { s: AssignState }) {
     <>
       {sl.roster.stale.length > 0 && (
         <Alert tone="err">
-          <b>Roster {sl.name} cần xác nhận lại</b> sau khi lịch được chốt lại. Đề nghị cũ ({sl.roster.stale.map(s.name).join(", ")}) chưa phải roster có hiệu lực — ghi phân công bị khóa tới khi lưu & duyệt lại.
+          <b>Danh sách trọng tài của {sl.name} cần xác nhận lại</b> sau khi lịch thay đổi. Danh sách cũ ({sl.roster.stale.map(s.name).join(", ")}) chưa có hiệu lực — cần lưu và duyệt lại trước khi phân công.
         </Alert>
       )}
       <div className="as-split">
         <Card>
-          <div className="card-h">
-            <div className="h3">Roster {sl.name}</div>
-            <Badge tone={rosterReady(sl) ? "ok" : "pending"}>{roster.length} người</Badge>
-          </div>
+          <CardHeader title={`Trọng tài · ${sl.name}`} actions={<Badge tone={rosterReady(sl) ? "ok" : "pending"}>{roster.length} người</Badge>} />
           <div className="card-b stack as-tight">
-            <SearchInput value={rq} onChange={(e) => setRq(e.target.value)} placeholder="Tên hoặc đơn vị" />
+            <SearchInput aria-label="Tìm trọng tài theo tên hoặc đơn vị" value={rq} onChange={(e) => setRq(e.target.value)} placeholder="Tên hoặc đơn vị" />
             <button type="button" className={cn("chip as-chip", onlyNeutral && "on")} aria-pressed={onlyNeutral} onClick={() => setOnlyNeutral(!onlyNeutral)}>
               Chỉ trung lập
             </button>
@@ -70,7 +67,7 @@ export function RosterTab({ s }: { s: AssignState }) {
                         {r.neutral && " · trung lập"}
                       </small>
                     </span>
-                    {chg && <span className="wchip">{chg}</span>}
+                    {chg && <WarnChip icon={false}>{chg}</WarnChip>}
                   </label>
                 );
               })}
@@ -92,14 +89,12 @@ export function RosterTab({ s }: { s: AssignState }) {
         </Card>
         <div className="stack">
           <Card>
-            <div className="card-h">
-              <div className="h3">Chỉ định cố định</div>
-              <span className="fhelp">Trưởng sàn/Checkvar có phạm vi đoạn trận, không nhất thiết cả giải</span>
-            </div>
-            <div className="card-b filters as-fixed">
-              <div className="f">
-                <span className="lbl">Vai</span>
+            <CardHeader title="Chỉ định cố định" actions={<span className="fhelp">Chọn Trưởng sàn hoặc Checkvar cho một nhóm trận hoặc cả sàn.</span>} />
+            <div className="as-fixed">
+            <FilterBar>
+              <FilterItem label="Vai trò">
                 <Select
+                  aria-label="Vai trò"
                   value={fx.role}
                   onChange={(e) => setFx({ ...fx, role: e.target.value as FixedRole })}
                   options={[
@@ -107,19 +102,16 @@ export function RosterTab({ s }: { s: AssignState }) {
                     { value: "VAR", label: "Checkvar" },
                   ]}
                 />
-              </div>
-              <div className="f w2">
-                <span className="lbl">Người (từ roster)</span>
-                <Select value={fx.who} onChange={(e) => setFx({ ...fx, who: e.target.value })} options={roster.map((id) => ({ value: id, label: s.name(id) }))} />
-              </div>
-              <div className="f">
-                <span className="lbl">Từ trận</span>
-                <Select value={fx.from} onChange={(e) => setFx({ ...fx, from: e.target.value })} options={bouts} />
-              </div>
-              <div className="f">
-                <span className="lbl">Đến trận</span>
-                <Select value={fx.to} onChange={(e) => setFx({ ...fx, to: e.target.value })} options={bouts} />
-              </div>
+              </FilterItem>
+              <FilterItem label="Trọng tài" width="lg">
+                <Select aria-label="Trọng tài được chỉ định" value={fx.who} onChange={(e) => setFx({ ...fx, who: e.target.value })} options={roster.map((id) => ({ value: id, label: s.name(id) }))} />
+              </FilterItem>
+              <FilterItem label="Từ trận">
+                <Select aria-label="Từ trận" value={fx.from} onChange={(e) => setFx({ ...fx, from: e.target.value })} options={bouts} />
+              </FilterItem>
+              <FilterItem label="Đến trận">
+                <Select aria-label="Đến trận" value={fx.to} onChange={(e) => setFx({ ...fx, to: e.target.value })} options={bouts} />
+              </FilterItem>
               <label className="check f auto">
                 <input type="checkbox" checked={fx.whole} onChange={(e) => setFx({ ...fx, whole: e.target.checked })} />
                 Cả sàn
@@ -132,6 +124,7 @@ export function RosterTab({ s }: { s: AssignState }) {
                   Áp dụng
                 </Button>
               </div>
+            </FilterBar>
             </div>
             {fxRes && (
               <div className="card-b as-result">
@@ -150,9 +143,7 @@ export function RosterTab({ s }: { s: AssignState }) {
                   <dd>{fxRes.same.join(", ") || "—"}</dd>
                 </dl>
                 {fxRes.warns.map((w) => (
-                  <div key={w} className="wchip as-warn">
-                    {w}
-                  </div>
+                  <div key={w} className="as-warn"><WarnChip>{w}</WarnChip></div>
                 ))}
               </div>
             )}
@@ -219,18 +210,18 @@ export function RosterTab({ s }: { s: AssignState }) {
                         </td>
                         <td>
                           <span className={mat.cls}>{mat.name}</span>
-                          {mat.warn && <div className="wchip">{mat.warn}</div>}
+                          {mat.warn && <div className="as-warn"><WarnChip icon={false}>{mat.warn}</WarnChip></div>}
                         </td>
                         <td>
                           <span>{vr.name}</span>
-                          {vr.warn && <div className="wchip">{vr.warn}</div>}
+                          {vr.warn && <div className="as-warn"><WarnChip icon={false}>{vr.warn}</WarnChip></div>}
                         </td>
                         <td>
                           {m.locked ? (
-                            <span className={`badge ${MATCH_STATUS_BADGE[m.status]?.cls ?? ""}`}>
+                            <Badge tone={MATCH_STATUS_BADGE[m.status]?.tone}>
                               <Icon name="lockSm" />
-                              {MATCH_STATUS_BADGE[m.status]?.label}
-                            </span>
+                              {MATCH_STATUS_BADGE[m.status]?.label ?? "Được bảo vệ"}
+                            </Badge>
                           ) : (
                             <Badge tone="blue">Chưa diễn ra</Badge>
                           )}

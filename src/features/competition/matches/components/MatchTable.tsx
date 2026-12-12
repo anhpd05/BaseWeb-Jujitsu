@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { Badge } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { MatchDTO, Side } from "@/api/competition/matches";
@@ -14,7 +14,7 @@ const slotParts = (name: string | null) => {
 };
 
 function Result({ m }: { m: MatchDTO }) {
-  if (m.status === "FIGHTING") return <b className="mtb-big is-live">{`${m.scoreRed}–${m.scoreBlue}`}</b>;
+  if (m.status === "FIGHTING") return <b className="mtb-big is-live">{`${m.scoreRed}:${m.scoreBlue}`}</b>;
   if (m.status !== "FINISHED") return <span className="mtb-none">—</span>;
   const desc = m.winMethod || m.winText;
   return (
@@ -70,7 +70,17 @@ export function MatchTable({ rows, start, onOpen, actions }: { rows: MatchDTO[];
           const [mat, session] = slotParts(m.slotName);
           const st = MATCH_STATUS[m.status];
           return (
-            <tbody key={m.id} className={cn("mtb-m", live && "is-on")} onClick={() => onOpen(m)}>
+            <tbody
+              key={m.id}
+              className={cn("mtb-m", live && "is-on")}
+              tabIndex={0}
+              onClick={() => onOpen(m)}
+              onKeyDown={(e: KeyboardEvent<HTMLTableSectionElement>) => {
+                if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                e.preventDefault();
+                onOpen(m);
+              }}
+            >
               <tr>
                 <td rowSpan={2} className="mtb-stt">
                   {start + i}

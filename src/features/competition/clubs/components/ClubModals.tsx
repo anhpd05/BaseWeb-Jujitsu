@@ -1,24 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, FormGrid, Input, Modal } from "@/components/ui";
+import { Button, Field, FormGrid, Input, Modal } from "@/components/ui";
 import type { Club } from "@/api/competition/clubs";
 import { useSaveClub } from "../hooks";
 
-/** Create (club undefined) or edit a club record. */
+/** Tạo hoặc sửa CLB; lỗi nhập hiện dưới từng ô, lỗi máy chủ hiện qua toast. */
 export function ClubFormModal({ club, onClose }: { club?: Club; onClose: () => void }) {
   const [f, setF] = useState({ name: club?.name ?? "", shortName: club?.shortName ?? "", email: club?.email ?? "", city: club?.city ?? "", contactPhone: club?.contactPhone ?? "", contactName: club?.contactName ?? "" });
   const [tried, setTried] = useState(false);
   const save = useSaveClub();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
 
-  const errs: string[] = [];
-  if (!f.name.trim()) errs.push("Nhập tên CLB.");
-  if (f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim())) errs.push("Email liên hệ chưa đúng định dạng.");
-  if (f.shortName.length > 32) errs.push("Tên viết tắt tối đa 32 ký tự.");
+  const nameError = !f.name.trim() ? "Nhập tên CLB." : undefined;
+  const emailError = f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim()) ? "Email liên hệ chưa đúng định dạng." : undefined;
+  const shortError = f.shortName.length > 32 ? "Tên viết tắt tối đa 32 ký tự." : undefined;
 
   const submit = () => {
-    if (errs.length) return setTried(true);
+    setTried(true);
+    if (nameError || emailError || shortError) return;
     save.mutate({ id: club?.id ?? null, input: f }, { onSuccess: onClose });
   };
 
@@ -27,33 +27,25 @@ export function ClubFormModal({ club, onClose }: { club?: Club; onClose: () => v
       open
       onClose={onClose}
       size="md"
-      eyebrow={club ? `ID ${club.id}` : "CLB"}
+      eyebrow={club ? `${club.name} · ID ${club.id}` : "CLB mới"}
       title={club ? "Sửa CLB" : "Tạo CLB"}
-      note=""
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
           <Button variant="primary" loading={save.isPending} onClick={submit}>
-            {club ? "Lưu thay đổi" : "Tạo CLB"}
+            {club ? "Lưu" : "Tạo CLB"}
           </Button>
         </>
       }
     >
-      {tried && errs.length > 0 && (
-        <Alert tone="err" icon={null}>
-          {errs.map((e) => (
-            <div key={e}>{e}</div>
-          ))}
-        </Alert>
-      )}
       <FormGrid>
-        <Field label="Tên CLB" required full>
-          <Input value={f.name} onChange={set("name")} />
+        <Field label="Tên CLB" required full error={tried ? nameError : undefined}>
+          <Input invalid={tried && !!nameError} value={f.name} onChange={set("name")} />
         </Field>
-        <Field label="Tên viết tắt" hint={`${f.shortName.length}/32`}>
-          <Input maxLength={32} value={f.shortName} onChange={set("shortName")} />
+        <Field label="Tên viết tắt" hint={`${f.shortName.length}/32`} error={tried ? shortError : undefined}>
+          <Input invalid={tried && !!shortError} maxLength={32} value={f.shortName} onChange={set("shortName")} />
         </Field>
         <Field label="Thành phố">
           <Input value={f.city} onChange={set("city")} />
@@ -61,8 +53,8 @@ export function ClubFormModal({ club, onClose }: { club?: Club; onClose: () => v
         <Field label="Số điện thoại">
           <Input value={f.contactPhone} onChange={set("contactPhone")} />
         </Field>
-        <Field label="Email liên hệ" hint="không bắt buộc">
-          <Input type="email" value={f.email} onChange={set("email")} placeholder="ten.clb@example.vn" />
+        <Field label="Email liên hệ" hint="không bắt buộc" error={tried ? emailError : undefined}>
+          <Input invalid={tried && !!emailError} type="email" value={f.email} onChange={set("email")} placeholder="ten.clb@example.vn" />
         </Field>
         <Field label="Người đại diện / liên hệ" full>
           <Input value={f.contactName} onChange={set("contactName")} />

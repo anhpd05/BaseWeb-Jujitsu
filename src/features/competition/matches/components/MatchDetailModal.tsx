@@ -1,16 +1,23 @@
 "use client";
 
 import { Access } from "@/components/layout/Access";
-import { Badge, Button, KeyValue, Modal } from "@/components/ui";
+import { Badge, Button, ErrorState, KeyValue, LoadingState, Modal } from "@/components/ui";
 import { PERMS } from "@/lib/permissions";
 import { useMatch } from "../hooks";
 import { boutLabel, dayLabel, MATCH_STATUS, scoreLabel } from "../model";
 import { Corner } from "./Corner";
 
-/** Read-only match card. BTC also gets "Truy xuất điểm" and "Sửa kết quả". */
+/** Xem thông tin trận; BTC có thể chuyển sang tra điểm hoặc sửa kết quả nếu có quyền. */
 export function MatchDetailModal({ matchId, canEdit, onEdit, onScore, onClose }: { matchId: string; canEdit?: boolean; onEdit?: () => void; onScore?: () => void; onClose: () => void }) {
-  const { data: m } = useMatch(matchId);
-  if (!m) return null;
+  const matchQ = useMatch(matchId);
+  const m = matchQ.data;
+  if (!m) {
+    return (
+      <Modal open onClose={onClose} title="Xem chi tiết trận">
+        {matchQ.isError ? <ErrorState what="chi tiết trận" onRetry={() => matchQ.refetch()} /> : <LoadingState />}
+      </Modal>
+    );
+  }
   const done = m.status === "FINISHED";
   const bout = boutLabel(m);
   return (
@@ -18,8 +25,8 @@ export function MatchDetailModal({ matchId, canEdit, onEdit, onScore, onClose }:
       open
       onClose={onClose}
       size="md"
-      eyebrow={`Chi tiết trận · ${bout}`}
-      title={m.categoryName}
+      eyebrow={`${bout} · ${m.categoryName}`}
+      title="Xem chi tiết trận"
       note=""
       actions={
         <>
@@ -43,9 +50,9 @@ export function MatchDetailModal({ matchId, canEdit, onEdit, onScore, onClose }:
         </>
       }
     >
-      <div className="split even">
-        <Corner corner="red" side={m.red} meta={`${m.red.year} · ${m.red.unit}`} nameStyle={{ fontSize: 15 }} />
-        <Corner corner="blue" side={m.blue} meta={`${m.blue.year} · ${m.blue.unit}`} nameStyle={{ fontSize: 15 }} />
+      <div className="split even match-corners">
+        <Corner corner="red" side={m.red} meta={`${m.red.year} · ${m.red.unit}`} />
+        <Corner corner="blue" side={m.blue} meta={`${m.blue.year} · ${m.blue.unit}`} />
       </div>
       <KeyValue
         items={[
