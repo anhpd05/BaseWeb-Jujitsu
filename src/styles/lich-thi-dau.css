@@ -38,6 +38,63 @@
   }
 }
 
+@layer components {
+  /* Danh sách lịch có thanh ngày dính riêng; thanh công khai cuộn đi để hai thanh không che nhau. */
+  .sv-root .pub-bar { position: static; }
+
+  .sv-filters {
+    min-width: 0;
+    flex: 1 1 510px;
+
+    & .inp, & .search { height: 44px; }
+  }
+  .card.sv-mat-card {
+    border: 1px solid var(--sv-line);
+    background: var(--sv-surface);
+    box-shadow: var(--sv-shadow);
+  }
+
+  .tbl.sv-table {
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+
+    & col:nth-child(1) { width: 3rem; }
+    & col:nth-child(2) { width: 5.6rem; }
+    & col:nth-child(3) { width: 8.6rem; }
+    & col:nth-child(5) { width: 5rem; }
+    & col:nth-child(6) { width: 16%; }
+    & col:nth-child(7) { width: 8.2rem; }
+    & th { background: var(--sv-surface-2); }
+    & td { padding: 10px 12px; border-color: var(--sv-line); }
+    & tr + tr td { border-top-style: dashed; }
+    & tbody + tbody { border-top: 1px solid var(--sv-line); }
+    & tbody { position: relative; }
+    & tbody:hover td { background: var(--sv-surface-hover); }
+    & .sv-match-no { color: var(--sv-faint); }
+    & tbody[data-live] {
+      background: var(--sv-live-row);
+
+      & .sv-match-no { color: var(--sv-live); box-shadow: inset 4px 0 0 var(--sv-live); }
+    }
+    & .sv-match-time { border-left: 1px solid var(--sv-line); }
+    & .sv-athlete { border-left: 3px solid var(--sv-corner); }
+    & .sv-athlete[data-corner="red"] { --sv-corner: var(--sv-red-corner); }
+    & .sv-athlete[data-corner="blue"] { --sv-corner: var(--sv-blue-corner); }
+  }
+
+  @media (max-width: 639px) {
+    .sv-filters .filters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      & .f { min-width: 0; }
+      & .f.w2 { grid-column: 1 / -1; }
+      /* Safari phóng to ô nhập chữ nhỏ hơn 16px khi focus. */
+      & .inp, & .search input { font-size: 16px; }
+    }
+  }
+}
+
 .sv-root :focus-visible {
   outline: 2px solid var(--sv-focus);
   outline-offset: 2px;

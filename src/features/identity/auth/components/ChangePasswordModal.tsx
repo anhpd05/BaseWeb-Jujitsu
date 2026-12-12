@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, Input, Modal } from "@/components/ui";
+import { Button, Field, Input, Modal } from "@/components/ui";
 import { useChangePassword } from "../hooks";
 
-/** Tài khoản nội bộ · Đổi mật khẩu. Validation errors show together after the first submit attempt. */
+// Đổi mật khẩu tài khoản nội bộ; lỗi hiện dưới từng ô sau lần bấm đầu.
 export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   const change = useChangePassword();
   const [cur, setCur] = useState("");
@@ -12,13 +12,15 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   const [again, setAgain] = useState("");
   const [tried, setTried] = useState(false);
 
-  const errs: string[] = [];
-  if (!cur) errs.push("Nhập mật khẩu hiện tại.");
-  if (next.length < 8) errs.push("Mật khẩu mới tối thiểu 8 ký tự.");
-  if (next !== again) errs.push("Nhập lại chưa khớp mật khẩu mới.");
+  const errors = {
+    cur: cur ? null : "Nhập mật khẩu hiện tại.",
+    next: next.length < 8 ? "Mật khẩu mới tối thiểu 8 ký tự." : null,
+    again: next !== again ? "Nhập lại chưa khớp mật khẩu mới." : null,
+  };
+  const shown = tried ? errors : { cur: null, next: null, again: null };
 
   const submit = () => {
-    if (errs.length) return setTried(true);
+    if (errors.cur || errors.next || errors.again) return setTried(true);
     change.mutate({ current: cur, next }, { onSuccess: onClose });
   };
 
@@ -28,7 +30,6 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       eyebrow="Tài khoản nội bộ"
       title="Đổi mật khẩu"
-      note=""
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -40,21 +41,14 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      {tried && errs.length > 0 && (
-        <Alert tone="err" icon={null}>
-          {errs.map((e) => (
-            <div key={e}>{e}</div>
-          ))}
-        </Alert>
-      )}
-      <Field label="Mật khẩu hiện tại">
-        <Input type="password" value={cur} onChange={(e) => setCur(e.target.value)} />
+      <Field label="Mật khẩu hiện tại" error={shown.cur}>
+        <Input type="password" autoComplete="current-password" invalid={!!shown.cur} value={cur} onChange={(e) => setCur(e.target.value)} />
       </Field>
-      <Field label="Mật khẩu mới" hint={`tối thiểu 8 ký tự · ${next.length} ký tự`}>
-        <Input type="password" value={next} onChange={(e) => setNext(e.target.value)} />
+      <Field label="Mật khẩu mới" hint="8 ký tự trở lên" error={shown.next}>
+        <Input type="password" autoComplete="new-password" invalid={!!shown.next} value={next} onChange={(e) => setNext(e.target.value)} />
       </Field>
-      <Field label="Nhập lại mật khẩu mới">
-        <Input type="password" value={again} onChange={(e) => setAgain(e.target.value)} />
+      <Field label="Nhập lại mật khẩu mới" error={shown.again}>
+        <Input type="password" autoComplete="new-password" invalid={!!shown.again} value={again} onChange={(e) => setAgain(e.target.value)} />
       </Field>
     </Modal>
   );

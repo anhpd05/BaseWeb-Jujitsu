@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button, Card, CardHeader, EmptyState, FilterBar, FilterItem, Select, Table } from "@/components/ui";
+import { Button, Card, CardHeader, EmptyState, ErrorState, FilterBar, FilterItem, LoadingState, Select, Table } from "@/components/ui";
 import { KnockoutTree, RoundRobinRounds } from "@/features/competition/brackets";
 import { usePublicBracket, usePublicCategories, usePublicTick, useResolvedPublicEvent } from "../hooks";
-import { PUBLIC_PAGES, PublicBar, PublicEventNotice, PublicHero, PublicLoadError, PublicMedal, PublicPage, withEvent } from "./PublicFrame";
+import { PUBLIC_PAGES, PublicEventNotice, PublicHero, PublicMedal, PublicPage, withEvent } from "./PublicFrame";
 
-/** /bang-dau?eventId=…&cat=… · published brackets of an event, read-only. Drafts never show here. Without an eventId it shows the first public event. */
+// Bảng đấu đã công bố của giải đang chọn; mặc định lấy giải công khai đầu tiên.
 export function PublicBracketView() {
   const router = useRouter();
   const params = useSearchParams();
@@ -14,20 +14,27 @@ export function PublicBracketView() {
   const tick = usePublicTick();
   const resolved = useResolvedPublicEvent(eventId);
   const { event } = resolved;
-  const { data: cats = [] } = usePublicCategories(event ? event.id : "");
-  const published = cats.filter((c) => c.bracket === "published");
+  const catsQuery = usePublicCategories(event ? event.id : "");
+  const published = (catsQuery.data ?? []).filter((c) => c.bracket === "published");
   const cat = published.find((c) => c.id === params.get("cat")) ?? published[0];
   const bracketQuery = usePublicBracket(cat?.id ?? "");
   const b = bracketQuery.data;
 
   return (
-    <PublicPage>
-      <PublicBar page="bd" />
+    <PublicPage page="bd" eventId={eventId}>
       {event ? (
         <>
-          <PublicHero page="bd" event={event} tick={tick} />
+          <PublicHero title={PUBLIC_PAGES.bd.label} event={event} tick={tick} />
           <div className="pub-wrap stack pb-body">
-            {!cat ? (
+            {!catsQuery.data ? (
+              catsQuery.isError ? (
+                <ErrorState what="danh sách bảng đấu" onRetry={() => void catsQuery.refetch()} />
+              ) : (
+                <Card>
+                  <LoadingState label="Đang tải bảng đấu…" />
+                </Card>
+              )
+            ) : !cat ? (
               <Card>
                 <EmptyState title="Chưa có bảng đấu công khai">
                   Bảng đấu hiện ở đây khi Ban tổ chức công bố sơ đồ.
@@ -50,7 +57,19 @@ export function PublicBracketView() {
                     />
                   </FilterItem>
                 </FilterBar>
-                {bracketQuery.isError && !b && <PublicLoadError onRetry={() => void bracketQuery.refetch()} />}
+                {!b && (bracketQuery.isError ? (
+                  <ErrorState what="bảng đấu" onRetry={() => void bracketQuery.refetch()} />
+                ) : (
+                  <Card>
+                    {bracketQuery.isPending ? (
+                      <LoadingState label="Đang tải bảng đấu…" />
+                    ) : (
+                      <EmptyState title="Chưa có bảng đấu công khai">
+                        Bảng đấu hiện ở đây khi Ban tổ chức công bố sơ đồ.
+                      </EmptyState>
+                    )}
+                  </Card>
+                ))}
                 {b && (
                   <>
                     <Card>
