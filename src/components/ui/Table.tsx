@@ -18,7 +18,7 @@ export const Tr = ({ hover, sub, onActivate, className, ...rest }: HTMLAttribute
     {...(onActivate && {
       tabIndex: 0,
       onClick: onActivate,
-      onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>) => {
+      onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
         if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
         e.preventDefault();
         onActivate();
@@ -27,6 +27,18 @@ export const Tr = ({ hover, sub, onActivate, className, ...rest }: HTMLAttribute
     {...rest}
   />
 );
+
+// Props cho hàng bảng / thẻ bấm được (đi kèm class "clk"): Tab tới được, Enter/Space mở như bấm chuột. Phím bấm trên nút con
+// trong hàng không mở hàng, để nút đó tự xử lý.
+export const clickableRow = (open: () => void) => ({
+  tabIndex: 0,
+  onClick: open,
+  onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    open();
+  },
+});
 
 /** Avatar square + name + meta line, the standard "who" cell. */
 export function PersonCell({ initials, color, name, meta, size, children, style }: {

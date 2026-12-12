@@ -17,45 +17,10 @@
 .rf-picker-count{text-align:right;}
 .rf-picker-summary{margin-top:6px;}
 
-/* Phân công: giữ cho ô bảng lớn có vùng cuộn riêng. */
-.as-split{
-  display:grid;gap:18px;align-items:start;grid-template-columns:320px minmax(0,1fr);
-  &.is-seats{grid-template-columns:minmax(0,1fr) 340px;}
-  @media (max-width:1100px){&,&.is-seats{grid-template-columns:minmax(0,1fr);}}
-}
-.as-tight{gap:8px;}
-.as-form{gap:10px;}
-.as-chip{align-self:flex-start;}
-.as-roster-list{max-height:360px;overflow-y:auto;border:1px solid var(--line);}
-.as-pick{
-  cursor:pointer;padding:8px 10px;
-  & b{font-size:13px;}
-  & small{display:block;font-size:12px;color:var(--muted);}
-}
-.as-fixed{padding:16px 18px;}
-.as-result{border-top:1px solid var(--line);}
-.as-kv{margin-top:8px;}
-.as-warn{margin-top:4px;}
+/* Phân công: chữ phụ trong bảng ghế. */
 .tbl .as-bout{font-size:18px;}
 .as-meta{font-size:12px;color:var(--muted);}
-.as-slot-badges{gap:4px;}
 .as-dim{color:var(--muted);}
-.as-cell{font-size:13px;}
-.as-info{font-size:12px;}
 .as-fighters{font-size:12px;min-width:200px;}
-.as-boutno{width:56px;}
 .as-guard{margin-top:3px;}
-.as-mini{font-size:12px;}
-.as-draft{color:var(--redTx);border-color:var(--red);}
-.as-modes{display:flex;flex-direction:column;gap:6px;}
-.as-mode{
-  display:flex;flex-direction:column;gap:2px;padding:9px 11px;text-align:left;
-  & b{font-size:13px;}
-  & small{font-size:12px;font-weight:500;}
-}
-.as-proposal{border-color:var(--amber);}
-.as-proposal-kpis,.as-approve-kpis{
-  & .kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));}
-  & .kval{font-size:34px;}
-}
 }

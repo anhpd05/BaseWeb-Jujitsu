@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Alert, Button, Card, CardHeader, Field, IconButton, Input, PageHeader, Textarea } from "@/components/ui";
+import { Alert, Button, Card, CardHeader, Field, IconButton, ImageGallery, ImageUpload, Input, PageHeader, Textarea } from "@/components/ui";
 import { PERMS } from "@/lib/permissions";
 import { isImageLink, MAX_PRODUCT_IMAGES } from "@/api/commerce/shop";
 import { useCreateProduct } from "../hooks";
@@ -38,8 +38,6 @@ export function ProductNewView() {
   const nameErr = blank(name) ? "Nhập tên sản phẩm." : undefined;
   const priceErr = blank(price) ? "Nhập giá mặc định." : !Number.isFinite(Number(price)) || Number(price) <= 0 ? "Giá mặc định phải lớn hơn 0." : undefined;
   const displayErr = moneyErr(display);
-  const imageErr = isImageLink(imageUrl) ? undefined : "Link ảnh phải bắt đầu bằng http:// hoặc https:// và không quá 500 ký tự.";
-  const galleryErrs = images.map((u) => (isImageLink(u) ? undefined : "Link ảnh phải bắt đầu bằng http:// hoặc https://."));
   const specErrs = specs.map(([k, v]) => (blank(k) && !blank(v) ? "Nhập tên thông số." : undefined));
   const names = variants.map((v) => v.name.trim().toLowerCase());
   const variantErrs: VariantErr[] = variants.map((v, i) => ({
@@ -48,7 +46,7 @@ export function ProductNewView() {
     display: moneyErr(v.display),
     qty: blank(v.qty) ? "Nhập số lượng." : !/^\d+$/.test(v.qty.trim()) ? "Số lượng là số nguyên từ 0." : undefined,
   }));
-  const count = [nameErr, priceErr, displayErr, imageErr, ...galleryErrs, ...specErrs, ...variantErrs.flatMap((e) => Object.values(e))].filter(Boolean).length;
+  const count = [nameErr, priceErr, displayErr, ...specErrs, ...variantErrs.flatMap((e) => Object.values(e))].filter(Boolean).length;
   const show = (e?: string) => (tried ? e : undefined);
 
   const submit = () => {
@@ -85,7 +83,7 @@ export function ProductNewView() {
         }
       />
       {tried && count > 0 && <Alert tone="err">Còn {count} ô chưa hợp lệ — xem các ô báo đỏ bên dưới.</Alert>}
-      <div className="ad-new">
+      <div className="adm-new">
         <div className="stack">
           <Card>
             <CardHeader title="Thông tin sản phẩm" />
@@ -94,7 +92,7 @@ export function ProductNewView() {
                 <Input value={name} invalid={!!show(nameErr)} aria-invalid={!!show(nameErr)} onChange={(e) => setName(e.target.value)} />
               </Field>
               <Field label="Mô tả" full>
-                <Textarea className="ad-textarea" value={desc} onChange={(e) => setDesc(e.target.value)} />
+                <Textarea className="adm-textarea" value={desc} onChange={(e) => setDesc(e.target.value)} />
               </Field>
               <Field label="Giá mặc định" hint="đồng" required error={show(priceErr)}>
                 <Input type="number" min={0} inputMode="numeric" value={price} invalid={!!show(priceErr)} aria-invalid={!!show(priceErr)} onChange={(e) => setPrice(e.target.value)} />
@@ -102,8 +100,8 @@ export function ProductNewView() {
               <Field label="Giá gạch ngang" hint="đồng, để trống nếu không giảm giá" error={show(displayErr)}>
                 <Input type="number" min={0} inputMode="numeric" value={display} invalid={!!show(displayErr)} aria-invalid={!!show(displayErr)} onChange={(e) => setDisplay(e.target.value)} />
               </Field>
-              <Field label="Ảnh bìa" hint="dán link ảnh (https://…), để trống nếu chưa có" full error={show(imageErr)}>
-                <Input value={imageUrl} invalid={!!show(imageErr)} aria-invalid={!!show(imageErr)} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://…/anh-san-pham.jpg" />
+              <Field label="Ảnh bìa" hint="tải ảnh lên, để trống nếu chưa có" full as="div">
+                <ImageUpload kind="product" shape="sq" value={imageUrl || null} onChange={(v) => setImageUrl(v ?? "")} />
               </Field>
               <Field label="Tên nhóm biến thể" full>
                 <Input value={option} onChange={(e) => setOption(e.target.value)} placeholder="Ví dụ: Size" />
@@ -111,24 +109,9 @@ export function ProductNewView() {
             </div>
           </Card>
           <Card>
-            <CardHeader
-              title="Ảnh thêm"
-              actions={
-                <Button variant="ghost" size="sm" icon="plus" disabled={images.length >= MAX_PRODUCT_IMAGES} onClick={() => setImages([...images, ""])}>
-                  Thêm ảnh
-                </Button>
-              }
-            />
-            <div className="card-b ad-rows">
-              {images.length === 0 && <span className="cs">Chưa có ảnh thêm. Bấm “Thêm ảnh” để dán link (tối đa {MAX_PRODUCT_IMAGES} ảnh).</span>}
-              {images.map((u, i) => (
-                <div key={i} className="ad-spec">
-                  <Field label={`Ảnh ${i + 1}`} error={show(galleryErrs[i])}>
-                    <Input value={u} invalid={!!show(galleryErrs[i])} aria-invalid={!!show(galleryErrs[i])} onChange={(e) => setImages(images.map((x, j) => (j === i ? e.target.value : x)))} placeholder="https://…" />
-                  </Field>
-                  <IconButton icon="xl" label={`Bỏ ảnh ${i + 1}`} onClick={() => setImages(images.filter((_, j) => j !== i))} />
-                </div>
-              ))}
+            <CardHeader title="Ảnh thêm" />
+            <div className="card-b">
+              <ImageGallery kind="product" max={MAX_PRODUCT_IMAGES} value={images} onChange={setImages} />
             </div>
           </Card>
           <Card>
@@ -140,10 +123,10 @@ export function ProductNewView() {
                 </Button>
               }
             />
-            <div className="card-b ad-rows">
+            <div className="card-b adm-rows">
               {specs.length === 0 && <span className="cs">Chưa có thông số. Bấm “Thêm dòng” nếu cần.</span>}
               {specs.map((s, i) => (
-                <div key={i} className="ad-spec">
+                <div key={i} className="adm-spec">
                   <Field label="Tên thông số" error={show(specErrs[i])}>
                     <Input value={s[0]} invalid={!!show(specErrs[i])} aria-invalid={!!show(specErrs[i])} onChange={(e) => setSpecs(specs.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} placeholder="Ví dụ: Chất liệu" />
                   </Field>
@@ -164,11 +147,11 @@ export function ProductNewView() {
                 </Button>
               }
             />
-            <div className="card-b ad-rows">
+            <div className="card-b adm-rows">
               {variants.map((v, i) => {
                 const e = variantErrs[i];
                 return (
-                  <div key={i} className="ad-var">
+                  <div key={i} className="adm-var">
                     <Field label={`Biến thể ${i + 1}`} required error={show(e.name)}>
                       <Input value={v.name} invalid={!!show(e.name)} aria-invalid={!!show(e.name)} onChange={(x) => setV(i, "name", x.target.value)} placeholder="Ví dụ: M" />
                     </Field>
@@ -188,15 +171,15 @@ export function ProductNewView() {
             </div>
           </Card>
         </div>
-        <Card className="ad-sum">
+        <Card className="adm-sum">
           <CardHeader title="Tóm tắt" />
           <div className="card-b stack">
             {imageUrl.trim() && isImageLink(imageUrl) && (
               // eslint-disable-next-line @next/next/no-img-element -- link ảnh do BTC dán, domain bất kỳ nên không dùng next/image
-              <img className="ad-thumb is-lg" src={imageUrl.trim()} alt="" />
+              <img className="adm-thumb is-lg" src={imageUrl.trim()} alt="" />
             )}
-            <b className="ad-sum-name">{name.trim() || "Tên sản phẩm"}</b>
-            <span className="ad-sum-price">{!blank(price) && Number.isFinite(Number(price)) ? money(+price) : "—"}</span>
+            <b className="adm-sum-name">{name.trim() || "Tên sản phẩm"}</b>
+            <span className="adm-sum-price">{!blank(price) && Number.isFinite(Number(price)) ? money(+price) : "—"}</span>
             <span className="cs">{variants.length} biến thể</span>
             <span className="cs">Tổng tồn {formatNumber(totalQty)}</span>
           </div>

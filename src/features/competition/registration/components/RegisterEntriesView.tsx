@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Access } from "@/components/layout/Access";
 import { Alert, Button, Card, CardFooter, CardHeader, CategoryCell, ConfirmDialog, EmptyState, ErrorState, FilterBar, FilterItem, KeyValue, LinkButton, LoadingState, Modal, PageHeader, Pager, PersonCell, SearchInput, Select, SignatureBand, Table, Tabs, Tr, usePagination, WarnChip } from "@/components/ui";
 import { useAthletes, type AthleteDTO } from "@/features/competition/athletes";
@@ -187,11 +187,13 @@ export function RegisterEntriesView() {
                   options={[{ value: "", label: "— Chọn CLB —" }, ...clubs.map((c) => ({ value: String(c.id), label: c.name }))]}
                 />
               </FilterItem>
+              {club && !clubLoading && !clubFailed && (
+                <FilterItem label="Tìm kiếm" width="lg">
+                  <SearchInput aria-label="Tìm VĐV" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm VĐV" />
+                </FilterItem>
+              )}
               {club && !clubLoading && !clubFailed && view === "reg" && (
                 <>
-                  <FilterItem label="Tìm kiếm" width="lg">
-                    <SearchInput aria-label="Tìm VĐV" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm VĐV" />
-                  </FilterItem>
                   <FilterItem label="Nội dung">
                     <Select aria-label="Nội dung" value={cat} onChange={(e) => setCat(e.target.value)} options={[{ value: "all", label: "Mọi nội dung" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
                   </FilterItem>
@@ -331,8 +333,9 @@ export function RegisterEntriesView() {
                                 </td>
                               </Tr>
                               {isOpen &&
-                                v.members.map((m) => (
-                                  <Tr key={m.name} sub>
+                                // Thành viên không có id riêng và có thể trùng tên: key kèm vị trí để React không gộp mất dòng.
+                                v.members.map((m, i) => (
+                                  <Tr key={`${i}-${m.name}`} sub>
                                     <td colSpan={6} className="rg-member">
                                       <PersonCell initials={m.initials} size={28} name={m.name} meta={`Thành viên · ${m.gender} · ${m.year}`} />
                                     </td>
@@ -353,8 +356,12 @@ export function RegisterEntriesView() {
             )}
 
             {club && !clubLoading && !clubFailed && view === "ath" && (
-              <Card>
-                {matrix.length === 0 && (
+              <AthleteMatrix
+                matrix={matrix}
+                athletes={athletes}
+                query={query}
+                resetKey={`${eventId}|${unitId}`}
+                empty={
                   <EmptyState title="Chưa có VĐV nào được đăng ký">
                     {`${club.name} chưa có hồ sơ đăng ký trong giải này.`}
                     <Access perm={PERMS.REGISTRATIONS_CREATE} hide>
@@ -363,14 +370,8 @@ export function RegisterEntriesView() {
                       </Button>
                     </Access>
                   </EmptyState>
-                )}
-                {matrix.map((a) => (
-                  <AthleteMatrixRow key={a.id} athlete={athletes.find((x) => x.id === a.id)} list={a.list} n={a.n} />
-                ))}
-                <CardFooter>
-                  <span>Hồ sơ “BTC đã gỡ” không tính là đã đăng ký — có thể nhập lại nội dung đó cho VĐV.</span>
-                </CardFooter>
-              </Card>
+                }
+              />
             )}
           </>
         )}
@@ -419,6 +420,27 @@ export function RegisterEntriesView() {
         />
       )}
     </Access>
+  );
+}
+
+// Tab "Theo VĐV": mỗi VĐV một dòng kèm các nội dung đã đăng ký; lọc theo ô tìm tên của thanh lọc, phân trang 10 dòng, đổi giải/CLB thì về trang 1.
+function AthleteMatrix({ matrix, athletes, query, resetKey, empty }: { matrix: { id: number; list: AthleteEntryDTO[]; n: number }[]; athletes: AthleteDTO[]; query: string; resetKey: string; empty: ReactNode }) {
+  const rows = matrix.flatMap((m) => {
+    const athlete = athletes.find((x) => x.id === m.id);
+    return athlete && (!query || athlete.fullName.toLowerCase().includes(query)) ? [{ ...m, athlete }] : [];
+  });
+  const page = usePagination(rows, 10, `${resetKey}|${query}`);
+  return (
+    <Card>
+      {matrix.length === 0 ? empty : rows.length === 0 && <EmptyState title="Không có VĐV phù hợp">Không có VĐV khớp ô tìm kiếm.</EmptyState>}
+      {page.rows.map((a) => (
+        <AthleteMatrixRow key={a.id} athlete={a.athlete} list={a.list} n={a.n} />
+      ))}
+      <CardFooter>
+        <span>Hồ sơ “BTC đã gỡ” không tính là đã đăng ký — có thể nhập lại nội dung đó cho VĐV.</span>
+        <Pager p={page} />
+      </CardFooter>
+    </Card>
   );
 }
 

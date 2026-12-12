@@ -173,7 +173,7 @@ function EventForm({ event }: { event?: EventSummary }) {
           <Card>
             <CardHeader title="Poster" />
             <div className="card-b stack">
-              <ImageUpload value={f.poster} onChange={set("poster")} shape="r34" placeholder="ĐÃ CÓ POSTER" />
+              <ImageUpload kind="event_poster" value={f.poster} onChange={set("poster")} shape="r34" placeholder="ĐÃ CÓ POSTER" />
             </div>
           </Card>
           <Card>

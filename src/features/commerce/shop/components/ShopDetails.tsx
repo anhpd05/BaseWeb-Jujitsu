@@ -91,8 +91,8 @@ export function ProductDetail({ id }: { id: number }) {
                 eyebrow: p.name,
                 fields: [
                   { key: "name", label: "Tên", value: p.name, required: true },
-                  { key: "imageUrl", label: "Ảnh bìa (link https://…, để trống = gỡ ảnh)", value: p.imageUrl ?? "" },
-                  { key: "images", label: `Ảnh thêm (mỗi dòng một link, tối đa ${MAX_PRODUCT_IMAGES})`, type: "textarea", value: p.images.join("\n") },
+                  { key: "imageUrl", label: "Ảnh bìa", type: "upload", uploadKind: "product", value: p.imageUrl },
+                  { key: "images", label: `Ảnh thêm (tối đa ${MAX_PRODUCT_IMAGES})`, type: "images", uploadKind: "product", max: MAX_PRODUCT_IMAGES, value: p.images.join("\n") },
                   { key: "price", label: "Giá mặc định", type: "number", min: 0, value: p.price },
                   { key: "display", label: "Giá gạch ngang (0 = không giảm giá)", type: "number", min: 0, value: p.display > p.price ? p.display : 0 },
                   { key: "active", label: "Đang bán", type: "switch", value: p.active },
@@ -131,7 +131,7 @@ export function ProductDetail({ id }: { id: number }) {
                 "Ảnh bìa",
                 p.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- link ảnh do BTC dán, domain bất kỳ nên không dùng next/image
-                  <img className="ad-thumb is-lg" src={p.imageUrl} alt={p.name} />
+                  <img className="adm-thumb is-lg" src={p.imageUrl} alt={p.name} />
                 ) : (
                   "Chưa có ảnh"
                 ),

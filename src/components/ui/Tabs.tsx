@@ -1,7 +1,7 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type TabItem<T extends string> = { value: T; label: ReactNode; count?: number };
+export type TabItem<T extends string> = { value: T; label: ReactNode; count?: number; /** Màu số đếm (`data-tone`): "ok" | "red" | "amber" | "grey". */ tone?: string };
 
 const NAV_KEYS = ["ArrowLeft", "ArrowRight", "Home", "End"];
 
@@ -29,7 +29,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, style }:
           onClick={() => onChange(t.value)}
         >
           {t.label}
-          {t.count != null && <span className="n">{t.count}</span>}
+          {t.count != null && <span className="n" data-tone={t.tone}>{t.count}</span>}
         </button>
       ))}
     </div>

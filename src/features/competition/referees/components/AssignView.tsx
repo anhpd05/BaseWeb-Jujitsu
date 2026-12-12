@@ -2,99 +2,43 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Ring, Scope, SignatureBand, Tabs } from "@/components/ui";
-import { useToast } from "@/store/toast";
-import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
+import { Access } from "@/components/layout/Access";
+import { Button, Card, EmptyState, ErrorState, Icon, LoadingState, PageHeader, Ring, Scope, Select, SignatureBand, Table } from "@/components/ui";
+import { PERMS } from "@/lib/permissions";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
-import type { SeatRole } from "@/types/domain";
-import type { EventRefereeDTO } from "@/api/competition/referees";
-import { computeProposal, SEAT_ROLES, sameClubWarning, type AssignMatch, type AssignSlot, type Proposal, type ProposalMode, type SeatDrafts } from "@/api/competition/assignments";
-import { useAssignment } from "../assign-hooks";
-import { OfficialApproveModal, SeatPickerModal } from "./AssignModals";
-import { RosterTab } from "./AssignRosterTab";
-import { SeatsTab } from "./AssignSeatsTab";
+import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
+import { ROLE_LABEL, sameClubWarning, type AssignMatch } from "@/api/competition/assignments";
+import { useAssignment, useDrawJudges } from "../assign-hooks";
 
-type Job = "idle" | "running" | "completed";
+const JUDGE_ROLES = ["J1", "J2", "J3"] as const;
 
-/** Trạng thái lưu nháp, đề xuất và hộp thoại dùng chung giữa hai tab. */
-export type AssignState = {
-  eventId: string;
-  day: number;
-  slots: AssignSlot[];
-  slot: AssignSlot;
-  refs: Map<string, EventRefereeDTO>;
-  rosterDraft: Record<string, string[]>;
-  setRosterDraft: (slotId: string, members: string[] | null) => void;
-  seatDraft: SeatDrafts;
-  setSeatDraft: (d: SeatDrafts) => void;
-  proposal: Proposal | null;
-  overrides: Record<string, string | null>;
-  setProposal: (p: Proposal | null) => void;
-  job: Job;
-  runProposal: (slotIds: string[], mode: ProposalMode) => void;
-  openSeat: (m: AssignMatch, k: SeatRole) => void;
-  name: (id: string | null | undefined) => string;
-};
-
-// Chỉ cho phép phân ghế khi danh sách trọng tài của sàn đã duyệt và còn hiệu lực.
-export const rosterReady = (s: AssignSlot) => s.roster.approved && !s.roster.stale.length;
-
-/** Phân công: duyệt danh sách trọng tài theo sàn, chỉ định vai, phân ghế rồi duyệt chính thức. */
+// REF-02 · Phân công trọng tài kiểu mma: chọn trọng tài đài cho từng trận rồi bốc thăm ba giám định tại trận (lưu luôn).
 export function AssignView() {
   const router = useRouter();
-  const toast = useToast();
   const ev = useCurrentEvent();
   const { event, eventId } = ev;
-  const [day, setDay] = useState(2);
+  const [day, setDay] = useState(1);
   const { data, isError, refetch } = useAssignment(eventId, day);
+  const draw = useDrawJudges();
   const [slotId, setSlotId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"roster" | "seats">("roster");
-  const [rosterDraft, setRD] = useState<Record<string, string[]>>({});
-  const [seatDraft, setSeatDraft] = useState<SeatDrafts>({});
-  const [proposal, setProposalState] = useState<Proposal | null>(null);
-  const [overrides, setOverrides] = useState<Record<string, string | null>>({});
-  const [job, setJob] = useState<Job>("idle");
-  const [seat, setSeat] = useState<{ m: AssignMatch; k: SeatRole } | null>(null);
-  const [official, setOfficial] = useState(false);
+  // TT đài BTC chọn từng trận trước khi bốc; chưa chọn thì dùng người đang giữ ghế đài.
+  const [refPick, setRefPick] = useState<Record<string, string>>({});
   const firstDay = data?.days[0]?.day;
   const dayMissing = !!data && !data.days.some((d) => d.day === day);
   useEffect(() => {
     if (dayMissing && firstDay != null) setDay(firstDay);
   }, [dayMissing, firstDay]);
-  const ready = event && data && !ev.isError && !isError && !data.blocked && data.slots.length > 0;
-  const header = (
-    <PageHeader
-      eyebrow={<>
-        Vận hành thi đấu
-        {event && <> · <Scope>{event.name}{data?.publishedAt && <> · Lịch chốt {formatDateTime(data.publishedAt)}</>}</Scope></>}
-      </>}
-      title="Phân công"
-      subtitle={<>Duyệt danh sách → Lưu ghế → Duyệt đề xuất → <b>Duyệt chính thức</b>: bốn bước khác nhau.</>}
-      actions={ready && <Button variant="primary" size="lg" icon="checkcheck" onClick={() => setOfficial(true)}>Duyệt chính thức</Button>}
-    />
-  );
-  if (!event || ev.isError || ev.isPending) return <>{header}<EventBoundary ev={ev} /></>;
-  if (isError) return <>{header}<ErrorState what="dữ liệu phân công" onRetry={() => refetch()} /></>;
-  if (!data || dayMissing && firstDay != null) return <>{header}<Card><LoadingState label="Đang tải phân công…" /></Card></>;
 
-  const ring = (
-    <SignatureBand
-      kind="ring"
-      visual={<Ring outer={data.totals.seats ? data.totals.filled / data.totals.seats : 0} inner={data.totals.seats ? data.totals.approved / data.totals.seats : 0} />}
-      stats={[
-        ["Ghế đã có người", `${data.totals.filled}/${data.totals.seats}`],
-        ["Duyệt chính thức", data.totals.approved],
-        ["Ghế trống", data.totals.seats - data.totals.filled],
-      ]}
-      caption="Vòng ngoài: ghế đã điền · vòng trong: ghế đã duyệt chính thức"
-    />
-  );
+  const header = (sub?: React.ReactNode, eyebrow: React.ReactNode = "Trọng tài") => <PageHeader eyebrow={eyebrow} title="Phân công" subtitle={sub} />;
+  if (!event || ev.isError || ev.isPending) return <>{header()}<EventBoundary ev={ev} /></>;
+  if (isError) return <>{header()}<ErrorState what="dữ liệu phân công" onRetry={() => refetch()} /></>;
+  if (!data || (dayMissing && firstDay != null)) return <>{header()}<Card><LoadingState label="Đang tải phân công…" /></Card></>;
 
   if (data.blocked)
     return (
       <>
-        {header}
+        {header()}
         <Card>
           <EmptyState title="Chưa thể phân công">
             {data.blocked === "no-schedule" ? (
@@ -117,143 +61,156 @@ export function AssignView() {
       </>
     );
 
-  const dayChips = (
-    <div className="chips" role="group" aria-label="Ngày thi đấu">
-      {data.days.map((d) => (
-        <button
-          key={d.day}
-          type="button"
-          className={cn("chip", d.day === day && "on")}
-          aria-pressed={d.day === day}
-          onClick={() => {
-            setDay(d.day);
-            setSlotId(null);
-          }}
-        >
-          Ngày {d.day} · {formatDate(d.date)}
-        </button>
-      ))}
-    </div>
-  );
-
-  if (data.slots.length === 0)
-    return (
-      <>
-        {header}
-        {ring}
-        {dayChips}
-        <Card>
-          <EmptyState title="Ngày này chưa có sàn" />
-        </Card>
-      </>
-    );
-
   const slot = data.slots.find((s) => s.slotId === slotId) ?? data.slots[0];
   const refs = new Map(data.referees.map((r) => [r.id, r]));
   const name = (id: string | null | undefined) => (id ? (refs.get(id)?.name ?? "") : "");
-  const seatOf = (m: AssignMatch, k: SeatRole) => (seatDraft[m.id] && k in seatDraft[m.id] ? seatDraft[m.id][k]! : m.seats[k].rid);
+  const refOptions = [{ value: "", label: "— Chọn TT đài —" }, ...data.referees.map((r) => ({ value: r.id, label: `${r.name}${r.unitShort ? ` (${r.unitShort})` : ""}` }))];
+  const refOf = (m: AssignMatch) => refPick[m.id] ?? m.seats.REF ?? "";
 
-  const state: AssignState = {
-    eventId,
-    day,
-    slots: data.slots,
-    slot,
-    refs,
-    rosterDraft,
-    setRosterDraft: (id, members) =>
-      setRD((d) => {
-        const n = { ...d };
-        if (members) n[id] = members;
-        else delete n[id];
-        return n;
-      }),
-    seatDraft,
-    setSeatDraft,
-    proposal,
-    overrides,
-    setProposal: (p) => {
-      setProposalState(p);
-      setOverrides({});
-      if (!p) setJob("idle");
-    },
-    job,
-    runProposal: async (slotIds, mode) => {
-      setProposalState(null);
-      setOverrides({});
-      setJob("running");
-      try {
-        setProposalState(await computeProposal(eventId, day, slotIds, mode));
-        setJob("completed");
-        toast('Đề xuất đã xong — kiểm tra rồi bấm "Duyệt đề xuất".');
-      } catch (error) {
-        setJob("idle");
-        toast(error instanceof Error ? error.message : "Không thể tính đề xuất. Thử lại.", "err");
-      }
-    },
-    openSeat: (m, k) => (m.locked ? toast(`Trận #${m.bout} đã/đang chấm — ghế được bảo vệ, không sửa ở đây.`, "err") : setSeat({ m, k })),
-    name,
-  };
+  // Bốc thăm xong BE đã lưu ghế và màn tự tải lại; chỉ cần bỏ lựa chọn TT đài tạm của trận.
+  const runDraw = (m: AssignMatch) =>
+    draw.mutate(
+      { matchId: m.id, refereeId: refOf(m) },
+      {
+        onSuccess: () =>
+          setRefPick((p) => {
+            const rest = { ...p };
+            delete rest[m.id];
+            return rest;
+          }),
+      },
+    );
 
   return (
     <>
-      {header}
-      {ring}
-      {dayChips}
+      {header(
+        <>
+          Chọn <b>TT đài</b> cho từng trận rồi bấm <b>Bốc thăm</b>: hệ thống bốc ba giám định (J1–J3) và lưu luôn; bốc lại thì ghi đè.
+        </>,
+        <>
+          Trọng tài ·{" "}
+          <Scope>
+            <span>{event.name}</span>
+            {" · lịch chốt "}
+            <span>{formatDateTime(data.publishedAt)}</span>
+          </Scope>
+        </>,
+      )}
+      <SignatureBand
+        kind="ring"
+        visual={<Ring outer={data.totals.seats ? data.totals.filled / data.totals.seats : 0} inner={0} />}
+        stats={[
+          ["Ghế đã có người", `${data.totals.filled}/${data.totals.seats}`],
+          ["Ghế trống", data.totals.seats - data.totals.filled],
+        ]}
+        caption="Vòng ngoài: ghế đã có người trên cả giải"
+      />
+      <div className="chips" role="group" aria-label="Ngày thi đấu">
+        {data.days.map((d) => (
+          <button
+            key={d.day}
+            type="button"
+            className={cn("chip", d.day === day && "on")}
+            aria-pressed={d.day === day}
+            onClick={() => {
+              setDay(d.day);
+              setSlotId(null);
+            }}
+          >
+            Ngày {d.day} · {formatDate(d.date)}
+          </button>
+        ))}
+      </div>
       <div className="slotbar" role="group" aria-label="Sàn thi đấu">
         {data.slots.map((s) => {
-          const seats = s.matches.flatMap((m) => SEAT_ROLES.map((k) => m.seats[k]));
-          const unapproved = seats.filter((z) => !z.ok).length;
-          const warns = s.matches.reduce((n, m) => n + SEAT_ROLES.filter((k) => m.seats[k].rid && sameClubWarning(m, refs.get(m.seats[k].rid!))).length, 0);
-          const pending = Object.keys(seatDraft).filter((id) => s.matches.some((m) => m.id === id)).length;
+          const drawn = s.matches.filter((m) => m.seats.REF && m.seats.J1 && m.seats.J2 && m.seats.J3).length;
           return (
             <button key={s.slotId} type="button" className={cn("slotcard", s === slot && "on")} aria-pressed={s === slot} onClick={() => setSlotId(s.slotId)}>
               <div className="row sb">
                 <b className="nm">{s.name}</b>
-                <span className="mono as-meta">
+                <span className="mono" style={{ fontSize: 11 }}>
                   {s.startTime}–{s.endTime}
                 </span>
               </div>
-              <div className="as-meta">
-                {s.matches.length} trận · {warns} cảnh báo
-                {pending > 0 && ` · ${pending} ô nháp`}
-              </div>
-              <div className="row as-slot-badges">
-                {s.roster.stale.length ? <Badge tone="red">Danh sách cần xác nhận lại</Badge> : s.roster.approved ? <Badge tone="ok">Danh sách đã duyệt</Badge> : <Badge tone="pending">Danh sách chưa duyệt</Badge>}
-                <Badge tone={unapproved ? "pending" : "teal"}>{unapproved ? `${unapproved} ghế chưa duyệt` : "Đã duyệt chính thức"}</Badge>
+              <div style={{ fontSize: 11.5, color: "var(--muted)" }}>
+                {s.matches.length} trận · {drawn} trận đã đủ ghế
               </div>
             </button>
           );
         })}
       </div>
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: "roster", label: "Danh sách trận & trọng tài" },
-          { value: "seats", label: "Phân ghế & đề xuất" },
-        ]}
-      />
-      {slot && tab === "roster" && <RosterTab key={slot.slotId} s={state} />}
-      {slot && tab === "seats" && <SeatsTab s={state} />}
-      {seat && (
-        <SeatPickerModal
-          match={seat.m}
-          role={seat.k}
-          roster={rosterDraft[slot.slotId] ?? slot.roster.members}
-          daySlots={data.slots}
-          refs={refs}
-          seatOf={seatOf}
-          inProposal={!!proposal}
-          onClose={() => setSeat(null)}
-          onPick={(rid) => {
-            if (proposal) setOverrides((o) => ({ ...o, [seat.m.id + seat.k]: rid }));
-            else setSeatDraft((d) => ({ ...d, [seat.m.id]: { ...d[seat.m.id], [seat.k]: rid } }));
-            setSeat(null);
-          }}
-        />
+      {!slot ? (
+        <Card>
+          <EmptyState title="Ngày này chưa có sàn" />
+        </Card>
+      ) : (
+        <Card>
+          <Table className="seatgrid" minWidth={1000}>
+              <thead>
+                <tr>
+                  <th>Trận</th>
+                  <th>Nội dung · võ sĩ</th>
+                  <th>{ROLE_LABEL.REF}</th>
+                  {JUDGE_ROLES.map((k) => (
+                    <th key={k}>{ROLE_LABEL[k]}</th>
+                  ))}
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {slot.matches.map((m) => (
+                  <tr key={m.id}>
+                    <td className="nw">
+                      <b className="num as-bout">{m.bout ? `#${m.bout}` : "—"}</b>
+                      <div className="as-meta">
+                        {m.time} · {m.roundLabel}
+                      </div>
+                      {m.locked && (
+                        <span className="badge as-guard">
+                          <Icon name="lockSm" />
+                          Đã/đang đấu
+                        </span>
+                      )}
+                    </td>
+                    <td className="as-fighters">
+                      <b>{m.categoryName}</b>
+                      <div>
+                        <i className="dot r" />
+                        {m.red.name} <span className="as-dim">{m.red.unitShort}</span>
+                      </div>
+                      <div>
+                        <i className="dot b" />
+                        {m.blue.name} <span className="as-dim">{m.blue.unitShort}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <Select aria-label={`TT đài trận ${m.bout ? `#${m.bout}` : "chưa đánh số"}`} value={refOf(m)} options={refOptions} disabled={m.locked} onChange={(e) => setRefPick((p) => ({ ...p, [m.id]: e.target.value }))} />
+                    </td>
+                    {JUDGE_ROLES.map((k) => {
+                      const id = m.seats[k];
+                      const warn = id ? sameClubWarning(m, refs.get(id)) : "";
+                      return (
+                        <td key={k} className="seatc">
+                          <div className={cn("seat", !id && "empty", warn && "warn", m.locked && "prot")}>
+                            <b>{id ? name(id) : "Ghế trống"}</b>
+                            {warn && <span className="wchip">{warn}</span>}
+                          </div>
+                        </td>
+                      );
+                    })}
+                    <td className="nw">
+                      <Access perm={PERMS.REFEREE_ASSIGNMENTS_DRAW} hide>
+                        <Button variant="dark" size="sm" icon="shuffle" disabled={m.locked || !refOf(m)} loading={draw.isPending && draw.variables?.matchId === m.id} onClick={() => runDraw(m)}>
+                          Bốc thăm
+                        </Button>
+                      </Access>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+          </Table>
+        </Card>
       )}
-      {official && <OfficialApproveModal slots={data.slots} drafts={Object.keys(seatDraft).length + Object.keys(rosterDraft).length} onClose={() => setOfficial(false)} />}
     </>
   );
 }
-

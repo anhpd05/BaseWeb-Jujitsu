@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button, Field, FormGrid, Input, Modal } from "@/components/ui";
 import type { Club } from "@/api/competition/clubs";
+import { isVnPhone } from "@/lib/validate";
 import { useSaveClub } from "../hooks";
 
 /** Tạo hoặc sửa CLB; lỗi nhập hiện dưới từng ô, lỗi máy chủ hiện qua toast. */
@@ -15,11 +16,14 @@ export function ClubFormModal({ club, onClose }: { club?: Club; onClose: () => v
   const nameError = !f.name.trim() ? "Nhập tên CLB." : undefined;
   const emailError = f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim()) ? "Email liên hệ chưa đúng định dạng." : undefined;
   const shortError = f.shortName.length > 32 ? "Tên viết tắt tối đa 32 ký tự." : undefined;
+  const phoneError = f.contactPhone.trim() && !isVnPhone(f.contactPhone) ? "Số điện thoại cần 10 số, bắt đầu bằng 0 (hoặc +84)." : undefined;
 
   const submit = () => {
     setTried(true);
-    if (nameError || emailError || shortError) return;
-    save.mutate({ id: club?.id ?? null, input: f }, { onSuccess: onClose });
+    if (nameError || emailError || shortError || phoneError) return;
+    // Bỏ khoảng trắng đầu/cuối trước khi lưu, để tìm kiếm và so trùng tên CLB không lệch vì dấu cách.
+    const input = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])) as typeof f;
+    save.mutate({ id: club?.id ?? null, input }, { onSuccess: onClose });
   };
 
   return (
@@ -50,8 +54,8 @@ export function ClubFormModal({ club, onClose }: { club?: Club; onClose: () => v
         <Field label="Thành phố">
           <Input value={f.city} onChange={set("city")} />
         </Field>
-        <Field label="Số điện thoại">
-          <Input value={f.contactPhone} onChange={set("contactPhone")} />
+        <Field label="Số điện thoại" error={tried ? phoneError : undefined}>
+          <Input invalid={tried && !!phoneError} type="tel" inputMode="tel" value={f.contactPhone} onChange={set("contactPhone")} placeholder="0912345678" />
         </Field>
         <Field label="Email liên hệ" hint="không bắt buộc" error={tried ? emailError : undefined}>
           <Input invalid={tried && !!emailError} type="email" value={f.email} onChange={set("email")} placeholder="ten.clb@example.vn" />

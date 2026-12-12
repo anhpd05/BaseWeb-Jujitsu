@@ -46,11 +46,11 @@ export function RefereesView() {
       (f.neutral !== "yes" || r.neutral),
   );
   const page = usePagination(rows, +f.size, JSON.stringify(f));
-  const byUnit = new Map<number, { unitId: number; full: string; n: number }>();
+  const byUnit = new Map<number | null, { unitId: number | null; full: string; n: number }>();
   for (const r of all) {
     const group = byUnit.get(r.unitId);
     if (group) group.n++;
-    else byUnit.set(r.unitId, { unitId: r.unitId, full: clubs.find((u) => u.id === r.unitId)?.name ?? r.unitName, n: 1 });
+    else byUnit.set(r.unitId, { unitId: r.unitId, full: r.unitId === null ? "Không đơn vị" : (clubs.find((u) => u.id === r.unitId)?.name ?? r.unitName), n: 1 });
   }
   const dist = [...byUnit.values()].sort((a, b) => b.n - a.n);
   const neutral = all.filter((r) => r.neutral).length;

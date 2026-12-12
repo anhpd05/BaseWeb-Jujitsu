@@ -68,7 +68,7 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
       <div className="split an-form">
         <div className="field">
           <Label>Ảnh minh họa</Label>
-          <ImageUpload value={f.image} onChange={(v) => set("image", v)} placeholder="ẢNH HIỆN CÓ" />
+          <ImageUpload kind="announcement" value={f.image} onChange={(v) => set("image", v)} placeholder="ẢNH HIỆN CÓ" />
         </div>
         <FormGrid>
           <Field label="Loại" as="div">

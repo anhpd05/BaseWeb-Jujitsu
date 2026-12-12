@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, Button, ErrorState, Field, FormGrid, ImageUpload, Input, LoadingState, Modal, Segmented, Select, Switch } from "@/components/ui";
 import { useClubs } from "@/features/competition/clubs";
 import { formatDate } from "@/lib/format";
+import { isCccd, isPastOrToday, todayIso } from "@/lib/validate";
 import type { Gender } from "@/types/domain";
 import type { AthleteDTO, AthleteInput } from "@/api/competition/athletes";
 import { useAthletes, useSaveAthlete } from "../hooks";
@@ -42,12 +43,15 @@ export function AthleteFormModal({ unitId, lockUnit = false, athlete, defaultGen
   const confirmDup = !!dup && dupShown;
   const unitError = tried && unit === null ? "Chọn CLB cho VĐV." : undefined;
   const nameError = tried && !f.fullName.trim() ? "Nhập họ tên VĐV." : undefined;
+  // Ô ngày có max nhưng gõ tay vẫn lọt ngày tương lai, nên kiểm lại ở đây.
+  const dobError = f.dob && !isPastOrToday(f.dob) ? "Ngày sinh không được sau hôm nay." : undefined;
+  const cccdError = f.cccd.trim() && !isCccd(f.cccd) ? "CCCD cần đúng 12 chữ số." : undefined;
 
   const submit = () => {
     setTried(true);
-    if (unit === null || !f.fullName.trim()) return;
+    if (unit === null || !f.fullName.trim() || dobError || cccdError) return;
     if (dup && !dupShown) return setDupShown(true);
-    save.mutate({ unitId: unit, id: athlete?.id ?? null, input: f }, { onSuccess: (id) => (onSaved ? onSaved(id) : onClose()) });
+    save.mutate({ unitId: unit, id: athlete?.id ?? null, input: { ...f, fullName: f.fullName.trim(), cccd: f.cccd.trim() } }, { onSuccess: (id) => (onSaved ? onSaved(id) : onClose()) });
   };
 
   return (
@@ -95,8 +99,8 @@ export function AthleteFormModal({ unitId, lockUnit = false, athlete, defaultGen
         <Field label="Họ tên" required full error={nameError}>
           <Input invalid={!!nameError} value={f.fullName} onChange={(e) => set("fullName", e.target.value)} />
         </Field>
-        <Field label="Ngày sinh">
-          <Input type="date" value={f.dob ?? ""} onChange={(e) => set("dob", e.target.value || null)} />
+        <Field label="Ngày sinh" error={tried ? dobError : undefined}>
+          <Input invalid={tried && !!dobError} type="date" max={todayIso()} value={f.dob ?? ""} onChange={(e) => set("dob", e.target.value || null)} />
         </Field>
         <Field label="Giới tính" as="div" help="Dùng để lọc nội dung được đăng ký.">
           <Segmented
@@ -109,8 +113,8 @@ export function AthleteFormModal({ unitId, lockUnit = false, athlete, defaultGen
             ]}
           />
         </Field>
-        <Field label="CCCD" hint="không công khai">
-          <Input className="mono" value={f.cccd} onChange={(e) => set("cccd", e.target.value)} />
+        <Field label="CCCD" hint="không công khai" error={tried ? cccdError : undefined}>
+          <Input invalid={tried && !!cccdError} className="mono" inputMode="numeric" maxLength={12} value={f.cccd} onChange={(e) => set("cccd", e.target.value)} />
         </Field>
         {athlete && (
           <Field label="Hoạt động" as="div">
@@ -120,13 +124,13 @@ export function AthleteFormModal({ unitId, lockUnit = false, athlete, defaultGen
       </FormGrid>
       <div className="doc-grid">
         <Field label="Ảnh CCCD mặt trước" as="div">
-          <ImageUpload value={f.cccdFront} onChange={(v) => set("cccdFront", v)} />
+          <ImageUpload kind="athlete_cccd" value={f.cccdFront} onChange={(v) => set("cccdFront", v)} />
         </Field>
         <Field label="Ảnh CCCD mặt sau" as="div">
-          <ImageUpload value={f.cccdBack} onChange={(v) => set("cccdBack", v)} />
+          <ImageUpload kind="athlete_cccd" value={f.cccdBack} onChange={(v) => set("cccdBack", v)} />
         </Field>
         <Field label="Ảnh 3×4" as="div">
-          <ImageUpload shape="r34" value={f.avatar} onChange={(v) => set("avatar", v)} />
+          <ImageUpload kind="athlete_avatar" shape="r34" value={f.avatar} onChange={(v) => set("avatar", v)} />
         </Field>
       </div>
       </>)}

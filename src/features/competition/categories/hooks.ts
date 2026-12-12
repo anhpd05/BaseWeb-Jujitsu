@@ -7,7 +7,7 @@ import { listApproved, listCategories, listDisciplines, setCategoryLocked } from
 
 export const categoryKeys = {
   byEvent: (eventId: string) => ["categories", eventId] as const,
-  approved: (categoryId: string) => ["categories", "approved", categoryId] as const,
+  approved: (eventId: string, categoryId: string) => ["categories", "approved", eventId, categoryId] as const,
   disciplines: ["disciplines"] as const,
 };
 
@@ -17,8 +17,9 @@ export const useCategories = (eventId: string) =>
 
 export const useDisciplines = () => useQuery({ queryKey: categoryKeys.disciplines, queryFn: listDisciplines });
 
-// Danh sách đã duyệt chỉ tải khi có mã nội dung.
-export const useApprovedList = (categoryId: string) => useQuery({ queryKey: categoryKeys.approved(categoryId), queryFn: () => listApproved(categoryId), enabled: !!categoryId });
+// Danh sách đã duyệt lấy từ hồ sơ đăng ký thật của giải; chỉ tải khi có mã giải.
+export const useApprovedList = (eventId: string, categoryId: string) =>
+  useQuery({ queryKey: categoryKeys.approved(eventId, categoryId), queryFn: () => listApproved(eventId, categoryId), enabled: eventId !== "" && categoryId !== "" });
 
 export const useSetLocked = () =>
   useApiMutation((v: { id: string; name: string; locked: boolean }) => setCategoryLocked(v.id, v.locked), {
@@ -43,12 +44,6 @@ export const useSetDisciplineActive = () => useApiMutation((v: { id: number; act
 
 export const useDeleteDiscipline = () =>
   useApiMutation((v: { id: number; name: string }) => api.deleteDiscipline(v.id), { success: (v) => `Đã xóa loại hình ${v.name}.` });
-
-/** Quick lock toggle from the categories table (no confirmation, like the design). */
-export const useToggleRegistration = () =>
-  useApiMutation((v: { id: string; name: string; locked: boolean }) => setCategoryLocked(v.id, v.locked), {
-    success: (v) => `${v.locked ? "Đã khóa đăng ký" : "Đã mở đăng ký"} ${v.name}.`,
-  });
 
 // Chi tiết nội dung chỉ tải khi có mã nội dung.
 export const useCategory = (id: string) => useQuery({ queryKey: ["categories", "one", id], queryFn: () => api.getCategory(id), enabled: !!id });

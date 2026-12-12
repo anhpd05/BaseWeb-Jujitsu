@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { confirmLeave } from "@/store/unsaved";
 import { useEffect } from "react";
 import { listOrders } from "@/api/commerce/shop";
 import { logout } from "@/api/identity/auth";
@@ -82,6 +83,7 @@ export function Sidebar({ active }: { active: string }) {
                     title={it.title}
                     className={cn("navi", it.key === active && "on")}
                     aria-current={it.key === active ? "page" : undefined}
+                    onNavigate={confirmLeave}
                     // Màn chiếu, tablet ở sân: mỗi màn một tab riêng, bàn điều khiển vẫn mở ở tab này.
                     {...(role === "headjudge" && OPEN_HEADJUDGE_SCREENS.includes(it.key) && { target: "_blank", rel: "noopener" })}
                   >

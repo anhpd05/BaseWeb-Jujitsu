@@ -8,7 +8,7 @@ import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
 import { formatDate } from "@/lib/format";
 import { PERMS } from "@/lib/permissions";
 import type { RegistrationDTO } from "@/api/competition/registrations";
-import { applyFilters, EMPTY_FILTERS, hasActiveFilters, type RegistrationFilters, type StatusFilter } from "../filters";
+import { applyFilters, countActiveFilters, EMPTY_FILTERS, hasActiveFilters, type RegistrationFilters, type StatusFilter } from "../filters";
 import { useRegistrationActions, useRegistrations } from "../hooks";
 import { registrationView, warningsOf } from "../model";
 import { ApproveAllModal } from "./ApproveAllModal";
@@ -60,7 +60,7 @@ export function ApprovalView() {
 
   const kgs = [...new Set(categories.flatMap((c) => (c.kg ? [c.kg] : [])))].sort((a, b) => a - b);
   const units = [...new Map(all.map((r) => [r.unit.id, r.unit])).values()];
-  const activeFilterCount = [filters.disciplineId, filters.kg, filters.categoryId, filters.unitId].filter((v) => v !== "all").length;
+  const activeFilterCount = countActiveFilters(filters);
   const filtered = hasActiveFilters(filters, "PENDING");
 
   return (

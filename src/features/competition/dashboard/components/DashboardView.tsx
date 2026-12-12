@@ -130,7 +130,7 @@ export function DashboardView() {
                 <i />
                 {event.locationName}
                 <i />
-                Môn Jujitsu
+                {event.categoryCount} nội dung
               </p>
             </>
           )}

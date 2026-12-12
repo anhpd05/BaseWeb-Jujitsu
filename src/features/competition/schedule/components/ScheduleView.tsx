@@ -20,6 +20,7 @@ import { Access } from "@/components/layout/Access";
 import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, FilterBar, FilterItem, LinkButton, LoadingState, PageHeader, SearchInput, Select, Tabs } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
+import { useUnsavedGuard } from "@/store/unsaved";
 import { useMatches, type MatchDTO } from "@/features/competition/matches";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { PERMS } from "@/lib/permissions";
@@ -75,6 +76,7 @@ export function ScheduleView() {
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+  useUnsavedGuard(board.dirty > 0, `Lịch còn ${board.dirty} thay đổi chưa lưu nháp. Rời trang sẽ mất các thay đổi này?`);
   const b = board.board;
   // Chưa có giải / đang tải / lỗi: giữ tiêu đề trang, nội dung là trạng thái tương ứng.
   if (!ev.event || ev.isError || scheduleQ.isError || !b || !server) {

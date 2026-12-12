@@ -12,7 +12,7 @@ const LIMIT = 50;
 
 /** Danh sách VĐV đã duyệt của một nội dung (tối đa 50 người đầu), kèm nút khóa / mở khóa nội dung. */
 export function ApprovedListModal({ category: c, onClose, onToggleLock }: { category: CategorySummary; onClose: () => void; onToggleLock: () => void }) {
-  const { data: people, isPending, isError, refetch } = useApprovedList(c.id);
+  const { data: people, isPending, isError, refetch } = useApprovedList(c.eventId, c.id);
   const blocked = unlockBlocked(c);
   return (
     <Modal

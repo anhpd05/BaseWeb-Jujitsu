@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { hasAccessTokenCookie } from "@/lib/http";
 import { Button, Card, EmptyState, LoadingState, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG, medalImage } from "@/lib/dai-hoi-assets";
@@ -22,6 +23,9 @@ export const PUBLIC_PAGES: Record<PublicPageKey, { path: string; label: string }
 /** Path of a public page, carrying the event the visitor is looking at (none = the default public event). */
 export const withEvent = (path: string, eventId: string | null | undefined) => (eventId ? `${path}?eventId=${eventId}` : path);
 
+// Cookie không phát sự kiện khi đổi; đọc lại mỗi lần vẽ là đủ cho thanh tiêu đề.
+const noSubscribe = () => () => {};
+
 // Thanh đầu chung cho khán giả: nhận diện VIMMA, các trang của giải, bộ chọn giải và lối đăng nhập.
 function PublicBar({ page, eventId }: { page?: PublicPageKey; eventId: string | null }) {
   const router = useRouter();
@@ -33,6 +37,8 @@ function PublicBar({ page, eventId }: { page?: PublicPageKey; eventId: string | 
     const label = isError ? "Không tải được danh sách giải" : !events ? "Đang tải giải…" : options.length ? "Chọn giải khác" : "Chưa có giải công khai";
     options.unshift({ value: selected, label });
   }
+  // Trang công khai không có AuthProvider: đọc cookie access token. Server không đọc được cookie JS nên coi như chưa đăng nhập.
+  const signedIn = useSyncExternalStore(noSubscribe, hasAccessTokenCookie, () => false);
   return (
     <header className="pub-bar">
       <Link href={withEvent(PUBLIC_PAGES.lich.path, eventId)} className="pub-logo">
@@ -59,9 +65,16 @@ function PublicBar({ page, eventId }: { page?: PublicPageKey; eventId: string | 
           }}
           options={options}
         />
-        <Button icon="key" href="/login" className="pub-login">
-          Đăng nhập
-        </Button>
+        {/* Khán giả không có phiên: chỉ hiện Đăng nhập. Ẩn nút chỉ là giao diện, proxy vẫn chặn /btc khi chưa đăng nhập. */}
+        {signedIn ? (
+          <Button variant="ghost" icon="back" href="/btc/dash" className="pub-login">
+            Về bàn điều hành
+          </Button>
+        ) : (
+          <Button icon="key" href="/login" className="pub-login">
+            Đăng nhập
+          </Button>
+        )}
       </div>
     </header>
   );

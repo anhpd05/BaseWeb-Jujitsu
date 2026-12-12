@@ -86,11 +86,10 @@ export const NAV: Record<Role, NavGroup[]> = {
         item("matches", "Trận đấu", "swords", "Trận đấu", PERMS.MATCHES_LIST),
         item("refCatalog", "Hồ sơ TT", "key", "Hồ sơ trọng tài", PERMS.REFEREES_LIST),
         item("referees", "Trọng tài của giải", "user", "Trọng tài của giải", PERMS.EVENT_REFEREES_LIST),
-        item("assign", "Phân công", "check2"),
-        item("standings", "Kết quả", "trophyNav"),
+        item("assign", "Phân công", "check2", undefined, PERMS.REFEREE_ASSIGNMENTS_VIEW),
+        item("standings", "Kết quả", "trophyNav", "Kết quả", PERMS.RESULTS_LIST),
       ],
     },
-    { group: "Tài liệu", items: [item("sitemap", "Sitemap", "sheet")] },
   ],
   headjudge: [
     {
@@ -101,7 +100,6 @@ export const NAV: Record<Role, NavGroup[]> = {
       group: "Màn phụ",
       items: [item("display1", "Trình chiếu 1", "monitor"), item("display2", "Trình chiếu 2", "monitor"), item("display3", "Đồng hồ", "clock"), item("tablet", "Tablet", "clock"), item("observer", "Observer", "eye")],
     },
-    { group: "Tài liệu", items: [item("sitemap", "Sitemap", "sheet")] },
   ],
   judge: [],
   admin: [
@@ -132,8 +130,6 @@ export const NAV: Record<Role, NavGroup[]> = {
       items: [
         item("cmsAdmins", "Tài khoản & vai trò", "key", "Tài khoản nội bộ", PERMS.ADMINS_LIST),
         item("cmsRoles", "Vai trò", "lock", "Vai trò & quyền", PERMS.ROLES_LIST),
-        item("cmsError", "Trang lỗi", "alert"),
-        item("sitemap", "Sitemap", "sheet"),
       ],
     },
   ],

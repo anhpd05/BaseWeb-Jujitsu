@@ -16,6 +16,10 @@ export const EMPTY_FILTERS: RegistrationFilters = { athlete: "", disciplineId: "
 export const hasActiveFilters = (f: RegistrationFilters, status: StatusFilter) =>
   status !== "PENDING" || Object.entries(f).some(([k, v]) => v && v !== EMPTY_FILTERS[k as keyof RegistrationFilters]);
 
+// Số ô trong bảng lọc đang khác mặc định (ô tìm tên nằm ngoài bảng lọc nên không đếm); hiện trên nút "Bộ lọc (n)".
+export const countActiveFilters = (f: RegistrationFilters) =>
+  (Object.keys(EMPTY_FILTERS) as (keyof RegistrationFilters)[]).filter((k) => k !== "athlete" && f[k] !== EMPTY_FILTERS[k]).length;
+
 /** Field filters (everything except the status tab). Name search also matches team members. */
 export function applyFilters(rows: RegistrationDTO[], f: RegistrationFilters) {
   const q = f.athlete.trim().toLowerCase();

@@ -1,22 +1,24 @@
 /* /admin/adDash, adEvents, adFighters, adRanking · Tổng quan hệ thống và nhánh PRO.
-   Tổng quan dùng lại .dash-* và .todo của dashboard.css (.ad-*). Bảng dùng ô tên hai dòng (.pr-two); bảng xếp hạng .pr-*;
+   Tổng quan dùng lại .dash-* và .todo của dashboard.css (.adm-*). Bảng dùng ô tên hai dòng (.pr-two); bảng xếp hạng .pr-*;
    thẻ võ sĩ .pf-* giữ ảnh nền võ sĩ; thẻ đấu trong modal .pr-bout*. */
 @layer components {
 /* ---------- Tổng quan ---------- */
-.ad-alert{padding:16px 24px 0;}
-.ad-act{
+.adm-alert{padding:16px 24px 0;}
+.adm-act{
   display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px;min-height:44px;padding:12px 24px;border-top:1px solid var(--line);color:var(--ink);
   &:hover{background:var(--hover);color:var(--ink);}
   & b{display:block;font-weight:600;font-size:14px;}
   & small{display:block;margin-top:3px;font-size:12px;color:var(--muted);}
 }
-.ad-act-t{
+.adm-act-t{
   & b{font:800 17px/1 var(--f-display);font-variant-numeric:tabular-nums;}
   & small{margin-top:4px;font-variant-numeric:tabular-nums;}
 }
-.ad-clear{margin:0;padding:16px 14px;font-size:13.5px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);}
+.adm-clear{margin:0;padding:16px 14px;font-size:13.5px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);}
 
 /* ---------- Bảng ---------- */
+.pr-ev{display:flex;align-items:center;gap:10px;min-width:0;}
+.pr-thumb{flex:none;width:44px;height:58px;object-fit:cover;background:var(--field);border:1px solid var(--line);}
 .pr-two{
   min-width:0;
   & b{display:block;font-weight:600;}
@@ -62,6 +64,8 @@
   &.is-red{background:radial-gradient(ellipse at 30% 110%,var(--redGlow) 0%,var(--paper) 70%);}
   &.is-blue{background:radial-gradient(ellipse at 30% 110%,var(--bluePanel) 0%,var(--paper) 70%);}
 }
+.pf-img.has-photo::before{display:none;}
+.pf-photo{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:50% 20%;}
 .pf-div{padding:3px 8px;background:var(--brand-navy-1);color:var(--white);font:800 12px var(--f-display);letter-spacing:.01em;white-space:nowrap;}
 .pf-rank{position:absolute;right:12px;bottom:8px;font:800 48px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--gold);}
 .pf-body{display:flex;flex-direction:column;gap:10px;padding:14px;}
@@ -112,7 +116,7 @@
   .pr-split{grid-template-columns:minmax(0,1fr);}
 }
 @media (max-width:900px){
-  .ad-alert{padding-inline:16px;}
-  .ad-act{padding-inline:16px;}
+  .adm-alert{padding-inline:16px;}
+  .adm-act{padding-inline:16px;}
 }
 }

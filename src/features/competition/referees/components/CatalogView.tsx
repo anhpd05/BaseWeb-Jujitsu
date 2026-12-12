@@ -8,12 +8,12 @@ import { useCan } from "@/context/AuthContext";
 import { Access } from "@/components/layout/Access";
 import { NOW } from "@/lib/clock";
 import { initials } from "@/lib/format";
+import { refereeBirthYearError, refereeBirthYearRange } from "@/lib/validate";
 import { PERMS } from "@/lib/permissions";
 import type { RefereeProfileDTO } from "@/api/competition/referees";
 import { useRefereeProfile, useRefereeProfiles, useSaveRefereeProfile } from "../hooks";
-import { CreateCatalogRefereeModal } from "./RefereeModals";
+import { CreateCatalogRefereeModal, REFEREE_LEVELS } from "./RefereeModals";
 
-const LEVELS = ["Quốc tế", "Quốc gia", "Cấp 1", "Cấp 2"];
 const age = (birthYear: number | null) => (birthYear ? `${new Date(NOW).getFullYear() - birthYear} tuổi` : "—");
 
 const LEVEL_TONE: Record<string, BadgeTone> = { "Quốc tế": "red", "Quốc gia": "pending", "Cấp 1": "neutral", "Cấp 2": "neutral" };
@@ -29,7 +29,7 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Vận 
   const key = q.trim().toLowerCase();
   const rows = all.filter((r) => (!key || `${r.name} ${r.unitName ?? ""}`.toLowerCase().includes(key)) && (level === "all" || r.level === level));
   const page = usePagination(rows, 10, JSON.stringify([q, level]));
-  const levels = [...new Set([...LEVELS, ...all.map((r) => r.level)])].filter((l) => all.some((r) => r.level === l));
+  const levels = [...new Set([...REFEREE_LEVELS, ...all.map((r) => r.level)])].filter((l) => all.some((r) => r.level === l));
   const countLevel = (l: string) => all.filter((r) => r.level === l).length;
   const noUnit = all.filter((r) => !r.unitName).length;
 
@@ -199,7 +199,9 @@ function EditProfileModal({ referee: r, onClose }: { referee: RefereeProfileDTO;
   const save = useSaveRefereeProfile();
   const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality, birthYear: r.birthYear ? String(r.birthYear) : "" });
   const [tried, setTried] = useState(false);
-  const invalid = !f.name.trim();
+  const yearErr = refereeBirthYearError(f.birthYear);
+  const nameErr = !f.name.trim();
+  const invalid = nameErr || !!yearErr;
   return (
     <Modal
       open
@@ -224,17 +226,17 @@ function EditProfileModal({ referee: r, onClose }: { referee: RefereeProfileDTO;
       }
     >
       <FormGrid>
-        <Field label="Họ tên" required full error={tried && invalid ? "Nhập họ tên." : undefined}>
-          <Input invalid={tried && invalid} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <Field label="Họ tên" required full error={tried && nameErr ? "Nhập họ tên." : undefined}>
+          <Input invalid={tried && nameErr} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         </Field>
-        <Field label="Cấp">
-          <Select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} options={[...new Set([f.level, ...LEVELS])].map((l) => ({ value: l, label: l }))} />
+        <Field label="Cấp" as="div">
+          <Select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} options={[...new Set([f.level, ...REFEREE_LEVELS])].map((l) => ({ value: l, label: l }))} />
         </Field>
         <Field label="Quốc tịch">
           <Input value={f.nationality} onChange={(e) => setF({ ...f, nationality: e.target.value })} />
         </Field>
-        <Field label="Năm sinh">
-          <Input type="number" value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })} />
+        <Field label="Năm sinh" error={yearErr ?? undefined}>
+          <Input type="number" min={refereeBirthYearRange().min} max={refereeBirthYearRange().max} value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })} />
         </Field>
       </FormGrid>
     </Modal>

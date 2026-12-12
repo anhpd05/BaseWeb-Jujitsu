@@ -6,8 +6,12 @@ import { Alert, Badge, Button, EmptyState, ErrorState, Field, FormGrid, Icon, Ic
 import { useClubs } from "@/features/competition/clubs";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
+import { refereeBirthYearError, refereeBirthYearRange } from "@/lib/validate";
 import type { CatalogRefereeDTO, EventRefereeDTO } from "@/api/competition/referees";
 import { useAcceptUnitDrift, useAddReferees, useCatalog, useCreateCatalogReferee, useEventReferees, useRefereeAssignments, useRemoveEventReferee, useSetCatalogUnit, useUpdateRefSnapshot } from "../hooks";
+
+// Các cấp trọng tài cho ô chọn "Cấp" ở mọi form (tạo, sửa hồ sơ, sửa bản chụp giải) để dữ liệu không lệch chữ.
+export const REFEREE_LEVELS = ["Quốc tế", "Quốc gia", "Cấp 1", "Cấp 2"];
 
 const cancel = (onClose: () => void, label = "Hủy") => (
   <Button variant="ghost" onClick={onClose}>
@@ -35,7 +39,7 @@ export function RefereePickerModal({ eventId, eventName, onAdded, onClose }: { e
   const query = q.toLowerCase();
   const list = catalog.filter((c) => (!query || `${c.name} ${c.level} ${c.unitName ?? ""}`.toLowerCase().includes(query)) && (unit === "all" || String(c.unitId) === unit));
   const toggle = (c: CatalogRefereeDTO) => {
-    if (c.inEvent || !c.unitId) return;
+    if (c.inEvent) return;
     setSel((s) => (s.some((x) => x.id === c.id) ? s.filter((x) => x.id !== c.id) : [...s, { id: c.id, neutral: false, note: "" }]));
   };
   const upd = (id: number, patch: Partial<Pick>) => setSel((s) => s.map((x) => (x.id === id ? { ...x, ...patch } : x)));
@@ -128,13 +132,11 @@ export function RefereePickerModal({ eventId, eventName, onAdded, onClose }: { e
                 ? { l: "Đã trong giải", tone: "outline" as const }
                 : isSel
                   ? { l: "Đã chọn", tone: "ink" as const }
-                  : !c.unitId
-                    ? { l: "Chưa có đơn vị", tone: "red" as const }
-                    : { l: "Có thể thêm", tone: "ok" as const };
+                  : { l: "Có thể thêm", tone: "ok" as const };
               return (
                 <div key={c.id} className={cn("rp-row rf-picker-row", isSel && "on")}>
                   <label className="check grow">
-                    <input type="checkbox" checked={isSel} disabled={c.inEvent || !c.unitId} onChange={() => toggle(c)} />
+                    <input type="checkbox" checked={isSel} disabled={c.inEvent} onChange={() => toggle(c)} />
                     <span>
                     <b>{c.name}</b>
                     <small className="ppl-sub">{[c.level, c.nationality, c.birthYear, c.unitName ?? "Chưa có đơn vị"].filter(Boolean).join(" · ")}</small>
@@ -158,7 +160,7 @@ export function RefereePickerModal({ eventId, eventName, onAdded, onClose }: { e
               </button>
             )}
           </div>
-          {sel.length === 0 && <div className="fhelp">Chưa chọn ai. Hồ sơ “Chưa có đơn vị” cần gán đơn vị gốc trước.</div>}
+          {sel.length === 0 && <div className="fhelp">Chưa chọn ai. Hồ sơ “Chưa có đơn vị” vẫn thêm được; gán đơn vị gốc sau cũng được.</div>}
           {sel.map((s) => {
             const c = byId.get(s.id);
             if (!c) return null;
@@ -253,10 +255,11 @@ export function CreateCatalogRefereeModal({ onClose }: { onClose: () => void }) 
   const [tried, setTried] = useState(false);
   const nameError = tried && !f.name.trim() ? "Nhập họ tên." : undefined;
   const unitError = tried && !f.unitId ? "Chọn đơn vị gốc." : undefined;
+  const yearError = refereeBirthYearError(f.birthYear) ?? undefined;
   const submit = () => {
     setTried(true);
-    if (!f.name.trim() || !f.unitId) return;
-    create.mutate({ name: f.name, unitId: +f.unitId, level: f.level, nationality: f.nationality, birthYear: f.birthYear ? +f.birthYear : null }, { onSuccess: onClose });
+    if (!f.name.trim() || !f.unitId || yearError) return;
+    create.mutate({ name: f.name.trim(), unitId: +f.unitId, level: f.level, nationality: f.nationality, birthYear: f.birthYear ? +f.birthYear : null }, { onSuccess: onClose });
   };
   return (
     <Modal
@@ -287,14 +290,14 @@ export function CreateCatalogRefereeModal({ onClose }: { onClose: () => void }) 
           <Select
             value={f.level}
             onChange={(e) => setF({ ...f, level: e.target.value })}
-            options={[{ value: "", label: "— Chưa có cấp —" }, ...["Quốc tế", "Quốc gia", "Cấp 1", "Cấp 2"].map((l) => ({ value: l, label: l }))]}
+            options={[{ value: "", label: "— Chưa có cấp —" }, ...REFEREE_LEVELS.map((l) => ({ value: l, label: l }))]}
           />
         </Field>
         <Field label="Quốc tịch">
           <Input value={f.nationality} onChange={(e) => setF({ ...f, nationality: e.target.value })} />
         </Field>
-        <Field label="Năm sinh">
-          <Input type="number" value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })} />
+        <Field label="Năm sinh" error={yearError}>
+          <Input invalid={!!yearError} type="number" min={refereeBirthYearRange().min} max={refereeBirthYearRange().max} value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })} />
         </Field>
       </FormGrid>
       )}
@@ -306,10 +309,10 @@ export function CreateCatalogRefereeModal({ onClose }: { onClose: () => void }) 
 export function EditRefereeModal({ referee: r, onClose }: { referee: EventRefereeDTO; onClose: () => void }) {
   const { data: clubs = [], isPending, isError, refetch } = useClubs();
   const save = useUpdateRefSnapshot();
-  const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality, unitId: String(r.unitId), neutral: r.neutral });
+  const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality, unitId: r.unitId === null ? "" : String(r.unitId), neutral: r.neutral });
   const [tried, setTried] = useState(false);
   const nameError = tried && !f.name.trim() ? "Nhập họ tên." : undefined;
-  const changed = f.name !== r.name || f.level !== r.level || f.nationality !== r.nationality || f.unitId !== String(r.unitId) || f.neutral !== r.neutral;
+  const changed = f.name !== r.name || f.level !== r.level || f.nationality !== r.nationality || f.unitId !== (r.unitId === null ? "" : String(r.unitId)) || f.neutral !== r.neutral;
   return (
     <Modal
       open
@@ -328,7 +331,7 @@ export function EditRefereeModal({ referee: r, onClose }: { referee: EventRefere
             onClick={() => {
               setTried(true);
               if (!f.name.trim()) return;
-              save.mutate({ id: r.id, input: { name: f.name, level: f.level, nationality: f.nationality, unitId: +f.unitId, neutral: f.neutral } }, { onSuccess: onClose });
+              save.mutate({ id: r.id, input: { name: f.name.trim(), level: f.level, nationality: f.nationality, unitId: f.unitId ? +f.unitId : null, neutral: f.neutral } }, { onSuccess: onClose });
             }}
           >
             Lưu
@@ -345,13 +348,14 @@ export function EditRefereeModal({ referee: r, onClose }: { referee: EventRefere
           <Input invalid={!!nameError} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         </Field>
         <Field label="Cấp">
-          <Input value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} />
+          {/* Giữ cấp cũ trong danh sách kể cả khi không thuộc REFEREE_LEVELS, để mở form không tự đổi dữ liệu. */}
+          <Select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} options={[{ value: "", label: "— Chưa có cấp —" }, ...[...new Set([...REFEREE_LEVELS, f.level])].filter(Boolean).map((l) => ({ value: l, label: l }))]} />
         </Field>
         <Field label="Quốc tịch">
           <Input value={f.nationality} onChange={(e) => setF({ ...f, nationality: e.target.value })} />
         </Field>
-        <Field label="Đơn vị trong giải">
-          <Select value={f.unitId} onChange={(e) => setF({ ...f, unitId: e.target.value })} options={clubs.map((u) => ({ value: String(u.id), label: u.name }))} />
+        <Field label="Đơn vị trong giải" as="div">
+          <Select value={f.unitId} onChange={(e) => setF({ ...f, unitId: e.target.value })} options={[{ value: "", label: "— Không đơn vị —" }, ...clubs.map((u) => ({ value: String(u.id), label: u.name }))]} />
         </Field>
         <Field label="Trung lập" as="div">
           <Switch on={f.neutral} label={f.neutral ? "Trung lập" : "Không trung lập"} onToggle={() => setF({ ...f, neutral: !f.neutral })} />
