@@ -22,7 +22,7 @@ export function ApproveAllModal({ eventId, pending, filtered, actions, onClose }
     <Modal
       open
       onClose={onClose}
-      eyebrow="Duyệt hàng loạt"
+      eyebrow="Duyệt hàng loạt · cả giải"
       title={`Duyệt ${pending.length} hồ sơ chờ duyệt`}
       note="Mỗi hồ sơ được duyệt riêng; kết quả có thể thành công một phần."
       actions={
@@ -37,13 +37,13 @@ export function ApproveAllModal({ eventId, pending, filtered, actions, onClose }
       }
     >
       <Alert tone="warn">
-        <b>Phạm vi:</b> toàn bộ hồ sơ PENDING đã tải của giải đang chọn — <b>không</b> chỉ các dòng đang hiển thị theo bộ lọc.
+        <b>Phạm vi:</b> toàn bộ hồ sơ chờ duyệt của giải đang chọn — <b>không</b> chỉ các dòng đang hiển thị theo bộ lọc.
         {filtered && " Bạn đang bật bộ lọc, nhưng thao tác vẫn áp dụng cho tất cả."}
       </Alert>
-      <div className="stack" style={{ gap: 4 }}>
+      <div className="stack rv-bycat">
         <span className="lbl">Theo nội dung</span>
         {[...byCategory].map(([name, n]) => (
-          <div key={name} className="row sb" style={{ fontSize: 13, borderBottom: "1px dashed var(--line)", padding: "4px 0" }}>
+          <div key={name} className="row sb rv-bycat-row">
             <span>{name}</span>
             <b>{n}</b>
           </div>

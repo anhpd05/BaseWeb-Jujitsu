@@ -10,17 +10,30 @@ export function Table({ minWidth, className, style, ...rest }: TableHTMLAttribut
   );
 }
 
-/** Row helpers: `hover` highlights on hover, `sub` is an indented child row. */
-export const Tr = ({ hover, sub, className, ...rest }: HTMLAttributes<HTMLTableRowElement> & { hover?: boolean; sub?: boolean }) => (
-  <tr className={cn(hover && "hov", sub && "sub", className)} {...rest} />
+/** Row helpers: `hover` highlights on hover, `sub` is an indented child row. `onActivate` makes the whole row open
+ *  something: click, Enter or Space (focusable with Tab). Buttons inside the row must call `e.stopPropagation()`. */
+export const Tr = ({ hover, sub, onActivate, className, ...rest }: HTMLAttributes<HTMLTableRowElement> & { hover?: boolean; sub?: boolean; onActivate?: () => void }) => (
+  <tr
+    className={cn((hover || onActivate) && "hov", onActivate && "clk", sub && "sub", className)}
+    {...(onActivate && {
+      tabIndex: 0,
+      onClick: onActivate,
+      onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        onActivate();
+      },
+    })}
+    {...rest}
+  />
 );
 
-// Props cho hàng bảng bấm được (đi kèm class "clk"): Tab tới được, Enter/Space mở như bấm chuột. Phím bấm trên nút con
+// Props cho hàng bảng / thẻ bấm được (đi kèm class "clk"): Tab tới được, Enter/Space mở như bấm chuột. Phím bấm trên nút con
 // trong hàng không mở hàng, để nút đó tự xử lý.
 export const clickableRow = (open: () => void) => ({
   tabIndex: 0,
   onClick: open,
-  onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>) => {
+  onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
     if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
     open();

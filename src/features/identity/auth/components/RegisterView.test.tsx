@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(() => act(() => dismissToast()));
 
 describe("RegisterView (/dang-ky)", () => {
-  it("lists every problem on submit and does not call the API", async () => {
+  it("marks the invalid fields, focuses the first and does not call the API", async () => {
     const user = userEvent.setup();
     render(<RegisterView />);
 
@@ -36,6 +36,11 @@ describe("RegisterView (/dang-ky)", () => {
     expect(screen.getByText("Họ tên 1–100 ký tự.")).toBeInTheDocument();
     expect(screen.getByText("Email không hợp lệ.")).toBeInTheDocument();
     expect(screen.getByText("Cần đồng ý cho hệ thống xử lý dữ liệu cá nhân để đăng ký.")).toBeInTheDocument();
+    const fullName = screen.getByRole("textbox", { name: /^Họ tên/ });
+    expect(fullName).toHaveFocus();
+    expect(fullName).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("textbox", { name: /^Email/ })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("checkbox")).toHaveAttribute("aria-invalid", "true");
     expect(registerFan).not.toHaveBeenCalled();
   });
 

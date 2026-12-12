@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Medalist, Podium, Results } from "@/api/competition/results";
-import { Badge, Card, Chips, EmptyState } from "@/components/ui";
+import { Badge, Card, Chips, EmptyState, Table } from "@/components/ui";
 import { type IPodiumGroup, tallyOf, weightOf } from "../results-groups";
 import { MedalIcon } from "./MedalIcon";
 
@@ -34,8 +34,7 @@ export function ResultsDetailTab({ groups, unsupported }: { groups: IPodiumGroup
       <Chips value={key} onChange={setSel} options={[{ value: "all", label: "Tất cả" }, ...groups.map((g) => ({ value: g.key, label: g.label }))]} />
       <div className="rs-split">
         <Card>
-          <div className="tw">
-            <table className="tbl">
+          <Table minWidth={640}>
               <thead>
                 <tr>
                   <th>Hạng cân</th>
@@ -73,8 +72,7 @@ export function ResultsDetailTab({ groups, unsupported }: { groups: IPodiumGroup
                   )),
                 )}
               </tbody>
-            </table>
-          </div>
+          </Table>
         </Card>
         <Card className="rs-side">
           <h2 className="rs-side-t">Tổng sắp đơn vị</h2>

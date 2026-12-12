@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { SchemaFormModal } from "@/components/patterns";
-import { Badge, Button, Card, CardFooter, CardHeader, ConfirmDialog, EmptyState, FilterBar, FilterItem, Icon, IconButton, PageHeader, SearchInput, Select, SignatureBand, Table, Tabs } from "@/components/ui";
+import { Badge, Button, Card, CardFooter, CardHeader, ConfirmDialog, EmptyState, ErrorState, FilterBar, FilterItem, Icon, IconButton, LoadingState, PageHeader, SearchInput, Select, SignatureBand, Table, Tabs, Tr } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import { medalImage } from "@/lib/dai-hoi-assets";
@@ -11,7 +11,6 @@ import {
   useAddRankRow,
   useCreateRanking,
   useDeleteFighter,
-  useDeleteLeague,
   useDeleteProEvent,
   useFighters,
   useLeagues,
@@ -28,11 +27,26 @@ import {
 } from "../hooks";
 import { EVENT_STATUS, LEAGUE_KIND } from "../model";
 import { FightCardModal } from "./FightCardModal";
-import { LoadFailed } from "./LoadFailed";
 
 type Del = { id: string; name: string } | null;
 const str = (v: string | boolean | null | undefined) => (typeof v === "string" ? v : "");
 const int = (v: string | boolean | null | undefined) => Math.max(0, Math.floor(Number(v) || 0));
+
+/** Màn PRO khi danh sách chính chưa có: giữ tiêu đề trang, hiện đang tải hoặc báo lỗi kèm nút Thử lại. */
+function ProPending({ eyebrow, title, what, isError, onRetry }: { eyebrow: string; title: string; what: string; isError: boolean; onRetry: () => void }) {
+  return (
+    <>
+      <PageHeader eyebrow={eyebrow} title={title} />
+      {isError ? (
+        <ErrorState what={what} onRetry={onRetry} />
+      ) : (
+        <Card>
+          <LoadingState />
+        </Card>
+      )}
+    </>
+  );
+}
 
 /** "Không có <noun> khớp “từ khóa” · bộ lọc" — repeats what is being filtered so the empty list is explained. */
 const noMatch = (noun: string, parts: (string | false)[]) => `Không có ${noun} khớp ${parts.filter(Boolean).join(" · ")}`;
@@ -40,7 +54,7 @@ const noMatch = (noun: string, parts: (string | false)[]) => `Không có ${noun}
 /** ADM · Event PRO — single-day fight nights; the fight card is ordered by hand. */
 export function ProEventsView() {
   const { data: events, isError, refetch } = useProEvents();
-  const { data: leagues = [] } = useLeagues();
+  const { data: leagues } = useLeagues();
   const save = useSaveProEvent();
   const saveLeague = useSaveLeague();
   const del = useDeleteProEvent();
@@ -53,9 +67,9 @@ export function ProEventsView() {
   const [deleting, setDeleting] = useState<Del>(null);
   const editing = form && form !== "new" ? form : null;
 
-  if (!events) return isError ? <LoadFailed eyebrow="Event PRO" title="Event PRO" what="danh sách event" onRetry={() => refetch()} /> : null;
+  if (!events) return <ProPending eyebrow="PRO · Đêm thi đấu" title="Event PRO" what="danh sách event" isError={isError} onRetry={() => refetch()} />;
 
-  const proLeagues = leagues.filter((l) => LEAGUE_KIND[l.kind].pro);
+  const proLeagues = (leagues ?? []).filter((l) => LEAGUE_KIND[l.kind].pro);
   const key = q.trim().toLowerCase();
   const rows = events.filter((e) => (!key || e.name.toLowerCase().includes(key)) && (league === "all" || e.leagueId === league) && (status === "all" || e.status === status));
   const filtered = !!key || league !== "all" || status !== "all";
@@ -66,7 +80,7 @@ export function ProEventsView() {
   return (
     <>
       <PageHeader
-        eyebrow="Event PRO"
+        eyebrow="PRO · Đêm thi đấu"
         title="Event PRO"
         subtitle="Các đêm thi đấu chuyên nghiệp trong ngày. Bấm một event để mở thẻ đấu: xếp thứ tự trận và ghi kết quả."
         actions={
@@ -74,7 +88,7 @@ export function ProEventsView() {
             <Button size="lg" icon="plus" onClick={() => setLeagueForm(true)}>
               Thêm hệ thống giải
             </Button>
-            <Button variant="primary" size="lg" icon="plus" disabled={!proLeagues.length} onClick={() => setForm("new")}>
+            <Button variant="primary" size="lg" icon="plus" disabled={!proLeagues.length} title={leagues && !proLeagues.length ? "Cần có hệ thống giải PRO trước khi tạo event." : undefined} onClick={() => setForm("new")}>
               Tạo event
             </Button>
           </>
@@ -115,7 +129,7 @@ export function ProEventsView() {
       <Card>
         {events.length === 0 ? (
           <EmptyState title="Chưa có event PRO">
-            {proLeagues.length ? "Tạo event đầu tiên rồi xếp các trận lên thẻ đấu." : "Cần có một hệ thống giải PRO trước khi tạo event."}
+            {!leagues ? null : proLeagues.length ? "Tạo event đầu tiên rồi xếp các trận lên thẻ đấu." : "Cần có một hệ thống giải PRO trước khi tạo event."}
             {proLeagues.length ? (
               <Button variant="primary" icon="plus" onClick={() => setForm("new")}>
                 Tạo event
@@ -143,7 +157,7 @@ export function ProEventsView() {
                 {rows.map((e) => {
                   const withResult = e.bouts.filter((b) => b.result).length;
                   return (
-                    <tr key={e.id} className="hov clk" onClick={() => setCardId(e.id)}>
+                    <Tr key={e.id} onActivate={() => setCardId(e.id)}>
                       <td>
                         <div className="pr-ev">
                           {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}
@@ -172,7 +186,7 @@ export function ProEventsView() {
                           <IconButton icon="trash" label={`Xóa ${e.name}`} tone="red" onClick={() => setDeleting({ id: e.id, name: e.name })} />
                         </div>
                       </td>
-                    </tr>
+                    </Tr>
                   );
                 })}
               </tbody>
@@ -203,8 +217,8 @@ export function ProEventsView() {
       )}
       {form && (
         <SchemaFormModal
-          eyebrow="Event PRO"
-          title={editing ? `Sửa ${editing.name}` : "Tạo event PRO"}
+          eyebrow={editing ? editing.name : "Event PRO"}
+          title={editing ? "Sửa event" : "Tạo event"}
           note=""
           loading={save.isPending}
           fields={[
@@ -251,7 +265,7 @@ export function ProFightersView() {
   const [deleting, setDeleting] = useState<Del>(null);
   const editing = form && form !== "new" ? form : null;
 
-  if (!fighters) return isError ? <LoadFailed eyebrow="Võ sĩ PRO" title="Võ sĩ PRO" what="danh sách võ sĩ" onRetry={() => refetch()} /> : null;
+  if (!fighters) return <ProPending eyebrow="PRO · Hồ sơ võ sĩ" title="Võ sĩ PRO" what="danh sách võ sĩ" isError={isError} onRetry={() => refetch()} />;
 
   const divisions = [...new Set(fighters.map((f) => f.division))];
   const key = q.trim().toLowerCase();
@@ -263,7 +277,7 @@ export function ProFightersView() {
   return (
     <>
       <PageHeader
-        eyebrow="Võ sĩ PRO"
+        eyebrow="PRO · Hồ sơ võ sĩ"
         title="Võ sĩ PRO"
         subtitle="Hồ sơ võ sĩ chuyên nghiệp: hạng cân, đơn vị và thành tích. Thành tích tự cập nhật khi ghi kết quả trên thẻ đấu."
         actions={
@@ -330,14 +344,14 @@ export function ProFightersView() {
                   <small>{f.unit}</small>
                 </div>
                 <div className="pf-tags">
-                  <span className={cn("pf-corner", f.corner === "blue" ? "is-blue" : "is-red")}>{f.corner === "blue" ? "Thẻ xanh" : "Thẻ đỏ"}</span>
+                  <span className={cn("pf-corner", f.corner === "blue" ? "is-blue" : "is-red")}>{f.corner === "blue" ? "Góc xanh" : "Góc đỏ"}</span>
                   {!f.active && <Badge tone="neutral">Ngừng thi đấu</Badge>}
                 </div>
                 <div className="pf-rec">
-                  <span className="is-win">
+                  <span className="is-won">
                     <b>{f.win}</b>Thắng
                   </span>
-                  <span className="is-loss">
+                  <span className="is-lost">
                     <b>{f.loss}</b>Thua
                   </span>
                   <span>
@@ -357,8 +371,8 @@ export function ProFightersView() {
       )}
       {form && (
         <SchemaFormModal
-          eyebrow="Võ sĩ PRO"
-          title={editing ? `Sửa ${editing.name}` : "Thêm võ sĩ PRO"}
+          eyebrow={editing ? editing.name : "Võ sĩ PRO"}
+          title={editing ? "Sửa hồ sơ võ sĩ" : "Thêm võ sĩ"}
           note={editing ? "Thành tích là tổng — gồm cả kết quả đã ghi trên thẻ đấu." : ""}
           loading={save.isPending}
           fields={[
@@ -366,7 +380,7 @@ export function ProFightersView() {
             { key: "nickname", label: "Biệt danh", value: editing?.nickname },
             { key: "division", label: "Hạng cân", required: true, value: editing?.division, hint: "VD: 66kg, Nữ 52kg" },
             { key: "unit", label: "Đơn vị (viết tắt)", required: true, value: editing?.unit },
-            { key: "corner", label: "Màu thẻ", type: "select", value: editing?.corner ?? "red", options: [{ value: "red", label: "Đỏ" }, { value: "blue", label: "Xanh" }] },
+            { key: "corner", label: "Góc thi đấu", type: "select", value: editing?.corner ?? "red", options: [{ value: "red", label: "Đỏ" }, { value: "blue", label: "Xanh" }] },
             { key: "rank", label: "Hạng hiện tại", type: "number", value: editing?.rank },
             { key: "win", label: "Thắng", type: "number", value: editing?.win ?? 0 },
             { key: "loss", label: "Thua", type: "number", value: editing?.loss ?? 0 },
@@ -418,7 +432,7 @@ export function ProFightersView() {
 export function RankingView() {
   const { data: tables, isError, refetch } = useRankings();
   const { data: rules } = usePointRules();
-  const { data: fighters = [] } = useFighters();
+  const { data: fighters } = useFighters();
   const recalc = useRecalculateRanking();
   const publish = usePublishRanking();
   const setPoints = useSetRankPoints();
@@ -451,12 +465,12 @@ export function RankingView() {
     />
   );
 
-  if (!tables) return isError ? <LoadFailed eyebrow="Xếp hạng" title="Xếp hạng" what="bảng xếp hạng" onRetry={() => refetch()} /> : null;
+  if (!tables) return <ProPending eyebrow="PRO · Hạng cân" title="Xếp hạng" what="bảng xếp hạng" isError={isError} onRetry={() => refetch()} />;
 
   if (tables.length === 0) {
     return (
       <>
-        <PageHeader eyebrow="Xếp hạng" title="Xếp hạng" subtitle="Bảng xếp hạng võ sĩ PRO theo hạng cân, cập nhật sau mỗi event." />
+        <PageHeader eyebrow="PRO · Hạng cân" title="Xếp hạng" subtitle="Bảng xếp hạng võ sĩ PRO theo hạng cân, cập nhật sau mỗi event." />
         <Card>
           <EmptyState title="Chưa có bảng xếp hạng">
             Tạo một bảng cho mỗi hạng cân, rồi thêm võ sĩ PRO vào bảng.
@@ -469,13 +483,13 @@ export function RankingView() {
   }
 
   const t = tables.find((x) => x.id === id) ?? tables[0];
-  const free = fighters.filter((f) => !t.rows.some((r) => r.fighterId === f.id));
+  const free = (fighters ?? []).filter((f) => !t.rows.some((r) => r.fighterId === f.id));
   const top = t.rows.reduce((m, r) => Math.max(m, r.points), 0);
 
   return (
     <>
       <PageHeader
-        eyebrow="Xếp hạng"
+        eyebrow="PRO · Hạng cân"
         title="Xếp hạng"
         subtitle="Bảng xếp hạng võ sĩ PRO theo hạng cân, cập nhật sau mỗi event. Có thể dùng làm hạt giống cho giải."
         actions={
@@ -516,8 +530,8 @@ export function RankingView() {
           />
           {t.rows.length === 0 ? (
             <EmptyState title="Bảng chưa có võ sĩ">
-              {free.length ? "Thêm võ sĩ vào bảng, mỗi võ sĩ bắt đầu từ 0 điểm." : "Cần có hồ sơ võ sĩ PRO trước khi thêm vào bảng."}
-              {free.length ? (
+              {!fighters ? null : free.length ? "Thêm võ sĩ vào bảng, mỗi võ sĩ bắt đầu từ 0 điểm." : "Cần có hồ sơ võ sĩ PRO trước khi thêm vào bảng."}
+              {!fighters ? null : free.length ? (
                 <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
                   Thêm võ sĩ
                 </Button>
@@ -540,7 +554,7 @@ export function RankingView() {
               </thead>
               <tbody>
                 {t.rows.map((r, i) => (
-                  <tr key={r.id} className="hov">
+                  <Tr key={r.id} hover>
                     <td>
                       <div className="pr-rank">
                         {i < 3 ? (
@@ -564,7 +578,9 @@ export function RankingView() {
                     </td>
                     <td className="r">
                       <span className={cn("pr-mv", r.move > 0 && "is-up", r.move < 0 && "is-down")}>
-                        {r.move > 0 ? `▲ Tăng ${r.move}` : r.move < 0 ? `▼ Giảm ${-r.move}` : "Giữ nguyên"}
+                        {r.move > 0 && <Icon name="up" size={12} />}
+                        {r.move < 0 && <Icon name="down" size={12} />}
+                        {r.move > 0 ? `Tăng ${r.move}` : r.move < 0 ? `Giảm ${-r.move}` : "Giữ nguyên"}
                       </span>
                     </td>
                     <td>
@@ -573,7 +589,7 @@ export function RankingView() {
                         <IconButton icon="x" label={`Gỡ ${r.name} khỏi bảng`} tone="red" onClick={() => setRemoving({ rowId: r.id, name: r.name })} />
                       </div>
                     </td>
-                  </tr>
+                  </Tr>
                 ))}
               </tbody>
             </Table>
@@ -596,8 +612,8 @@ export function RankingView() {
       </div>
       {editRow && (
         <SchemaFormModal
-          eyebrow={`Xếp hạng · ${t.label}`}
-          title={`Điểm của ${editRow.name}`}
+          eyebrow={`${editRow.name} · ${t.label}`}
+          title="Điều chỉnh điểm"
           note="Điều chỉnh tay — bảng sắp xếp lại khi bấm Tính lại điểm."
           loading={setPoints.isPending}
           fields={[{ key: "points", label: "Điểm", type: "number", required: true, value: editRow.points }]}
@@ -607,7 +623,7 @@ export function RankingView() {
       )}
       {adding && (
         <SchemaFormModal
-          eyebrow={`Xếp hạng · ${t.label}`}
+          eyebrow={t.label}
           title="Thêm võ sĩ vào bảng"
           note="Võ sĩ vào bảng với 0 điểm."
           submitLabel="Thêm"
@@ -620,7 +636,7 @@ export function RankingView() {
       {removing && (
         <ConfirmDialog
           title="Gỡ võ sĩ khỏi bảng"
-          eyebrow={`Xếp hạng · ${t.label}`}
+          eyebrow={`${removing.name} · ${t.label}`}
           body={[`Gỡ ${removing.name} khỏi bảng này cùng điểm hiện có.`, "Hồ sơ võ sĩ không bị xóa."]}
           confirmLabel="Gỡ khỏi bảng"
           danger

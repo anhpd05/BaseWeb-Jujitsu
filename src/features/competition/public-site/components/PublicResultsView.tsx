@@ -3,10 +3,10 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { PublicMedalist } from "@/api/competition/public";
-import { Badge, Button, Card, EmptyState, Table, Tabs } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, Table, Tabs, Tag } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { usePublicResults, usePublicTick, useResolvedPublicEvent } from "../hooks";
-import { PUBLIC_PAGES, PublicBar, PublicEventNotice, PublicHero, PublicLoadError, PublicMedal, PublicPage, withEvent } from "./PublicFrame";
+import { PUBLIC_PAGES, PublicEventNotice, PublicHero, PublicMedal, PublicPage, withEvent } from "./PublicFrame";
 
 type Tab = "cat" | "unit";
 const PODIUM = [
@@ -20,7 +20,7 @@ const MEDAL_COLS = [
   { rank: 3, label: "Đồng", key: "bronze" },
 ] as const;
 
-/** /ket-qua?eventId=… · public medal results by category and by club. Without an eventId it shows the first public event. */
+// Kết quả và tổng sắp huy chương của giải đang chọn; mặc định lấy giải công khai đầu tiên.
 export function PublicResultsView() {
   const eventId = useSearchParams().get("eventId");
   const tick = usePublicTick();
@@ -47,12 +47,11 @@ export function PublicResultsView() {
   );
 
   return (
-    <PublicPage>
-      <PublicBar page="kq" />
+    <PublicPage page="kq" eventId={eventId}>
       {event ? (
         <>
           <PublicHero
-            page="kq"
+            title={PUBLIC_PAGES.kq.label}
             event={event}
             tick={tick}
             status={status}
@@ -78,7 +77,14 @@ export function PublicResultsView() {
             </div>
           )}
           <div className="pub-wrap stack pb-body">
-            {resultsQuery.isError && !r && <PublicLoadError onRetry={() => void resultsQuery.refetch()} />}
+            {!r &&
+              (resultsQuery.isError ? (
+                <ErrorState what="kết quả" onRetry={() => void resultsQuery.refetch()} />
+              ) : (
+                <Card>
+                  <LoadingState label="Đang tải kết quả…" />
+                </Card>
+              ))}
             {r && r.medalCount === 0 && (
               <Card>
                 <EmptyState title="Chưa có huy chương nào được trao">
@@ -109,11 +115,8 @@ export function PublicResultsView() {
                         {g.categories.map((c) => {
                           const lists: Record<(typeof PODIUM)[number]["rank"], PublicMedalist[]> = { 1: c.gold, 2: c.silver, 3: c.bronze };
                           return (
-                            <article key={c.categoryId} className="card pb-kq">
-                              <div className="pb-kq-h">
-                                <h3>{c.name}</h3>
-                                {c.kg ? <span className="tagk">{`${c.kg}kg`}</span> : null}
-                              </div>
+                            <Card key={c.categoryId} className="pb-kq">
+                              <CardHeader level="h3" title={c.name} actions={c.kg ? <Tag>{`${c.kg}kg`}</Tag> : undefined} />
                               {c.unsupported && <p className="fhelp">Nội dung đồng đội chưa có bảng huy chương.</p>}
                               {!c.hasResult && !c.unsupported && <p className="fhelp">Chưa có kết quả</p>}
                               {c.hasResult && (
@@ -134,7 +137,7 @@ export function PublicResultsView() {
                                   )}
                                 </ol>
                               )}
-                            </article>
+                            </Card>
                           );
                         })}
                       </div>

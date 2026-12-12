@@ -12,7 +12,7 @@ export const PUSH_STATUS_BADGE: Record<PushStatus, { label: string; tone: BadgeT
 export const ANNOUNCEMENT_TYPES: Record<AnnouncementType, { label: string; color: string }> = {
   SCHEDULE: { label: "Lịch hoạt động", color: "var(--blueTx)" },
   GENERAL: { label: "Thông báo chung", color: "var(--ink)" },
-  RULE: { label: "Điều lệ", color: "var(--gold)" },
+  RULE: { label: "Điều lệ", color: "var(--amberTx)" },
   RESULT: { label: "Kết quả", color: "var(--redTx)" },
 };
 

@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, FormGrid, Icon, Input, Label, LinkButton, Modal, Select, Switch, Textarea } from "@/components/ui";
-import { IMAGE_ACCEPT } from "@/api/competition/uploads";
-import { useImageUpload } from "@/lib/use-image-upload";
+import { Button, Field, FormGrid, ImageUpload, Input, Label, Modal, Select, Switch, Textarea } from "@/components/ui";
 import type { AnnouncementType } from "@/types/domain";
 import type { Announcement } from "@/api/competition/announcements";
 import { useSaveAnnouncement } from "../hooks";
-import { ANNOUNCEMENT_TYPES, isImageUrl } from "../model";
+import { ANNOUNCEMENT_TYPES } from "../model";
 
+// Hộp thoại tạo / sửa thông báo của giải; lỗi nhập hiện ngay dưới từng ô sau lần bấm lưu đầu tiên.
 export function AnnouncementFormModal({ eventId, announcement: n, position, onClose }: {
   eventId: string;
   announcement?: Announcement;
@@ -16,7 +15,6 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
   position: number;
   onClose: () => void;
 }) {
-  const imageUpload = useImageUpload("announcement");
   const save = useSaveAnnouncement();
   const [f, setF] = useState({
     type: n?.type ?? ("GENERAL" as AnnouncementType),
@@ -31,13 +29,13 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
   const [tried, setTried] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
-  const errs: string[] = [];
-  if (!f.title.trim()) errs.push("Nhập tiêu đề.");
-  if (!f.body.trim() && !f.image) errs.push("Cần ít nhất nội dung chữ hoặc một ảnh.");
-  if (f.sendPush && !f.visible) errs.push("Thông báo đang lưu ẩn thì không gửi đẩy được. Bật Hiển thị hoặc bỏ chọn gửi đẩy.");
+  const titleErr = f.title.trim() ? undefined : "Nhập tiêu đề.";
+  const bodyErr = f.body.trim() || f.image ? undefined : "Cần ít nhất nội dung chữ hoặc một ảnh.";
+  const pushErr = f.sendPush && !f.visible ? "Thông báo đang lưu ẩn thì không gửi đẩy được. Bật Hiển thị hoặc bỏ chọn gửi đẩy." : undefined;
+  const show = (e?: string) => (tried ? e : undefined);
 
   const submit = () => {
-    if (errs.length) return setTried(true);
+    if (titleErr || bodyErr || pushErr) return setTried(true);
     save.mutate(
       {
         eventId,
@@ -53,7 +51,7 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
       open
       onClose={onClose}
       size="md"
-      eyebrow="Thông báo"
+      eyebrow={n ? n.title : "Thông báo"}
       title={n ? "Sửa thông báo" : "Tạo thông báo"}
       note="Cần ít nhất nội dung chữ hoặc ảnh."
       actions={
@@ -67,38 +65,10 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
         </>
       }
     >
-      {tried && errs.length > 0 && (
-        <Alert tone="err" icon={null}>
-          {errs.map((e) => (
-            <div key={e}>{e}</div>
-          ))}
-        </Alert>
-      )}
       <div className="split an-form">
         <div className="field">
           <Label>Ảnh minh họa</Label>
-          <label className="upload an-upload" aria-busy={imageUpload.busy}>
-            <input
-              aria-label="Chọn ảnh minh họa"
-              type="file"
-              accept={IMAGE_ACCEPT}
-              disabled={imageUpload.busy}
-              onChange={async (e) => {
-                const input = e.currentTarget;
-                const file = input.files?.[0];
-                if (!file) return;
-                const url = await imageUpload.pick(file);
-                input.value = ""; // chọn lại đúng file cũ (sau khi gỡ) vẫn kích hoạt onChange
-                if (url) set("image", url);
-              }}
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}
-            {isImageUrl(f.image) && <img src={f.image!} alt="" />}
-            {f.image && !isImageUrl(f.image) && <div className="ph-doc">ẢNH HIỆN CÓ</div>}
-            <Icon name="image" />
-            <span>{imageUpload.busy ? "Đang tải lên…" : "PNG/JPG/WebP · tối đa 4 MB"}</span>
-          </label>
-          {f.image && <LinkButton onClick={() => set("image", null)}>Gỡ ảnh</LinkButton>}
+          <ImageUpload kind="announcement" value={f.image} onChange={(v) => set("image", v)} placeholder="ẢNH HIỆN CÓ" />
         </div>
         <FormGrid>
           <Field label="Loại" as="div">
@@ -112,14 +82,14 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
           <Field label="Thứ tự">
             <Input type="number" min={1} value={f.order} onChange={(e) => set("order", e.target.value)} />
           </Field>
-          <Field label="Tiêu đề" required full>
-            <Input value={f.title} onChange={(e) => set("title", e.target.value)} />
+          <Field label="Tiêu đề" required full error={show(titleErr)}>
+            <Input value={f.title} invalid={!!show(titleErr)} onChange={(e) => set("title", e.target.value)} />
           </Field>
           <Field label="Hiển thị" full as="div">
             <Switch on={f.visible} label={f.visible ? "Hiển thị ngay" : "Lưu ẩn"} onToggle={() => set("visible", !f.visible)} />
           </Field>
           {!n && (
-            <Field label="Thông báo đẩy" full as="div">
+            <Field label="Thông báo đẩy" full as="div" error={show(pushErr)}>
               <Switch
                 on={f.sendPush}
                 label={f.sendPush ? "Gửi tới máy của fan đang theo dõi giải" : "Không gửi"}
@@ -129,10 +99,9 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
           )}
         </FormGrid>
       </div>
-      <div className="field">
-        <Label hint="không bắt buộc nếu có ảnh">Nội dung</Label>
-        <Textarea className="an-text" aria-label="Nội dung thông báo" value={f.body} onChange={(e) => set("body", e.target.value)} />
-      </div>
+      <Field label="Nội dung" hint="không bắt buộc nếu có ảnh" error={show(bodyErr)}>
+        <Textarea className="an-text" value={f.body} aria-invalid={!!show(bodyErr)} onChange={(e) => set("body", e.target.value)} />
+      </Field>
     </Modal>
   );
 }

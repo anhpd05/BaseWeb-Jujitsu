@@ -23,7 +23,7 @@ export function ConfirmDialog({ open = true, title, eyebrow, body, confirmLabel,
       onClose={onClose}
       eyebrow={eyebrow}
       title={title}
-      note=""
+      size="sm"
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -36,7 +36,7 @@ export function ConfirmDialog({ open = true, title, eyebrow, body, confirmLabel,
       }
     >
       {body.map((p, i) => (
-        <p key={i} style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: "var(--ink2)" }}>
+        <p key={i} className="confirm-p">
           {p}
         </p>
       ))}

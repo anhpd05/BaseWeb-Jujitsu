@@ -3,6 +3,14 @@ import { pad2 } from "@/lib/format";
 // Live scoring model. The rules here are the MMA engine the legacy system uses; Jujitsu rules are not decided yet.
 
 export type Corner = "red" | "blue";
+/** Thứ tự hai góc ở mọi màn của khu chấm điểm: Đỏ trước (bên trái hoặc phía trên), Xanh sau. */
+export const CORNERS = ["red", "blue"] as const satisfies readonly Corner[];
+/** Tên góc đầy đủ ("Góc đỏ") dùng cho nhãn và aria-label; CSS tự in hoa khi cần. */
+export const CORNER_LABEL: Record<Corner, string> = { red: "Góc đỏ", blue: "Góc xanh" };
+/** Tên góc ngắn ("Đỏ") cho thẻ nhỏ và ô điểm. */
+export const CORNER_SHORT: Record<Corner, string> = { red: "Đỏ", blue: "Xanh" };
+/** Điểm một ô luôn in `đỏ:xanh`, đúng thứ tự CORNERS. */
+export const formatScore = (red: number | string, blue: number | string) => `${red}:${blue}`;
 /** Ba ghế giám định mỗi sàn (như JUDGE_SEAT_COUNT của venue). */
 export type JudgePos = "J1" | "J2" | "J3";
 export const JUDGE_POSITIONS: JudgePos[] = ["J1", "J2", "J3"];

@@ -87,7 +87,7 @@ describe("AthletesView", () => {
     renderView();
     const row = (await screen.findByText("Lê Văn Cường")).closest("tr")!;
 
-    await user.click(within(row).getByRole("button", { name: "Xóa" }));
+    await user.click(within(row).getByRole("button", { name: "Xóa Lê Văn Cường" }));
     await user.click(screen.getByRole("button", { name: "Xóa VĐV" }));
 
     expect(deleteAthlete).toHaveBeenCalledWith(3);
@@ -103,7 +103,7 @@ describe("AthletesView", () => {
     renderView();
     const row = (await screen.findByText("Nguyễn Văn An")).closest("tr")!;
 
-    await user.click(within(row).getByRole("button", { name: "Xóa" }));
+    await user.click(within(row).getByRole("button", { name: "Xóa Nguyễn Văn An" }));
     await user.click(screen.getByRole("button", { name: "Xóa VĐV" }));
 
     await vi.waitFor(() => expect(deleteAthlete).toHaveBeenCalledWith(1));

@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { hasAccessTokenCookie } from "@/lib/http";
-import { Alert, Button, Card, EmptyState } from "@/components/ui";
+import { Button, Card, EmptyState, LoadingState, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG, medalImage } from "@/lib/dai-hoi-assets";
 import { formatDate } from "@/lib/format";
-import { useResolvedPublicEvent, type ResolvedPublicEvent } from "../hooks";
+import { publicPageSeo } from "@/lib/seo";
+import { usePublicEvents, type ResolvedPublicEvent } from "../hooks";
 
+// Mục điều hướng của khán giả; trang giới thiệu giải không thuộc một mục cụ thể.
 export type PublicPageKey = "lich" | "bd" | "kq";
+// Đường dẫn và nhãn dùng chung trong thanh điều hướng, hero và các nút tắt.
 export const PUBLIC_PAGES: Record<PublicPageKey, { path: string; label: string }> = {
   lich: { path: "/lich-thi-dau", label: "Lịch thi đấu" },
   bd: { path: "/bang-dau", label: "Bảng đấu" },
@@ -23,21 +26,24 @@ export const withEvent = (path: string, eventId: string | null | undefined) => (
 // Cookie không phát sự kiện khi đổi; đọc lại mỗi lần vẽ là đủ cho thanh tiêu đề.
 const noSubscribe = () => () => {};
 
-/** Header of the spectator pages: Đại hội X emblem, page links, event switcher and the two staff exits. */
-export function PublicBar({ page }: { page: PublicPageKey }) {
+// Thanh đầu chung cho khán giả: nhận diện VIMMA, các trang của giải, bộ chọn giải và lối đăng nhập.
+function PublicBar({ page, eventId }: { page?: PublicPageKey; eventId: string | null }) {
   const router = useRouter();
-  const eventId = useSearchParams().get("eventId");
-  // Không có ?eventId thì trang đang hiện giải mặc định; ô chọn hiện đúng giải đó thay vì "Chưa chọn giải".
-  const { events, event } = useResolvedPublicEvent(eventId);
+  // Không có eventId thì trang đang hiện giải mặc định; ô chọn hiện đúng giải đó thay vì "Chưa chọn giải".
+  const { data: events, isError } = usePublicEvents();
+  const selected = eventId ?? events?.[0]?.id ?? "";
+  const options = events?.map((e) => ({ value: e.id, label: e.name })) ?? [];
+  if (!options.some((o) => o.value === selected)) {
+    const label = isError ? "Không tải được danh sách giải" : !events ? "Đang tải giải…" : options.length ? "Chọn giải khác" : "Chưa có giải công khai";
+    options.unshift({ value: selected, label });
+  }
   // Trang công khai không có AuthProvider: đọc cookie access token. Server không đọc được cookie JS nên coi như chưa đăng nhập.
   const signedIn = useSyncExternalStore(noSubscribe, hasAccessTokenCookie, () => false);
   return (
     <header className="pub-bar">
       <Link href={withEvent(PUBLIC_PAGES.lich.path, eventId)} className="pub-logo">
-        <span className="brand-chip">
-          {/* eslint-disable-next-line @next/next/no-img-element -- tiny static emblem, no resize needed */}
-          <img {...DAI_HOI_IMG.emblem} />
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- static brand icon (293px PNG) drawn at 38px */}
+        <img {...DAI_HOI_IMG.jujitsu} alt="" />
         <b>VIMMA</b>
       </Link>
       <nav className="pub-nav" aria-label="Các trang của giải">
@@ -48,31 +54,27 @@ export function PublicBar({ page }: { page: PublicPageKey }) {
         ))}
       </nav>
       <div className="pub-tools">
-        <select
-          className="inp pub-ev"
+        <Select
+          className="pub-ev"
           aria-label="Chọn giải"
-          value={eventId ?? event?.id ?? ""}
-          onChange={(e) => router.push(withEvent(PUBLIC_PAGES[page].path, e.target.value || null))}
-        >
-          {!events.length && <option value="">Chưa có giải công khai</option>}
-          {events.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.name}
-            </option>
-          ))}
-        </select>
-        <div className="pub-acts">
-          {/* Khán giả không có phiên: chỉ hiện Đăng nhập. Ẩn nút chỉ là giao diện, proxy vẫn chặn /btc khi chưa đăng nhập. */}
-          {signedIn ? (
-            <Button variant="ghost" icon="back" href="/btc/dash">
-              <span className="pub-btn-t">Về bàn điều hành</span>
-            </Button>
-          ) : (
-            <Button icon="key" href="/login">
-              Đăng nhập
-            </Button>
-          )}
-        </div>
+          value={selected}
+          disabled={!events?.length}
+          onChange={(e) => {
+            const id = e.target.value;
+            if (id) router.push(page ? withEvent(PUBLIC_PAGES[page].path, id) : `/giai/${encodeURIComponent(id)}`);
+          }}
+          options={options}
+        />
+        {/* Khán giả không có phiên: chỉ hiện Đăng nhập. Ẩn nút chỉ là giao diện, proxy vẫn chặn /btc khi chưa đăng nhập. */}
+        {signedIn ? (
+          <Button variant="ghost" icon="back" href="/btc/dash" className="pub-login">
+            Về bàn điều hành
+          </Button>
+        ) : (
+          <Button icon="key" href="/login" className="pub-login">
+            Đăng nhập
+          </Button>
+        )}
       </div>
     </header>
   );
@@ -91,10 +93,11 @@ export function SyncBox({ tick }: { tick: number }) {
   );
 }
 
-/** Navy hero of a spectator page: h1 = the page name, then the event, optional status badge and number strip. */
-export function PublicHero({ page, event, tick, status, stats }: {
-  page: PublicPageKey;
+// Băng tiêu đề: h1, giải đang xem hoặc mô tả; chỉ hiện trạng thái và số liệu khi có dữ liệu.
+export function PublicHero({ title, event, subtitle, tick, status, stats }: {
+  title: string;
   event?: { name: string; startTime: string; locationName: string };
+  subtitle?: string;
   /** Seconds since the page opened; omit to hide the auto-refresh box (notices). */
   tick?: number;
   status?: ReactNode;
@@ -105,13 +108,14 @@ export function PublicHero({ page, event, tick, status, stats }: {
       <div className="pub-wrap pb-hero">
         <div className="pb-hero-main">
           {status}
-          <h1 className="h1">{PUBLIC_PAGES[page].label}</h1>
+          <h1 className="h1">{title}</h1>
           {event && (
             <>
               <p className="pb-hero-ev">{event.name}</p>
               <p className="pb-hero-meta">{`${formatDate(event.startTime)} · ${event.locationName}`}</p>
             </>
           )}
+          {subtitle && <p className="pb-hero-meta">{subtitle}</p>}
         </div>
         {tick != null && <SyncBox tick={tick} />}
         {stats && (
@@ -129,6 +133,22 @@ export function PublicHero({ page, event, tick, status, stats }: {
   );
 }
 
+// Giữ tiêu đề và giới thiệu của trang trong lúc tải để cả khán giả và máy tìm kiếm biết nội dung trang.
+export function PublicLoading({ page, event }: { page: PublicPageKey; event?: { name: string; startTime: string; locationName: string } }) {
+  const { label, path } = PUBLIC_PAGES[page];
+  return (
+    <>
+      <PublicHero title={label} event={event} />
+      <div className="pub-wrap pb-body">
+        <Card>
+          <LoadingState label={`Đang tải ${label.toLowerCase()}…`} />
+          <p className="pb-load-note">{publicPageSeo(path).description}</p>
+        </Card>
+      </div>
+    </>
+  );
+}
+
 /** A page-level notice (no event, unknown event, not published yet…) under the normal hero, always with a way forward. */
 export function PublicNotice({ page, event, title, actions, children }: {
   page: PublicPageKey;
@@ -139,7 +159,7 @@ export function PublicNotice({ page, event, title, actions, children }: {
 }) {
   return (
     <>
-      <PublicHero page={page} event={event} />
+      <PublicHero title={PUBLIC_PAGES[page].label} event={event} />
       <div className="pub-wrap pb-body">
         <Card>
           <EmptyState title={title}>
@@ -152,7 +172,7 @@ export function PublicNotice({ page, event, title, actions, children }: {
   );
 }
 
-/** Notice for the event-level states shared by the three pages; null when an event is ready to show. */
+// Nội dung thay thế khi chưa tải xong, tải lỗi, không có giải công khai hoặc không tìm thấy giải.
 export function PublicEventNotice({ page, state }: { page: PublicPageKey; state: ResolvedPublicEvent }) {
   const { events, notFound, noEvent, loadFailed, retry } = state;
   const reload = (
@@ -193,22 +213,8 @@ export function PublicEventNotice({ page, state }: { page: PublicPageKey; state:
       </PublicNotice>
     );
   }
-  return null;
+  return <PublicLoading page={page} />;
 }
-
-/** Inline error for a section whose data failed to load. */
-export const PublicLoadError = ({ onRetry }: { onRetry: () => void }) => (
-  <Alert
-    tone="err"
-    action={
-      <Button size="sm" icon="refresh" onClick={onRetry}>
-        Thử lại
-      </Button>
-    }
-  >
-    Không tải được dữ liệu. Kiểm tra kết nối mạng rồi thử lại.
-  </Alert>
-);
 
 /** Medal picture of a rank; decorative, the rank or medal name always sits beside it. */
 export function PublicMedal({ rank, width, className }: { rank: 1 | 2 | 3; width: number; className?: string }) {
@@ -219,4 +225,18 @@ export function PublicMedal({ rank, width, className }: { rank: 1 | 2 | 3; width
   );
 }
 
-export const PublicPage = ({ children }: { children: ReactNode }) => <div className="pub theme-dai-hoi">{children}</div>;
+// Khung chung của lịch, bảng đấu, kết quả và trang giới thiệu; màn lịch có thêm biến thể nền.
+export function PublicPage({ page, eventId, children, className, theme }: {
+  page?: PublicPageKey;
+  eventId: string | null;
+  children: ReactNode;
+  className?: string;
+  theme?: "light" | "dark";
+}) {
+  return (
+    <div className={cn("pub theme-dai-hoi", className)} data-theme={theme}>
+      <PublicBar page={page} eventId={eventId} />
+      <main>{children}</main>
+    </div>
+  );
+}

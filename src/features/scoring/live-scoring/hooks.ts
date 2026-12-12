@@ -8,7 +8,7 @@ import { useDeskToken } from "@/lib/venue-desk";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import * as venue from "@/api/scoring/venue";
 import { breakRemaining, breakVisible, mainRemaining, medicalRemaining, mmss, scoringKey, STATUS_LABEL, takedownRemaining, tally, type LiveState } from "./model";
-import { connectVenue, getJudgeSession, nowMs, type VenueRole } from "./socket";
+import { connectVenue, getJudgeSession, nowMs, useVenueStatus, type VenueRole } from "./socket";
 import { useLive } from "./store";
 
 // Venue chạy trên chính laptop (localhost): gọi kể cả khi trình duyệt báo mất mạng, không để TanStack tạm dừng query.
@@ -86,35 +86,57 @@ const clockText = (l: LiveState, now: number) =>
   breakVisible(l, now);
 
 /**
- * Returns the match on the mat. Chế độ venue: id lấy từ snapshot socket. Backend giả: adopts the match currently
- * fighting on the mat on first use.
+ * Trạng thái nạp trận của màn: `loading` khi đang nối laptop sân hoặc đang tải trận, `error` khi tải trận lỗi, `retry` tải
+ * lại. Cả hai false mà chưa có trận nghĩa là sàn thật sự chưa mở trận nào.
  */
-export function useLiveMatch() {
+export interface IMatchGate {
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
+}
+
+/**
+ * Nạp trận đang đấu theo snapshot laptop sân; chế độ giả nạp trận hiện hành vào store trước khi hiện bảng điểm.
+ */
+function useLiveMatchQuery() {
   const matchId = useLive((s) => s.matchId);
   const adopt = useLive((s) => s.adopt);
-  const { data: current } = useQuery({
+  const currentQuery = useQuery({
     queryKey: ["venue", "current"],
     queryFn: venue.getCurrentMatchId,
     enabled: !matchId && !VENUE_MODE,
     staleTime: Infinity,
   });
+  const current = currentQuery.data;
   const id = matchId ?? current ?? null;
-  const { data: match } = useQuery({
+  const matchQuery = useQuery({
     queryKey: ["venue", "match", id],
     queryFn: () => venue.getVenueMatch(id!),
     enabled: !!id,
     networkMode: ALWAYS,
   });
+  const match = matchQuery.data;
   useEffect(() => {
     if (!matchId && current && match) adopt(current, match.bout);
   }, [matchId, current, match, adopt]);
-  return match;
+  // Chế độ venue: chưa nhận `state` đầu tiên từ laptop thì chưa biết sàn có trận hay không, không coi là "chưa có trận".
+  const waitingSnapshot = useVenueStatus((s) => VENUE_MODE && (s.link !== "online" || s.outbox === null));
+  const checkingCurrent = !matchId && !VENUE_MODE;
+  return {
+    match,
+    gate: {
+      // Chỉ chặn khi chưa có trận để hiện; đã có trận thì rớt socket hay refetch nền lỗi không thay bàn điều khiển bằng thẻ tải/lỗi.
+      loading: !match && (waitingSnapshot || (checkingCurrent && currentQuery.isPending) || (!!id && matchQuery.isPending)),
+      error: !match && ((checkingCurrent && currentQuery.isError) || (!!id && matchQuery.isError)),
+      retry: () => void (checkingCurrent && currentQuery.isError ? currentQuery.refetch() : matchQuery.refetch()),
+    } satisfies IMatchGate,
+  };
 }
 
-/** Everything the console, displays and tablets show about the running match, derived from the live state. */
+/** Trạng thái tải trận và dữ liệu thi đấu trực tiếp dùng cho bàn, giám định và các màn phụ. */
 export function useLiveCore() {
   const l = useLive();
-  const match = useLiveMatch();
+  const { match, gate } = useLiveMatchQuery();
   const subRunning = l.brk.on || l.td.on || l.med.red.on || l.med.blue.on || l.med.both.on;
   const now = useNow(l.status === "RUNNING" || subRunning, (t) => clockText(l, t));
   // Vừa bấm tạm dừng: giờ venue chốt có thể nhỉnh hơn số đang hiện vì lệch đồng hồ; giữ số nhỏ hơn để số không bật
@@ -132,7 +154,7 @@ export function useLiveCore() {
       core.clock = mmss(run.shown);
     }
   } else lastRun.current = null;
-  return { l, ...core };
+  return { l, gate, ...core };
 }
 
 export function deriveCore(l: LiveState, m: MatchDTO | undefined, now: number) {
@@ -188,6 +210,7 @@ export const useLiveStart = () =>
     networkMode: ALWAYS,
   });
 
+/** Tải thẻ sàn theo giải và ngày đã chọn; không gửi yêu cầu khi chưa có mã giải. */
 export const useMatCards = (eventId: string, day: number) =>
   useQuery({
     queryKey: ["venue", "mats", eventId, day],

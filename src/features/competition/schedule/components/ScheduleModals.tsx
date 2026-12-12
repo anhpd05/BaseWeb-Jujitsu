@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, Field, FormGrid, Help, Icon, Input, KeyValue, Label, LinkButton, Modal, Segmented, Select } from "@/components/ui";
+import { Alert, Badge, Button, ConfirmDialog, EmptyState, Field, FormGrid, Help, Icon, Input, KeyValue, Label, LinkButton, Modal, Segmented, Select } from "@/components/ui";
 import { MATCH_STATUS, type MatchDTO } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
@@ -16,6 +16,7 @@ const cancelBtn = (onClose: () => void) => (
   </Button>
 );
 
+/** Hộp thoại tạo sàn mới: chọn ngày dương lịch và giờ bắt đầu, sàn được thêm vào bản nháp. */
 export function AddSlotModal({ board, initialDate, onAdded, onClose }: { board: ScheduleBoard; initialDate: string; onAdded: (day: number, name: string) => void; onClose: () => void }) {
   const [date, setDate] = useState(initialDate);
   const [start, setStart] = useState("08:00");
@@ -68,8 +69,8 @@ export function EditSlotModal({ board, slot, started, onClose }: { board: Schedu
     <Modal
       open
       onClose={onClose}
-      eyebrow={`Ngày ${slot.day}`}
-      title={started ? `Đổi tên ${slot.name}` : `Sửa ${slot.name}`}
+      eyebrow={`${slot.name} · Ngày ${slot.day}`}
+      title={started ? "Đổi tên sàn" : "Sửa sàn"}
       note="Lưu vào bản nháp bảng xếp sàn."
       actions={
         <>
@@ -112,7 +113,7 @@ export function EditSlotModal({ board, slot, started, onClose }: { board: Schedu
         <Field label="Phút nghỉ giữa hai trận">
           <Input type="number" min={0} value={v.restMin} disabled={started} onChange={set("restMin")} />
         </Field>
-        <Field label="Delay (phút, cộng vào giờ mọi trận)">
+        <Field label="Trễ giờ (phút, cộng vào giờ mọi trận)">
           <Input type="number" value={v.delayMinutes} disabled={started} onChange={set("delayMinutes")} />
         </Field>
       </FormGrid>
@@ -120,6 +121,7 @@ export function EditSlotModal({ board, slot, started, onClose }: { board: Schedu
   );
 }
 
+/** Hộp thoại đổi ngày dương lịch của một ngày thi đấu, giữ nguyên giờ:phút từng sàn. */
 export function EditDayModal({ board, day, onDone, onClose }: { board: ScheduleBoard; day: { day: number; date: string }; onDone: (msg: string) => void; onClose: () => void }) {
   const [date, setDate] = useState(day.date);
   const mats = board.board?.slots.filter((s) => s.day === day.day).length ?? 0;
@@ -167,36 +169,26 @@ export function EditDayModal({ board, day, onDone, onClose }: { board: ScheduleB
   );
 }
 
+/** Xác nhận xóa một sàn khỏi bản nháp; các trận trên sàn trở về danh sách chưa xếp. */
 export function DeleteSlotModal({ board, slot, onDone, onClose }: { board: ScheduleBoard; slot: BoardSlot; onDone: (msg: string) => void; onClose: () => void }) {
   return (
-    <Modal
-      open
-      onClose={onClose}
-      eyebrow="Xóa sàn"
-      title={slot.name}
-      note=""
-      actions={
+    <ConfirmDialog
+      title="Xóa sàn"
+      eyebrow={slot.name}
+      danger
+      confirmLabel="Xóa sàn"
+      body={[
         <>
-          {cancelBtn(onClose)}
-          <Button
-            variant="danger"
-            fill
-            icon="trash"
-            onClick={() => {
-              board.ops.deleteSlot(slot.slotId);
-              onDone(`Đã xóa ${slot.name}. ${slot.queue.length} trận trở về danh sách chưa xếp.`);
-              onClose();
-            }}
-          >
-            Xóa sàn
-          </Button>
-        </>
-      }
-    >
-      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55 }}>
-        Sàn có <b>{slot.queue.length} trận</b>. Các trận này trở về danh sách chưa xếp và mất giờ dự kiến.
-      </p>
-    </Modal>
+          Sàn có <b>{slot.queue.length} trận</b>. Các trận này trở về danh sách chưa xếp và mất giờ dự kiến.
+        </>,
+      ]}
+      onConfirm={() => {
+        board.ops.deleteSlot(slot.slotId);
+        onDone(`Đã xóa ${slot.name}. ${slot.queue.length} trận trở về danh sách chưa xếp.`);
+        onClose();
+      }}
+      onClose={onClose}
+    />
   );
 }
 
@@ -208,8 +200,8 @@ export function ProtectedSlotModal({ slot, byId, onClose }: { slot: BoardSlot; b
       open
       onClose={onClose}
       size="md"
-      eyebrow="Không thể thay đổi"
-      title={`${slot.name} có trận đã/đang đấu`}
+      eyebrow={slot.name}
+      title="Sàn có trận đã hoặc đang đấu"
       note=""
       actions={
         <Button variant="dark" onClick={onClose}>
@@ -223,7 +215,7 @@ export function ProtectedSlotModal({ slot, byId, onClose }: { slot: BoardSlot; b
       <div className="card">
         {locked.map((m) => (
           <div key={m.id} className="lrow">
-            <b style={{ width: 56 }}>#{m.bout}</b>
+            <b className="sc-bout">#{m.bout}</b>
             <span className="grow">
               {m.categoryName} · {m.roundLabel}
             </span>
@@ -284,7 +276,7 @@ function rrCategories(opts: RoundOption[]) {
 
 function RoundOptionItem({ o, compact, checked, onToggle }: { o: RoundOption; compact?: boolean; checked: boolean; onToggle: () => void }) {
   return (
-    <label className={cn("rp-opt", compact && "compact", checked && "on", o.full && "full", o.draft && "pending-draw")}>
+    <label className={cn("rp-opt", compact && "is-compact", checked && "is-on", o.full && "is-full", o.draft && "is-pending")}>
       {o.full ? <Icon name="check" /> : <input type="checkbox" checked={checked} disabled={o.draft} onChange={onToggle} />}
       <span className="rp-tx">
         <b>{compact ? o.first.roundLabel : o.first.categoryName}</b>
@@ -360,8 +352,8 @@ export function AssignRoundsModal({ board, slot, matches, onDone, onClose }: { b
       open
       onClose={onClose}
       size="lg"
-      eyebrow={`Ngày ${slot.day}`}
-      title={`Sửa nội dung ${slot.name}`}
+      eyebrow={`${slot.name} · Ngày ${slot.day}`}
+      title="Sửa nội dung sàn"
       note={`Đã chọn ${picked.size} vòng`}
       actions={
         <>
@@ -472,14 +464,10 @@ export function AutoAssignModal({ board, day, days, matches, onClose }: { board:
         <div className="split even">
           <div className="stack">
             <Label>Vòng chưa xếp</Label>
-            {groups.length === 0 && (
-              <div className="empty" style={{ padding: 16 }}>
-                Không còn trận công khai nào chưa xếp.
-              </div>
-            )}
-            <div className="card" style={{ maxHeight: 340, overflowY: "auto" }}>
+            {groups.length === 0 && <EmptyState>Không còn trận công khai nào chưa xếp.</EmptyState>}
+            <div className="card sc-pick">
               {groups.map((g) => (
-                <label key={g.key} className="lrow check" style={{ cursor: "pointer" }}>
+                <label key={g.key} className="lrow check">
                   <input
                     type="checkbox"
                     checked={picked.has(g.key)}
@@ -543,7 +531,7 @@ export function AutoAssignModal({ board, day, days, matches, onClose }: { board:
       {result && (
         <>
           <Alert tone="ok">
-            <b>Đã xếp {result.placed} trận vào bản nháp.</b> Kiểm tra bảng rồi bấm Lưu bảng và Chốt lịch.
+            <b>Đã xếp {result.placed} trận vào bản nháp.</b> Kiểm tra bảng rồi bấm Lưu nháp và Chốt lịch.
           </Alert>
           {result.warns.map((w) => (
             <Alert key={w} tone="warn">
@@ -618,7 +606,7 @@ export function PublishModal({ board, day, daysCount, matches, onPublished, onCl
         ]}
       />
       {board.dirty > 0 && <Alert tone="warn">Còn {board.dirty} thay đổi chưa lưu — chốt lịch sẽ dùng trạng thái hiện tại của bảng.</Alert>}
-      <Help>Ghế trọng tài/roster sàn có thể cần kiểm tra lại sau khi chốt.</Help>
+      <Help>Sau khi chốt, kiểm tra lại phân công trọng tài của từng sàn.</Help>
     </Modal>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, Card, Help, Icon, LinkButton, Modal, SearchInput, WarnChip } from "@/components/ui";
+import { Alert, Badge, Button, Card, ErrorState, Field, Help, Icon, LinkButton, LoadingState, Modal, SearchInput, WarnChip } from "@/components/ui";
 import { AthleteFormModal, useAthletes } from "@/features/competition/athletes";
 import { ageRange, type CategorySummary } from "@/features/competition/categories";
 import { cn } from "@/lib/cn";
@@ -10,21 +10,27 @@ import { useAthleteEntries, useRegisterIndividual } from "../entry-hooks";
 import { STATUS_BADGE } from "../model";
 import { RegistrationStatusBadge } from "./RegistrationStatusBadge";
 
-/** BTC registers one athlete of the chosen club into an individual category. Warns (never blocks) when the athlete has other entries. */
-export function RegisterIndividualModal({ eventId, eventStart, unitId, categories, onClose }: {
+/** BTC nhập đăng ký cá nhân cho VĐV của CLB, có cảnh báo khi VĐV đã đăng ký nội dung khác. */
+export function RegisterIndividualModal({ eventId, eventStart, unitId, clubName, categories, onClose }: {
   eventId: string;
   eventStart: string;
   unitId: number;
+  clubName: string;
   categories: CategorySummary[];
   onClose: () => void;
 }) {
-  const { data: athletes = [] } = useAthletes(unitId);
-  const { data: entries = [] } = useAthleteEntries(eventId, unitId);
+  const athletesQ = useAthletes(unitId);
+  const entriesQ = useAthleteEntries(eventId, unitId);
+  const { data: athletes = [] } = athletesQ;
+  const { data: entries = [] } = entriesQ;
+  const loading = athletesQ.isPending || entriesQ.isPending;
+  const failed = athletesQ.isError || entriesQ.isError;
   const register = useRegisterIndividual();
   const [catQ, setCatQ] = useState("");
   const [athQ, setAthQ] = useState("");
   const [catId, setCatId] = useState("");
   const [athId, setAthId] = useState<number | null>(null);
+  const [tried, setTried] = useState(false);
   const [stage, setStage] = useState<"pick" | "health" | "newAthlete">("pick");
 
   const individual = categories.filter((c) => c.type === "INDIVIDUAL");
@@ -49,7 +55,12 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, categorie
       { onSuccess: onClose },
     );
   };
-  const submit = () => (others.length ? setStage("health") : send());
+  const submit = () => {
+    setTried(true);
+    if (!cat || !ath) return;
+    if (others.length) setStage("health");
+    else send();
+  };
 
   if (stage === "newAthlete")
     return (
@@ -71,8 +82,8 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, categorie
       <Modal
         open
         onClose={onClose}
-        eyebrow="Cảnh báo sức khỏe"
-        title="VĐV đăng ký nhiều nội dung"
+        eyebrow={`${ath.fullName} · ${clubName}`}
+        title="Cảnh báo sức khỏe: nhiều nội dung"
         note="Đây là cảnh báo, không chặn đăng ký."
         actions={
           <>
@@ -85,7 +96,7 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, categorie
           </>
         }
       >
-        <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55 }}>
+        <p className="rg-lead">
           <b>{ath.fullName}</b> đã có hồ sơ ở nội dung khác trong giải. Khuyến nghị mỗi VĐV thi một nội dung để đảm bảo sức khỏe.
         </p>
         <Card>
@@ -110,8 +121,8 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, categorie
       open
       onClose={onClose}
       size="lg"
-      eyebrow="Đăng ký cá nhân"
-      title="Chọn hạng thi đấu và VĐV"
+      eyebrow={clubName}
+      title="Đăng ký cá nhân"
       note={
         <>
           <b>{cat && ath ? `${ath.fullName} → ${cat.name}` : "Chọn hạng thi đấu và VĐV"}</b>
@@ -123,71 +134,76 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, categorie
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="primary" disabled={!cat || !ath} loading={register.isPending} loadingText="Đang lưu…" onClick={submit}>
+          <Button variant="primary" disabled={loading || failed} loading={register.isPending} loadingText="Đang lưu…" onClick={submit}>
             Nhập đăng ký
           </Button>
         </>
       }
     >
+      {failed ? <ErrorState what="hồ sơ VĐV của CLB" onRetry={() => {
+        if (athletesQ.isError) athletesQ.refetch();
+        if (entriesQ.isError) entriesQ.refetch();
+      }} /> : loading ? <LoadingState label="Đang tải hồ sơ VĐV của CLB…" /> : (<>
       {individual.length === 0 && <Alert tone="warn">Giải chưa cấu hình hạng mục cá nhân. Cấu hình nội dung trước khi nhập đăng ký.</Alert>}
       <div className="split even">
-        <div className="stack">
-          <span className="lbl">1 · Hạng thi đấu</span>
-          <SearchInput value={catQ} onChange={(e) => setCatQ(e.target.value)} placeholder="Tìm loại hình, kg, tên nội dung" />
-          <div className="stack" style={{ gap: 6, maxHeight: 380, overflowY: "auto" }}>
+        <Field as="div" label="1 · Hạng thi đấu" error={tried && !cat ? "Chọn hạng thi đấu." : undefined}>
+          <SearchInput aria-label="Tìm hạng thi đấu" value={catQ} onChange={(e) => setCatQ(e.target.value)} placeholder="Tìm loại hình, kg, tên nội dung" />
+          <div className="stack rg-picklist">
             {catRows.map((c) => (
               <button
                 key={c.id}
                 type="button"
-                className={cn("chip", c.id === catId && "on", c.isLocked && "dis")}
-                style={{ textAlign: "left", display: "flex", alignItems: "center", gap: 10, padding: "10px 12px" }}
+                aria-pressed={c.id === catId}
+                disabled={c.isLocked}
+                className={cn("chip rg-pick", c.id === catId && "on")}
                 onClick={() => {
-                  if (c.isLocked) return;
                   setCatId(c.id);
                   setAthId(null);
                 }}
               >
                 <span className="tagk">{c.kg ? `${c.kg}kg` : "DUO"}</span>
                 <span className="grow">
-                  <b style={{ fontSize: 13 }}>{c.name}</b>
-                  <div style={{ fontSize: 11.5, fontWeight: 500, opacity: 0.8 }}>
+                  <b>{c.name}</b>
+                  <div className="rg-pick-sub">
                     {c.disciplineName} · {genderLabel(c.gender)} · {ageRange(c.ageMin, c.ageMax)}
                   </div>
                 </span>
                 {c.isLocked && (
-                  <span className="badge">
+                  <Badge tone="outline">
                     <Icon name="lockSm" />
                     Đã khóa
-                  </span>
+                  </Badge>
                 )}
               </button>
             ))}
           </div>
-        </div>
-        <div className="stack">
-          <div className="row sb">
-            <span className="lbl">2 · VĐV của CLB</span>
+        </Field>
+        <Field as="div" label={
+          <span className="row sb">
+            2 · VĐV của CLB
             <LinkButton icon="plus" onClick={() => setStage("newAthlete")}>
               Tạo VĐV mới
             </LinkButton>
-          </div>
-          <SearchInput value={athQ} onChange={(e) => setAthQ(e.target.value)} placeholder="Tìm tên VĐV" />
+          </span>
+        } error={tried && !ath ? "Chọn VĐV để đăng ký." : undefined}>
+          <SearchInput aria-label="Tìm VĐV" value={athQ} onChange={(e) => setAthQ(e.target.value)} placeholder="Tìm tên VĐV" />
           {!cat && <Help>Chọn hạng thi đấu trước để kiểm tra VĐV hợp lệ.</Help>}
-          <div className="stack" style={{ gap: 6, maxHeight: 380, overflowY: "auto" }}>
+          <div className="stack rg-picklist">
             {athRows.map(({ a, taken, wrongGender, outAge, age, disabled }) => (
               <button
                 key={a.id}
                 type="button"
-                className={cn("chip", a.id === athId && "on", disabled && "dis")}
-                style={{ textAlign: "left", display: "flex", alignItems: "center", gap: 10, padding: "8px 10px" }}
-                onClick={() => !disabled && setAthId(a.id)}
+                aria-pressed={a.id === athId}
+                disabled={disabled}
+                className={cn("chip rg-pick is-athlete", a.id === athId && "on")}
+                onClick={() => setAthId(a.id)}
               >
-                <span className="av" style={{ width: 30, height: 30 }}>
+                <span className="av" aria-hidden="true">
                   {initials(a.fullName)}
                 </span>
                 <span className="grow">
-                  <b style={{ fontSize: 13 }}>{a.fullName}</b>
-                  <div style={{ fontSize: 11.5, fontWeight: 500, opacity: 0.8 }}>
+                  <b>{a.fullName}</b>
+                  <div className="rg-pick-sub">
                     {a.dob ? `${formatDate(a.dob)} · ${age} tuổi` : "Thiếu ngày sinh"} · {genderLabel(a.gender)}
                   </div>
                 </span>
@@ -197,8 +213,9 @@ export function RegisterIndividualModal({ eventId, eventStart, unitId, categorie
               </button>
             ))}
           </div>
-        </div>
+        </Field>
       </div>
+      </>)}
     </Modal>
   );
 }

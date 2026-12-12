@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import { Button, Field, FormGrid, Input, Modal, Switch, Textarea } from "@/components/ui";
-import { useToast } from "@/store/toast";
 import type { DisciplineSummary } from "@/api/competition/categories";
 import { useSaveDiscipline } from "../hooks";
 
+/** Tạo hoặc sửa loại hình thi đấu trong danh mục, báo lỗi tại trường thiếu thông tin. */
 export function DisciplineFormModal({ discipline: d, nextOrder, onClose }: { discipline?: DisciplineSummary; nextOrder: number; onClose: () => void }) {
-  const toast = useToast();
   const save = useSaveDiscipline();
   const [f, setF] = useState({
     code: d?.code ?? "",
@@ -19,8 +18,11 @@ export function DisciplineFormModal({ discipline: d, nextOrder, onClose }: { dis
   });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
 
+  const [tried, setTried] = useState(false);
+  const codeMissing = !f.code.trim();
+  const nameMissing = !f.name.trim();
   const submit = () => {
-    if (!f.code.trim() || !f.name.trim()) return toast("Cần nhập Code và Tên tiếng Việt.", "err");
+    if (codeMissing || nameMissing) return setTried(true);
     save.mutate(
       { id: d?.id ?? null, input: { code: f.code, name: f.name, shortCode: f.shortCode, description: f.description, displayOrder: +f.order, isActive: f.isActive } },
       { onSuccess: onClose },
@@ -32,7 +34,7 @@ export function DisciplineFormModal({ discipline: d, nextOrder, onClose }: { dis
       open
       onClose={onClose}
       size="md"
-      eyebrow="Loại hình thi đấu"
+      eyebrow={d?.name ?? "Loại hình thi đấu"}
       title={d ? "Sửa loại hình" : "Thêm loại hình"}
       note=""
       actions={
@@ -47,20 +49,20 @@ export function DisciplineFormModal({ discipline: d, nextOrder, onClose }: { dis
       }
     >
       <FormGrid>
-        <Field label="Code" required>
-          <Input className="mono" value={f.code} onChange={set("code")} placeholder="NE_WAZA" />
+        <Field label="Mã loại hình" required error={tried && codeMissing ? "Nhập mã loại hình." : undefined}>
+          <Input className="mono" invalid={tried && codeMissing} value={f.code} onChange={set("code")} placeholder="NE_WAZA" />
         </Field>
-        <Field label="Tên tiếng Việt" required>
-          <Input value={f.name} onChange={set("name")} />
+        <Field label="Tên tiếng Việt" required error={tried && nameMissing ? "Nhập tên loại hình." : undefined}>
+          <Input invalid={tried && nameMissing} value={f.name} onChange={set("name")} />
         </Field>
-        <Field label="Tên viết tắt (short code)">
+        <Field label="Tên viết tắt">
           <Input value={f.shortCode} onChange={set("shortCode")} placeholder="NW" />
         </Field>
         <Field label="Thứ tự hiển thị">
           <Input type="number" value={f.order} onChange={set("order")} />
         </Field>
         <Field label="Mô tả" full>
-          <Textarea style={{ minHeight: 80 }} value={f.description} onChange={set("description")} />
+          <Textarea rows={3} value={f.description} onChange={set("description")} />
         </Field>
         <Field label="Trạng thái" as="div">
           <Switch on={f.isActive} label={f.isActive ? "Đang bật" : "Đang tắt"} onToggle={() => setF((x) => ({ ...x, isActive: !x.isActive }))} />

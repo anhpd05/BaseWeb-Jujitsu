@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Button } from "./Button";
+import { Card } from "./Card";
 import { Icon, type IconName } from "./Icon";
 
 const ALERT_ICON: Record<"info" | "warn" | "err" | "ok", IconName> = { info: "info", warn: "alert", err: "alert", ok: "ok" };
@@ -31,6 +33,38 @@ export function EmptyState({ title, children }: { title?: string; children?: Rea
       {title && <div className="t">{title}</div>}
       {children}
     </div>
+  );
+}
+
+// Nội dung chính đang tải: đặt trong Card (thay bảng/lưới) để PageHeader vẫn hiện, không để trang trắng hay báo "chưa có"
+// khi dữ liệu chưa về. role="status" để trình đọc màn hình báo đang tải.
+export function LoadingState({ label = "Đang tải dữ liệu…" }: { label?: string }) {
+  return (
+    <div className="empty is-loading" role="status" aria-live="polite">
+      <span className="spin" aria-hidden="true" />
+      {label}
+    </div>
+  );
+}
+
+// Không tải được nội dung chính: thẻ báo lỗi một câu và nút Thử lại (gọi refetch). `what` là thứ không tải được
+// ("danh sách VĐV"); `children` thay cả câu khi cần nói rõ hơn (id sai, đã bị xóa).
+export function ErrorState({ what = "dữ liệu", onRetry, children }: { what?: string; onRetry?: () => void; children?: ReactNode }) {
+  return (
+    <Card>
+      <Alert
+        tone="err"
+        action={
+          onRetry && (
+            <Button size="sm" icon="refresh" onClick={onRetry}>
+              Thử lại
+            </Button>
+          )
+        }
+      >
+        {children ?? <>Không tải được {what}. Kiểm tra kết nối rồi thử lại.</>}
+      </Alert>
+    </Card>
   );
 }
 

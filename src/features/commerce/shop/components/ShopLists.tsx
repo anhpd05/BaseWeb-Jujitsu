@@ -8,9 +8,8 @@ import { useCan } from "@/context/AuthContext";
 import { useToast } from "@/store/toast";
 import { downloadCsv } from "@/lib/csv";
 import { AdminList } from "@/components/patterns";
-import { formatDate, formatDateTime } from "@/lib/format";
-import { hasPermission, PERMS } from "@/lib/permissions";
-import { useAuth } from "@/context/AuthContext";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
+import { PERMS } from "@/lib/permissions";
 import type { Order, OrderStatus, Product } from "@/api/commerce/shop";
 import { useOrderAction, useOrders, useProducts } from "../hooks";
 import { CANCELLED_BY_LABEL, LOW_STOCK, money, ORDER_STATUS, orderStatus, PRODUCT_TAG, productTag, REVENUE_STATUSES } from "../model";
@@ -28,7 +27,7 @@ function StockMeter({ p }: { p: Product }) {
   const low = stock <= LOW_STOCK;
   return (
     <span className={`sh-stock${low ? " is-short" : out ? " is-warn" : ""}`}>
-      <b>{stock.toLocaleString("vi-VN")}</b>
+      <b>{formatNumber(stock)}</b>
       <span className="sh-bar" aria-hidden>
         <i style={{ width: `${Math.min(100, (stock / 50) * 100)}%` }} />
       </span>
@@ -170,7 +169,7 @@ export function ProductsList() {
           ["Sản phẩm", all.length, "ink"],
           ["Đang bán", all.filter((p) => p.active).length, "green"],
           ["Đã bán", all.reduce((n, p) => n + p.sold, 0), "blue"],
-          ["Lượt xem", all.reduce((n, p) => n + p.views, 0).toLocaleString("vi-VN"), "gold"],
+          ["Lượt xem", formatNumber(all.reduce((n, p) => n + p.views, 0)), "gold"],
         ]}
         cols={["Sản phẩm", { label: "Giá", r: true }, { label: "Đã bán", r: true }, { label: "Lượt xem", r: true }, { label: "Tồn kho", r: true }, "Trạng thái", { label: "Cập nhật", r: true }]}
         minWidth={960}
@@ -193,7 +192,7 @@ export function ProductsList() {
               },
               { t: <span className="sh-price">{money(p.price)}</span>, s: p.display > p.price ? <span className="sh-was">{money(p.display)}</span> : undefined },
               { t: String(p.sold), num: true },
-              { t: p.views.toLocaleString("vi-VN"), num: true },
+              { t: formatNumber(p.views), num: true },
               { t: <StockMeter p={p} /> },
               { badge: [p.active ? { label: "Đang bán", tone: "ok" as const } : { label: "Ngừng bán", tone: "neutral" as const }, ...(label ? [label] : [])] },
               formatDate(p.updated),
@@ -223,7 +222,7 @@ export function ProductsList() {
                   <StockMeter p={p} />
                   <span className="sh-meta">
                     <span>{p.sold} đã bán</span>
-                    <span>{p.views.toLocaleString("vi-VN")} lượt xem</span>
+                    <span>{formatNumber(p.views)} lượt xem</span>
                     <span>{p.variants.length} biến thể</span>
                   </span>
                 </span>
@@ -242,8 +241,7 @@ export function ProductsList() {
 /** Cửa hàng · Đơn hàng: lọc theo trạng thái, tìm theo mã / khách, xuất CSV; bấm dòng để xử lý đơn. */
 export function OrdersList() {
   const router = useRouter();
-  const { user } = useAuth();
-  const canApprove = hasPermission(user, "ORDERS_APPROVE");
+  const canApprove = useCan("ORDERS_APPROVE");
   const { data: all = [], isLoading, isError, refetch } = useOrders();
   const [q, setQ] = useState("");
   const [st, setSt] = useState<OrderStatus | "all">("all");

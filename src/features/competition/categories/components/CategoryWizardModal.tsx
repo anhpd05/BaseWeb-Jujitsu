@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Chips, Help, Icon, IconButton, Input, KeyValue, Label, Modal, Segmented, Steps } from "@/components/ui";
+import { Alert, Button, Card, CardFooter, Chips, Help, Icon, IconButton, Input, KeyValue, Label, Modal, Segmented, Steps, Table } from "@/components/ui";
 import type { AgePreset } from "@/types/domain";
 import type { DisciplineSummary } from "@/api/competition/categories";
 import { useCreateCategories } from "../hooks";
@@ -19,7 +19,7 @@ const KG_PRESETS: Record<"M" | "F", Record<AgePreset, number[]>> = {
 
 const STEPS = ["Loại hình", "Giới tính", "Lứa tuổi", "Hạng cân", "Xác nhận"];
 
-/** Creates several categories at once: discipline × gender × age group × a list of weight classes. */
+/** Tạo nhiều nội dung từ loại hình, giới tính, lứa tuổi và danh sách hạng cân. */
 export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId: string; disciplines: DisciplineSummary[]; onClose: () => void }) {
   const create = useCreateCategories();
   const [step, setStep] = useState(0);
@@ -67,8 +67,8 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
       open
       onClose={onClose}
       size="lg"
-      eyebrow="Tạo nội dung hàng loạt"
-      title="Wizard nội dung"
+      eyebrow={d?.name ?? "Hạng cân & Nội dung"}
+      title="Tạo nội dung hàng loạt"
       footerStart={
         step > 0 && (
           <Button variant="ghost" icon="back" onClick={() => setStep(step - 1)}>
@@ -76,7 +76,7 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
           </Button>
         )
       }
-      note=""
+      note={!valid ? ["Chọn loại hình thi đấu.", "Chọn giới tính.", "", "Nhập hạng cân hợp lệ cho mỗi dòng."][step] : undefined}
       actions={
         <>
           {step < 4 && (
@@ -87,7 +87,7 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
           )}
           {step === 4 && (
             <>
-              <Button variant="ghost" onClick={() => submit(true)}>
+              <Button variant="ghost" loading={create.isPending} loadingText="Đang tạo…" onClick={() => submit(true)}>
                 Tạo rồi tiếp tục
               </Button>
               <Button variant="primary" loading={create.isPending} loadingText="Đang tạo…" onClick={() => submit(false)}>
@@ -102,22 +102,20 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
 
       {step === 0 && (
         <>
-          <div className="grid-cards" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))" }}>
+          <div className="wt-wizard-options">
             {disciplines
               .filter((x) => x.isActive)
               .map((x) => (
-                <button
+                <Button
                   key={x.id}
-                  type="button"
-                  className={`chip ${x.id === discId ? "on" : ""}`}
-                  style={{ textAlign: "left", padding: 14, display: "flex", flexDirection: "column", gap: 4 }}
+                  className="wt-wizard-option"
+                  variant={x.id === discId ? "dark" : "default"}
+                  aria-pressed={x.id === discId}
                   onClick={() => setDiscId(x.id)}
                 >
-                  <b style={{ fontSize: 15 }}>
-                    {x.name} · {x.shortCode}
-                  </b>
-                  <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.85 }}>{x.description}</span>
-                </button>
+                  <b>{x.name} · {x.shortCode}</b>
+                  <small>{x.description}</small>
+                </Button>
               ))}
           </div>
           <Help>Chỉ hiện loại hình đang bật.</Help>
@@ -126,8 +124,9 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
 
       {step === 1 && (
         <>
-          <div style={{ maxWidth: 420 }}>
+          <div className="wt-wizard-fields">
             <Segmented<WizGender>
+              label="Giới tính"
               value={gender}
               onChange={setGender}
               options={[
@@ -138,7 +137,7 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
             />
           </div>
           <Alert tone="info">
-            Hỗn hợp áp dụng cho <b>Duo System</b> — nội dung tạo ra là dạng đội (TEAM), không gửi trường giới tính.
+            Chọn hỗn hợp để tạo nội dung thi đấu theo đội cho <b>Duo System</b>.
           </Alert>
         </>
       )}
@@ -146,7 +145,7 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
       {step === 2 && (
         <>
           <div className="field">
-            <Label>Chọn một preset</Label>
+            <Label>Chọn nhóm tuổi</Label>
             <Chips<AgePreset | "">
               value={preset}
               onChange={(k) => {
@@ -157,7 +156,7 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
               options={(["U14", "U16", "U18", "O18"] as const).map((k) => ({ value: k, label: k }))}
             />
           </div>
-          <div className="fgrid" style={{ maxWidth: 420 }}>
+          <div className="fgrid wt-wizard-fields">
             <label className="field">
               <Label>Hoặc tuổi từ</Label>
               <Input type="number" value={ageMin} onChange={(e) => (setAgeMin(e.target.value), setPreset(""))} />
@@ -168,8 +167,8 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
             </label>
           </div>
           <Help>
-            Preset và tuổi tùy chỉnh loại trừ nhau.{" "}
-            {preset ? `Preset ${preset} · ${ageRange(amin, amax)}` : amin == null && amax == null ? "Bỏ trống: không giới hạn tuổi" : `Tùy chỉnh · ${ageRange(amin, amax)}`}.
+            Chọn nhóm tuổi có sẵn hoặc nhập giới hạn tuổi.{" "}
+            {preset ? `${preset} · ${ageRange(amin, amax)}` : amin == null && amax == null ? "Bỏ trống: không giới hạn tuổi" : `Tùy chỉnh · ${ageRange(amin, amax)}`}.
           </Help>
         </>
       )}
@@ -202,12 +201,11 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
             </div>
           </div>
           {gender === "X" && <Help>Duo System có thể để trống hạng cân.</Help>}
-          <div className="card">
-            <div className="tw">
-              <table className="tbl">
+          <Card>
+            <Table minWidth={460} className="wt-wizard-table">
                 <thead>
                   <tr>
-                    <th style={{ width: 140 }}>Kg</th>
+                    <th className="wt-wizard-kg">Hạng cân (kg)</th>
                     <th>Tên sẽ tạo</th>
                     <th>Mã</th>
                     <th />
@@ -217,22 +215,21 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
                   {rows.map((r, i) => (
                     <tr key={i}>
                       <td>
-                        <Input style={{ height: 34 }} value={r.kg} onChange={(e) => setKgs(kgs.map((k, j) => (j === i ? e.target.value : k)))} placeholder="VD: 62" />
+                        <Input aria-label={`Hạng cân dòng ${i + 1}`} invalid={!!r.kg && gender !== "X" && !/^\+?\d+(\.\d+)?$/.test(r.kg.trim())} value={r.kg} onChange={(e) => setKgs(kgs.map((k, j) => (j === i ? e.target.value : k)))} placeholder="VD: 62" />
                       </td>
-                      <td style={{ fontWeight: 600 }}>{r.name}</td>
+                      <td><b>{r.name}</b></td>
                       <td className="mono">{r.code}</td>
                       <td className="r">{kgs.length > 1 && <IconButton icon="x" label="Xóa dòng" tone="red" onClick={() => setKgs(kgs.filter((_, j) => j !== i))} />}</td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
-            <div className="card-f">
+            </Table>
+            <CardFooter>
               <span>
                 Tổng sẽ tạo: <b>{rows.length} nội dung</b>
               </span>
-            </div>
-          </div>
+            </CardFooter>
+          </Card>
           <Help>Sức chứa nhập sau ở màn Sửa nội dung — dòng hạng hiện chỉ nhận kg.</Help>
         </>
       )}
@@ -244,15 +241,15 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
               ["Loại hình", d?.name ?? "—"],
               ["Giới tính", gender ? gl : "—"],
               ["Lứa tuổi", ageLabel || "Không giới hạn tuổi"],
-              ["Hình thức", gender === "X" ? "Đội (TEAM) · Duo System" : "Cá nhân (INDIVIDUAL)"],
-              ["Thể thức", "SINGLE_ELIMINATION (mặc định)"],
+              ["Hình thức", gender === "X" ? "Đội · Duo System" : "Cá nhân"],
+              ["Thể thức", "Loại trực tiếp (mặc định)"],
               ["Số nội dung", <b key="n">{rows.length}</b>],
             ]}
           />
           <div className="card">
             {rows.map((r, i) => (
               <div key={i} className="lrow">
-                <span className="mono" style={{ width: 90 }}>
+                <span className="mono wt-wizard-code">
                   {r.code}
                 </span>
                 <b>{r.name}</b>
@@ -260,7 +257,7 @@ export function CategoryWizardModal({ eventId, disciplines, onClose }: { eventId
             ))}
           </div>
           <Alert tone="warn">
-            Tên, mã và thể thức theo cách hệ thống hiện tạo — <b>chưa phải xác nhận luật Jujitsu</b>.
+            Kiểm tra tên, mã và thể thức trước khi tạo nội dung.
           </Alert>
         </>
       )}

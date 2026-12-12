@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Card, ConfirmDialog, EmptyState, PageHeader, Select, Tabs } from "@/components/ui";
+import { Alert, Button, Card, ConfirmDialog, EmptyState, ErrorState, FilterBar, FilterItem, LoadingState, PageHeader, Select, Tabs } from "@/components/ui";
 import { EventStatusBadge, useCurrentEvent, useEndEvent, useEvents } from "@/features/competition/events";
 import { Access } from "@/components/layout/Access";
+import { useCan } from "@/context/AuthContext";
 import { PERMS } from "@/lib/permissions";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { useDays } from "@/features/competition/matches";
@@ -13,140 +14,153 @@ import { useMatCards, useVenueContext } from "../hooks";
 import { EnterScoreModal } from "./EnterScoreModal";
 import { MatCardsGrid, MatsTimeline } from "./MatCardsGrid";
 
-/**
- * HJ-01 · Chọn giải & sàn: pick the event, competition day and mat to run. Only the schedule BTC published is accepted.
- * Chế độ venue: giải và ngày là của gói ngày trên laptop, không hỏi cloud (mất Internet vẫn mở được).
- */
+/** Chọn giải, ngày và sàn từ lịch đã công bố; laptop sân dùng lịch thi đấu đã đồng bộ. */
 export function TournamentsView() {
   return VENUE_MODE ? <VenueTournaments /> : <CloudTournaments />;
 }
 
-const enterScoring = "/headjudge/scoreSystem";
+const ENTER_SCORING = "/headjudge/scoreSystem";
 
 function VenueTournaments() {
   const router = useRouter();
-  const { data: context, isPending } = useVenueContext();
-  const { data: mats = [] } = useMatCards(context?.eventId ?? "", context?.day ?? 1);
+  const contextQuery = useVenueContext();
+  const context = contextQuery.data;
+  const mats = useMatCards(context?.eventId ?? "", context?.day ?? 1);
   const [entering, setEntering] = useState<string | null>(null);
-  if (!context)
-    return isPending ? null : (
-      <>
-        <PageHeader eyebrow="Vận hành · Laptop sân" title="Chọn sàn" subtitle="Laptop chưa có gói ngày thi đấu." />
-        <Card>
-          <EmptyState title="Chưa có gói ngày">
-            Lúc còn Internet, kéo gói ngày bằng lệnh pull của scoring-venue rồi khởi động lại venue; các sàn của ngày hiện ở đây.
-          </EmptyState>
-        </Card>
-      </>
-    );
+  const loadedMats = !contextQuery.isError && !mats.isError && mats.data;
 
   return (
     <>
-      <PageHeader eyebrow="Vận hành · Laptop sân" title="Chọn sàn" subtitle={`${context.eventName} · Ngày ${context.day} · ${formatDate(context.date)}`} />
-      {mats.length > 0 && <MatsTimeline mats={mats} />}
-      {mats.length === 0 ? (
+      <PageHeader
+        eyebrow="Vận hành · Laptop sân"
+        title="Chọn sàn"
+        subtitle={context ? `${context.eventName} · Ngày ${context.day} · ${formatDate(context.date)}` : "Chọn sàn thi đấu để vào chấm."}
+      />
+      {contextQuery.isError ? (
+        <ErrorState what="lịch thi đấu trên laptop sân" onRetry={() => void contextQuery.refetch()} />
+      ) : contextQuery.isPending || (context && mats.isPending) ? (
+        <Card><LoadingState label="Đang tải lịch thi đấu…" /></Card>
+      ) : !context ? (
         <Card>
-          <EmptyState title="Ngày này chưa có sàn nào">Gói ngày trên laptop không có sàn. Kéo lại gói ngày nếu Ban tổ chức vừa công bố lại lịch.</EmptyState>
+          <EmptyState title="Chưa có lịch thi đấu trên laptop sân">
+            Kết nối Internet và nhờ Ban tổ chức đồng bộ lịch thi đấu cho laptop sân, sau đó thử lại.
+            <Button icon="refresh" onClick={() => void contextQuery.refetch()}>Thử lại</Button>
+          </EmptyState>
         </Card>
+      ) : mats.isError ? (
+        <ErrorState what="danh sách sàn" onRetry={() => void mats.refetch()} />
+      ) : loadedMats && loadedMats.length > 0 ? (
+        <>
+          <MatsTimeline mats={loadedMats} />
+          <MatCardsGrid mats={loadedMats} onEnter={setEntering} />
+        </>
       ) : (
-        <MatCardsGrid mats={mats} onEnter={setEntering} />
+        <Card>
+          <EmptyState title="Ngày này chưa có sàn nào">
+            Nếu Ban tổ chức vừa cập nhật lịch, hãy đồng bộ lịch thi đấu cho laptop sân rồi thử lại.
+            <Button icon="refresh" onClick={() => void mats.refetch()}>Thử lại</Button>
+          </EmptyState>
+        </Card>
       )}
-      {entering && <EnterScoreModal matchId={entering} onClose={() => setEntering(null)} onEntered={() => router.push(enterScoring)} />}
+      {entering && <EnterScoreModal matchId={entering} onClose={() => setEntering(null)} onEntered={() => router.push(ENTER_SCORING)} />}
     </>
   );
 }
 
 function CloudTournaments() {
   const router = useRouter();
-  const { data: allEvents = [], isPending } = useEvents();
+  const eventsQuery = useEvents();
+  const allEvents = eventsQuery.data ?? [];
   const { event: current } = useCurrentEvent();
   const [picked, setPicked] = useState<string | null>(null);
-  // Giải chưa diễn ra chỉ hiện khi đang được chọn (giải làm việc trên topbar hoặc vừa chọn); mặc định: giải làm việc, rồi giải đang diễn ra.
+  // Giải sắp diễn ra chỉ hiện khi đã được chọn trên thanh trên hoặc tại màn này.
   const events = allEvents.filter((e) => e.status !== "UPCOMING" || e.id === picked || e.id === current?.id);
   const eventId = picked ?? current?.id ?? events.find((e) => e.status === "LIVE")?.id ?? events[0]?.id ?? "";
   const [day, setDay] = useState(1);
   const [ending, setEnding] = useState(false);
   const [entering, setEntering] = useState<string | null>(null);
   const end = useEndEvent();
-  const ev = allEvents.find((e) => e.id === eventId);
-  const { data: mats = [] } = useMatCards(eventId, day);
-  const { data: days = [] } = useDays(eventId);
-  if (!ev)
-    return isPending ? null : (
-      <>
-        <PageHeader eyebrow="Vận hành" title="Chọn sàn" subtitle="Chọn giải, ngày thi đấu và sàn để vào chấm." />
-        <Card>
-          <EmptyState title="Chưa có giải để vận hành">Khi Ban tổ chức mở giải và công bố lịch, giải hiện ở đây để chọn sàn.</EmptyState>
-        </Card>
-      </>
-    );
-  const published = !!ev.schedulePublishedAt;
+  const event = allEvents.find((e) => e.id === eventId);
+  const published = !!event?.schedulePublishedAt;
+  const mats = useMatCards(published ? eventId : "", day);
+  const canListDays = useCan(PERMS.SCHEDULES_DAYS);
+  const days = useDays(published ? eventId : "");
+  const daysLoading = canListDays && days.isPending;
+  const daysError = canListDays && days.isError;
+  const loadedMats = published && !eventsQuery.isError && !daysError && !daysLoading && !mats.isError && mats.data;
 
   return (
     <>
       <PageHeader
-        eyebrow={
-          <>
-            {"Vận hành · "}
-            <EventStatusBadge status={ev.status} />
-          </>
-        }
+        eyebrow={event ? <>Vận hành · <EventStatusBadge status={event.status} /></> : "Vận hành"}
         title="Chọn sàn"
-        subtitle={`${ev.name} · ${formatDateTime(ev.startTime)} · ${ev.locationName} · ${ev.locationAddress}`}
-        actions={
-          <div className="hj-pick">
-            <Select aria-label="Chọn giải" value={eventId} onChange={(e) => setPicked(e.target.value)} options={events.map((e) => ({ value: e.id, label: e.name }))} />
-          </div>
-        }
+        subtitle={event ? `${event.name} · ${formatDateTime(event.startTime)} · ${event.locationName} · ${event.locationAddress}` : "Chọn giải, ngày thi đấu và sàn để vào chấm."}
       />
-      {published && mats.length > 0 && <MatsTimeline mats={mats} />}
-
-      {!published && (
+      {loadedMats && loadedMats.length > 0 && <MatsTimeline mats={loadedMats} />}
+      {published && canListDays && days.data && days.data.length > 0 && (
+        <Tabs items={days.data.map((d) => ({ value: String(d.day), label: `Ngày ${d.day} · ${formatDate(d.date)}` }))} value={String(day)} onChange={(value) => setDay(+value)} />
+      )}
+      {!eventsQuery.isError && events.length > 0 && (
+        <FilterBar>
+          <FilterItem label="Giải đấu">
+            <Select aria-label="Chọn giải" value={eventId} onChange={(e) => setPicked(e.target.value)} options={events.map((e) => ({ value: e.id, label: e.name }))} />
+          </FilterItem>
+        </FilterBar>
+      )}
+      {eventsQuery.isError ? (
+        <ErrorState what="danh sách giải" onRetry={() => void eventsQuery.refetch()} />
+      ) : eventsQuery.isPending ? (
+        <Card><LoadingState label="Đang tải danh sách giải…" /></Card>
+      ) : !event ? (
         <Card>
-          <EmptyState title="Ban tổ chức chưa công bố lịch">
-            Chỉ nhận lịch đã chốt từ Ban tổ chức. Khi lịch được công bố, các sàn của giải hiện ở đây; nếu cần, chọn giải khác ở góc trên bên phải.
+          <EmptyState title="Chưa có giải để vận hành">
+            Khi Ban tổ chức mở giải và công bố lịch, giải sẽ hiện ở đây.
+            <Button icon="refresh" onClick={() => void eventsQuery.refetch()}>Thử lại</Button>
+          </EmptyState>
+        </Card>
+      ) : !published ? (
+        <Card>
+          <EmptyState title="Ban tổ chức chưa công bố lịch">Chọn giải khác hoặc chờ Ban tổ chức công bố lịch cho giải này.</EmptyState>
+        </Card>
+      ) : daysError || mats.isError ? (
+        <ErrorState what={daysError ? "danh sách ngày thi đấu" : "danh sách sàn"} onRetry={() => {
+          if (daysError) void days.refetch();
+          if (mats.isError) void mats.refetch();
+        }} />
+      ) : daysLoading || mats.isPending ? (
+        <Card><LoadingState label="Đang tải sàn thi đấu…" /></Card>
+      ) : mats.data && mats.data.length > 0 ? (
+        <MatCardsGrid mats={mats.data} onEnter={setEntering} />
+      ) : (
+        <Card>
+          <EmptyState title="Ngày này chưa có sàn nào">
+            {canListDays && (days.data?.length ?? 0) > 1 ? "Chọn ngày thi đấu khác ở thanh trên." : "Liên hệ Ban tổ chức để kiểm tra lịch đã công bố."}
           </EmptyState>
         </Card>
       )}
-
-      {published && (
-        <>
-          <Tabs items={days.map((d) => ({ value: String(d.day), label: `Ngày ${d.day} · ${formatDate(d.date)}` }))} value={String(day)} onChange={(v) => setDay(+v)} />
-          {mats.length === 0 ? (
-            <Card>
-              <EmptyState title="Ngày này chưa có sàn nào">Chọn ngày thi đấu khác ở thanh trên.</EmptyState>
-            </Card>
-          ) : (
-            <MatCardsGrid mats={mats} onEnter={setEntering} />
-          )}
-        </>
-      )}
-
-      {ev.status === "LIVE" && (
+      {!eventsQuery.isError && event?.status === "LIVE" && (
         <Access perm={PERMS.EVENTS_UPDATE} hide>
-          <div className="hj-endrow">
-            <div>
-              <b>Kết thúc giải</b>
-              <span>Khi mọi sàn đã xong: đóng đăng ký, xếp lịch và chấm điểm của giải. Kết quả, sơ đồ và hồ sơ được giữ nguyên.</span>
-            </div>
-            <Button variant="danger" icon="flagSm" onClick={() => setEnding(true)}>
-              Kết thúc giải
-            </Button>
-          </div>
+          <Card>
+            <Alert
+              tone="warn"
+              action={<Button variant="danger" icon="flagSm" onClick={() => setEnding(true)}>Kết thúc giải</Button>}
+            >
+              Chỉ kết thúc giải khi mọi sàn đã xong. Đăng ký, xếp lịch và chấm điểm sẽ đóng lại; kết quả, sơ đồ và hồ sơ được giữ nguyên.
+            </Alert>
+          </Card>
         </Access>
       )}
-
-      {entering && <EnterScoreModal matchId={entering} onClose={() => setEntering(null)} onEntered={() => router.push(enterScoring)} />}
-      {ending && (
+      {entering && <EnterScoreModal matchId={entering} onClose={() => setEntering(null)} onEntered={() => router.push(ENTER_SCORING)} />}
+      {ending && event && (
         <ConfirmDialog
           title="Kết thúc giải"
-          eyebrow={ev.name}
+          eyebrow={event.name}
           danger
           loading={end.isPending}
           confirmLabel="Kết thúc giải"
           body={["Kết quả, sơ đồ và bản chụp hồ sơ được giữ nguyên. Các nghiệp vụ của giải (đăng ký, xếp lịch, chấm điểm) đóng lại.", "Không hoàn tác được."]}
           onClose={() => setEnding(false)}
-          onConfirm={() => end.mutate({ id: ev.id, name: ev.name }, { onSuccess: () => setEnding(false) })}
+          onConfirm={() => end.mutate({ id: event.id, name: event.name }, { onSuccess: () => setEnding(false) })}
         />
       )}
     </>

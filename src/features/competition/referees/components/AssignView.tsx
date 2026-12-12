@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Button, Card, EmptyState, Icon, PageHeader, Ring, Scope, SignatureBand, Select } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, Icon, LoadingState, PageHeader, Ring, Scope, Select, SignatureBand, Table } from "@/components/ui";
 import { PERMS } from "@/lib/permissions";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { useCurrentEvent } from "@/features/competition/events";
+import { EventBoundary, useCurrentEvent } from "@/features/competition/events";
 import { ROLE_LABEL, sameClubWarning, type AssignMatch } from "@/api/competition/assignments";
 import { useAssignment, useDrawJudges } from "../assign-hooks";
 
@@ -16,9 +16,10 @@ const JUDGE_ROLES = ["J1", "J2", "J3"] as const;
 // REF-02 · Phân công trọng tài kiểu mma: chọn trọng tài đài cho từng trận rồi bốc thăm ba giám định tại trận (lưu luôn).
 export function AssignView() {
   const router = useRouter();
-  const { event, eventId } = useCurrentEvent();
+  const ev = useCurrentEvent();
+  const { event, eventId } = ev;
   const [day, setDay] = useState(1);
-  const { data } = useAssignment(eventId, day);
+  const { data, isError, refetch } = useAssignment(eventId, day);
   const draw = useDrawJudges();
   const [slotId, setSlotId] = useState<string | null>(null);
   // TT đài BTC chọn từng trận trước khi bốc; chưa chọn thì dùng người đang giữ ghế đài.
@@ -28,9 +29,11 @@ export function AssignView() {
   useEffect(() => {
     if (dayMissing && firstDay != null) setDay(firstDay);
   }, [dayMissing, firstDay]);
-  if (!data) return null;
 
   const header = (sub?: React.ReactNode, eyebrow: React.ReactNode = "Trọng tài") => <PageHeader eyebrow={eyebrow} title="Phân công" subtitle={sub} />;
+  if (!event || ev.isError || ev.isPending) return <>{header()}<EventBoundary ev={ev} /></>;
+  if (isError) return <>{header()}<ErrorState what="dữ liệu phân công" onRetry={() => refetch()} /></>;
+  if (!data || (dayMissing && firstDay != null)) return <>{header()}<Card><LoadingState label="Đang tải phân công…" /></Card></>;
 
   if (data.blocked)
     return (
@@ -41,7 +44,7 @@ export function AssignView() {
             {data.blocked === "no-schedule" ? (
               <>
                 Giải chưa chốt lịch thi đấu — phân công cần ngày/sàn đã chốt.
-                <Button variant="primary" onClick={() => router.push("/btc/schedule")}>
+                <Button variant="ghost" onClick={() => router.push("/btc/schedule")}>
                   Đi tới Lịch thi đấu
                 </Button>
               </>
@@ -87,7 +90,7 @@ export function AssignView() {
         <>
           Trọng tài ·{" "}
           <Scope>
-            <span>{event?.name}</span>
+            <span>{event.name}</span>
             {" · lịch chốt "}
             <span>{formatDateTime(data.publishedAt)}</span>
           </Scope>
@@ -136,10 +139,13 @@ export function AssignView() {
           );
         })}
       </div>
-      {slot && (
+      {!slot ? (
         <Card>
-          <div className="tw">
-            <table className="tbl seatgrid" style={{ minWidth: 1000 }}>
+          <EmptyState title="Ngày này chưa có sàn" />
+        </Card>
+      ) : (
+        <Card>
+          <Table className="seatgrid" minWidth={1000}>
               <thead>
                 <tr>
                   <th>Trận</th>
@@ -202,8 +208,7 @@ export function AssignView() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </Table>
         </Card>
       )}
     </>

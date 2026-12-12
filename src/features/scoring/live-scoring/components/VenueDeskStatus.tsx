@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { useRetryOutbox, useVenueContext, useVenueSocket } from "../hooks";
 import { useVenueStatus } from "../socket";
 
@@ -9,16 +9,19 @@ import { useVenueStatus } from "../socket";
  * lên cloud. Giữ socket vai desk cho các màn trong khung (Chọn sàn, Giám sát…).
  */
 export function VenueDeskStatus() {
-  const { data: context } = useVenueContext();
-  const { link } = useVenueStatus();
+  const { data: context, isPending, isError } = useVenueContext();
+  const link = useVenueStatus((s) => s.link);
   useVenueSocket("desk");
+  const label = isError ? "Không tải được lịch thi đấu" : isPending ? "Đang tải lịch thi đấu…" : context ? `${context.eventName} · Ngày ${context.day}` : "Laptop chưa có lịch thi đấu";
 
   return (
     <>
-      <span className="evpick" title="Giải và ngày của gói ngày trên laptop">
-        <span className="nm">{context ? `${context.eventName} · Ngày ${context.day}` : "Laptop chưa có gói ngày"}</span>
+      <span className="evpick" title="Giải và ngày thi đấu trên laptop sân">
+        <span className="nm">{label}</span>
       </span>
-      <Badge tone={link === "online" ? "ok" : "red"}>{link === "online" ? "Đã nối laptop" : "Mất nối laptop"}</Badge>
+      <Badge tone={link === "online" ? "ok" : link === "connecting" ? "pending" : "red"}>
+        {link === "online" ? "Đã nối laptop" : link === "connecting" ? "Đang nối laptop…" : "Mất kết nối laptop"}
+      </Badge>
       <OutboxBadge />
     </>
   );
@@ -27,23 +30,23 @@ export function VenueDeskStatus() {
 /**
  * Số lệnh chờ lên cloud. Cloud từ chối một lệnh thì hàng dừng: badge đỏ kèm lý do (di chuột để xem) và nút "Gửi lại"
  * để venue gửi lại lệnh đầu hàng sau khi đã xử lý phía cloud. Chưa nhận trạng thái từ laptop hoặc mất nối thì không
- * biết hàng lệnh: badge ghi "chưa rõ", không báo đã đồng bộ. `buttonClass`: kiểu nút của màn đặt badge.
+ * biết hàng lệnh: badge ghi "chưa rõ", không báo đã đồng bộ.
  */
-export function OutboxBadge({ buttonClass = "btn sm" }: { buttonClass?: string }) {
+export function OutboxBadge() {
   const { outbox } = useVenueStatus();
   const retry = useRetryOutbox();
-  if (!outbox) return <Badge tone="neutral">Chưa rõ đồng bộ cloud</Badge>;
+  if (!outbox) return <Badge tone="neutral">Chưa rõ trạng thái đồng bộ</Badge>;
   return (
     <>
       <span title={outbox.error ?? undefined}>
         <Badge tone={outbox.error ? "red" : outbox.pending > 0 ? "pending" : "outline"}>
-          {outbox.error ? `Lệnh lên cloud bị dừng · ${outbox.pending} lệnh chờ` : outbox.pending > 0 ? `Chờ lên cloud: ${outbox.pending}` : "Đã đồng bộ cloud"}
+          {outbox.error ? `Đồng bộ bị gián đoạn · ${outbox.pending} thao tác chờ` : outbox.pending > 0 ? `Chờ đồng bộ: ${outbox.pending}` : "Đã đồng bộ"}
         </Badge>
       </span>
       {outbox.error && (
-        <button type="button" className={buttonClass} disabled={retry.isPending} title={outbox.error} onClick={() => retry.mutate()}>
+        <Button size="sm" icon="refresh" loading={retry.isPending} title={outbox.error} onClick={() => retry.mutate()}>
           Gửi lại
-        </button>
+        </Button>
       )}
     </>
   );

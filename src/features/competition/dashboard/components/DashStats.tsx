@@ -3,21 +3,22 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Alert, Button, Icon, LoadingState, Table } from "@/components/ui";
 import { getResults } from "@/api/competition/results";
 import { STAGES, stageOf, type CategorySummary } from "@/features/competition/categories";
 import type { MatchDTO } from "@/features/competition/matches";
 import { useRegistrationBreakdown } from "@/features/competition/registration";
-import { formatDate } from "@/lib/format";
+import { formatDate, percent as pct } from "@/lib/format";
 
-const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
-
-function Card({ title, href, link, children }: { title: string; href: string; link: string; children: ReactNode }) {
+// Một khối thống kê: tiêu đề, liên kết sang màn chi tiết và nội dung.
+function StatCard({ title, href, link, children }: { title: string; href: string; link: string; children: ReactNode }) {
   return (
     <section className="dst-card" aria-label={title}>
       <div className="dst-h">
         <h3>{title}</h3>
         <Link href={href} className="dash-link">
-          {link} →
+          {link}
+          <Icon name="chevron" size={14} />
         </Link>
       </div>
       {children}
@@ -45,6 +46,22 @@ function Row({ dot, label, value }: { dot?: string; label: ReactNode; value: Rea
   );
 }
 
+// Lỗi tải trong thẻ số liệu: thông báo gọn kèm nút thử lại, không lồng thẻ lỗi cỡ trang vào trong thẻ.
+function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return (
+    <Alert
+      tone="err"
+      action={
+        <Button size="sm" icon="refresh" onClick={onRetry}>
+          Thử lại
+        </Button>
+      }
+    >
+      Không tải được {what}.
+    </Alert>
+  );
+}
+
 function Empty({ children }: { children: ReactNode }) {
   return <p className="dst-empty">{children}</p>;
 }
@@ -56,7 +73,7 @@ function CategoryProgress({ categories }: { categories: CategorySummary[] }) {
   const parts = order.map((s) => ({ key: s.stage, n: stages.filter((x) => x === s.stage).length, color: s.color, label: s.short }));
   const byDiscipline = [...categories.reduce((m, c) => m.set(c.disciplineName, (m.get(c.disciplineName) ?? 0) + 1), new Map<string, number>())];
   return (
-    <Card title="Tiến độ nội dung" href="/btc/draw" link="Sơ đồ">
+    <StatCard title="Tiến độ nội dung" href="/btc/draw" link="Sơ đồ">
       {categories.length === 0 ? (
         <Empty>Giải chưa có nội dung thi đấu.</Empty>
       ) : (
@@ -75,7 +92,7 @@ function CategoryProgress({ categories }: { categories: CategorySummary[] }) {
           </ul>
         </>
       )}
-    </Card>
+    </StatCard>
   );
 }
 
@@ -86,7 +103,7 @@ function MatchProgress({ matches }: { matches: MatchDTO[] }) {
   const unplaced = matches.filter((m) => m.status === "SCHEDULED" && !m.slotId).length;
   const days = [...matches.reduce((m, x) => (x.day ? m.set(x.day, [...(m.get(x.day) ?? []), x]) : m), new Map<number, MatchDTO[]>())].sort((a, b) => a[0] - b[0]);
   return (
-    <Card title="Tiến độ trận" href="/btc/matches" link="Trận đấu">
+    <StatCard title="Tiến độ trận" href="/btc/matches" link="Trận đấu">
       {matches.length === 0 ? (
         <Empty>Chưa có trận nào. Công khai sơ đồ để tạo trận.</Empty>
       ) : (
@@ -127,20 +144,22 @@ function MatchProgress({ matches }: { matches: MatchDTO[] }) {
           )}
         </>
       )}
-    </Card>
+    </StatCard>
   );
 }
 
 function Athletes({ eventId, canSee }: { eventId: string; canSee: boolean }) {
-  const { data: b, isError } = useRegistrationBreakdown(eventId, canSee);
+  const { data: b, isError, refetch } = useRegistrationBreakdown(eventId, canSee);
   const total = b ? b.male + b.female : 0;
   const max = b?.topUnits[0]?.athletes ?? 0;
   return (
-    <Card title="Vận động viên" href="/btc/approval" link="Hồ sơ">
+    <StatCard title="Vận động viên" href="/btc/approval" link="Hồ sơ">
       {!canSee ? (
         <Empty>Tài khoản không có quyền xem hồ sơ đăng ký.</Empty>
+      ) : isError ? (
+        <LoadError what="hồ sơ đăng ký" onRetry={() => refetch()} />
       ) : !b ? (
-        <Empty>{isError ? "Không tải được hồ sơ đăng ký." : "Đang tải…"}</Empty>
+        <LoadingState label="Đang tải hồ sơ đăng ký…" />
       ) : total === 0 ? (
         <Empty>Chưa có VĐV nào được duyệt.</Empty>
       ) : (
@@ -174,18 +193,20 @@ function Athletes({ eventId, canSee }: { eventId: string; canSee: boolean }) {
           </ul>
         </>
       )}
-    </Card>
+    </StatCard>
   );
 }
 
 function Medals({ eventId }: { eventId: string }) {
   // Cùng key với màn Kết quả nên hai màn dùng chung cache.
-  const { data: r, isError } = useQuery({ queryKey: ["results", eventId], queryFn: () => getResults(eventId), enabled: eventId !== "" });
+  const { data: r, isError, refetch } = useQuery({ queryKey: ["results", eventId], queryFn: () => getResults(eventId), enabled: eventId !== "" });
   const top = r?.tally.slice(0, 5) ?? [];
   return (
-    <Card title="Bảng huy chương" href="/btc/standings" link="Kết quả">
-      {!r ? (
-        <Empty>{isError ? "Không tải được kết quả." : "Đang tải…"}</Empty>
+    <StatCard title="Bảng huy chương" href="/btc/standings" link="Kết quả">
+      {isError ? (
+        <LoadError what="kết quả" onRetry={() => refetch()} />
+      ) : !r ? (
+        <LoadingState label="Đang tải huy chương…" />
       ) : top.length === 0 ? (
         <Empty>Chưa có nội dung nào trao huy chương.</Empty>
       ) : (
@@ -194,7 +215,7 @@ function Medals({ eventId }: { eventId: string }) {
             <b>{r.podiums.length}</b>
             <span>/{r.categoryCount} nội dung đã có huy chương</span>
           </div>
-          <table className="dst-medals">
+          <Table className="dst-medals">
             <thead>
               <tr>
                 <th scope="col">#</th>
@@ -224,10 +245,10 @@ function Medals({ eventId }: { eventId: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </>
       )}
-    </Card>
+    </StatCard>
   );
 }
 

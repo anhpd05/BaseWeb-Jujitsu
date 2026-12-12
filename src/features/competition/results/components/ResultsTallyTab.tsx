@@ -1,5 +1,5 @@
 import type { MedalTallyRow } from "@/api/competition/results";
-import { Card, EmptyState, Progress } from "@/components/ui";
+import { Card, EmptyState, Progress, Table } from "@/components/ui";
 import { initials } from "@/lib/format";
 import { withShare } from "../results-groups";
 import { MedalIcon } from "./MedalIcon";
@@ -20,8 +20,7 @@ export function ResultsTallyTab({ tally }: { tally: MedalTallyRow[] }) {
       <h2 className="rs-tally-t">
         Bảng huy chương tổng — {rows.length} đơn vị
       </h2>
-      <div className="tw">
-        <table className="tbl">
+      <Table minWidth={720}>
           <thead>
             <tr>
               <th className="rs-rk">#</th>
@@ -80,8 +79,7 @@ export function ResultsTallyTab({ tally }: { tally: MedalTallyRow[] }) {
               <td />
             </tr>
           </tfoot>
-        </table>
-      </div>
+      </Table>
     </Card>
   );
 }

@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DaiHoiRibbons } from "@/components/patterns";
-import { Alert, Button, Icon, type IconName } from "@/components/ui";
+import { Alert, Button, Icon, LoadingState, type IconName } from "@/components/ui";
 import { useAthletes } from "@/features/competition/athletes";
 import { useEvents } from "@/features/competition/events";
 import { orderStatus, useOrders } from "@/features/commerce/shop";
@@ -11,7 +10,7 @@ import { useAdmins } from "@/features/identity/accounts";
 import { useCan } from "@/context/AuthContext";
 import { NOW } from "@/lib/clock";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { useProEvents, useRankings } from "../hooks";
 
 type Activity = { at: string; title: string; sub: string; href: string };
@@ -20,7 +19,6 @@ type Todo = { tone?: "red"; icon: IconName; title: string; sub: string; href: st
 
 /** ADM-00 · Tổng quan hệ thống: system-wide numbers, the PRO event in focus, recent activity across services and what needs attention. */
 export function SystemDashboard() {
-  const router = useRouter();
   const events = useEvents();
   // Tắt query không xóa dữ liệu đã cache, nên chặn cả lúc vẽ: quyền bị thu hồi thì số liệu tài khoản không còn hiện.
   const canListAdmins = useCan("ADMINS_LIST");
@@ -32,6 +30,10 @@ export function SystemDashboard() {
 
   const sources = [events, athletes, orders, proEvents, rankings, ...(canListAdmins ? [admins] : [])];
   const failed = sources.filter((s) => s.isError);
+  // isLoading (không phải isPending): query bị tắt vì thiếu quyền không bao giờ tải nên không được kẹt ở "đang tải".
+  // Ô số liệu chưa có dữ liệu (đang tải hoặc lỗi) hiện "—", không hiện số 0 giả.
+  const activityLoading = [events, orders, proEvents, ...(canListAdmins ? [admins] : [])].some((s) => s.isLoading);
+  const todosLoading = [orders, proEvents, rankings].some((s) => s.isLoading);
 
   const eventList = events.data ?? [];
   const accounts = canListAdmins ? (admins.data ?? []) : [];
@@ -76,7 +78,7 @@ export function SystemDashboard() {
         <div className="dash-hero-in">
           <span className="dash-eyebrow">
             {live.length > 0 && <i />}
-            {focus ? (live.length ? "Event PRO đang diễn ra" : "Event PRO kế tiếp") : "Admin CMS"}
+            {focus ? (live.length ? "Event PRO đang diễn ra" : "Event PRO kế tiếp") : "Quản trị hệ thống"}
           </span>
           <h1 className="dash-title" id="adm-title">
             Tổng quan hệ thống
@@ -110,18 +112,18 @@ export function SystemDashboard() {
       </section>
 
       <div className="dash-kpis">
-        <button type="button" onClick={() => router.push("/admin/adEvents")}>
-          <b>{proList.length}</b>
+        <Link href="/admin/adEvents">
+          <b>{proEvents.data ? proList.length : "—"}</b>
           <span>Event PRO</span>
-        </button>
-        <button type="button" onClick={() => router.push("/btc/athletes")}>
-          <b>{(athletes.data ?? []).length.toLocaleString("vi-VN")}</b>
+        </Link>
+        <Link href="/btc/athletes">
+          <b>{athletes.data ? formatNumber(athletes.data.length) : "—"}</b>
           <span>Võ sĩ trong hệ thống</span>
-        </button>
-        <button type="button" onClick={() => router.push("/admin/cmsOrders")}>
-          <b>{orderList.length}</b>
+        </Link>
+        <Link href="/admin/cmsOrders">
+          <b>{orders.data ? orderList.length : "—"}</b>
           <span>Đơn hàng</span>
-        </button>
+        </Link>
       </div>
 
       {failed.length > 0 && (
@@ -146,7 +148,9 @@ export function SystemDashboard() {
               Hoạt động gần đây
             </h2>
           </div>
-          {activity.length ? (
+          {activityLoading ? (
+            <LoadingState />
+          ) : activity.length ? (
             activity.map((a) => (
               <Link key={`${a.at}-${a.title}`} href={a.href} className="adm-act">
                 <span className="adm-act-t">
@@ -173,7 +177,9 @@ export function SystemDashboard() {
           <h2 className="dash-h2" id="adm-todo">
             Cần xử lý
           </h2>
-          {todos.length ? (
+          {todosLoading ? (
+            <LoadingState />
+          ) : todos.length ? (
             todos.map((t) => (
               <Link key={t.title} href={t.href} className={`todo${t.tone === "red" ? " is-red" : ""}`}>
                 <span className="todo-i">

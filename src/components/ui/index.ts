@@ -9,7 +9,7 @@ export { Table, Tr, PersonCell, CategoryCell, clickableRow } from "./Table";
 export { Pager, usePagination, type Pagination } from "./Pager";
 export { Field, FormGrid, Label, Input, Textarea, Select, SearchInput, Segmented, FilterBar, FilterItem, type SelectOption } from "./Form";
 export { Tabs, type TabItem } from "./Tabs";
-export { Alert, EmptyState, KeyValue, Help } from "./Feedback";
+export { Alert, EmptyState, LoadingState, ErrorState, KeyValue, Help } from "./Feedback";
 export { Modal } from "./Modal";
 export { Toaster } from "./Toast";
 export { ImageUpload, ImageGallery, DocumentPreview } from "./Upload";

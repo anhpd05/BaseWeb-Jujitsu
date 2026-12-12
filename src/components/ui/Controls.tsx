@@ -12,7 +12,7 @@ export function Chips<T extends string>({ value, options, onChange, tone }: {
   return (
     <div className="chips">
       {options.map((o) => (
-        <button key={o.value} type="button" className={cn("chip", tone, o.value === value && "on")} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" aria-pressed={o.value === value} className={cn("chip", tone, o.value === value && "on")} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}

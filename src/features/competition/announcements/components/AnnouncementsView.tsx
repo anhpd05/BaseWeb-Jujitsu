@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Scope, SignatureBand, Switch } from "@/components/ui";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, IconButton, LoadingState, PageHeader, Scope, SignatureBand, Switch } from "@/components/ui";
 import { useCurrentEvent } from "@/features/competition/events";
 import { pad2, formatDateTime } from "@/lib/format";
 import { PERMS } from "@/lib/permissions";
@@ -13,10 +13,17 @@ import { AnnouncementFormModal } from "./AnnouncementFormModal";
 
 type Dialog = { kind: "new" } | { kind: "edit" | "delete"; item: Announcement; position: number };
 
-/** BTC-08 · Thông báo */
+/** Tổng quan · Thông báo: soạn, sắp thứ tự, ẩn/hiện và gửi đẩy thông báo của giải đang chọn. */
 export function AnnouncementsView() {
-  const { event, eventId } = useCurrentEvent();
-  const { data: list = [], isPending, isError, refetch } = useAnnouncements(eventId);
+  const current = useCurrentEvent();
+  const { event, eventId } = current;
+  const announcements = useAnnouncements(eventId);
+  const list = announcements.data ?? [];
+  // Chưa có giải nào thì không có gì để tải (eventId rỗng, query tắt): vẫn là trạng thái rỗng chứ không phải "đang tải".
+  const noEvent = !current.isPending && !current.isError && eventId === "";
+  const isError = current.isError || announcements.isError;
+  const isPending = !noEvent && !isError && (current.isPending || announcements.isPending);
+  const refetch = () => (current.isError ? current.refetch() : announcements.refetch());
   const setVisible = useSetAnnouncementVisible();
   const move = useMoveAnnouncement();
   const del = useDeleteAnnouncement();
@@ -31,7 +38,7 @@ export function AnnouncementsView() {
       <PageHeader
         eyebrow={
           <>
-            Nội dung · <Scope>Giải: <span>{event?.name}</span></Scope>
+            Tổng quan · <Scope>Giải: <span>{event?.name}</span></Scope>
           </>
         }
         title="Thông báo"
@@ -39,39 +46,33 @@ export function AnnouncementsView() {
         actions={
           <Access perm={PERMS.ANNOUNCEMENTS_CREATE} hide>
             <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "new" })}>
-              {" Tạo thông báo"}
+              Tạo thông báo
             </Button>
           </Access>
         }
       />
-      <SignatureBand
-        kind="stats"
-        stats={[
-          ["Thông báo", list.length, "ink"],
-          ["Đang hiển thị", list.length - hidden, "green"],
-          ["Đang ẩn", hidden, "amber"],
-          ["Đã gửi đẩy", pushed, "ink"],
-        ]}
-      />
-      {isError && (
-        <Alert
-          tone="err"
-          action={
-            <Button size="sm" onClick={() => refetch()}>
-              Thử lại
-            </Button>
-          }
-        >
-          Không tải được danh sách thông báo.
-        </Alert>
+      {!isPending && !isError && !noEvent && (
+        <SignatureBand
+          kind="stats"
+          stats={[
+            ["Thông báo", list.length, "ink"],
+            ["Đang hiển thị", list.length - hidden, "green"],
+            ["Đang ẩn", hidden, "amber"],
+            ["Đã gửi đẩy", pushed, "ink"],
+          ]}
+        />
       )}
+      {isError ? (
+        <ErrorState what="danh sách thông báo" onRetry={refetch} />
+      ) : (
       <Card>
-        {isPending && <EmptyState title="Đang tải thông báo…" />}
-        {!isPending && !isError && list.length === 0 && (
+        {isPending && <LoadingState />}
+        {noEvent && <EmptyState title="Chưa có giải nào">Tạo giải trước rồi soạn thông báo cho giải đó.</EmptyState>}
+        {!isPending && !noEvent && list.length === 0 && (
           <EmptyState title="Chưa có thông báo">
             Tạo thông báo đầu tiên cho giải này.
             <Access perm={PERMS.ANNOUNCEMENTS_CREATE} hide>
-              <Button variant="ghost" size="sm" icon="plus" onClick={() => setDialog({ kind: "new" })}>
+              <Button variant="primary" icon="plus" onClick={() => setDialog({ kind: "new" })}>
                 Tạo thông báo
               </Button>
             </Access>
@@ -130,6 +131,7 @@ export function AnnouncementsView() {
           })}
         </ol>
       </Card>
+      )}
       {dialog?.kind === "new" && <AnnouncementFormModal eventId={eventId} position={list.length + 1} onClose={close} />}
       {dialog?.kind === "edit" && <AnnouncementFormModal eventId={eventId} announcement={dialog.item} position={dialog.position} onClose={close} />}
       {dialog?.kind === "delete" && (

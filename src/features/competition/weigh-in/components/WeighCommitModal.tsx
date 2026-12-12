@@ -1,13 +1,13 @@
 "use client";
 
-import { Alert, Badge, Button, Modal, type BadgeTone } from "@/components/ui";
+import { Alert, Badge, Button, KpiStrip, Modal, Table, type BadgeTone } from "@/components/ui";
 import { commitOutcomes, type WeighCorner, type WeighDayStats } from "@/api/competition/weigh-in";
 import { useCommitWeighDay } from "../hooks";
 
 const TONE: Record<string, BadgeTone> = { HELD: "pending", NO_WINNER: "red", WALKOVER: "ink" };
-const KIND: Record<string, string> = { HELD: "Giữ chờ", NO_WINNER: "Giữ chờ · hai góc rớt", WALKOVER: "Thắng WO" };
+const KIND: Record<string, string> = { HELD: "Chưa chốt được", NO_WINNER: "Hai góc rớt cân", WALKOVER: "Xử thắng" };
 
-/** Preview of what committing the day does (walkovers, no-winner, held matches) before confirming. */
+/** Xem các trận bị ảnh hưởng trước khi chốt cân ngày thi đấu. */
 export function WeighCommitModal({ eventId, day, corners, stats, onClose }: { eventId: string; day: number; corners: WeighCorner[]; stats: WeighDayStats; onClose: () => void }) {
   const commit = useCommitWeighDay();
   const outcomes = commitOutcomes(corners);
@@ -18,9 +18,9 @@ export function WeighCommitModal({ eventId, day, corners, stats, onClose }: { ev
       open
       onClose={onClose}
       size="md"
-      eyebrow="Cân võ sĩ"
-      title={`Chốt cân ngày ${day}`}
-      note="WO ghi thẳng vào trận và đẩy người thắng sang vòng sau."
+      eyebrow={`Ngày ${day} · Cân võ sĩ`}
+      title="Chốt cân"
+      note="Kết quả xử thắng được ghi vào trận; người thắng vào vòng sau."
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -32,27 +32,17 @@ export function WeighCommitModal({ eventId, day, corners, stats, onClose }: { ev
         </>
       }
     >
-      <div className="kpis wg-kpis">
-        {(
-          [
-            ["Rớt cân", stats.failed, "c-red"],
-            ["Thắng WO", count("WALKOVER"), ""],
-            ["Giữ chờ", count("HELD") + count("NO_WINNER"), ""],
-          ] as const
-        ).map(([l, v, c]) => (
-          <div key={l} className="kpi">
-            <span className="kl">{l}</span>
-            <span className={`kval ${c}`}>{v}</span>
-          </div>
-        ))}
-      </div>
+      <KpiStrip items={[
+        { label: "Rớt cân", value: stats.failed, tone: "red" },
+        { label: "Xử thắng", value: count("WALKOVER") },
+        { label: "Chưa xử lý", value: count("HELD") + count("NO_WINNER") },
+      ]} />
       {stats.pending > 0 && (
         <Alert tone="warn" icon={null}>
-          Còn {stats.pending} góc chưa cân — các trận liên quan sẽ được giữ chờ.
+          Còn {stats.pending} góc chưa cân — các trận liên quan chưa được chốt.
         </Alert>
       )}
-      <div className="tw">
-        <table className="tbl">
+      <Table minWidth={480}>
           <thead>
             <tr>
               <th>Trận</th>
@@ -79,8 +69,7 @@ export function WeighCommitModal({ eventId, day, corners, stats, onClose }: { ev
               ))
             )}
           </tbody>
-        </table>
-      </div>
+      </Table>
     </Modal>
   );
 }

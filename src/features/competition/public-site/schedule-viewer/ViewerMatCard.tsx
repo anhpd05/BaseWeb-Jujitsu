@@ -1,4 +1,5 @@
 import { memo, useState } from "react";
+import { Card, EmptyState, Table } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { IViewerMat, IViewerMatch, ViewerStatus } from "./viewer-types";
 import { feederText } from "./viewer-utils";
@@ -6,10 +7,6 @@ import { feederText } from "./viewer-utils";
 // Font của Viewer theo token repo: tiêu đề Barlow Condensed (--f-display), số liệu --f-mono số đều cột.
 export const DISPLAY_FONT = "font-display";
 export const MONO_FONT = "font-mono tabular-nums";
-
-// Grid 7 cột: Số · Vòng · Nội dung · VĐV · Năm sinh · Đơn vị · Giờ. Tối thiểu ~784px (chữ to cho người đứng xa màn chiếu);
-// thẻ hẹp hơn thì chính thẻ cuộn ngang, cả trang không trôi ngang.
-const GRID = "grid grid-cols-[3rem_5.6rem_8.6rem_minmax(13rem,1.4fr)_4rem_minmax(6.5rem,1fr)_8.2rem]";
 
 // Trạng thái hiện trên màn: tắt nổi bật trận live (highlightLive=false) thì coi trận live như sắp tới.
 export const effectiveStatus = (s: ViewerStatus, highlightLive: boolean): ViewerStatus =>
@@ -147,56 +144,44 @@ function MatchRow({ m, status }: { m: IViewerMatch; status: ViewerStatus }) {
   const dimA = done && !f.aWin && "opacity-60";
   const dimB = done && !f.bWin && "opacity-60";
   const dim = done && "opacity-60";
-  // Không gắn sẵn padding, căn dọc: cn của repo chỉ nối chuỗi, class trùng thuộc tính không đè được nhau.
-  const cell = "flex min-w-0";
   const sub = cn("text-[color:var(--sv-muted)]", big ? "text-[16px]" : "text-[14px]");
-  const dashed = "border-b border-dashed border-[color:var(--sv-line)]";
   return (
-    // data-live: mốc DOM cho tự cuộn tới trận live ở ScheduleViewerClient.
-    <div className={cn(rowFrame(status), "hover:bg-[var(--sv-surface-hover)]")} data-live={status === "live" || undefined}>
-      <StatusFlash status={status} />
-      <div className={GRID}>
-        <div
-          className={cn(
-            cell,
-            DISPLAY_FONT,
-            "row-span-2 items-center justify-center px-3 font-extrabold",
-            big ? "text-[26px]" : "text-[20px]",
-            status === "live" ? "text-[color:var(--sv-live)]" : "text-[color:var(--sv-faint)]",
-            dim,
-          )}
-        >
-          {m.no ?? "–"}
-        </div>
-        <div className={cn(cell, "row-span-2 items-center justify-center px-1.5", dim)}>
-          <span className="border border-[color:var(--sv-chip-line)] bg-[var(--sv-chip)] px-2 py-1.5 text-center text-[13px] font-bold leading-tight text-[color:var(--sv-muted)]">
+    // Mỗi trận một nhóm hai hàng. Các ô dùng chung trải qua cả hai góc; data-live cho thao tác tự cuộn.
+    <tbody data-live={status === "live" || undefined}>
+      <tr>
+        <td rowSpan={2} className="c sv-match-no">
+          <StatusFlash status={status} />
+          <b className={cn(DISPLAY_FONT, big ? "text-[26px]" : "text-[20px]", dim)}>{m.no ?? "–"}</b>
+        </td>
+        <td rowSpan={2} className={cn("c", dim)}>
+          <span className="border border-[color:var(--sv-chip-line)] bg-[var(--sv-chip)] px-2 py-1.5 text-[13px] font-bold leading-tight text-[color:var(--sv-muted)]">
             {m.round}
           </span>
-        </div>
-        <div className={cn(cell, "row-span-2 flex-col items-start justify-center gap-2 px-3", dim)}>
-          <span className={cn("font-bold", big ? "text-[16px]" : "text-[14px]")}>
-            {m.disc} {m.gender}
-          </span>
+        </td>
+        <td rowSpan={2} className={dim || undefined}>
+          <b className={big ? "text-[16px]" : "text-[14px]"}>{m.disc} {m.gender}</b>
           <Tags m={m} />
-        </div>
-        <div className={cn(cell, "items-center gap-2.5 px-3", dashed, big ? "pb-3 pt-4" : "pb-2 pt-3", dimA)}>
-          <span className="w-1 flex-none self-stretch bg-[var(--sv-red-corner)]" />
+        </td>
+        <td className={cn("sv-athlete", dimA)} data-corner="red">
           <AthleteName corner="red" name={m.aN} feeder={m.aFeederBout} win={f.aWin} f={f} big={big} />
-        </div>
-        <div className={cn(cell, MONO_FONT, sub, "items-center justify-center px-1", dashed, dimA)}>{m.aY}</div>
-        <div className={cn(cell, sub, "items-center px-3 leading-snug", dashed, dimA)}>{m.aU}</div>
-        <div className="row-span-2 flex flex-col items-center justify-center gap-2 border-l border-[color:var(--sv-line)] px-1.5 py-2">
-          <span className={cn(MONO_FONT, "font-semibold", big ? "text-[22px]" : "text-[17px]")}>{m.time}</span>
-          <StatusChip status={status} />
-        </div>
-        <div className={cn(cell, "items-center gap-2.5 px-3", big ? "pb-4 pt-3" : "pb-3 pt-2", dimB)}>
-          <span className="w-1 flex-none self-stretch bg-[var(--sv-blue-corner)]" />
+        </td>
+        <td className={cn("c", MONO_FONT, sub, dimA)}>{m.aY}</td>
+        <td className={cn(sub, dimA)}>{m.aU}</td>
+        <td rowSpan={2} className="c sv-match-time">
+          <div className="flex flex-col items-center gap-2">
+            <span className={cn(MONO_FONT, "font-semibold", big ? "text-[22px]" : "text-[17px]")}>{m.time}</span>
+            <StatusChip status={status} />
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td className={cn("sv-athlete", dimB)} data-corner="blue">
           <AthleteName corner="blue" name={m.bN} feeder={m.bFeederBout} win={f.bWin} f={f} big={big} />
-        </div>
-        <div className={cn(cell, MONO_FONT, sub, "items-center justify-center px-1", dimB)}>{m.bY}</div>
-        <div className={cn(cell, sub, "items-center px-3 leading-snug", dimB)}>{m.bU}</div>
-      </div>
-    </div>
+        </td>
+        <td className={cn("c", MONO_FONT, sub, dimB)}>{m.bY}</td>
+        <td className={cn(sub, dimB)}>{m.bU}</td>
+      </tr>
+    </tbody>
   );
 }
 
@@ -322,8 +307,8 @@ function ViewerMatCard({
       : neutralPill;
 
   return (
-    <article
-      className="overflow-hidden border border-[color:var(--sv-line)] bg-[var(--sv-surface)] shadow-[var(--sv-shadow)]"
+    <Card
+      className="sv-mat-card"
       style={{ "--sv-mat": color.bg } as React.CSSProperties}
     >
       <div className="relative flex flex-wrap items-center gap-3 border-b border-[color:var(--sv-line)] px-4 py-3 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[linear-gradient(90deg,var(--sv-mat),transparent_75%)] sm:flex-nowrap sm:gap-4 sm:px-5 sm:py-4">
@@ -375,28 +360,23 @@ function ViewerMatCard({
       </div>
 
       {matches.length === 0 ? (
-        <div className="px-5 py-8 text-center text-[16px] text-[color:var(--sv-faint)]">Không có trận nào khớp bộ lọc.</div>
+        <EmptyState title="Không có trận nào để hiển thị ở sàn này" />
       ) : (
         <>
-          <div className="hidden overflow-x-auto lg:block">
-            <div className="min-w-[784px]">
-              <div className={cn(GRID, "border-b border-[color:var(--sv-line)] bg-[var(--sv-surface-2)]")}>
-                {HEADERS.map((h) => (
-                  <div
-                    key={h.label}
-                    className={cn(
-                      "px-3 py-3 text-[12px] font-extrabold uppercase tracking-[.12em] text-[color:var(--sv-faint)]",
-                      h.center && "text-center",
-                    )}
-                  >
-                    {h.label}
-                  </div>
-                ))}
-              </div>
+          <div className="hidden lg:block">
+            <Table minWidth={784} className="sv-table" aria-label={`Các trận ở ${mat.name}`}>
+              <colgroup>
+                {HEADERS.map(({ label }) => <col key={label} />)}
+              </colgroup>
+              <thead>
+                <tr>
+                  {HEADERS.map((h) => <th key={h.label} scope="col" className={h.center ? "c" : undefined}>{h.label}</th>)}
+                </tr>
+              </thead>
               {matches.map((m) => (
                 <MatchRow key={m.id} m={m} status={effectiveStatus(m.status, highlightLive)} />
               ))}
-            </div>
+            </Table>
           </div>
           <div className="sm:grid sm:grid-cols-2 lg:hidden">
             {matches.map((m) => (
@@ -405,7 +385,7 @@ function ViewerMatCard({
           </div>
         </>
       )}
-    </article>
+    </Card>
   );
 }
 

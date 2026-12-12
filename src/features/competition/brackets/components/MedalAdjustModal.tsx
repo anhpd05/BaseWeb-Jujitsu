@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Input, Label, Modal, Select } from "@/components/ui";
+import { Alert, Button, EmptyState, ErrorState, Input, Label, LoadingState, Modal, Select, Switch, Table } from "@/components/ui";
 import { useCategory } from "@/features/competition/categories";
 import { useMatches, type MatchDTO } from "@/features/competition/matches";
 import type { BracketDTO, MedalAdjustment } from "@/api/competition/brackets";
@@ -9,7 +9,13 @@ import { useBracket, useSaveMedals } from "../hooks";
 
 type Row = { eligible: boolean; points: string; override: MedalAdjustment["override"] };
 
-/** BTC adjustments of medals/ranking: eligibility, manual points (all or none in round-robin), overrides. */
+const OVERRIDES: { value: Row["override"]; label: string }[] = [
+  { value: "", label: "Theo kết quả thi đấu" },
+  { value: "NONE", label: "Không trao huy chương" },
+  { value: "WAIVED", label: "Miễn trừ quy định bỏ cuộc" },
+];
+
+/** Điều chỉnh điều kiện nhận huy chương, điểm xếp hạng và trường hợp ngoại lệ của từng VĐV. */
 export function MedalAdjustModal({ categoryId, name, roundRobin, bracket, matches, onClose }: {
   categoryId: string;
   name: string;
@@ -34,15 +40,19 @@ export function MedalAdjustModal({ categoryId, name, roundRobin, bracket, matche
   const duplicate = new Set(filled.map((x) => x.r.points)).size !== filled.length;
   const changes = list
     .filter((x) => !x.r.eligible || x.r.points || x.r.override)
-    .map((x) => `${x.p.name}: ${[!x.r.eligible && "không xét HC", x.r.points && `điểm BTC ${x.r.points}`, x.r.override && `medalOverride ${x.r.override}`].filter(Boolean).join(", ")}`);
+    .map((x) => ({
+      id: x.p.entryId,
+      text: `${x.p.name}: ${[!x.r.eligible && "không xét huy chương", x.r.points && `điểm BTC ${x.r.points}`, x.r.override && OVERRIDES.find((o) => o.value === x.r.override)?.label].filter(Boolean).join(", ")}`,
+    }));
 
   return (
     <Modal
       open
       onClose={onClose}
       size="lg"
-      eyebrow="Điều chỉnh huy chương / phân hạng"
-      title={name}
+      eyebrow={name}
+      title="Điều chỉnh huy chương và phân hạng"
+      note={!changes.length ? "Chưa có thay đổi để lưu." : undefined}
       footerStart={
         <Button variant="ghost" onClick={() => setRows({})}>
           Đặt lại
@@ -74,17 +84,16 @@ export function MedalAdjustModal({ categoryId, name, roundRobin, bracket, matche
           Có điểm BTC trùng nhau — có thể tạo đồng hạng.
         </Alert>
       )}
-      <div className="tw">
-        <table className="tbl" style={{ minWidth: 760 }}>
+      <Table minWidth={760} className="dr-medal-table">
           <thead>
             <tr>
               <th>VĐV</th>
-              <th>WO</th>
-              <th>Xét HC</th>
+              <th>Thắng do đối thủ bỏ cuộc</th>
+              <th>Xét huy chương</th>
               <th className="c">Điểm BXH</th>
               <th>Điểm BTC</th>
-              <th>medalOverride</th>
-              <th>HC hiện tại</th>
+              <th>Quyết định trao huy chương</th>
+              <th>Huy chương hiện tại</th>
             </tr>
           </thead>
           <tbody>
@@ -92,57 +101,67 @@ export function MedalAdjustModal({ categoryId, name, roundRobin, bracket, matche
               <tr key={p.entryId}>
                 <td>
                   <b>{p.name}</b>
-                  <div className="m" style={{ fontSize: 11.5, color: "var(--muted)" }}>
-                    {p.unitShort}
-                  </div>
+                  <small>{p.unitShort}</small>
                 </td>
-                <td>{wonByWalkover(p.entryId) ? "Thắng WO" : "—"}</td>
+                <td>{wonByWalkover(p.entryId) ? "Có" : "—"}</td>
                 <td>
-                  <button type="button" className={`chip ${r.eligible ? "on" : ""}`} onClick={() => set(p.entryId, { eligible: !r.eligible })}>
-                    {r.eligible ? "Được xét HC" : "Không xét HC"}
-                  </button>
+                  <Switch on={r.eligible} label={r.eligible ? "Được xét" : "Không xét"} aria-label={`Xét huy chương cho ${p.name}`} onToggle={() => set(p.entryId, { eligible: !r.eligible })} />
                 </td>
                 <td className="c num">{pointsOf(p.entryId)}</td>
                 <td>
-                  <Input style={{ width: 80, height: 32 }} value={r.points} onChange={(e) => set(p.entryId, { points: e.target.value })} />
+                  <Input className="dr-medal-points" aria-label={`Điểm BTC của ${p.name}`} invalid={partial && r.eligible && !r.points} value={r.points} onChange={(e) => set(p.entryId, { points: e.target.value })} />
                 </td>
-                <td style={{ minWidth: 180 }}>
+                <td>
                   <Select
+                    aria-label={`Quyết định trao huy chương cho ${p.name}`}
                     value={r.override}
                     onChange={(e) => set(p.entryId, { override: e.target.value as Row["override"] })}
-                    options={[
-                      { value: "", label: "null · theo kết quả" },
-                      { value: "NONE", label: "NONE" },
-                      { value: "WAIVED", label: "WAIVED · miễn trừ WO" },
-                    ]}
+                    options={OVERRIDES}
                   />
                 </td>
                 <td>{medalOf(p.entryId)}</td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+      </Table>
       {changes.length > 0 && (
-        <div className="stack" style={{ gap: 4 }}>
+        <div>
           <Label>Thay đổi</Label>
-          {changes.map((t) => (
-            <div key={t} style={{ fontSize: 12.5 }}>
-              • {t}
-            </div>
-          ))}
+          <ul>
+            {changes.map(({ id, text }) => <li key={id}>{text}</li>)}
+          </ul>
         </div>
       )}
     </Modal>
   );
 }
 
-/** Loads what the medal dialog needs from a category id (used outside the bracket screen, e.g. results). */
+/** Tải nội dung, sơ đồ và trận trước khi mở thao tác điều chỉnh huy chương. */
 export function MedalAdjustDialog({ categoryId, onClose }: { categoryId: string; onClose: () => void }) {
-  const { data: c } = useCategory(categoryId);
-  const { data: b } = useBracket(categoryId);
-  const { data: matches = [] } = useMatches(c?.eventId ?? "");
-  if (!c || !b) return null;
+  const categoryQ = useCategory(categoryId);
+  const bracketQ = useBracket(categoryId);
+  const c = categoryQ.data;
+  const b = bracketQ.data;
+  const matchesQ = useMatches(c?.eventId ?? "");
+  const matches = matchesQ.data;
+  const failed = categoryQ.isError || bracketQ.isError || matchesQ.isError;
+  if (failed || !c || !b || !matches) {
+    return (
+      <Modal open onClose={onClose} title="Điều chỉnh huy chương và phân hạng" eyebrow={c?.name}>
+        {failed ? (
+          <ErrorState what="dữ liệu huy chương" onRetry={() => {
+            if (categoryQ.isError) categoryQ.refetch();
+            if (bracketQ.isError) bracketQ.refetch();
+            if (matchesQ.isError) matchesQ.refetch();
+          }} />
+        ) : b === null ? (
+          <EmptyState title="Chưa có sơ đồ">Cần có sơ đồ trước khi điều chỉnh huy chương.</EmptyState>
+        ) : (
+          <LoadingState />
+        )}
+      </Modal>
+    );
+  }
   return (
     <MedalAdjustModal
       categoryId={categoryId}

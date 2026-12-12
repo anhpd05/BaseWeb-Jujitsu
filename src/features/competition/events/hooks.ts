@@ -10,14 +10,14 @@ export const eventKeys = { all: ["events"] as const };
 export const useEvents = (enabled = true) => useQuery({ queryKey: eventKeys.all, queryFn: api.listEvents, enabled });
 
 /**
- * The event selected in the topbar picker. Nothing picked yet (or the picked one was deleted): the live event, else the
- * first. enabled=false: không hỏi cloud (khu trọng tài chính chạy trên laptop sân).
+ * Giải đang làm việc: ưu tiên giải đã chọn nếu còn tồn tại, sau đó giải đang đấu hoặc giải đầu tiên.
+ * Chưa có giải xác nhận từ danh sách thì trả mã rỗng; `enabled=false` không tải dữ liệu từ máy chủ.
  */
 export function useCurrentEvent(enabled = true) {
   const eventId = useWorkspace((s) => s.eventId);
   const { data, ...rest } = useEvents(enabled);
   const event = data?.find((e) => e.id === eventId) ?? data?.find((e) => e.status === "LIVE") ?? data?.[0];
-  return { event, eventId: event?.id ?? eventId, ...rest };
+  return { event, eventId: event?.id ?? "", ...rest };
 }
 
 export const useSaveEvent = () =>

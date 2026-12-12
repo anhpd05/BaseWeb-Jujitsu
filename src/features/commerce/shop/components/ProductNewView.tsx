@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Alert, Button, Card, Field, IconButton, ImageGallery, ImageUpload, Input, PageHeader, Textarea } from "@/components/ui";
+import { Alert, Button, Card, CardHeader, Field, IconButton, ImageGallery, ImageUpload, Input, PageHeader, Textarea } from "@/components/ui";
 import { PERMS } from "@/lib/permissions";
 import { isImageLink, MAX_PRODUCT_IMAGES } from "@/api/commerce/shop";
 import { useCreateProduct } from "../hooks";
+import { formatNumber } from "@/lib/format";
 import { money } from "../model";
 
 type VariantRow = { name: string; price: string; display: string; qty: string };
@@ -85,9 +86,7 @@ export function ProductNewView() {
       <div className="adm-new">
         <div className="stack">
           <Card>
-            <div className="card-h">
-              <span className="h3">Thông tin sản phẩm</span>
-            </div>
+            <CardHeader title="Thông tin sản phẩm" />
             <div className="card-b fgrid">
               <Field label="Tên sản phẩm" required full error={show(nameErr)}>
                 <Input value={name} invalid={!!show(nameErr)} aria-invalid={!!show(nameErr)} onChange={(e) => setName(e.target.value)} />
@@ -110,20 +109,20 @@ export function ProductNewView() {
             </div>
           </Card>
           <Card>
-            <div className="card-h">
-              <span className="h3">Ảnh thêm</span>
-            </div>
+            <CardHeader title="Ảnh thêm" />
             <div className="card-b">
               <ImageGallery kind="product" max={MAX_PRODUCT_IMAGES} value={images} onChange={setImages} />
             </div>
           </Card>
           <Card>
-            <div className="card-h">
-              <span className="h3">Thông số</span>
-              <Button variant="ghost" size="sm" icon="plus" onClick={() => setSpecs([...specs, ["", ""]])}>
-                Thêm dòng
-              </Button>
-            </div>
+            <CardHeader
+              title="Thông số"
+              actions={
+                <Button variant="ghost" size="sm" icon="plus" onClick={() => setSpecs([...specs, ["", ""]])}>
+                  Thêm dòng
+                </Button>
+              }
+            />
             <div className="card-b adm-rows">
               {specs.length === 0 && <span className="cs">Chưa có thông số. Bấm “Thêm dòng” nếu cần.</span>}
               {specs.map((s, i) => (
@@ -140,12 +139,14 @@ export function ProductNewView() {
             </div>
           </Card>
           <Card>
-            <div className="card-h">
-              <span className="h3">Biến thể</span>
-              <Button variant="ghost" size="sm" icon="plus" onClick={() => setVariants([...variants, { name: "", price: "", display: "", qty: "" }])}>
-                Thêm biến thể
-              </Button>
-            </div>
+            <CardHeader
+              title="Biến thể"
+              actions={
+                <Button variant="ghost" size="sm" icon="plus" onClick={() => setVariants([...variants, { name: "", price: "", display: "", qty: "" }])}>
+                  Thêm biến thể
+                </Button>
+              }
+            />
             <div className="card-b adm-rows">
               {variants.map((v, i) => {
                 const e = variantErrs[i];
@@ -171,18 +172,16 @@ export function ProductNewView() {
           </Card>
         </div>
         <Card className="adm-sum">
-          <div className="card-h">
-            <span className="h3">Tóm tắt</span>
-          </div>
+          <CardHeader title="Tóm tắt" />
           <div className="card-b stack">
             {imageUrl.trim() && isImageLink(imageUrl) && (
               // eslint-disable-next-line @next/next/no-img-element -- link ảnh do BTC dán, domain bất kỳ nên không dùng next/image
-              <img src={imageUrl.trim()} alt="" style={{ width: "100%", maxHeight: 180, objectFit: "cover" }} />
+              <img className="adm-thumb is-lg" src={imageUrl.trim()} alt="" />
             )}
             <b className="adm-sum-name">{name.trim() || "Tên sản phẩm"}</b>
             <span className="adm-sum-price">{!blank(price) && Number.isFinite(Number(price)) ? money(+price) : "—"}</span>
             <span className="cs">{variants.length} biến thể</span>
-            <span className="cs">Tổng tồn {totalQty.toLocaleString("vi-VN")}</span>
+            <span className="cs">Tổng tồn {formatNumber(totalQty)}</span>
           </div>
         </Card>
       </div>

@@ -2,18 +2,19 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { Button, Icon, type IconName } from "@/components/ui";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Button, Field, Icon, IconButton, Input, type IconName } from "@/components/ui";
 import { ApiError, hasAccessTokenCookie, isRealTarget, refreshAccessToken } from "@/lib/http";
 import { getSession } from "@/store/session";
 import { useToast } from "@/store/toast";
 import { login, restoreSession } from "@/api/identity/auth";
 import { deskLogin } from "@/api/scoring/venue";
 import { PUBLIC_PAGES, usePublicEvents, withEvent } from "@/features/competition/public-site";
-import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { areaAllows, AREA_ROLES, DEMO_ACCOUNT, firstAllowedScreen, type Role } from "@/lib/navigation";
 import { setDeskToken, VENUE_MODE } from "@/lib/venue-mode";
 import { claimAutoReturn } from "../auto-return";
+import { isEmail } from "../register";
+import { AuthCard } from "./AuthCard";
 import { LoginHero } from "./LoginHero";
 
 // Chỉ các khu cần tài khoản nội bộ; giám định vào bằng PIN ở màn riêng /judge/login.
@@ -26,7 +27,7 @@ const ROLES: { value: Role; label: string; icon: IconName }[] = [
 const NOTE: Partial<Record<Role, string>> = {
   btc: "Ban tổ chức nhập hồ sơ CLB, VĐV và đăng ký thi đấu thay CLB — CLB/HLV/VĐV không có tài khoản.",
   admin: "Thương mại, nội dung và tài khoản nội bộ. Cùng tài khoản nội bộ với Ban tổ chức, chuyển khu ở thanh bên.",
-  headjudge: "Vận hành sàn dùng engine chấm MMA hiện tại — luật Jujitsu chưa chốt.",
+  headjudge: "Trọng tài chính điều hành sàn đấu và mở các màn chiếu, bảng chấm của sàn.",
 };
 
 // Chế độ venue (laptop sân): Trọng tài chính vào bằng mã bàn của laptop thay cho tài khoản cloud, mất Internet vẫn vào.
@@ -75,20 +76,19 @@ export function LoginView() {
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
-  const emailRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const rolesRef = useRef<HTMLDivElement>(null);
   const [deskCode, setDeskCode] = useState("");
-  const deskCodeRef = useRef<HTMLInputElement>(null);
+  const [tried, setTried] = useState(false);
   const deskMode = VENUE_MODE && role === "headjudge";
   const ev = events[0];
+  const loginEmail = email.trim() || (REAL_IDENTITY ? "" : (DEMO_ACCOUNT[role] ?? ""));
+  const emailError = !loginEmail ? "Nhập email tài khoản nội bộ." : !isEmail(loginEmail) ? "Email không hợp lệ." : "";
+  const passwordError = password ? "" : "Nhập mật khẩu.";
+  const deskError = deskCode.trim() ? "" : "Nhập mã bàn.";
 
-  // Lỗi đăng nhập (nhập thiếu, sai thông tin, bị khóa, mất mạng) hiện bằng toast thả xuống ở đầu trang; lỗi của một ô
-  // thì đưa con trỏ về ô đó để sửa ngay.
-  const fail = (message: string, field?: RefObject<HTMLInputElement | null>) => {
-    toast(message, "err");
-    field?.current?.focus();
-  };
+  // Lỗi do máy chủ (sai thông tin, bị khóa, mất mạng) hiện bằng toast thả xuống ở đầu trang.
+  const fail = (message: string) => toast(message, "err");
 
   // Ô vai trò theo mẫu radiogroup: Tab vào ô đang chọn, phím mũi tên đổi vai trò.
   const onRoleKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -98,6 +98,7 @@ export function LoginView() {
     const i = ROLES.findIndex((r) => r.value === role);
     const nextRole = ROLES[(i + step + ROLES.length) % ROLES.length].value;
     setRole(nextRole);
+    setTried(false);
     rolesRef.current?.querySelector<HTMLButtonElement>(`[data-role="${nextRole}"]`)?.focus();
   };
 
@@ -146,26 +147,25 @@ export function LoginView() {
 
   // Laptop sân: đổi mã bàn lấy token bàn (POST /desk/login của venue), rồi vào màn đang chờ hoặc Chọn sàn.
   const submitDesk = async () => {
-    const code = deskCode.trim();
-    if (!code) return fail("Nhập mã bàn.", deskCodeRef);
-    setDeskToken((await deskLogin(code)).token);
+    setDeskToken((await deskLogin(deskCode.trim())).token);
     toast("Đã vào bàn trọng tài chính.");
     router.push(next && isInArea(next, "headjudge") ? next : DESK_HOME);
   };
 
   const submit = async () => {
+    const firstInvalid = deskMode ? (deskError && "deskCode") : emailError ? "email" : passwordError && "password";
+    if (firstInvalid) {
+      setTried(true);
+      formRef.current?.querySelector<HTMLInputElement>(`[name="${firstInvalid}"]`)?.focus();
+      return;
+    }
     setBusy(true);
     try {
       if (deskMode) return await submitDesk();
-      const loginEmail = email.trim() || (REAL_IDENTITY ? "" : (DEMO_ACCOUNT[role] ?? ""));
-      if (!loginEmail) return fail("Nhập email tài khoản nội bộ.", emailRef);
-      // Nút đăng nhập không submit form nên trình duyệt không kiểm type="email"; identity thật trả 400 câu chung.
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(loginEmail)) return fail("Email không hợp lệ.", emailRef);
-      if (!password) return fail("Nhập mật khẩu.", passwordRef);
       // Đang có phiên của tài khoản khác: bỏ dữ liệu đã tải trước khi nhận token mới, kể cả khi tải hồ sơ mới lỗi.
       if (getSession()) queryClient.clear();
       const s = await login(loginEmail, password);
-      if (!areaAllows(role, s.user.roles)) return fail(`Tài khoản ${s.user.email} (${s.user.roles.join(", ")}) không vào được khu này.`);
+      if (!areaAllows(role, s.user.roles)) return fail(`Tài khoản ${s.user.email} không có quyền vào khu này. Chọn khu khác hoặc đăng nhập bằng tài khoản khác.`);
       if (!hasAccessTokenCookie()) return fail(COOKIE_BLOCKED);
       // Toast nằm ở store của Toaster (gốc layout), không thuộc trang /login, nên vẫn hiện ở trang đích sau router.push.
       toast(`Đăng nhập thành công. Chào ${s.user.fullName}!`);
@@ -184,18 +184,17 @@ export function LoginView() {
       <main className="login" aria-labelledby="login-title">
         <LoginHero />
 
-        <section className="login-form" aria-labelledby="login-title">
-          <div className="login-card">
-            <span className="login-logo">
-              {/* eslint-disable-next-line @next/next/no-img-element -- static brand logo, same markup as the design */}
-              <img {...DAI_HOI_IMG.logo} />
-            </span>
-            <h1 className="login-h1" id="login-title">
-              Đăng nhập
-            </h1>
-            <p className="sub">Chọn vai trò để vào đúng bàn làm việc.</p>
-
-            <div className="login-stack">
+        <div className="login-form">
+          <AuthCard titleId="login-title" title="Đăng nhập" subtitle="Chọn vai trò để vào đúng bàn làm việc.">
+            <form
+              ref={formRef}
+              className="login-stack"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit();
+              }}
+            >
               <div className="field">
                 <span className="lbl" id="login-role-lbl">
                   Vai trò
@@ -209,7 +208,10 @@ export function LoginView() {
                       data-role={r.value}
                       aria-checked={r.value === role}
                       tabIndex={r.value === role ? 0 : -1}
-                      onClick={() => setRole(r.value)}
+                      onClick={() => {
+                        setRole(r.value);
+                        setTried(false);
+                      }}
                     >
                       <Icon name={r.icon} size={18} />
                       {r.label}
@@ -218,72 +220,61 @@ export function LoginView() {
                 </div>
               </div>
               {deskMode ? (
-                <label className="field">
-                  <span className="lbl">Mã bàn</span>
-                  <input
-                    ref={deskCodeRef}
-                    className="inp"
+                <Field label="Mã bàn" error={tried && deskError}>
+                  <Input
+                    name="deskCode"
                     type="password"
                     autoComplete="off"
+                    invalid={tried && !!deskError}
                     value={deskCode}
                     onChange={(e) => setDeskCode(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && void submit()}
                     placeholder="Mã bàn được giao cho trọng tài chính"
                   />
-                </label>
+                </Field>
               ) : (
                 <>
-                <label className="field">
-                  <span className="lbl">Email</span>
-                  <input
-                    ref={emailRef}
-                    className="inp"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="username"
-                    spellCheck={false}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder={DEMO_ACCOUNT[role] && !REAL_IDENTITY ? `${DEMO_ACCOUNT[role]} (tài khoản demo)` : "Email tài khoản nội bộ"}
-                  />
-                </label>
-                <div className="field">
-                  <span className="lbl">
-                    <label htmlFor="login-password">Mật khẩu</label>
-                    <a href="#" title="Liên kết chưa có luồng khôi phục" onClick={(e) => e.preventDefault()}>
-                      Quên mật khẩu?
-                    </a>
-                  </span>
-                  <div className="login-pw">
-                    <input
-                      ref={passwordRef}
-                      id="login-password"
-                      className="inp"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      // Caps Lock bật là lý do sai mật khẩu hay gặp nhất: báo ngay dưới ô (keyup thấy cả lúc vừa bấm Caps Lock).
-                      onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
-                      aria-describedby={capsLock ? "login-caps" : undefined}
+                  <Field label="Email" error={tried && emailError}>
+                    <Input
+                      name="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="username"
+                      spellCheck={false}
+                      invalid={tried && !!emailError}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={DEMO_ACCOUNT[role] && !REAL_IDENTITY ? `${DEMO_ACCOUNT[role]} (tài khoản demo)` : "Email tài khoản nội bộ"}
                     />
-                    <button
-                      type="button"
-                      className="login-eye"
-                      aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                      aria-pressed={showPassword}
-                      aria-controls="login-password"
-                      onClick={() => setShowPassword((v) => !v)}
-                    >
-                      <Icon name={showPassword ? "eyeOff" : "eye"} size={20} />
-                    </button>
-                  </div>
-                  {capsLock && (
-                    <span className="login-caps" id="login-caps">
-                      Caps Lock đang bật.
-                    </span>
-                  )}
-                </div>
+                  </Field>
+                  <Field
+                    as="div"
+                    label={<label htmlFor="login-password">Mật khẩu</label>}
+                    error={tried && passwordError && <span id="login-password-error">{passwordError}</span>}
+                    help={capsLock && <span id="login-caps">Caps Lock đang bật.</span>}
+                  >
+                    <div className="login-pw">
+                      <Input
+                        name="password"
+                        id="login-password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        invalid={tried && !!passwordError}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        // Caps Lock bật là lý do sai mật khẩu hay gặp nhất: báo ngay dưới ô (keyup thấy cả lúc vừa bấm Caps Lock).
+                        onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+                        aria-describedby={[capsLock && "login-caps", tried && passwordError && "login-password-error"].filter(Boolean).join(" ") || undefined}
+                      />
+                      <IconButton
+                        className="login-eye"
+                        icon={showPassword ? "eyeOff" : "eye"}
+                        label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                        aria-pressed={showPassword}
+                        aria-controls="login-password"
+                        onClick={() => setShowPassword((v) => !v)}
+                      />
+                    </div>
+                  </Field>
                 </>
               )}
               {(deskMode || NOTE[role]) && (
@@ -291,19 +282,9 @@ export function LoginView() {
                   {deskMode ? DESK_NOTE : NOTE[role]}
                 </p>
               )}
-              <button type="button" className="login-cta" onClick={() => void submit()} disabled={busy} aria-busy={busy}>
-                {busy ? (
-                  <>
-                    <span className="login-spin" aria-hidden="true" />
-                    Đang đăng nhập…
-                  </>
-                ) : (
-                  <>
-                    Vào sàn đấu
-                    <Icon name="chevron" size={18} />
-                  </>
-                )}
-              </button>
+              <Button type="submit" variant="primary" size="lg" className="login-cta" loading={busy} loadingText="Đang đăng nhập…" aria-busy={busy}>
+                Đăng nhập
+              </Button>
               <div className="login-divider" aria-hidden="true">
                 <i />
                 Không cần đăng nhập
@@ -326,9 +307,9 @@ export function LoginView() {
                   Người hâm mộ: đăng ký tài khoản
                 </Button>
               </nav>
-            </div>
-          </div>
-        </section>
+            </form>
+          </AuthCard>
+        </div>
       </main>
     </div>
   );

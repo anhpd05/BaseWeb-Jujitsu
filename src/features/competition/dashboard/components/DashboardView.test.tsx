@@ -2,14 +2,15 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardView } from "./DashboardView";
 
-// Màn Tổng quan với các hook dữ liệu bị thay: kiểm 3 trạng thái trước khi có dữ liệu (đang tải, lỗi mạng, chưa có giải).
-const state = vi.hoisted(() => ({ events: { isLoading: false, isError: false, error: null as unknown } }));
+// Màn Tổng quan với các hook dữ liệu bị thay: kiểm 3 trạng thái trước khi có dữ liệu (đang tải, lỗi mạng, chưa có giải);
+// tiêu đề trang luôn còn, chỉ khối nội dung đổi theo trạng thái.
+const state = vi.hoisted(() => ({ events: { isPending: false, isError: false, error: null as unknown } }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: null }), useCan: () => true, useIsSuperAdmin: () => false }));
 vi.mock("@/features/competition/events", async () => {
-  const { NoEventState } = await import("@/features/competition/events/components/NoEventState");
-  return { NoEventState, useCurrentEvent: () => ({ event: undefined, eventId: "", refetch: vi.fn(), ...state.events }) };
+  const { EventBoundary } = await import("@/features/competition/events/components/EventBoundary");
+  return { EventBoundary, useCurrentEvent: () => ({ event: undefined, eventId: "", refetch: vi.fn(), ...state.events }) };
 });
 vi.mock("@/features/competition/categories", () => ({
   stageOf: () => "nolock",
@@ -24,27 +25,28 @@ vi.mock("@/features/competition/registration", () => ({ useRegistrationSummary: 
 
 describe("DashboardView", () => {
   beforeEach(() => {
-    state.events = { isLoading: false, isError: false, error: null };
+    state.events = { isPending: false, isError: false, error: null };
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it("hệ thống chưa có giải thì báo rõ, không trang trắng", () => {
+  it("hệ thống chưa có giải thì báo rõ, giữ tiêu đề trang", () => {
     render(<DashboardView />);
-    expect(screen.getByText("Chưa có giải đấu nào")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Danh sách giải" })).toHaveAttribute("href", "/btc/events");
+    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByText("Chưa có giải đấu")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tạo giải" })).toHaveAttribute("href", "/btc/events/new");
   });
 
   it("đang tải danh sách giải thì hiện khung chờ", () => {
-    state.events.isLoading = true;
+    state.events.isPending = true;
     render(<DashboardView />);
-    expect(screen.getByRole("status")).toHaveTextContent("Đang tải trang…");
+    expect(screen.getByRole("status")).toHaveTextContent("Đang tải giải đấu…");
   });
 
-  it("mất mạng thì hiện màn lỗi có nút Thử lại", () => {
+  it("mất mạng thì hiện thông báo lỗi có nút Thử lại", () => {
     state.events.isError = true;
     state.events.error = new Error("Network Error");
     render(<DashboardView />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Màn hình đang gặp lỗi");
+    expect(screen.getByRole("alert")).toHaveTextContent("Không tải được danh sách giải");
     expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
   });
 });

@@ -13,7 +13,7 @@ export function MatchPair({ m }: { m: MatchDTO }) {
   return (
     <div className="sb-pair">
       {(["red", "blue"] as const).map((k) => (
-        <div key={k} className={cn("sb-side", m[k].state)}>
+        <div key={k} className={cn("sb-side", m[k].state && `is-${m[k].state}`)}>
           <i className={`dot ${k === "red" ? "r" : "b"}`} />
           <span className="nm">{m[k].name}</span>
           <span className="sub">
@@ -34,13 +34,13 @@ export function RoundPill({ m }: { m: MatchDTO }) {
 export function MatchRowHead() {
   return (
     <div className="sb-thead" aria-hidden>
-      <span className="c-no">Số</span>
-      <span className="c-rd">Vòng</span>
-      <span className="c-cat">Nội dung</span>
-      <span className="c-nm">Họ tên</span>
-      <span className="c-yr">Năm</span>
-      <span className="c-un">Đơn vị</span>
-      <span className="c-tm">Giờ</span>
+      <span className="sb-c-no">Số</span>
+      <span className="sb-c-rd">Vòng</span>
+      <span className="sb-c-cat">Nội dung</span>
+      <span className="sb-c-nm">Họ tên</span>
+      <span className="sb-c-yr">Năm</span>
+      <span className="sb-c-un">Đơn vị</span>
+      <span className="sb-c-tm">Giờ</span>
     </div>
   );
 }
@@ -68,38 +68,38 @@ export function SortableMatchRow({ m, slotId, no, time, locked, onRemove }: { m:
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn("sb-row", !locked && "can-drag", m.status === "FIGHTING" && "live", m.status === "FINISHED" && "done", isDragging && "drag", dropMark && "mark")}
+      className={cn("sb-row", !locked && "is-draggable", m.status === "FIGHTING" && "is-live", m.status === "FINISHED" && "is-done", isDragging && "is-drag", dropMark && "is-mark")}
       {...(locked ? {} : { ...attributes, ...listeners, "aria-label": `Trận ${no ?? "chưa có số"}, ${m.roundLabel} ${m.categoryName}: ${m.red.name} gặp ${m.blue.name}. Kéo để xếp lại.` })}
     >
       <span className="sb-grip" aria-hidden>
         <Icon name={locked ? "lockSm" : "grip"} />
       </span>
-      <span className={cn("c-no", draftNo && "est")} title={draftNo ? "Số dự kiến, cố định khi chốt lịch" : undefined}>
+      <span className={cn("sb-c-no", draftNo && "is-est")} title={draftNo ? "Số dự kiến, cố định khi chốt lịch" : undefined}>
         {no ?? "—"}
       </span>
-      <span className="c-rd">
+      <span className="sb-c-rd">
         <RoundPill m={m} />
       </span>
-      <span className="c-cat">{m.categoryName}</span>
+      <span className="sb-c-cat">{m.categoryName}</span>
       {(["red", "blue"] as const).map((k) => {
-        const side = cn(k === "red" ? "sd-r" : "sd-b", m[k].state);
+        const side = cn(k === "red" ? "sd-r" : "sd-b", m[k].state && `is-${m[k].state}`);
         return [
-          <span key={`${k}-nm`} className={cn("c-nm", side)} title={m[k].name}>
+          <span key={`${k}-nm`} className={cn("sb-c-nm", side)} title={m[k].name}>
             {m[k].name}
           </span>,
-          <span key={`${k}-yr`} className={cn("c-yr", side)}>
+          <span key={`${k}-yr`} className={cn("sb-c-yr", side)}>
             {m[k].year}
           </span>,
-          <span key={`${k}-un`} className={cn("c-un", side)} title={m[k].unit}>
+          <span key={`${k}-un`} className={cn("sb-c-un", side)} title={m[k].unit}>
             {m[k].unitShort}
           </span>,
         ];
       })}
-      <span className="c-tm">
+      <span className="sb-c-tm">
         {time}
-        {status && <small className={cn(m.status === "FIGHTING" && "live")}>{status}</small>}
+        {status && <small className={cn(m.status === "FIGHTING" && "is-live")}>{status}</small>}
       </span>
-      <span className="c-act">{!locked && !isLocked(m) && <IconButton icon="x" label="Đưa về danh sách chưa xếp" size={26} onClick={onRemove} {...noDrag} />}</span>
+      <span className="sb-c-act">{!locked && !isLocked(m) && <IconButton icon="x" label="Đưa về danh sách chưa xếp" size={26} onClick={onRemove} {...noDrag} />}</span>
     </div>
   );
 }

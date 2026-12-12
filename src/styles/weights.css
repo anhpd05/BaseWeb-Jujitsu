@@ -2,16 +2,26 @@
    ô tatami, vạch ô số liệu (tone) và vạch đầu khối loại hình ở đây. */
 @layer components {
 .wt-disc{
-  position:relative;padding-left:22px;
-  &::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--k);}
+  & .card-h{position:relative;padding-left:22px;}
+  & .card-h::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--k);}
   &.is-k0{--k:var(--brand-cyan);} &.is-k1{--k:var(--brand-red);} &.is-k2{--k:var(--brand-yellow);}
   &.is-k3{--k:var(--brand-green);} &.is-k4{--k:var(--brand-orange);}
   & .wt-desc{font-size:12.5px;color:var(--muted);}
-  & .wt-count{font-size:12px;font-weight:700;color:var(--ink2);}
 }
-.wt-empty{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;font-size:13.5px;color:var(--muted);}
-.wt-sub{margin-top:3px;font-size:11px;color:var(--muted);}
+.wt-sub{margin-top:3px;font-size:12px;color:var(--muted);}
 .wt-reg{
-  & small{display:block;margin-top:5px;font-size:11.5px;color:var(--muted);white-space:nowrap;}
+  & small{display:block;margin-top:5px;font-size:12px;color:var(--muted);white-space:nowrap;}
 }
+.wt-wizard-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;}
+.btn.wt-wizard-option{
+  flex-direction:column;align-items:flex-start;gap:4px;height:auto;padding:14px;text-align:left;white-space:normal;
+  & b{font-size:15px;}
+  & small{font-size:12px;font-weight:500;}
+}
+.wt-wizard-fields{max-width:420px;}
+.wt-wizard-table .wt-wizard-kg{width:140px;}
+.wt-wizard-code{min-width:90px;}
+.wt-discipline-desc{max-width:360px;font-size:12.5px;color:var(--ink2);}
+.wt-compact .row{gap:6px;}
+.wt-compact .acts{flex-wrap:nowrap;}
 }

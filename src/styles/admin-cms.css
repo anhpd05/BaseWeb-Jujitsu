@@ -15,6 +15,11 @@
 .adm-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;}
 .adm-tabs{padding:0 16px;}
 .adm-textarea{min-height:80px;padding:8px;}
+/* Ảnh sản phẩm thu nhỏ dùng ở chi tiết và form tạo: ô vuông 40px; `is-lg` là bản xem trước lớn. */
+.adm-thumb{
+  display:block;flex:none;width:40px;height:40px;object-fit:cover;background:var(--raise);
+  &.is-lg{width:100%;max-width:200px;height:120px;}
+}
 /* số tiền trong dải số liệu: nhỏ lại để "1.280.000đ" vừa ô 2 cột ở điện thoại */
 .sigband.sig-money .sigstats .st b{font-size:clamp(22px,2vw,28px);}
 

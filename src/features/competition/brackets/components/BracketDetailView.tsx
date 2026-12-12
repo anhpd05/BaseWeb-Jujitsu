@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Access } from "@/components/layout/Access";
-import { Badge, Button, Card, EmptyState, FilterBar, FilterItem, Icon, IconButton, PageHeader, Select, Table } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, FilterBar, FilterItem, IconButton, PageHeader, Select, Table } from "@/components/ui";
 import { bracketBadge, categoryLabels, progressBadge, useCategories, useCategory } from "@/features/competition/categories";
 import { Corner, MATCH_STATUS, MatchDialogs, scoreLabel, useMatchDialogs, useMatches, dayLabel } from "@/features/competition/matches";
 import { medalImage } from "@/lib/dai-hoi-assets";
@@ -13,7 +13,7 @@ import { PERMS } from "@/lib/permissions";
 import { useBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
 import { KnockoutTree, RoundRobinRounds } from "./BracketTree";
-import { DrawLoadError } from "./DrawLoadError";
+import { DrawLoadError, DrawLoading } from "./DrawLoadError";
 
 const BASE = "/btc/draw";
 // Các mục của trang: id neo và nhãn mục lục.
@@ -26,24 +26,25 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
   const { data: c, isError: cErr, refetch: refetchCategory } = useCategory(categoryId);
   const { data: siblings = [] } = useCategories(c?.eventId ?? "");
   const { data: b, isError: bErr, refetch: refetchBracket } = useBracket(categoryId);
-  const { data: allMatches = [] } = useMatches(c?.eventId ?? "");
+  const matchesQ = useMatches(c?.eventId ?? "");
   const dialogs = useMatchDialogs();
   const { data: results, isError: resultsErr } = useQuery({ queryKey: ["results", c?.eventId], queryFn: () => getResults(c!.eventId), enabled: !!c?.eventId });
-  if (cErr || bErr)
+  if (cErr || bErr || matchesQ.isError)
     return (
       <DrawLoadError
         onRetry={() => {
-          refetchCategory();
-          refetchBracket();
+          if (cErr) refetchCategory();
+          if (bErr) refetchBracket();
+          if (matchesQ.isError) matchesQ.refetch();
         }}
       />
     );
-  if (!c || b === undefined) return null;
+  if (!c || b === undefined || !matchesQ.data) return <DrawLoading title="Chi tiết sơ đồ" />;
 
   // Nội dung chưa có sơ đồ vẫn phải có trong danh sách, không thì ô chọn hiện nhầm nội dung đầu tiên.
-  const options = siblings.filter((x) => x.bracket !== "none" || x.id === c.id);
+  const options = siblings.length ? siblings.filter((x) => x.bracket !== "none" || x.id === c.id) : [c];
   // Trận BYE không đấu thật nên không đưa vào danh sách và số đếm.
-  const matches = allMatches.filter((m) => m.categoryId === c.id && !m.bye).sort((x, y) => (x.bout ?? 9999) - (y.bout ?? 9999) || x.roundNumber - y.roundNumber);
+  const matches = matchesQ.data.filter((m) => m.categoryId === c.id && !m.bye).sort((x, y) => (x.bout ?? 9999) - (y.bout ?? 9999) || x.roundNumber - y.roundNumber);
   const prog = progressBadge(c);
 
   const back = { label: "Tổng quan sơ đồ", onClick: () => router.push(`${BASE}?cat=${encodeURIComponent(c.id)}`) };
@@ -63,7 +64,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
   if (!b)
     return (
       <>
-        <PageHeader back={back} eyebrow={categoryLabels(c).meta} title={c.name} />
+        <PageHeader back={back} eyebrow={`Tổ chức giải · ${c.name}`} title="Chi tiết sơ đồ" subtitle={categoryLabels(c).meta} />
         {picker}
         <Card>
           <EmptyState title="Chưa có sơ đồ">
@@ -86,8 +87,8 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
     <>
       <PageHeader
         back={back}
-        eyebrow={categoryLabels(c).meta}
-        title={c.name}
+        eyebrow={`Tổ chức giải · ${c.name}`}
+        title="Chi tiết sơ đồ"
         subtitle={
           <>
             {b.type === "KO" ? "Loại trực tiếp" : "Vòng tròn"}
@@ -108,12 +109,7 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
       />
       <BracketBand athletes={b.participants.length} matches={matches} champion={champion ?? "—"} />
       {picker}
-      {c.bracket === "draft" && (
-        <div className="draft-band">
-          <Icon name="eyeOff" />
-          {" Bản nháp — chưa công khai"}
-        </div>
-      )}
+      {c.bracket === "draft" && <Alert tone="warn" icon="eyeOff">Bản nháp — chưa công khai</Alert>}
       <nav className="bd-toc" aria-label="Các mục của trang">
         {SECTIONS.map(([id, label], i) => (
           <a key={id} href={`#${id}`}>

@@ -11,11 +11,11 @@ const q = <T>(key: readonly unknown[], fn: () => Promise<T>, enabled = true) => 
 // Danh sách sản phẩm (cần PRODUCTS_LIST).
 export const useProducts = () => q(["products"], api.listProducts, useCan("PRODUCTS_LIST"));
 // Chi tiết sản phẩm (cần PRODUCTS_DETAIL).
-export const useProduct = (id: number) => q(["product", id], () => api.getProduct(id), useCan("PRODUCTS_DETAIL"));
+export const useProduct = (id: number) => q(["product", id], () => api.getProduct(id), useCan("PRODUCTS_DETAIL") && id > 0);
 // Danh sách đơn (cần ORDERS_LIST); Sidebar dùng cùng khóa để đếm đơn chờ thanh toán.
 export const useOrders = () => q(["orders"], api.listOrders, useCan("ORDERS_LIST"));
 // Chi tiết đơn (cần ORDERS_DETAIL).
-export const useOrder = (code: string) => q(["order", code], () => api.getOrder(code), useCan("ORDERS_DETAIL"));
+export const useOrder = (code: string) => q(["order", code], () => api.getOrder(code), useCan("ORDERS_DETAIL") && code !== "");
 
 // Sửa thông tin sản phẩm.
 export const useUpdateProduct = () =>

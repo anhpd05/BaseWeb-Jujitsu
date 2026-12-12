@@ -3,10 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { queryGate, StateFrame } from "@/components/layout/PageStates";
-import { Alert, Button, Card, CardHeader, ConfirmDialog, Field, Icon, Input, LinkButton, PageHeader, Select } from "@/components/ui";
-import { IMAGE_ACCEPT } from "@/api/competition/uploads";
-import { useImageUpload } from "@/lib/use-image-upload";
+import { Alert, Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, Field, ImageUpload, Input, LoadingState, PageHeader, Select } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { PERMS } from "@/lib/permissions";
 import type { EventStatus } from "@/types/domain";
@@ -36,23 +33,33 @@ function validate(f: Form) {
   return errs;
 }
 
-/** Create (`eventId` undefined) or edit an event. */
+/** Tạo giải (`eventId` rỗng) hoặc sửa giải; tải/lỗi/không tìm thấy giải vẫn giữ tiêu đề trang và nút quay lại. */
 export function EventFormView({ eventId }: { eventId?: string }) {
-  const eventsQ = useEvents();
-  const gate = queryGate(eventsQ);
-  if (gate) return gate;
-  const event = eventId ? eventsQ.data?.find((e) => e.id === eventId) : undefined;
-  if (eventId && !event)
+  const router = useRouter();
+  const eventsQ = useEvents(!!eventId);
+  const events = eventsQ.data;
+  const event = eventId ? events?.find((e) => e.id === eventId) : undefined;
+  if (eventId && !event) {
     return (
-      <StateFrame title="Không tìm thấy giải">
-        <span>Giải này đã bị xóa hoặc đường dẫn không đúng.</span>
-        <div className="st-acts">
-          <Button variant="primary" icon="back" href="/btc/events">
-            Về danh sách giải
-          </Button>
-        </div>
-      </StateFrame>
+      <Access perm={PERMS.EVENTS_UPDATE}>
+        <PageHeader back={{ label: "Danh sách giải", onClick: () => router.push("/btc/events") }} eyebrow="Tổ chức giải" title="Sửa giải đấu" />
+        {eventsQ.isError ? (
+          <ErrorState what="danh sách giải" onRetry={() => eventsQ.refetch()} />
+        ) : !events ? (
+          <Card>
+            <LoadingState label="Đang tải giải đấu…" />
+          </Card>
+        ) : (
+          <Card>
+            <EmptyState title="Không tìm thấy giải">
+              Giải này không còn trong danh sách, có thể đã bị xóa.
+              <Button href="/btc/events">Về danh sách giải</Button>
+            </EmptyState>
+          </Card>
+        )}
+      </Access>
     );
+  }
   return (
     <Access perm={eventId ? PERMS.EVENTS_UPDATE : PERMS.EVENTS_CREATE}>
       <EventForm key={eventId ?? "new"} event={event} />
@@ -64,7 +71,6 @@ function EventForm({ event }: { event?: EventSummary }) {
   const router = useRouter();
   const save = useSaveEvent();
   const del = useDeleteEvent();
-  const posterUpload = useImageUpload("event_poster");
   const [f, setF] = useState<Form>(() => initialForm(event));
   const [tried, setTried] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -99,16 +105,16 @@ function EventForm({ event }: { event?: EventSummary }) {
       : "Không đặt mốc: nhận đăng ký không giới hạn thời gian.";
 
   // Field as="div" không gắn nhãn cho ô con: tự đặt aria-label để trình đọc màn hình đọc được.
-  const dateTime = (d: keyof Form, t: keyof Form, label: string) => (
-    <div className="row" style={{ flexWrap: "nowrap" }}>
-      <Input type="date" aria-label={`${label}: ngày`} value={f[d] as string} onChange={(e) => set(d)(e.target.value)} />
-      <Input type="time" aria-label={`${label}: giờ`} style={{ maxWidth: 120 }} value={f[t] as string} onChange={(e) => set(t)(e.target.value)} />
+  const dateTime = (d: keyof Form, t: keyof Form, label: string, error?: string) => (
+    <div className="ev-datetime">
+      <Input type="date" invalid={!!error} aria-label={`${label}: ngày`} value={f[d] as string} onChange={(e) => set(d)(e.target.value)} />
+      <Input type="time" invalid={!!error} aria-label={`${label}: giờ`} value={f[t] as string} onChange={(e) => set(t)(e.target.value)} />
     </div>
   );
 
   return (
     <>
-      <PageHeader back={{ label: "Danh sách giải", onClick: back }} eyebrow={event ? event.name : "Quản trị · Giải mới"} title={event ? "Sửa giải đấu" : "Tạo giải đấu"} subtitle="Thông tin chung, thời gian đăng ký và địa điểm của giải." />
+      <PageHeader back={{ label: "Danh sách giải", onClick: back }} eyebrow={event ? event.name : "Tổ chức giải · Giải mới"} title={event ? "Sửa giải đấu" : "Tạo giải đấu"} subtitle="Thông tin chung, thời gian đăng ký và địa điểm của giải." />
       <div className="split">
         <Card>
           <CardHeader title="Thông tin giải" />
@@ -116,25 +122,25 @@ function EventForm({ event }: { event?: EventSummary }) {
             <Field label="Tên giải" required full error={err("name")}>
               <Input invalid={!!err("name")} value={f.name} onChange={(e) => set("name")(e.target.value)} placeholder="VD: Giải Vô địch Jujitsu Quốc gia 2027" />
             </Field>
-            <Field label="Trạng thái" as="div">
+            <Field label="Trạng thái">
               <Select
                 value={f.status}
                 onChange={(e) => set("status")(e.target.value as EventStatus)}
                 options={[
-                  { value: "UPCOMING", label: "Sắp tới (UPCOMING)" },
-                  { value: "LIVE", label: "Đang đấu (LIVE)" },
-                  { value: "ENDED", label: "Đã kết thúc (ENDED)" },
+                  { value: "UPCOMING", label: "Sắp tới" },
+                  { value: "LIVE", label: "Đang đấu" },
+                  { value: "ENDED", label: "Đã kết thúc" },
                 ]}
               />
             </Field>
             <Field label="Thời gian bắt đầu" required as="div" error={err("start")}>
-              {dateTime("sd", "st", "Thời gian bắt đầu")}
+              {dateTime("sd", "st", "Thời gian bắt đầu", err("start"))}
             </Field>
-            <Field label="Mở đăng ký" hint="có thể bỏ trống" as="div">
-              {dateTime("od", "ot", "Mở đăng ký")}
+            <Field label="Mở đăng ký" hint="có thể bỏ trống" as="div" error={f.od && !f.ot ? err("time") : undefined}>
+              {dateTime("od", "ot", "Mở đăng ký", f.od && !f.ot ? err("time") : undefined)}
             </Field>
-            <Field label="Đóng đăng ký" hint="có thể bỏ trống" as="div" error={err("close") ?? err("time")}>
-              {dateTime("cd", "ct", "Đóng đăng ký")}
+            <Field label="Đóng đăng ký" hint="có thể bỏ trống" as="div" error={err("close") ?? (f.cd && !f.ct ? err("time") : undefined)}>
+              {dateTime("cd", "ct", "Đóng đăng ký", err("close") ?? (f.cd && !f.ct ? err("time") : undefined))}
             </Field>
             <div className="field full">
               <Alert tone="info">{window} Nếu đặt cả hai mốc, thời điểm đóng phải sau thời điểm mở.</Alert>
@@ -165,42 +171,21 @@ function EventForm({ event }: { event?: EventSummary }) {
         </Card>
         <div className="stack">
           <Card>
-            <CardHeader title="Poster" actions={f.poster ? <LinkButton onClick={() => set("poster")(null)}>Gỡ ảnh</LinkButton> : undefined} />
+            <CardHeader title="Poster" />
             <div className="card-b stack">
-              <label className="upload" style={{ minHeight: 220 }} aria-busy={posterUpload.busy}>
-                <input
-                  type="file"
-                  accept={IMAGE_ACCEPT}
-                  disabled={posterUpload.busy}
-                  onChange={async (e) => {
-                    const input = e.currentTarget;
-                    const file = input.files?.[0];
-                    if (!file) return;
-                    const url = await posterUpload.pick(file);
-                    input.value = ""; // chọn lại đúng file cũ (sau khi gỡ) vẫn kích hoạt onChange
-                    if (url) set("poster")(url);
-                  }}
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}
-                {f.poster && <img src={f.poster} alt="" />}
-                <Icon name="upload" />
-                <b>{posterUpload.busy ? "Đang tải lên…" : "Tải ảnh poster"}</b>
-                <span>PNG/JPG/WebP · tối đa 4 MB</span>
-              </label>
+              <ImageUpload kind="event_poster" value={f.poster} onChange={set("poster")} shape="r34" placeholder="ĐÃ CÓ POSTER" />
             </div>
           </Card>
           <Card>
-            <div className="card-h">
-              <div className="h3">Xem trước thẻ giải</div>
-            </div>
-            <EventPoster word={event?.posterWord ?? "GIẢI ĐẤU"} startTime={f.sd || null} posterUrl={f.poster} corner={f.name || "Tên giải"} style={{ minHeight: 170 }} />
+            <CardHeader title="Xem trước thẻ giải" />
+            <EventPoster word={event?.posterWord ?? "GIẢI ĐẤU"} startTime={f.sd || null} posterUrl={f.poster} corner={f.name || "Tên giải"} className="ev-preview" />
           </Card>
         </div>
       </div>
       {confirmDelete && event && (
         <ConfirmDialog
           title="Xóa giải đấu"
-          eyebrow="Thao tác không hoàn tác"
+          eyebrow={event.name}
           body={[`Xóa "${event.name}" khỏi toàn hệ thống.`, "Khác với Ẩn khỏi trang công khai: thao tác này không thể khôi phục từ giao diện."]}
           confirmLabel="Xóa giải"
           danger

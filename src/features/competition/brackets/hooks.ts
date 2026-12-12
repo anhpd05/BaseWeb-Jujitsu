@@ -12,7 +12,8 @@ export const bracketKeys = {
 export const useBracket = (categoryId: string | undefined) =>
   useQuery({ queryKey: bracketKeys.one(categoryId ?? ""), queryFn: () => api.getBracket(categoryId!), enabled: !!categoryId });
 
-export const useBracketSetup = (categoryId: string) => useQuery({ queryKey: bracketKeys.setup(categoryId), queryFn: () => api.getBracketSetup(categoryId) });
+// Lấy danh sách VĐV và điều kiện bốc thăm khi có mã nội dung.
+export const useBracketSetup = (categoryId: string) => useQuery({ queryKey: bracketKeys.setup(categoryId), queryFn: () => api.getBracketSetup(categoryId), enabled: !!categoryId });
 
 export const useCreateBracket = () =>
   useApiMutation((v: { categoryId: string; input: Parameters<typeof api.createBracket>[1] }) => api.createBracket(v.categoryId, v.input), {

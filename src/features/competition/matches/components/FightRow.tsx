@@ -5,11 +5,11 @@ import { resultShort } from "../model";
 /** "66kg" from "Ne-Waza Nam 66kg O18" (or the category name when there is no weight). */
 export const kgOf = (name: string) => name.match(/(\d+)\s*kg/i)?.[0].replace(/\s/g, "") ?? name;
 
-/** Big middle score of a fight card: "4–2" while fighting, the short result method ("SUB", "QĐ"...) once finished, "VS" before the fight. */
+/** Điểm giữa thẻ đấu: đỏ:xanh khi đang đấu, phương thức khi kết thúc hoặc “VS” trước khi đấu. */
 export function fightScore(m: MatchDTO) {
   if (m.status === "SCHEDULED" || m.status === "BYE") return "VS";
   if (m.status === "FINISHED") return resultShort(m.resultType) ?? "—";
-  return `${m.scoreRed}–${m.scoreBlue}`;
+  return `${m.scoreRed}:${m.scoreBlue}`;
 }
 
 /** One fight as a scoreboard row (VIMMA "Thẻ đấu"): mat · red corner | score | blue corner · state. */

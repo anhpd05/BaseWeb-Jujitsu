@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type HTMLAttributes, type ReactNode } from "react";
-import { Button, Card, EmptyState } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { DaiHoiRibbons } from "@/components/patterns/DaiHoiRibbons";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { ApiError } from "@/lib/http";
@@ -15,11 +15,15 @@ type FrameProps = { standalone?: boolean; title: string; code?: string; children
 // khu (gốc app/, màn toàn màn hình, AuthProvider): nền hero Đại hội tràn màn, biểu trưng, dải màu, h1 là tiêu đề;
 // bọc .theme-dai-hoi để chỉnh riêng của khung trong dai-hoi.css cũng áp vào. CSS: src/styles/page-states.css.
 export function StateFrame({ standalone, title, code, children, ...rest }: FrameProps) {
+  // Trong khu: màn trạng thái là nội dung duy nhất của trang nên tiêu đề là h1 (mỗi màn một h1).
   if (!standalone)
     return (
       <div {...rest}>
         <Card>
-          <EmptyState title={title}>{children}</EmptyState>
+          <div className="empty">
+            <h1 className="t">{title}</h1>
+            {children}
+          </div>
         </Card>
       </div>
     );
@@ -79,24 +83,6 @@ export function PageError({ error, retry, standalone }: { error: unknown; retry:
       </div>
     </StateFrame>
   );
-}
-
-// Phần của kết quả useQuery mà queryGate cần; useCurrentEvent cũng trả đủ các trường này.
-export interface IQueryState {
-  isLoading: boolean;
-  isError: boolean;
-  error: unknown;
-  refetch: () => unknown;
-}
-
-// Trạng thái tải/lỗi chung cho màn trong khu: có query lỗi → PageError, Thử lại gọi lại các query lỗi; còn query đang tải
-// lần đầu → PageLoading; trả null khi mọi query đã có dữ liệu. Dùng isLoading (không phải isPending) vì query bị tắt
-// (enabled=false, vd. chưa chọn giải) vẫn isPending mãi. Gọi sau mọi hook của màn: `const gate = queryGate(a, b); if (gate) return gate;`.
-export function queryGate(...queries: IQueryState[]): ReactNode {
-  const failed = queries.filter((q) => q.isError);
-  if (failed.length) return <PageError error={failed[0].error} retry={() => failed.forEach((q) => q.refetch())} />;
-  if (queries.some((q) => q.isLoading)) return <PageLoading />;
-  return null;
 }
 
 // Màn 403 trong khu: tài khoản đã đăng nhập nhưng role chưa được cấp quyền xem màn này; homeHref = màn đầu tiên được phép.

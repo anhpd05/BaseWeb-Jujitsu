@@ -35,14 +35,14 @@ export function ReviewModal({ registration: r, actions, onClose, nav, onDone, on
       open
       onClose={onClose}
       size="md"
-      eyebrow={`Hồ sơ #${r.id} · ${v.unit}`}
-      title={v.name}
+      eyebrow={`${v.name} · ${v.unit} · Hồ sơ #${r.id}`}
+      title={r.status === "PENDING" ? "Duyệt hồ sơ đăng ký" : "Chi tiết hồ sơ đăng ký"}
       footerStart={
-        <div className="row" style={{ gap: 6 }}>
+        <div className="row rv-nav">
           {nav && (
             <>
               <IconButton icon="back" label="Hồ sơ trước" onClick={nav.prev} disabled={!nav.prev} />
-              <span className="lbl" style={{ minWidth: 48, justifyContent: "center" }}>
+              <span className="lbl rv-pos">
                 {nav.pos} / {nav.total}
               </span>
               <IconButton icon="chevron" label="Hồ sơ sau" onClick={nav.next} disabled={!nav.next} />
@@ -55,7 +55,6 @@ export function ReviewModal({ registration: r, actions, onClose, nav, onDone, on
           )}
         </div>
       }
-      note=""
       actions={
         <>
           {r.status === "PENDING" && (
@@ -101,7 +100,7 @@ export function ReviewModal({ registration: r, actions, onClose, nav, onDone, on
           {w.text}
         </Alert>
       ))}
-      <div className="split" style={{ gridTemplateColumns: "minmax(0,1fr) 150px" }}>
+      <div className="rv-split">
         <KeyValue
           items={[
             ["Họ tên", <b key="n">{v.name}</b>],
@@ -113,14 +112,14 @@ export function ReviewModal({ registration: r, actions, onClose, nav, onDone, on
               "Nội dung",
               <>
                 <b>{v.category}</b>
-                <div style={{ fontSize: 12, color: "var(--muted)" }}>{v.categoryMeta}</div>
+                <div className="rv-meta">{v.categoryMeta}</div>
               </>,
             ],
             ["Ngày nộp", v.submitted],
             ["Trạng thái", <RegistrationStatusBadge key="s" status={r.status} />],
           ]}
         />
-        <div className="stack" style={{ gap: 6 }}>
+        <div className="stack rv-group">
           <span className="lbl">Ảnh 3×4</span>
           <DocumentPreview shape="r34" present={!!r.athlete.avatar} label="ẢNH 3×4" />
         </div>
@@ -136,26 +135,26 @@ export function ReviewModal({ registration: r, actions, onClose, nav, onDone, on
         </div>
       </div>
       {r.isTeam && (
-        <div className="stack" style={{ gap: 6 }}>
+        <div className="stack rv-group">
           <span className="lbl">Thành viên đội</span>
           {v.members.map((m, i) => (
-            <div key={i} className="row" style={{ fontSize: 13 }}>
+            <div key={i} className="row rv-line">
               <b>{m.name}</b>
-              <span style={{ color: "var(--muted)" }}>
+              <span className="c-muted">
                 {m.gender} · {m.year} · CCCD {m.cccd}
               </span>
             </div>
           ))}
         </div>
       )}
-      <div className="stack" style={{ gap: 6 }}>
+      <div className="stack rv-group">
         <span className="lbl">Nội dung đăng ký trong giải</span>
-        <div className="row" style={{ fontSize: 13 }}>
+        <div className="row rv-line">
           <Badge tone="ink">Đang xem</Badge>
           <b>{v.category}</b>
         </div>
         {r.otherEntries.map((o, i) => (
-          <div key={i} className="row" style={{ fontSize: 13 }}>
+          <div key={i} className="row rv-line">
             <RegistrationStatusBadge status={o.status} />
             {o.categoryName}
           </div>

@@ -1,8 +1,10 @@
 "use client";
 
 import type { MatCard } from "@/api/scoring/venue";
-import { Badge, Button, Card, CardBody, Icon } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Progress } from "@/components/ui";
 import { TimelineBand } from "@/features/competition/schedule";
+import { CORNERS } from "../model";
+import { CornerCard } from "./CornerCard";
 
 /** Dải tiến độ cả ngày phía trên các thẻ sàn. */
 export function MatsTimeline({ mats }: { mats: MatCard[] }) {
@@ -24,12 +26,9 @@ export function MatCardsGrid({ mats, onEnter }: { mats: MatCard[]; onEnter: (mat
   return (
     <div className="hj-mats">
       {mats.map((m) => (
-        <Card key={m.slotId} className="hj-mat">
-          <div className="hj-mat-h">
-            <div className="hj-mat-t">
-              <h2 className="h2">{m.name}</h2>
-              <span className="mono">{m.timeRange}</span>
-            </div>
+        <Card key={m.slotId}>
+          <CardHeader title={m.name} actions={<span className="mono">{m.timeRange}</span>} />
+          <CardBody className="hj-mat-b">
             <div className="hj-mat-meta">
               <span>
                 <b>{m.total}</b> trận
@@ -41,33 +40,21 @@ export function MatCardsGrid({ mats, onEnter }: { mats: MatCard[]; onEnter: (mat
                 <b>{m.waiting}</b> chờ
               </span>
             </div>
-            <div className="hj-bar" role="img" aria-label={`Đã đấu ${m.done} trên ${m.total} trận`}>
-              <i style={{ width: `${Math.round((m.done / Math.max(1, m.total)) * 100)}%` }} />
+            <div role="img" aria-label={`Đã đấu ${m.done} trên ${m.total} trận`}>
+              <Progress value={Math.round((m.done / Math.max(1, m.total)) * 100)} />
             </div>
-          </div>
-          <CardBody className="hj-mat-b">
             <div className="hj-mat-s">
-              <span className="lbl">{m.live ? `Đang chấm · Trận #${m.next?.bout}` : m.next ? `Trận kế tiếp · #${m.next.bout}` : "Hết hàng đợi"}</span>
+              <span className="lbl">{m.next ? `${m.live ? "Trận hiện tại" : "Trận kế tiếp"} · #${m.next.bout}` : "Hết hàng đợi"}</span>
               {m.live && <Badge tone="live">Đang chấm</Badge>}
             </div>
-            {!m.next && <div className="hj-mat-done">Sàn đã đấu xong, không còn trận trong hàng đợi.</div>}
+            {!m.next && <EmptyState title="Không còn trận trong hàng đợi" />}
             {m.next && (
               <>
                 <div className="hj-corners">
-                  <div className="hj-corner is-red">
-                    <small>Góc đỏ</small>
-                    <b>{m.next.red.name}</b>
-                    <span>{m.next.red.unit}</span>
-                  </div>
-                  <div className="hj-corner is-blue">
-                    <small>Góc xanh</small>
-                    <b>{m.next.blue.name}</b>
-                    <span>{m.next.blue.unit}</span>
-                  </div>
+                  {CORNERS.map((corner) => <CornerCard key={corner} corner={corner} name={m.next![corner].name} unit={m.next![corner].unit} />)}
                 </div>
                 <div className="hj-mat-c">{`${m.next.category} · ${m.next.round}`}</div>
-                <Button variant="primary" size="lg" onClick={() => onEnter(m.next!.id)}>
-                  <Icon name="swords" />
+                <Button size="lg" icon="swords" onClick={() => onEnter(m.next!.id)}>
                   Vào chấm
                 </Button>
               </>

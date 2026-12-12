@@ -92,10 +92,10 @@
   --f-body:var(--font-barlow),'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
   --f-kanji:var(--font-barlow-condensed),'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
   --f-mono:ui-monospace,'SFMono-Regular',Menlo,monospace;
-  /* bo góc: thẻ / khối, nút / ô nhập, nhãn tròn (design.css mục "bo góc") */
-  --r-card:10px;
-  --r-ctl:8px;
-  --r-pill:999px;
+  /* lớp phủ sau hộp thoại; bóng chỉ dùng cho khối nổi (hộp thoại, menu, toast), không dùng để trang trí */
+  --scrim:color-mix(in srgb,var(--black) 72%,transparent);
+  --shadow-pop:0 30px 80px color-mix(in srgb,var(--black) 60%,transparent);
+  --shadow-menu:0 18px 40px color-mix(in srgb,var(--black) 58%,transparent);
   color-scheme:dark;
 }
 

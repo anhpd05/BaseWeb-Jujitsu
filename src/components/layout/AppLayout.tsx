@@ -31,15 +31,18 @@ export function AppLayout({ role, children }: { role: Role; children: ReactNode 
   return (
     <AuthProvider area={role}>
       <div className={cn("app theme-dai-hoi", role === "headjudge" && "ops", role === "admin" && "cms")}>
+        <a className="skip-link" href="#noi-dung">
+          Bỏ qua menu, tới nội dung
+        </a>
         <Sidebar active={active} />
         <div className="main">
-          <Topbar crumbs={["ViMMA", ROLE_INFO[role].label, title]} showEvent={role === "btc" || role === "headjudge" || (role === "admin" && !!ADMIN_EVENT_SCREENS[active])} />
+          <Topbar crumbs={["VIMMA", ROLE_INFO[role].label, title]} showEvent={role === "btc" || role === "headjudge" || (role === "admin" && !!ADMIN_EVENT_SCREENS[active])} />
           <div className="scroll">
-            <div className="wrap">
+            <main className="wrap" id="noi-dung" tabIndex={-1}>
               <PageGate role={role} active={active}>
                 {children}
               </PageGate>
-            </div>
+            </main>
           </div>
         </div>
       </div>

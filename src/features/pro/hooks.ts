@@ -14,7 +14,6 @@ export const useRankings = () => useQuery({ queryKey: ["pro", "rankings"], query
 export const usePointRules = () => useQuery({ queryKey: ["pro", "point-rules"], queryFn: api.getPointRules });
 
 export const useSaveLeague = () => useProMutation((v: { id: string | null; input: api.LeagueInput }) => api.saveLeague(v.id, v.input), (v) => (v.id ? `Đã lưu ${v.input.name}.` : `Đã thêm hệ thống ${v.input.name}.`));
-export const useDeleteLeague = () => useProMutation((v: { id: string; name: string }) => api.deleteLeague(v.id), (v) => `Đã xóa ${v.name}.`);
 
 export const useSaveProEvent = () => useProMutation((v: { id: string | null; input: api.ProEventInput }) => api.saveProEvent(v.id, v.input), (v) => (v.id ? `Đã lưu ${v.input.name}.` : `Đã tạo event ${v.input.name}.`));
 export const useDeleteProEvent = () => useProMutation((v: { id: string; name: string }) => api.deleteProEvent(v.id), (v) => `Đã xóa ${v.name}.`);

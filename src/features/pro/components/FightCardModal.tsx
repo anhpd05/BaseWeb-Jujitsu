@@ -10,7 +10,7 @@ import { EVENT_STATUS, METHOD, resultLabel } from "../model";
 
 /** Fight card of a PRO event: bouts in running order (main event last), results update fighter records. */
 export function FightCardModal({ event: e, onClose }: { event: ProEvent; onClose: () => void }) {
-  const { data: fighters = [] } = useFighters();
+  const { data: fighters, isPending: loadingFighters } = useFighters();
   const add = useAddBout();
   const move = useMoveBout();
   const del = useDeleteBout();
@@ -20,15 +20,15 @@ export function FightCardModal({ event: e, onClose }: { event: ProEvent; onClose
   const [f, setF] = useState({ redId: "", blueId: "", mainEvent: false });
   const ended = e.status === "ENDED";
   const busyIds = new Set(e.bouts.flatMap((b) => [b.redId, b.blueId]));
-  const options = fighters.filter((x) => x.active && !busyIds.has(x.id)).map((x) => ({ value: x.id, label: `${x.name} · ${x.division} · ${x.win}-${x.loss}-${x.draw}` }));
+  const options = (fighters ?? []).filter((x) => x.active && !busyIds.has(x.id)).map((x) => ({ value: x.id, label: `${x.name} · ${x.division} · ${x.win}-${x.loss}-${x.draw}` }));
 
   return (
     <Modal
       open
       size="lg"
       onClose={onClose}
-      eyebrow={`Thẻ đấu · ${e.leagueName} · ${formatDateTime(e.start)}`}
-      title={e.name}
+      eyebrow={`${e.name} · ${e.leagueName} · ${formatDateTime(e.start)}`}
+      title="Thẻ đấu"
       footerStart={<Badge tone={EVENT_STATUS[e.status].tone}>{EVENT_STATUS[e.status].label}</Badge>}
       note={`${e.bouts.length} trận · ${e.bouts.filter((b) => b.result).length} đã có kết quả`}
       actions={
@@ -72,7 +72,7 @@ export function FightCardModal({ event: e, onClose }: { event: ProEvent; onClose
               </Button>
             </div>
           </div>
-          {options.length < 2 && <Alert tone="warn">Không còn đủ võ sĩ đang thi đấu chưa có trận trên thẻ này. Thêm hồ sơ ở màn Võ sĩ PRO.</Alert>}
+          {!loadingFighters && options.length < 2 && <Alert tone="warn">Không còn đủ võ sĩ đang thi đấu chưa có trận trên thẻ này. Thêm hồ sơ ở màn Võ sĩ PRO.</Alert>}
         </div>
       )}
       {e.bouts.length === 0 && !adding && (
@@ -140,8 +140,8 @@ function ResultModal({ eventId, bout: b, onClose }: { eventId: string; bout: Pro
       open
       size="sm"
       onClose={onClose}
-      eyebrow={`Kết quả trận ${b.order}`}
-      title={`${b.redName} vs ${b.blueName}`}
+      eyebrow={`Trận ${b.order} · ${b.redName} vs ${b.blueName}`}
+      title="Ghi kết quả"
       footerStart={
         b.result ? (
           <Button variant="danger" size="sm" loading={save.isPending} onClick={() => save.mutate({ eventId, boutId: b.id, result: null }, { onSuccess: onClose })}>
@@ -151,7 +151,6 @@ function ResultModal({ eventId, bout: b, onClose }: { eventId: string; bout: Pro
           <span />
         )
       }
-      note=""
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>

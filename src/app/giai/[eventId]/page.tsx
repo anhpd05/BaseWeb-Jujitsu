@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Button, Card, PageHeader } from "@/components/ui";
+import { PublicEventHome } from "@/features/competition/public-site";
 import { formatDateTime } from "@/lib/format";
-import { DEFAULT_OPEN_GRAPH, publicPageList } from "@/lib/seo";
+import { DEFAULT_OPEN_GRAPH } from "@/lib/seo";
 import { fetchPublicEvent, fetchPublicEvents } from "@/lib/server/public-events";
 
 // Trang giới thiệu một giải: dựng sẵn lúc build cho các giải đang công khai, trang mới sinh khi có người mở, rồi làm mới theo revalidate.
@@ -31,23 +31,5 @@ export default async function EventPage({ params }: Params) {
   const { eventId } = await params;
   const event = await fetchPublicEvent(eventId);
   if (!event) notFound();
-  return (
-    <div className="theme-dai-hoi">
-      <main className="wrap">
-        <PageHeader eyebrow="Giải đấu" title={event.name} subtitle={`${formatDateTime(event.start_time)} · ${event.location_name}`} />
-        <Card>
-          <Card.Header title="Xem trực tiếp" />
-          <Card.Body>
-            <nav aria-label="Trang công khai của giải" className="row">
-              {publicPageList().map((p) => (
-                <Button key={p.path} href={`${p.path}?eventId=${event.id}`}>
-                  {p.title.replace(" · ViMMA", "")}
-                </Button>
-              ))}
-            </nav>
-          </Card.Body>
-        </Card>
-      </main>
-    </div>
-  );
+  return <PublicEventHome event={{ id: String(event.id), name: event.name, startTime: event.start_time, locationName: event.location_name }} />;
 }

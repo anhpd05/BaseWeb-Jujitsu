@@ -8,7 +8,8 @@ import * as api from "@/api/competition/weigh-in";
 
 export const weighKeys = { days: (eventId: string) => ["weigh", "days", eventId] as const, day: (eventId: string, day: number) => ["weigh", "day", eventId, day] as const };
 
-export const useWeighDays = (eventId: string) => useQuery({ queryKey: weighKeys.days(eventId), queryFn: () => api.listWeighDays(eventId) });
+// Danh sách ngày cân chỉ tải khi đã có mã giải.
+export const useWeighDays = (eventId: string) => useQuery({ queryKey: weighKeys.days(eventId), queryFn: () => api.listWeighDays(eventId), enabled: !!eventId });
 
 export const useWeighDay = (eventId: string, day: number) => useQuery({ queryKey: weighKeys.day(eventId, day), queryFn: () => api.getWeighDay(eventId, day), enabled: !!eventId });
 
@@ -58,7 +59,8 @@ export function useWeighAutosave(eventId: string, day: number) {
   };
 }
 
+// Chốt số cân theo ngày và thông báo nếu vẫn còn trận cần cân tiếp.
 export const useCommitWeighDay = () =>
   useApiMutation((v: { eventId: string; day: number }) => api.commitWeighDay(v.eventId, v.day), {
-    success: ({ day }, held) => (held ? `Đã chốt một phần — ${held} trận còn chờ cân tiếp.` : `Đã chốt cân ngày ${day}. Kết quả WO đã ghi vào trận/sơ đồ.`),
+    success: ({ day }, held) => (held ? `Đã chốt một phần — ${held} trận còn chờ cân tiếp.` : `Đã chốt cân ngày ${day}. Kết quả xử thắng đã được cập nhật.`),
   });

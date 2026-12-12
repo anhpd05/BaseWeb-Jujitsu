@@ -1,33 +1,36 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Info, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Button, Card, EmptyState, ErrorState, FilterBar, FilterItem, Icon, SearchInput, Select } from "@/components/ui";
 import { ApiError } from "@/lib/http";
 import { cn } from "@/lib/cn";
+import { PUBLIC_PAGES, PublicEventNotice, PublicHero, PublicLoading, PublicNotice, PublicPage, withEvent } from "../components/PublicFrame";
 import { usePublicSchedule, useResolvedPublicEvent } from "../hooks";
 import { mapPublicSchedule } from "./map-schedule";
 import { SCHEDULE_BRAND as brand } from "./schedule-brand";
 import type { ISpotlightMatch, IViewerKpis, IViewerMatch, ViewerTheme } from "./viewer-types";
 import ViewerHero from "./ViewerHero";
 import ViewerMatCard, { DISPLAY_FONT, MONO_FONT, StatusChip, effectiveStatus } from "./ViewerMatCard";
-import { ScheduleLoadingScreen, ViewerStatusScreen, viewerRootClass } from "./ViewerStatusScreen";
 
 // Lưu lựa chọn nền xanh/trắng trên máy người xem; đọc trong effect để HTML server và client khớp nhau.
 const THEME_KEY = "lich-thi-dau-theme";
 // Màn công khai luôn nổi bật trận đang đấu (MMA có cờ tắt cho màn nhúng, ở đây không có).
 const HIGHLIGHT_LIVE = true;
 
-// text-[16px] dưới sm: iOS Safari tự phóng to trang khi focus ô có cỡ chữ < 16px, phóng xong không thu lại.
-const CONTROL =
-  "min-h-11 border border-[color:var(--sv-line-strong)] bg-[var(--sv-surface)] text-[16px] text-[color:var(--sv-text)] sm:text-[15px]";
-// Nhãn ô lọc chỉ hiện từ xl: ở tablet / laptop nhỏ, bỏ nhãn để 2 ô chọn và ô tìm nằm một hàng (aria-label vẫn đủ nghĩa).
-const FIELD_LABEL = "hidden text-[12px] font-extrabold uppercase tracking-[.12em] text-[color:var(--sv-faint)] xl:inline";
+// Id của tab ngày và vùng nội dung của nó, để tab trỏ tới vùng bằng aria-controls và vùng gọi lại tên tab.
+const dayTabId = (i: number) => `sv-day-tab-${i}`;
+const DAY_PANEL_ID = "sv-day-panel";
+
+// Class gốc của Viewer: nền trắng gắn thêm theme-dai-hoi-light để token vai trò (--ground, --ink…) của cây con đổi theo.
+const viewerRootClass = (theme: ViewerTheme) =>
+  cn("sv-root min-h-dvh bg-[var(--sv-page)] font-sans text-[color:var(--sv-text)]", theme === "light" && "theme-dai-hoi-light");
 
 // /lich-thi-dau?eventId=… · lịch thi đấu công khai theo sàn, bố cục màn Viewer của MMA. Link không có eventId thì lấy giải
 // công khai đầu tiên; dữ liệu tự làm mới 5 giây (dừng khi tab ẩn), lỗi mạng giữa chừng thì giữ dữ liệu cũ.
 export function ScheduleViewerClient() {
-  const resolved = useResolvedPublicEvent(useSearchParams().get("eventId"));
+  const eventId = useSearchParams().get("eventId");
+  const resolved = useResolvedPublicEvent(eventId);
   const scheduleQuery = usePublicSchedule(resolved.event?.id ?? "");
   const mapped = useMemo(() => (scheduleQuery.data ? mapPublicSchedule(scheduleQuery.data) : null), [scheduleQuery.data]);
   const days = useMemo(() => mapped?.days ?? [], [mapped]);
@@ -145,29 +148,80 @@ export function ScheduleViewerClient() {
     eventName && !eventName.startsWith(brand.gamesName.main) ? `Ban tổ chức · ${eventName}` : "Ban tổ chức";
   const rootClass = viewerRootClass(theme);
 
-  // Trạng thái thay cho lịch: không có giải, lỗi tải, chưa công bố, chưa có trận, đang tải. 404 lúc đang xem (BTC vừa ẩn
-  // giải) cũng thay lịch cũ; lỗi khác giữa chừng thì giữ lịch cũ.
+  // Trạng thái thay cho lịch: đang tải, lỗi tải, không có giải, chưa công bố, chưa có trận; đều nằm trong khung công khai
+  // chung (thanh đầu + hero) và có lối đi tiếp. 404 lúc đang xem (BTC vừa ẩn giải) cũng thay lịch cũ; lỗi khác giữa chừng
+  // thì giữ lịch cũ.
   const scheduleNotFound = scheduleQuery.error instanceof ApiError && scheduleQuery.error.kind === "notFound";
-  if (!hasData || scheduleNotFound) {
-    const message =
-      resolved.notFound || resolved.noEvent || scheduleNotFound
-        ? "Không tìm thấy giải đấu."
-        : resolved.loadFailed || scheduleQuery.isError
-          ? "Không tải được lịch thi đấu. Vui lòng thử lại sau."
-          : mapped?.notPublished
-            ? "Lịch thi đấu chưa được công bố."
-            : mapped
-              ? "Chưa có trận nào trong lịch thi đấu."
-              : null;
-    if (!message) return <ScheduleLoadingScreen theme={theme} />;
-    return <ViewerStatusScreen theme={theme} title={message} lines={eventName ? [eventName] : []} />;
+  if (!hasData || mapped?.notPublished || scheduleNotFound) {
+    const { event } = resolved;
+    let body: ReactNode;
+    if (!event) {
+      body = <PublicEventNotice page="lich" state={resolved} />;
+    } else if (scheduleNotFound) {
+      body = (
+        <PublicNotice
+          page="lich"
+          title="Không tìm thấy giải"
+          actions={
+            eventId ? (
+              <Button variant="primary" href={PUBLIC_PAGES.lich.path}>Xem giải khác</Button>
+            ) : (
+              <Button variant="primary" icon="refresh" onClick={() => void scheduleQuery.refetch()}>Thử lại</Button>
+            )
+          }
+        >
+          Giải không tồn tại hoặc không còn công khai.
+        </PublicNotice>
+      );
+    } else if (scheduleQuery.isError) {
+      body = (
+        <>
+          <PublicHero title={PUBLIC_PAGES.lich.label} event={event} />
+          <div className="pub-wrap pb-body">
+            <ErrorState what="lịch thi đấu" onRetry={() => void scheduleQuery.refetch()} />
+          </div>
+        </>
+      );
+    } else if (!mapped) {
+      body = <PublicLoading page="lich" event={event} />;
+    } else {
+      body = (
+        <PublicNotice
+          page="lich"
+          event={event}
+          title={mapped.notPublished ? "Lịch thi đấu chưa được công bố" : "Chưa có trận nào trong lịch thi đấu"}
+          actions={
+            <Button variant="primary" href={withEvent(PUBLIC_PAGES.bd.path, event.id)}>
+              Xem bảng đấu
+            </Button>
+          }
+        >
+          {mapped.notPublished ? "Lịch hiện ở đây khi Ban tổ chức công bố." : "Các trận hiện ở đây khi Ban tổ chức xếp lịch."}
+        </PublicNotice>
+      );
+    }
+    return (
+      <PublicPage page="lich" eventId={eventId} className={rootClass} theme={theme}>
+        {body}
+      </PublicPage>
+    );
   }
+
+  // Tab ngày theo mẫu tablist: Tab vào tab đang chọn, mũi tên và Home/End đổi ngày.
+  const onDayKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const target = ({ ArrowRight: di + 1, ArrowLeft: di - 1, Home: 0, End: days.length - 1 } as Record<string, number>)[e.key];
+    if (target === undefined) return;
+    e.preventDefault();
+    const next = (target + days.length) % days.length;
+    setDayIndex(next);
+    document.getElementById(dayTabId(next))?.focus();
+  };
 
   const summary = `${day!.label} · ${day!.date} · ${day!.mats.length} sàn · ${total} trận`;
   const wrap = "mx-auto w-full max-w-[1760px] px-3 sm:px-5 2xl:max-w-[2200px]";
 
   return (
-    <div className={rootClass} data-theme={theme}>
+    <PublicPage page="lich" eventId={eventId} className={rootClass} theme={theme}>
       <ViewerHero
         brand={brand}
         orgLabel={orgLabel}
@@ -188,7 +242,7 @@ export function ScheduleViewerClient() {
       {/* Giờ trong lịch chỉ là dự kiến theo thứ tự trận; đặt trên tab ngày để người xem đọc trước khi tra giờ trận. */}
       <div className={wrap}>
         <div className="mt-4 flex items-start gap-3 border border-[color:var(--sv-notice-line)] bg-[var(--sv-notice-bg)] px-3.5 py-3 text-[14px] leading-[1.55] text-[color:var(--sv-notice-text)] sm:mt-6 sm:px-5 sm:py-3.5 sm:text-[16px] sm:leading-[1.6]">
-          <Info className="mt-0.5 h-[18px] w-[18px] flex-none" />
+          <Icon name="info" size={18} className="mt-0.5" />
           <p>
             <b>Thời gian chỉ mang tính dự kiến.</b> Trận có thể diễn ra sớm hoặc muộn hơn lịch. Vận động viên và huấn luyện viên
             theo dõi trạng thái <StatusChip status="live" /> cùng kết quả thắng/thua để chủ động chuẩn bị vào sàn.
@@ -203,7 +257,8 @@ export function ScheduleViewerClient() {
           <div
             role="tablist"
             aria-label="Ngày thi đấu"
-            className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none] sm:w-auto [&::-webkit-scrollbar]:hidden"
+            onKeyDown={onDayKey}
+            className="flex w-full max-w-full gap-2 overflow-x-auto [scrollbar-width:none] sm:w-auto [&::-webkit-scrollbar]:hidden"
           >
             {days.map((d, i) => {
               const active = i === di;
@@ -213,9 +268,12 @@ export function ScheduleViewerClient() {
               return (
                 <button
                   key={d.label}
+                  id={dayTabId(i)}
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  aria-controls={DAY_PANEL_ID}
+                  tabIndex={active ? 0 : -1}
                   onClick={() => setDayIndex(i)}
                   className={cn(
                     // Điện thoại: các tab chia đều bề ngang để 3 ngày vừa khung 320px; từ sm giữ bề rộng cố định như MMA.
@@ -226,10 +284,10 @@ export function ScheduleViewerClient() {
                   )}
                 >
                   {dayLive && (
-                    <span
-                      title="Có trận đang diễn ra"
-                      className="sv-pulse absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--sv-live)]"
-                    />
+                    <>
+                      <span aria-hidden="true" className="sv-pulse absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--sv-live)]" />
+                      <span className="sr-only">Có trận đang diễn ra</span>
+                    </>
                   )}
                   <span className={cn(DISPLAY_FONT, "text-[17px] font-extrabold uppercase tracking-[.04em] sm:text-[19px]")}>
                     {d.label}
@@ -241,58 +299,44 @@ export function ScheduleViewerClient() {
             })}
           </div>
 
-          <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-            <label className="flex items-center gap-2">
-              <span className={FIELD_LABEL}>Nội dung</span>
-              <select
-                aria-label="Nội dung"
-                value={disc}
-                onChange={(e) => setDiscipline(e.target.value)}
-                className={cn(CONTROL, "w-full min-w-0 cursor-pointer px-3 sm:w-auto sm:min-w-[170px]")}
-              >
-                <option value="all">Tất cả nội dung</option>
-                {discOptions.map((o) => (
-                  <option key={o} value={o}>
-                    {o}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center gap-2">
-              <span className={FIELD_LABEL}>Hạng cân</span>
-              <select
-                aria-label="Hạng cân"
-                value={wgt}
-                onChange={(e) => setWeight(e.target.value)}
-                className={cn(CONTROL, "w-full min-w-0 cursor-pointer px-3 sm:w-auto sm:min-w-[160px]")}
-              >
-                <option value="all">Mọi hạng cân</option>
-                {weightOptions.map((o) => (
-                  <option key={o} value={o}>
-                    {o}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="relative col-span-2 sm:w-[260px]">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--sv-faint)]" />
-              <input
-                type="search"
-                aria-label="Tìm tên vận động viên"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm tên vận động viên..."
-                className={cn(CONTROL, "w-full pl-9 pr-3 placeholder:text-[color:var(--sv-faint)]")}
-              />
-            </div>
+          <div className="sv-filters">
+            <FilterBar>
+              <FilterItem label="Nội dung">
+                <Select
+                  aria-label="Nội dung"
+                  value={disc}
+                  onChange={(e) => setDiscipline(e.target.value)}
+                  options={[{ value: "all", label: "Tất cả nội dung" }, ...discOptions.map((o) => ({ value: o, label: o }))]}
+                />
+              </FilterItem>
+              <FilterItem label="Hạng cân">
+                <Select
+                  aria-label="Hạng cân"
+                  value={wgt}
+                  onChange={(e) => setWeight(e.target.value)}
+                  options={[{ value: "all", label: "Mọi hạng cân" }, ...weightOptions.map((o) => ({ value: o, label: o }))]}
+                />
+              </FilterItem>
+              <FilterItem label="Vận động viên" width="lg">
+                <SearchInput type="search" aria-label="Tìm tên vận động viên" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tên vận động viên…" />
+              </FilterItem>
+            </FilterBar>
           </div>
         </div>
       </div>
 
       {/* minmax(min(100%,800px),1fr): bảng chữ to cần ~784px; laptop 1440–1600 là 1 cột, màn chiếu 1920 trở lên 2 cột. */}
-      <div className={cn(wrap, "pb-10 sm:pb-12")}>
+      <div className={cn(wrap, "pb-10 sm:pb-12")} role="tabpanel" id={DAY_PANEL_ID} aria-labelledby={dayTabId(di)}>
         <div className="mt-6 grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,800px),1fr))] sm:gap-6">
-          {mats.map(({ mat, filtered }, i) => (
+          {total === 0 && (disc !== "all" || wgt !== "all" || query.trim()) ? (
+            <Card>
+              <EmptyState title={query.trim() ? `Không có trận nào khớp “${query.trim()}”` : "Không có trận nào khớp bộ lọc"}>
+                <Button variant="ghost" onClick={() => { setDiscipline("all"); setWeight("all"); setQuery(""); }}>
+                  Xóa bộ lọc
+                </Button>
+              </EmptyState>
+            </Card>
+          ) : mats.map(({ mat, filtered }, i) => (
             <ViewerMatCard
               key={mat.id}
               mat={mat}
@@ -305,9 +349,9 @@ export function ScheduleViewerClient() {
 
         <div className="mt-8 text-center text-[14px] text-[color:var(--sv-faint)]">
           <div className="mx-auto mb-3 h-1 w-[120px]" style={{ background: brand.stripe }} />
-          Danh sách do Ban tổ chức công bố · Chỉ xem, không chỉnh sửa
+          Danh sách do Ban tổ chức công bố
         </div>
       </div>
-    </div>
+    </PublicPage>
   );
 }

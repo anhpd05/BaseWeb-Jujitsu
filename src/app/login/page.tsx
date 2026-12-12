@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/layout/PageStates";
 import { LoginView } from "@/features/identity/auth";
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading standalone />}>
       <LoginView />
     </Suspense>
   );

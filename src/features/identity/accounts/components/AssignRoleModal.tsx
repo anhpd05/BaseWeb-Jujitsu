@@ -17,8 +17,8 @@ export function AssignRoleModal({ admin, roles, onClose }: { admin: IAdminAccoun
       open
       onClose={onClose}
       size="sm"
-      eyebrow={`Gán vai trò · ${admin.email}`}
-      title={admin.full_name}
+      eyebrow={`${admin.full_name} · ${admin.email}`}
+      title="Gán vai trò"
       note={`Vai trò hiện tại: ${admin.role.name}. Vai trò quản trị cao nhất không gán được.`}
       actions={
         <>

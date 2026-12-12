@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { Eye, LocateFixed, SunMoon } from "lucide-react";
+import { Icon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { IScheduleBrand } from "./schedule-brand";
 import type { ISpotlightMatch, IViewerKpis, ViewerTheme } from "./viewer-types";
@@ -200,8 +200,8 @@ export default function ViewerHero({
                 autoFollow ? "border-[color:var(--sv-live-solid)] bg-[var(--sv-live-solid)]" : TOOL_IDLE,
               )}
             >
-              <LocateFixed className="h-4 w-4" />
-              <span className="hidden sm:inline">Tự cuộn tới trận live</span>
+              <Icon name="flag" size={16} />
+              <span className="hidden sm:inline">Tự cuộn tới trận đang diễn ra</span>
             </button>
             <button
               type="button"
@@ -209,13 +209,9 @@ export default function ViewerHero({
               title="Đổi nền xanh / nền trắng"
               className={cn(TOOL_BTN, TOOL_IDLE, "inline-flex cursor-pointer")}
             >
-              <SunMoon className="h-4 w-4" />
+              <Icon name="monitor" size={16} />
               {theme === "dark" ? "Nền trắng" : "Nền xanh"}
             </button>
-            <span className={cn(TOOL_BTN, "hidden border-dashed border-white/25 lg:inline-flex")}>
-              <Eye className="h-4 w-4" />
-              Chế độ xem
-            </span>
           </div>
         </div>
 

@@ -2,6 +2,11 @@
    (KnockoutTree, RoundRobinRounds) dùng chung với trang công khai. */
 @layer components {
 
+/* Thẻ danh sách nội dung: lề 10px đặt ở từng nhóm để tiêu đề thẻ không bị cộng thêm khoảng đệm. */
+.mdv .catlist{padding:0;}
+.catlist .cl-g{padding:0 10px;}
+.catlist .cl-g:last-child{padding-bottom:10px;}
+
 /* ---- Tổng quan ---- */
 .dr-panel{gap:18px;}
 .dr-head{
@@ -16,7 +21,7 @@
   }
 }
 /* Tiêu đề nội dung trong panel: không phải thẻ h1 (mỗi màn chỉ có một). */
-.dr-title{font-family:var(--f-display);font-size:38px;font-weight:800;line-height:1;color:var(--ink);text-wrap:balance;overflow-wrap:anywhere;}
+.dr-title{margin:0;font-family:var(--f-display);font-size:38px;font-weight:800;line-height:1;color:var(--ink);text-wrap:balance;overflow-wrap:anywhere;}
 .dr-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
 /* Chấm trạng thái: màu lấy từ STAGES (--dot đặt theo dữ liệu); "chưa khóa" là chấm rỗng để phân biệt không chỉ bằng màu. */
 .dr-dot{
@@ -57,12 +62,12 @@
   & span{font-size:11.5px;color:var(--muted);}
   & input{position:absolute;opacity:0;pointer-events:none;}
   &.is-on{background:var(--ink);color:var(--on-inv);box-shadow:none;& span{color:inherit;opacity:.85;}}
-  &.is-disabled{cursor:not-allowed;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);}
   &:focus-within{outline:2px solid var(--focus);outline-offset:2px;}
 }
 
 /* ---- Cây / bảng sơ đồ ---- */
 .bk-wrap{padding:22px 22px 26px;}
+.dr-tree{grid-auto-flow:column;grid-auto-columns:max-content;}
 .bk-col.is-champ{
   width:220px;
   & .bd{justify-content:center;}
@@ -97,9 +102,25 @@
 .bk-rr{padding:18px;gap:16px;}
 .bk-rr-round{gap:8px;}
 .bk-rr-h{padding-bottom:6px;border-bottom:2px solid var(--ink);}
-.bk-rr-tbl{min-width:720px;}
 .bk-rr-bout{width:90px;font-weight:700;}
 .bk-rr-score{width:90px;}
 .bk-win{font-size:12px;}
-.bk-open{min-width:24px;min-height:24px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer;}
+.dr-medal-table td small{display:block;color:var(--muted);}
+.dr-medal-points{min-width:80px;}
+.dr-manual-pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px;}
+.dr-manual-slot{
+  flex-wrap:nowrap;padding:8px 12px;font-size:13px;
+  & + &{border-top:1px solid var(--line);}
+  &.is-red{box-shadow:inset 4px 0 0 var(--red);}
+  &.is-blue{box-shadow:inset 4px 0 0 var(--blueLine);}
+  & small{display:block;color:var(--muted);}
+  & b{overflow-wrap:anywhere;}
+}
+.dr-manual-meta{font-size:13px;color:var(--muted);}
+.dr-swap{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-size:13px;
+  & span{min-width:0;overflow-wrap:anywhere;}
+  & .dot{margin-right:4px;}
+  & .btn[aria-pressed="true"]{color:var(--redTx);background:var(--redBg);}
+}
 }

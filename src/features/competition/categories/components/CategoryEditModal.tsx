@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, FormGrid, Input, Modal, Select } from "@/components/ui";
-import { useToast } from "@/store/toast";
+import { Button, Field, FormGrid, Input, Modal, Select, Switch } from "@/components/ui";
 import type { BracketType, CategoryType, Gender } from "@/types/domain";
 import type { CategorySummary, DisciplineSummary } from "@/api/competition/categories";
 import { useUpdateCategory } from "../hooks";
 
 const numOrNull = (s: string) => (s === "" ? null : +s);
 
+/** Sửa tên, hạng cân, thể thức và các điều kiện đăng ký của nội dung. */
 export function CategoryEditModal({ category: c, disciplines, onClose }: { category: CategorySummary; disciplines: DisciplineSummary[]; onClose: () => void }) {
-  const toast = useToast();
   const update = useUpdateCategory();
   const [f, setF] = useState({
     name: c.name,
@@ -26,8 +25,10 @@ export function CategoryEditModal({ category: c, disciplines, onClose }: { categ
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
+  const [tried, setTried] = useState(false);
+  const nameMissing = !f.name.trim();
   const submit = () => {
-    if (!f.name.trim()) return toast("Tên hiển thị không được trống.", "err");
+    if (nameMissing) return setTried(true);
     update.mutate(
       {
         id: c.id,
@@ -53,8 +54,8 @@ export function CategoryEditModal({ category: c, disciplines, onClose }: { categ
       open
       onClose={onClose}
       size="md"
-      eyebrow={`Sửa nội dung · ${c.code}`}
-      title={f.name}
+      eyebrow={c.name}
+      title="Sửa nội dung"
       note=""
       actions={
         <>
@@ -68,16 +69,16 @@ export function CategoryEditModal({ category: c, disciplines, onClose }: { categ
       }
     >
       <FormGrid>
-        <Field label="Tên hiển thị" required full>
-          <Input value={f.name} onChange={(e) => set("name", e.target.value)} />
+        <Field label="Tên hiển thị" required full error={tried && nameMissing ? "Nhập tên hiển thị." : undefined}>
+          <Input invalid={tried && nameMissing} value={f.name} onChange={(e) => set("name", e.target.value)} />
         </Field>
-        <Field label="Loại hình" as="div">
+        <Field label="Loại hình">
           <Select value={f.disciplineId} onChange={(e) => set("disciplineId", e.target.value)} options={disciplines.map((d) => ({ value: String(d.id), label: d.name }))} />
         </Field>
         <Field label="Mã hạng cân">
           <Input value={f.weightClass} onChange={(e) => set("weightClass", e.target.value)} placeholder="VD: 62 hoặc +94" />
         </Field>
-        <Field label="Giới tính" as="div">
+        <Field label="Giới tính">
           <Select
             value={f.gender}
             onChange={(e) => set("gender", e.target.value as Gender | "ANY")}
@@ -88,7 +89,7 @@ export function CategoryEditModal({ category: c, disciplines, onClose }: { categ
             ]}
           />
         </Field>
-        <Field label="Cá nhân / đội" as="div">
+        <Field label="Cá nhân / đội">
           <Select
             value={f.type}
             onChange={(e) => set("type", e.target.value as CategoryType)}
@@ -98,13 +99,13 @@ export function CategoryEditModal({ category: c, disciplines, onClose }: { categ
             ]}
           />
         </Field>
-        <Field label="Thể thức" as="div">
+        <Field label="Thể thức">
           <Select
             value={f.bracketType}
             onChange={(e) => set("bracketType", e.target.value as BracketType)}
             options={[
-              { value: "SINGLE_ELIMINATION", label: "Loại trực tiếp (SINGLE_ELIMINATION)" },
-              { value: "ROUND_ROBIN", label: "Vòng tròn (ROUND_ROBIN)" },
+              { value: "SINGLE_ELIMINATION", label: "Loại trực tiếp" },
+              { value: "ROUND_ROBIN", label: "Vòng tròn" },
             ]}
           />
         </Field>
@@ -117,10 +118,9 @@ export function CategoryEditModal({ category: c, disciplines, onClose }: { categ
         <Field label="Tuổi đến">
           <Input type="number" value={f.ageMax} onChange={(e) => set("ageMax", e.target.value)} placeholder="Bỏ trống: không giới hạn" />
         </Field>
-        <label className="check full">
-          <input type="checkbox" checked={f.isLocked} onChange={(e) => set("isLocked", e.target.checked)} />
-          Khóa đăng ký nội dung này
-        </label>
+        <div className="full">
+          <Switch on={f.isLocked} label="Khóa đăng ký nội dung này" onToggle={() => set("isLocked", !f.isLocked)} />
+        </div>
       </FormGrid>
     </Modal>
   );

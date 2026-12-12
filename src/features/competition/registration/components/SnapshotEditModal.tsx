@@ -2,21 +2,22 @@
 
 import { useState } from "react";
 import { Alert, Button, Field, FormGrid, ImageUpload, Input, Modal, Segmented } from "@/components/ui";
-import { useToast } from "@/store/toast";
 import type { Gender } from "@/types/domain";
 import type { RegistrationDTO } from "@/api/competition/registrations";
 import type { RegistrationActions } from "../hooks";
 
-/** Edits this event's copy of the athlete data. The athlete's own record (at the club) is untouched. */
+/** Sửa bản chụp dữ liệu VĐV của hồ sơ trong giải này; hồ sơ gốc ở CLB không đổi. */
 export function SnapshotEditModal({ registration: r, actions, onClose }: { registration: RegistrationDTO; actions: RegistrationActions; onClose: () => void }) {
   const a = r.athlete;
   const [form, setForm] = useState({ full_name: a.fullName, dob: a.dob ?? "", gender: a.gender, cccd: a.cccd, front: a.cccdFront, back: a.cccdBack, avatar: a.avatar });
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const toast = useToast();
+  const [tried, setTried] = useState(false);
   const save = actions.updateSnapshot;
+  const nameError = tried && !form.full_name.trim() ? "Họ tên không được để trống." : undefined;
 
   const submit = () => {
-    if (!form.full_name.trim()) return toast("Họ tên không được để trống.", "err");
+    setTried(true);
+    if (!form.full_name.trim()) return;
     save.mutate(
       {
         id: r.id,
@@ -39,8 +40,8 @@ export function SnapshotEditModal({ registration: r, actions, onClose }: { regis
       open
       onClose={onClose}
       size="md"
-      eyebrow={`Sửa bản chụp đăng ký · ${r.category.name}`}
-      title={a.fullName}
+      eyebrow={`${a.fullName} · ${r.category.name}`}
+      title="Sửa bản chụp đăng ký"
       note="Hồ sơ gốc giữ nguyên."
       actions={
         <>
@@ -58,14 +59,15 @@ export function SnapshotEditModal({ registration: r, actions, onClose }: { regis
         Không đổi được đơn vị.
       </Alert>
       <FormGrid>
-        <Field label="Họ tên" required full>
-          <Input value={form.full_name} onChange={(e) => set("full_name", e.target.value)} />
+        <Field label="Họ tên" required full error={nameError}>
+          <Input invalid={!!nameError} value={form.full_name} onChange={(e) => set("full_name", e.target.value)} />
         </Field>
         <Field label="Ngày sinh">
           <Input type="date" value={form.dob} onChange={(e) => set("dob", e.target.value)} />
         </Field>
         <Field label="Giới tính" as="div">
           <Segmented<Gender>
+            label="Giới tính"
             value={form.gender}
             onChange={(g) => set("gender", g)}
             options={[
@@ -81,7 +83,7 @@ export function SnapshotEditModal({ registration: r, actions, onClose }: { regis
           <Input value={r.unit.name} readOnly style={{ background: "var(--greyBg)" }} />
         </Field>
       </FormGrid>
-      <FormGrid columns="1fr 1fr 130px">
+      <div className="doc-grid">
         <Field label="CCCD mặt trước" as="div">
           <ImageUpload kind="athlete_cccd" value={form.front} onChange={(v) => set("front", v)} />
         </Field>
@@ -91,7 +93,7 @@ export function SnapshotEditModal({ registration: r, actions, onClose }: { regis
         <Field label="Ảnh 3×4" as="div">
           <ImageUpload kind="athlete_avatar" shape="r34" value={form.avatar} onChange={(v) => set("avatar", v)} />
         </Field>
-      </FormGrid>
+      </div>
     </Modal>
   );
 }

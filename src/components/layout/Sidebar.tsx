@@ -57,7 +57,7 @@ export function Sidebar({ active }: { active: string }) {
           <small>{ROLE_INFO[role].label}</small>
         </div>
       </div>
-      <nav>
+      <nav aria-label="Menu khu làm việc">
         {groups.map((g) => {
           const groupKey = `${role}:${g.group}`;
           const closed = closedGroups.includes(groupKey);
@@ -82,11 +82,12 @@ export function Sidebar({ active }: { active: string }) {
                     href={`/${role}/${it.key}`}
                     title={it.title}
                     className={cn("navi", it.key === active && "on")}
+                    aria-current={it.key === active ? "page" : undefined}
                     onNavigate={confirmLeave}
                     // Màn chiếu, tablet ở sân: mỗi màn một tab riêng, bàn điều khiển vẫn mở ở tab này.
                     {...(role === "headjudge" && OPEN_HEADJUDGE_SCREENS.includes(it.key) && { target: "_blank", rel: "noopener" })}
                   >
-                    <span style={{ display: "flex" }}>
+                    <span className="navi-ic">
                       <Icon name={it.icon} />
                     </span>
                     <span className="l">{it.label}</span>
@@ -111,7 +112,7 @@ export function Sidebar({ active }: { active: string }) {
         )}
         <div className="me-acts">
           {!venueDesk && (
-            <Link href={`/lich-thi-dau${eventId ? `?eventId=${eventId}` : ""}`} className="me-btn" title="Trang công khai">
+            <Link href={`/lich-thi-dau${eventId ? `?eventId=${eventId}` : ""}`} className="me-btn" title="Trang công khai" aria-label="Trang công khai">
               <Icon name="globe" size={14} />
               <span className="l">Công khai</span>
             </Link>
@@ -121,10 +122,11 @@ export function Sidebar({ active }: { active: string }) {
             type="button"
             className="me-btn"
             title={venueDesk ? "Rời bàn" : "Đăng xuất"}
+            aria-label={venueDesk ? "Rời bàn" : "Đăng xuất"}
             onClick={() => void (venueDesk ? leaveDesk() : logout())}
           >
             <Icon name="logout" size={14} />
-            <span className="l">Thoát</span>
+            <span className="l">{venueDesk ? "Rời bàn" : "Đăng xuất"}</span>
           </button>
         </div>
       </div>

@@ -41,13 +41,13 @@ export function MatColumn({ s, color, date, byId, numbers, visible, started, noM
   const shown = items.filter(({ m }) => visible(m));
   const cur = items.find(({ m }) => m.status === "FIGHTING")?.m;
   const end = slotEnd(s, queueDepth(s, byId));
-  const delay = s.delayMinutes ? ` · delay ${s.delayMinutes > 0 ? "+" : ""}${s.delayMinutes}'` : "";
+  const delay = s.delayMinutes ? ` · trễ ${s.delayMinutes > 0 ? "+" : ""}${s.delayMinutes}'` : "";
 
   return (
-    <section ref={setNodeRef} id={`mat-${s.slotId}`} className={cn("sb-col", color, hovered && started ? "is-blocked" : isOver && "over", started && "started")} aria-label={s.name}>
+    <section ref={setNodeRef} id={`mat-${s.slotId}`} className={cn("sb-col", color, hovered && started ? "is-blocked" : isOver && "is-over")} aria-label={s.name}>
       <header className="sb-col-h">
         <div className="sb-col-t">
-          <h3 className="nm">{s.name}</h3>
+          <h2 className="nm">{s.name}</h2>
           <span className="sb-n">{items.length} trận</span>
           {cur ? <Badge tone="live">#{cur.bout} đang đấu</Badge> : started && <Badge tone="outline">Đã bắt đầu</Badge>}
           <div className="sb-col-acts">
@@ -93,7 +93,7 @@ export function MatColumn({ s, color, date, byId, numbers, visible, started, noM
         {items.length === 0 && <div className="sc-empty">Kéo trận hoặc cả nội dung từ cột “Chưa xếp sàn” vào đây, hoặc bấm “Nội dung”.</div>}
         {items.length > 0 && shown.length === 0 && (
           <div className="sc-empty">
-            {noMatch} <LinkButton onClick={onClear}>Xóa lọc</LinkButton>
+            {noMatch} <LinkButton onClick={onClear}>Xóa bộ lọc</LinkButton>
           </div>
         )}
       </div>
@@ -108,7 +108,7 @@ export function MatChip({ s, color, count, started }: { s: BoardSlot; color: str
     <button
       ref={setNodeRef}
       type="button"
-      className={cn("sb-chip", color, isOver && (started ? "is-blocked" : "over"))}
+      className={cn("sb-chip", color, isOver && (started ? "is-blocked" : "is-over"))}
       onClick={() => document.getElementById(`mat-${s.slotId}`)?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })}
     >
       {started && <Icon name="lockSm" />}
@@ -118,5 +118,5 @@ export function MatChip({ s, color, count, started }: { s: BoardSlot; color: str
   );
 }
 
-/** Number of matches with data on a mat (ids whose match is gone are not counted). */
-export const matCount = (s: BoardSlot, byId: Map<string, MatchDTO>) => queued(s, byId).length;
+/** Đếm các trận còn dữ liệu trên sàn, bỏ qua mã trận đã bị xóa. */
+export const matCount = (s: BoardSlot, byId: Map<string, MatchDTO>) => s.queue.reduce((count, id) => count + Number(byId.has(id)), 0);

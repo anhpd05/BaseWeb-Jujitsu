@@ -5,8 +5,7 @@ import { formatDate } from "@/lib/format";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { DaiHoiRibbons } from "@/components/patterns";
 
-// Nửa trái của màn đăng nhập (băng Đại hội X, tên giải đang diễn ra, huy hiệu Jujitsu); dùng chung cho /login và
-// /judge/login. Không có giải công khai thì hiện câu giới thiệu hệ thống.
+// Băng Đại hội X của màn đăng nhập: huy hiệu Jujitsu và tên giải công khai đầu tiên nếu có.
 export function LoginHero() {
   const { data: events = [] } = usePublicEvents();
   const ev = events[0];
@@ -21,8 +20,7 @@ export function LoginHero() {
       <div className="login-body">
         <div>
           <span className="login-live">
-            {ev && <i className="dot-live" aria-hidden="true" />}
-            {ev ? "Giải đang diễn ra" : "Quản lý giải đấu"}
+            {ev ? "Giải công khai" : "Quản lý giải đấu"}
           </span>
           <p className="login-title">
             <span className="login-t1">Đại hội</span>

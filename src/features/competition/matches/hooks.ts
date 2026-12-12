@@ -20,13 +20,15 @@ export const useMatches = (eventId: string, opts: { publishedOnly?: boolean } = 
     enabled: eventId !== "",
   });
 
-export const useMatch = (id: string) => useQuery({ queryKey: matchKeys.one(id), queryFn: () => api.getMatch(id) });
+// Chi tiết trận chỉ tải khi đã có mã trận.
+export const useMatch = (id: string) => useQuery({ queryKey: matchKeys.one(id), queryFn: () => api.getMatch(id), enabled: !!id });
 
+// Tra phiếu điểm khi đã chọn giải và nhập số trận.
 export const useScoreLookup = (eventId: string, bout: string) =>
   useQuery({
     queryKey: matchKeys.score(eventId, bout),
     queryFn: () => scores.lookupScore(eventId, bout),
-    enabled: !!bout,
+    enabled: !!eventId && !!bout,
   });
 
 /** No toast on success: the dialog shows the bracket notices instead. */

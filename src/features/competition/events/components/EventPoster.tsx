@@ -1,18 +1,18 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
 import { posterDate } from "../model";
 
-/** Dark event poster: uploaded image, or the vertical word + date block. */
-export function EventPoster({ word, startTime, posterUrl, corner, style }: {
+/** Poster tối của giải: ảnh tải lên, hoặc khối chữ dọc + ngày. `corner` là chữ nhỏ góc trên trái (tên giải khi xem trước). */
+export function EventPoster({ word, startTime, posterUrl, corner, className }: {
   word: string;
   startTime: string | null;
   posterUrl?: string | null;
-  /** Small text in the top-left corner (event id, or the name in previews). */
   corner?: ReactNode;
-  style?: CSSProperties;
+  className?: string;
 }) {
   const d = startTime ? posterDate(startTime) : { day: "--/--", month: "" };
   return (
-    <div className="poster" style={style}>
+    <div className={cn("poster", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- user-uploaded poster (object URL or remote) */}
       {posterUrl && <img src={posterUrl} alt="" />}
       <span className="k">{word}</span>

@@ -5,16 +5,16 @@ const ok: IRegisterForm = { fullName: "Nguyễn Văn A", email: "a@gmail.com", p
 
 describe("validateRegister", () => {
   it("accepts a valid form, phone optional", () => {
-    expect(validateRegister(ok)).toEqual([]);
-    expect(validateRegister({ ...ok, phone: "" })).toEqual([]);
+    expect(validateRegister(ok)).toEqual({});
+    expect(validateRegister({ ...ok, phone: "" })).toEqual({});
   });
 
-  it("reports every broken field", () => {
+  it("reports every broken field under its own key", () => {
     const errors = validateRegister({ fullName: " ", email: "x", phone: "12", password: "123", again: "456", consent: false });
-    expect(errors).toHaveLength(6);
+    expect(Object.keys(errors).sort()).toEqual(["again", "consent", "email", "fullName", "password", "phone"]);
   });
 
   it("limits password by bytes, not characters", () => {
-    expect(validateRegister({ ...ok, password: "á".repeat(37), again: "á".repeat(37) })).toHaveLength(1);
+    expect(Object.keys(validateRegister({ ...ok, password: "á".repeat(37), again: "á".repeat(37) }))).toEqual(["password"]);
   });
 });
