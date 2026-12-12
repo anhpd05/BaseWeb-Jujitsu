@@ -1,24 +1,32 @@
 "use client";
 
-import { Alert, Button, Modal } from "@/components/ui";
+import { Alert, Button, ErrorState, LoadingState, Modal } from "@/components/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { getVenueMatch, newOpenId } from "@/api/scoring/venue";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { useLiveStart } from "../hooks";
+import { CORNERS } from "../model";
 import { useLive } from "../store";
+import { CornerCard } from "./CornerCard";
 
 /**
- * Take a match onto the mat: becomes "fighting" and loads a fresh clock. Chế độ venue: laptop tạo snapshot trận và phát
- * cho mọi tab qua socket; vào lại trận đang chấm dở thì tiếp tục từ chỗ cũ.
+ * Mở trận trên sàn và nạp đồng hồ. Laptop sân phát trạng thái qua socket; mở lại trận đang chấm thì tiếp tục từ chỗ cũ.
  */
 export function EnterScoreModal({ matchId, onClose, onEntered }: { matchId: string; onClose: () => void; onEntered: () => void }) {
-  const { data: m } = useQuery({ queryKey: ["venue", "match", matchId], queryFn: () => getVenueMatch(matchId), networkMode: "always" });
+  const match = useQuery({ queryKey: ["venue", "match", matchId], queryFn: () => getVenueMatch(matchId), enabled: !!matchId, networkMode: "always" });
+  const m = match.data;
   const enter = useLive((s) => s.enterMatch);
   const start = useLiveStart();
   // Một openId cho mọi lần bấm lại trong cùng hộp thoại (mạng chập, bấm hai lần).
   const [openId] = useState(newOpenId);
-  if (!m) return null;
+  if (match.isError || !m) {
+    return (
+      <Modal open onClose={onClose} title="Vào chấm trận">
+        {match.isError ? <ErrorState what="trận đấu" onRetry={() => void match.refetch()} /> : <LoadingState label="Đang tải trận đấu…" />}
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -56,18 +64,9 @@ export function EnterScoreModal({ matchId, onClose, onEntered }: { matchId: stri
     >
       <div className="hj-enter-cat">{m.categoryName}</div>
       <div className="hj-corners">
-        <div className="hj-corner is-red">
-          <small>Góc đỏ</small>
-          <b>{m.red.name}</b>
-          <span>{m.red.unit}</span>
-        </div>
-        <div className="hj-corner is-blue">
-          <small>Góc xanh</small>
-          <b>{m.blue.name}</b>
-          <span>{m.blue.unit}</span>
-        </div>
+        {CORNERS.map((corner) => <CornerCard key={corner} corner={corner} name={m[corner].name} unit={m[corner].unit} />)}
       </div>
-      {m.resultType === "WALKOVER" && <Alert tone="warn" icon={null}>Trận đã có kết quả thắng do đối thủ vắng (WO) từ chốt cân.</Alert>}
+      {m.resultType === "WALKOVER" && <Alert tone="warn" icon={null}>Trận đã có kết quả thắng do đối thủ vắng từ khi chốt cân.</Alert>}
     </Modal>
   );
 }

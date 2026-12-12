@@ -1,7 +1,7 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
-import { Button, Modal } from "@/components/ui";
+import { Alert, Button, LoadingState, Modal } from "@/components/ui";
 
 type Props = { pin: string | undefined; creating: boolean; onNewPin: () => void; onClose: () => void };
 
@@ -15,8 +15,8 @@ export function JudgePinQrModal({ pin, creating, onNewPin, onClose }: Props) {
     <Modal
       open
       onClose={onClose}
-      eyebrow="Ghép giám định"
-      title="Quét QR để vào trang giám định"
+      eyebrow="Ghép giám định"
+      title="Kết nối máy giám định"
       note="PIN dùng một lần, hết hạn sau 5 phút"
       actions={
         <>
@@ -31,14 +31,18 @@ export function JudgePinQrModal({ pin, creating, onNewPin, onClose }: Props) {
     >
       <div className="ss-pinqr">
         <div className="ss-pinqr-code">
-          <QRCodeSVG value={url} size={260} title="QR mở trang đăng nhập giám định" />
-        </div>
-        <small>Mã PIN giám định</small>
-        <b className="ss-pinqr-pin mono">{creating ? "Đang tạo…" : (pin ?? "------")}</b>
-        <a className="ss-pinqr-link mono" href={url} target="_blank" rel="noreferrer">
-          {url}
+          <QRCodeSVG value={url} size={260} title="QR mở trang đăng nhập giám định" />
+        </div>
+        {creating ? <LoadingState label="Đang tạo mã PIN…" /> : pin ? (
+          <>
+            <small>Mã PIN giám định</small>
+            <b className="ss-pinqr-pin">{pin}</b>
+          </>
+        ) : <span>Chưa tạo được PIN. Bấm Tạo PIN mới để thử lại.</span>}
+        <a className="ss-pinqr-link" href={url} target="_blank" rel="noreferrer">
+          {url}
         </a>
-        {local && <p className="ss-pinqr-warn">Bàn đang mở bằng localhost nên điện thoại quét không vào được: mở bàn bằng IP LAN của laptop (ví dụ http://192.168.50.10:3010).</p>}
+        {local && <Alert tone="warn">Kết nối điện thoại và laptop sân vào cùng mạng. Mở Bàn điều khiển bằng địa chỉ mạng của laptop rồi tạo lại mã QR.</Alert>}
       </div>
     </Modal>
   );

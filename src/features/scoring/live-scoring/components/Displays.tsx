@@ -1,22 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import type { MatchDTO } from "@/api/competition/matches";
+import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { VENUE_MODE } from "@/lib/venue-mode";
-import { useLiveCore, useVenueSocket } from "../hooks";
-import { JUDGE_POSITIONS, WARNING_BOXES, judgePoints, matchWarnings, tally, type Corner, type JudgePos, type LiveState } from "../model";
+import { useLiveCore, useVenueSocket, type IMatchGate } from "../hooks";
+import { CORNERS, CORNER_LABEL, CORNER_SHORT, JUDGE_POSITIONS, WARNING_BOXES, formatScore, judgePoints, matchWarnings, tally, type Corner, type JudgePos, type LiveState } from "../model";
 import { useVenueStatus } from "../socket";
-import { useLive } from "../store";
 import { SubClockPopups } from "./SubClockPopups";
 
-/** What the brand bar prints about the match on the mat. */
-export interface BoutInfo {
+// Dữ liệu thanh đầu cần về trận và trạng thái nạp của nó.
+interface IBoutInfo {
   slot: string;
   bout: string;
   category: string;
+  gate: IMatchGate;
+  match?: MatchDTO;
 }
-interface ClockInfo {
+interface IClockInfo {
   clock: string;
   low: boolean;
   roundLabel: string;
@@ -31,25 +34,26 @@ interface ScoreSource {
   blue: Fighter;
 }
 
-/** Chế độ venue: chưa nối laptop hoặc laptop chưa mở trận thì báo, không chiếu bảng điểm trống. */
-function useDisplayWaiting() {
-  const matchId = useLive((s) => s.matchId);
+/** Chưa kết nối, chưa tải xong hoặc tải lỗi thì không chiếu dữ liệu trận mặc định. */
+function useDisplayWaiting(c: IBoutInfo): { text: string; retry?: () => void } | null {
   const link = useVenueStatus((s) => s.link);
-  return !VENUE_MODE ? null : link !== "online" ? "Đang chờ kết nối laptop sân" : matchId ? null : "Chưa mở trận";
+  if (VENUE_MODE && link !== "online") return { text: "Đang chờ kết nối laptop sân" };
+  if (c.gate.error) return { text: "Không tải được trận trên sàn", retry: c.gate.retry };
+  if (c.gate.loading) return { text: "Đang tải trận…" };
+  return c.match ? null : { text: "Chưa mở trận" };
 }
 
-function ExitButton({ className }: { className: string }) {
+function ExitButton({ className }: { className?: string }) {
   const router = useRouter();
   return (
-    <button type="button" className={className} onClick={() => (window.history.length > 1 ? router.back() : router.push("/headjudge/scoreSystem"))}>
+    <button type="button" className={cn("kbtn is-ghost is-sm", className)} onClick={() => (window.history.length > 1 ? router.back() : router.push("/headjudge/scoreSystem"))}>
       Thoát
     </button>
   );
 }
 
 /**
- * Full-screen frame of the mat screens: brand bar (emblem, mat/bout, category, optional aside) with the exit button inside
- * it, so nothing floats over the scores. `ground` is the tablet's navy; the default is the darker projector background.
+ * Khung toàn màn hình với thanh tên trận, nút Thoát và trạng thái tải. `ground` dùng nền tablet, mặc định là nền máy chiếu.
  */
 export function DisplayFrame({
   title,
@@ -59,13 +63,13 @@ export function DisplayFrame({
   children,
 }: {
   title: string;
-  c: BoutInfo;
+  c: IBoutInfo;
   aside?: ReactNode;
   tone?: "tv" | "ground";
   children: ReactNode;
 }) {
   const where = [c.slot, c.bout && `Trận ${c.bout}`].filter(Boolean).join(" · ");
-  const waiting = useDisplayWaiting();
+  const waiting = useDisplayWaiting(c);
   return (
     <div className="fs">
       <div className={`dsp${tone === "ground" ? " is-ground" : ""}`}>
@@ -76,15 +80,22 @@ export function DisplayFrame({
             <img {...DAI_HOI_IMG.emblem} alt="" />
           </span>
           <div className="dsp-ttl">
-            {where && <small>{where}</small>}
-            <b>{c.category}</b>
+            {!waiting && where && <small>{where}</small>}
+            <b>{waiting ? title : c.category}</b>
           </div>
-          {aside && <div className="dsp-aside">{aside}</div>}
-          <ExitButton className="dsp-exit" />
+          {!waiting && aside && <div className="dsp-aside">{aside}</div>}
+          <ExitButton />
         </header>
         {waiting ? (
           <div className="dsp3">
-            <div className="dsp3-round">{waiting}</div>
+            <div className="dsp3-round" role={waiting.retry ? "alert" : "status"}>
+              {waiting.text}
+            </div>
+            {waiting.retry && (
+              <button type="button" className="kbtn is-primary" onClick={waiting.retry}>
+                Thử lại
+              </button>
+            )}
           </div>
         ) : (
           children
@@ -95,7 +106,7 @@ export function DisplayFrame({
 }
 
 /** Round label and running clock in the brand bar (observer). */
-function ClockAside({ c }: { c: ClockInfo }) {
+function ClockAside({ c }: { c: IClockInfo }) {
   return (
     <>
       <b className={`dsp-time${c.low ? " is-low" : ""}`}>{c.clock}</b>
@@ -119,55 +130,54 @@ interface Board1Source extends ScoreSource {
 }
 
 /**
- * Màn chiếu toàn màn hình của bảng điểm theo MMA (Trình chiếu 1, 2): không thanh brand, Thoát ẩn ở góc. Chế độ venue chưa
- * có trận thì dùng khung chung để báo chờ. `.sb-stage` là container: cỡ chữ của bảng tính theo khung này, không theo
+ * Màn chiếu toàn màn hình của bảng điểm (Trình chiếu 1, 2): không có thanh đầu, nút Thoát ở góc. Chưa có dữ liệu trận
+ * thì dùng khung chung để báo chờ. `.sb-stage` là container: cỡ chữ của bảng tính theo khung này, không theo
  * viewport, nên cùng một bảng vừa màn chiếu lẫn ô xem trước ở bàn trọng tài chính.
  */
-function BoardScreen({ title, c, children }: { title: string; c: BoutInfo; children: ReactNode }) {
-  const waiting = useDisplayWaiting();
+function BoardScreen({ title, c, children }: { title: string; c: IBoutInfo; children: ReactNode }) {
+  const waiting = useDisplayWaiting(c);
   if (waiting) return <DisplayFrame title={title} c={c}>{null}</DisplayFrame>;
   return (
     <div className="fs sb-stage">
       <h1 className="sr-only">{title}</h1>
       {children}
-      <ExitButton className="dsp-exit sb-exit" />
+      <ExitButton className="sb-exit" />
     </div>
   );
 }
 
 /**
- * Bảng Trình chiếu 1 theo SC1 của màn chiếu MMA: Xanh bên trái, Đỏ bên phải, logo giữa; số giám định chấm thắng mỗi góc,
- * đồng hồ, hiệp + hạng cân, rồi tổng từng giám định (Xanh:Đỏ, ô tô màu góc đang thắng). Đặt trong một `.sb-stage`.
+ * Bảng Trình chiếu 1 theo SC1 của màn chiếu MMA nhưng Đỏ bên trái, Xanh bên phải, logo giữa; số giám định chấm thắng mỗi
+ * góc, đồng hồ, hiệp + hạng cân, rồi tổng từng giám định (Đỏ:Xanh, ô tô màu góc đang thắng). Đặt trong một `.sb-stage`.
  */
 export function Scoreboard1({ c }: { c: Board1Source }) {
   // Hiệp của đồng hồ như MMA: hết giờ thì đồng hồ sang hiệp sau trước khi bàn duyệt hiệp vừa xong.
   const round = c.l.timerRound ?? c.l.round;
   const roundCount = Math.max(round, c.l.roundCount ?? 0);
   const fighter = (k: Corner) => (
-    <section className={`sb1-fighter is-${k}`} aria-label={k === "red" ? "Góc Đỏ" : "Góc Xanh"}>
+    <section key={k} className={`sb1-fighter is-${k}`} aria-label={CORNER_LABEL[k]}>
       <div className="sb1-unit">
-        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG flag */}
-        <img src={VN_FLAG} alt="Cờ Việt Nam" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG flag, decorative next to the unit name */}
+        <img src={VN_FLAG} alt="" />
         {c[k].unit && <span>{c[k].unit}</span>}
       </div>
+      <span className="sb1-corner-label">{CORNER_SHORT[k]}</span>
       <b className="sb1-name">{c[k].name}</b>
     </section>
   );
   return (
     <div className="sb1">
       <div className="sb1-top">
-        {fighter("blue")}
+        {CORNERS.map(fighter)}
         <span className="sb1-logo">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static brand logo on a white chip */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- biểu trưng tĩnh */}
           <img {...DAI_HOI_IMG.logo} />
         </span>
-        {fighter("red")}
-        <b className="sb1-votes is-blue" aria-label={`Xanh ${c.votes.blue} giám định`}>
-          {c.votes.blue}
-        </b>
-        <b className="sb1-votes is-red" aria-label={`Đỏ ${c.votes.red} giám định`}>
-          {c.votes.red}
-        </b>
+        {CORNERS.map((k) => (
+          <b key={k} className={`sb1-votes is-${k}`} aria-label={`${CORNER_SHORT[k]} ${c.votes[k]} giám định`}>
+            {c.votes[k]}
+          </b>
+        ))}
       </div>
       <div className={`sb1-clock${c.remaining <= 0 ? " is-low" : ""}`}>{c.clock}</div>
       <div className="sb1-info">
@@ -175,14 +185,14 @@ export function Scoreboard1({ c }: { c: Board1Source }) {
           <b>{c.l.ot ? "Hiệp phụ (OT)" : `Hiệp ${round}/${roundCount}`}</b>
           <span>{`${c.category} | ${c.statusLabel}`}</span>
         </div>
-        <ul className="sb1-judges" aria-label="Tổng điểm từng giám định, Xanh:Đỏ">
+        <ul className="sb1-judges" aria-label="Tổng điểm từng giám định, Đỏ:Xanh">
           {JUDGE_POSITIONS.map((j) => {
             const p = c.perJudge[j];
             const tone = p && p.red > p.blue ? " is-red" : p && p.blue > p.red ? " is-blue" : "";
             return (
               <li key={j} className={`sb1-judge${tone}`}>
                 <span>{j}</span>
-                <b>{p ? `${p.blue}:${p.red}` : "-"}</b>
+                <b>{p ? formatScore(p.red, p.blue) : "–"}</b>
               </li>
             );
           })}
@@ -226,6 +236,7 @@ function roundTable(c: ScoreSource) {
 }
 
 /** Two corner rows (Red then Blue): name, per-round judge scores, per-judge totals, OT. Used by the observer. */
+// Mỗi ô trong hàng chỉ in điểm của góc đang vẽ nên không cần ghép `đỏ:xanh`.
 function ScoreGrid({ c }: { c: ScoreSource }) {
   const t = roundTable(c);
   const online = c.l.judges.filter((j) => j.online);
@@ -242,10 +253,10 @@ function ScoreGrid({ c }: { c: ScoreSource }) {
   return (
     <>
       <div className="dsp2">
-        {(["red", "blue"] as const).map((k) => (
-          <section key={k} className={`dsp2-row ${k === "red" ? "is-red" : "is-blue"}`} aria-label={k === "red" ? "Góc Đỏ" : "Góc Xanh"}>
+        {CORNERS.map((k) => (
+          <section key={k} className={`dsp2-row is-${k}`} aria-label={CORNER_LABEL[k]}>
             <div className="dsp2-nm">
-              <span className="dsp-tag">{k === "red" ? "Đỏ" : "Xanh"}</span>
+              <span className="dsp-tag">{CORNER_SHORT[k]}</span>
               <b>{c[k].name}</b>
               {unitOf(c[k].unit)}
             </div>
@@ -280,9 +291,13 @@ function nameScale(name: string) {
 function Score({ w, mark }: { w: Pair | null; mark: boolean }) {
   if (!w) return null;
   return (
-    <span className="sb2-score">
-      <span className={mark && w.red > w.blue ? "is-red" : undefined}>{w.red}</span>:
-      <span className={mark && w.blue > w.red ? "is-blue" : undefined}>{w.blue}</span>
+    <span className="sb2-score" role="img" aria-label={`Đỏ ${w.red}, Xanh ${w.blue}`}>
+      {mark && w.red !== w.blue ? (
+        <>
+          <span className={w.red > w.blue ? "is-red" : undefined}>{w.red}</span>:
+          <span className={w.blue > w.red ? "is-blue" : undefined}>{w.blue}</span>
+        </>
+      ) : formatScore(w.red, w.blue)}
     </span>
   );
 }
@@ -292,7 +307,7 @@ function Score({ w, mark }: { w: Pair | null; mark: boolean }) {
  * hàng R1..Rn × giám định, TOTAL, rồi OT tách riêng (không cộng vào tổng). Điểm chỉ hiện ở hiệp trọng tài chính đã cho hiện.
  * Đặt trong một `.sb-stage`.
  */
-export function Scoreboard2({ c }: { c: ScoreSource & Pick<ClockInfo, "clock" | "low"> }) {
+export function Scoreboard2({ c }: { c: ScoreSource & Pick<IClockInfo, "clock" | "low"> }) {
   const { l } = c;
   const regular = Object.keys(l.rounds).filter((k) => k !== "OT").map(Number);
   const roundCount = Math.max(1, l.roundCount ?? 0, ...regular);
@@ -337,16 +352,19 @@ export function Scoreboard2({ c }: { c: ScoreSource & Pick<ClockInfo, "clock" | 
   );
 
   const corner = (k: Corner) => (
-    <section className="sb2-corner" aria-label={k === "red" ? "Góc Đỏ" : "Góc Xanh"}>
+    <section key={k} className="sb2-corner" aria-label={CORNER_LABEL[k]}>
       <div className={`sb2-c sb2-unit is-${k}`}>
-        <span className="sb2-trunc">{c[k].unit || "-"}</span>
-        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG flag */}
-        <img src={VN_FLAG} alt="Cờ Việt Nam" />
+        <span className="sb2-trunc">{c[k].unit || "–"}</span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG flag, decorative next to the unit name */}
+        <img src={VN_FLAG} alt="" />
       </div>
       <div className={`sb2-c sb2-name is-${k}`}>
-        <b className="sb2-trunc" style={{ fontSize: `calc(var(--u) * ${1.5 * nameScale(c[k].name)})` }}>
-          {c[k].name}
-        </b>
+        <div className="sb2-nm">
+          <span className="sb2-tag">{CORNER_SHORT[k]}</span>
+          <b className="sb2-trunc" style={{ fontSize: `calc(var(--u) * ${1.5 * nameScale(c[k].name)})` }}>
+            {c[k].name}
+          </b>
+        </div>
         <div className="sb2-warn" role="img" aria-label={`Cảnh cáo ${warn[k]}/${WARNING_BOXES}`}>
           {Array.from({ length: WARNING_BOXES }, (_, i) => (
             <i key={i} className={i < warn[k] ? "is-on" : undefined}>
@@ -378,8 +396,7 @@ export function Scoreboard2({ c }: { c: ScoreSource & Pick<ClockInfo, "clock" | 
             <span className={`sb2-clock${c.low ? " is-low" : ""}`}>{c.clock.replace(/^0(?=\d:)/, "")}</span>
           </div>
           <div className="sb2-fighters">
-            {corner("red")}
-            {corner("blue")}
+            {CORNERS.map(corner)}
           </div>
         </div>
         <div className="sb2-row is-jh">
@@ -413,7 +430,7 @@ export function Display2() {
   );
 }
 
-/** Display 3: just the clock. */
+/** Màn chiếu đồng hồ lớn, chỉ hiện thời gian còn lại và hiệp. */
 export function Display3() {
   useVenueSocket("display");
   const c = useLiveCore();
@@ -427,7 +444,7 @@ export function Display3() {
   );
 }
 
-/** Score observer: every approved score of the running match, whether or not the round is shown to the audience. */
+/** Quan sát mọi phiếu đã duyệt, kể cả hiệp chưa công bố trên màn chiếu. */
 export function Observer() {
   useVenueSocket("display");
   const c = useLiveCore();

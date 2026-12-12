@@ -1,164 +1,124 @@
 "use client";
 
-import { cn } from "@/lib/cn";
+import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingState, PageHeader, Table } from "@/components/ui";
 import { useLiveCore } from "../hooks";
-import { CRITERIA, JUDGE_POSITIONS, judgePoints, technical, type JudgeScore } from "../model";
+import { CORNERS, CORNER_SHORT, CRITERIA, JUDGE_POSITIONS, judgePoints, technical, type JudgeScore } from "../model";
+import { CornerCard } from "./CornerCard";
 import { FINISH_LABEL } from "./ScoreSystemModals";
 
-// Nhãn ngắn in hoa như bảng HEAD JUDGE của mma
-const SHORT: Record<(typeof CRITERIA)[number][1], string> = { oob: "Ra ngoài biên", minus: "−1 điểm", warn: "Cảnh cáo", plus2: "+2 điểm", td: "Ném ngã +1", str: "Đòn đánh +1" };
+function ScoreTable({ score }: { score?: JudgeScore }) {
+  const points = score && judgePoints(score);
+  // Giữ thứ tự chọn kết quả cũ nếu gặp phiếu có đánh dấu cả hai góc.
+  const finish = score?.blue.fin ? `Xanh · ${FINISH_LABEL[score.blue.fin]}` : score?.red.fin ? `Đỏ · ${FINISH_LABEL[score.red.fin]}` : "–";
 
-// Bảng điểm một giám định: XANH trái, ĐỎ phải; hàng tiêu chí → điểm kỹ thuật → điểm thắng (hình tròn) → kết thúc sớm
-function ScoreTable({ x }: { x?: JudgeScore }) {
-  const w = x ? judgePoints(x) : null;
-  const fin = x ? FINISH_LABEL[x.blue.fin] || FINISH_LABEL[x.red.fin] : "";
   return (
-    <div className="hb-tbl">
-      {CRITERIA.map(([, k]) => (
-        <div key={k} className="hb-row">
-          <b>{x ? x.blue[k] : "-"}</b>
-          <span>{SHORT[k]}</span>
-          <b>{x ? x.red[k] : "-"}</b>
-        </div>
-      ))}
-      <div className="hb-row">
-        <b>{x ? technical(x.blue) : "-"}</b>
-        <span>Điểm kỹ thuật</span>
-        <b>{x ? technical(x.red) : "-"}</b>
-      </div>
-      <div className="hb-row is-win">
-        <b>
-          <i className="hb-dot is-blue">{w ? w.blue : "-"}</i>
-        </b>
-        <span>Điểm thắng</span>
-        <b>
-          <i className="hb-dot is-red">{w ? w.red : "-"}</i>
-        </b>
-      </div>
-      <div className="hb-fin">
-        <span>Kết thúc sớm</span>
-        <span>{fin ? `${x!.blue.fin ? "Xanh" : "Đỏ"} · ${fin}` : "(KO/TKO/SUB)"}</span>
-      </div>
-    </div>
+    <Table className="hb-tbl">
+      <thead>
+        <tr>
+          <th scope="col">Tiêu chí</th>
+          {CORNERS.map((corner) => <th key={corner} scope="col" className={`r c-${corner}`}>{CORNER_SHORT[corner]}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {CRITERIA.map(([label, key]) => (
+          <tr key={key}>
+            <th scope="row">{label}</th>
+            {CORNERS.map((corner) => <td key={corner} className="r">{score?.[corner][key] ?? "–"}</td>)}
+          </tr>
+        ))}
+        <tr>
+          <th scope="row">Điểm kỹ thuật</th>
+          {CORNERS.map((corner) => <td key={corner} className="r">{score ? technical(score[corner]) : "–"}</td>)}
+        </tr>
+        <tr>
+          <th scope="row">Điểm thắng</th>
+          {CORNERS.map((corner) => <td key={corner} className={`r num c-${corner}`}>{points?.[corner] ?? "–"}</td>)}
+        </tr>
+        <tr><th scope="row">Kết thúc sớm</th><td colSpan={2} className="r">{finish}</td></tr>
+      </tbody>
+    </Table>
   );
 }
 
-/**
- * HJ-03 · Giám sát, bố cục như màn HEAD JUDGE của mma: thanh tiêu đề + trận, khối LIVE của hiệp đang chấm (một thẻ mỗi
- * giám định, cập nhật theo từng cú bấm), rồi các hiệp đã duyệt (mới nhất trên cùng). Chỉ xem; duyệt ở Bàn điều khiển.
- */
+/** Giám sát phiếu đang chấm và các hiệp đã duyệt; thao tác chốt điểm nằm ở Bàn điều khiển. */
 export function HeadJudgeView() {
   const c = useLiveCore();
   const { l } = c;
-  const liveKey = l.ot ? "OT" : String(l.round);
-  const R = l.rounds[liveKey] ?? {};
-  const seated = l.judges.filter((j) => j.name || R[j.pos]);
+  const round = l.rounds[c.scoringKey];
+  const seated = l.judges.filter((j) => j.name || round?.[j.pos]);
   const approvedRounds = Object.keys(l.rounds)
-    .filter((rn) => JUDGE_POSITIONS.some((j) => l.rounds[rn][j]?.state === "approved"))
+    .filter((key) => JUDGE_POSITIONS.some((j) => l.rounds[key][j]?.state === "approved"))
     .reverse();
-  const cols = (n: number) => ({ gridTemplateColumns: `repeat(${Math.min(Math.max(n, 3), 5)}, minmax(0, 1fr))` });
+  const ready = !c.gate.loading && !c.gate.error && c.match;
 
   return (
-    <div className="hb">
-      <header className="hb-head">
-        <div className="hb-title">
-          <h1>
-            ViMMA Scoring — <span>Trọng tài chính</span>
-          </h1>
-          <span className="hb-live is-on">
-            <i aria-hidden="true" />
-            Live
-          </span>
-        </div>
-        <div className="hb-match">
-          <b>{c.category}</b>
-          <span className="hb-chip">{`Trận ${c.bout || "—"}`}</span>
-          <span className="hb-vs">
-            <em className="is-blue">{c.blue.name}</em>
-            vs
-            <em className="is-red">{c.red.name}</em>
-          </span>
-        </div>
-      </header>
-
-      {!c.match ? (
-        <p className="hb-empty">Chưa có dữ liệu điểm.</p>
+    <>
+      <PageHeader
+        eyebrow="Vận hành · Trọng tài chính"
+        title="Giám sát"
+        subtitle={ready ? [c.slot, `Trận ${c.bout}`, c.category].filter(Boolean).join(" · ") : "Theo dõi điểm của các giám định theo từng hiệp."}
+        actions={<Button href="/headjudge/scoreSystem" icon="monitor">Bàn điều khiển</Button>}
+      />
+      {c.gate.error ? (
+        <ErrorState what="trận trên sàn" onRetry={c.gate.retry} />
+      ) : c.gate.loading ? (
+        <Card><LoadingState label="Đang tải trận trên sàn…" /></Card>
+      ) : !ready ? (
+        <Card>
+          <EmptyState title="Chưa mở trận">
+            Chọn sàn và mở trận để theo dõi điểm.
+            <Button href="/headjudge/tournaments" icon="calendar">Chọn sàn</Button>
+          </EmptyState>
+        </Card>
       ) : (
         <>
-          {R && (
-            <section className="hb-sec" aria-label={`Hiệp đang chấm: ${c.roundLabel}`}>
-              <div className="hb-sec-h">
-                <span className="hb-tag is-live">
-                  <i aria-hidden="true" />
-                  {`Live — ${l.ot ? "Hiệp phụ" : `Hiệp ${l.round}`}`}
-                </span>
-                <hr />
+          <Card className="hb-current">
+            <CardHeader title={c.scoringLabel} actions={<Badge tone={l.ended ? "neutral" : "live"}>{l.ended ? "Đã kết thúc" : "Đang theo dõi"}</Badge>} />
+            <CardBody>
+              <div className="hj-corners is-pair">
+                {CORNERS.map((corner) => <CornerCard key={corner} corner={corner} name={c[corner].name} unit={c[corner].unit} />)}
               </div>
               {seated.length === 0 ? (
-                <p className="hb-empty">Chưa có giám định nào kết nối.</p>
+                <EmptyState title="Chưa có giám định nào kết nối">Ghép giám định tại Bàn điều khiển để bắt đầu nhận điểm.</EmptyState>
               ) : (
-                <div className="hb-grid" style={cols(seated.length)}>
-                  {seated.map((j) => {
-                    const x = R[j.pos];
-                    const approved = x?.state === "approved";
+                <div className="hb-grid">
+                  {seated.map((judge) => {
+                    const score = round?.[judge.pos];
+                    const status = score?.state === "approved" ? <Badge tone="ok">Đã duyệt</Badge>
+                      : score?.state === "sent" ? <Badge tone="pending">Chờ duyệt</Badge>
+                      : score?.state === "skipped" ? <Badge>Bỏ qua</Badge>
+                      : !judge.online ? <Badge>Ngoại tuyến</Badge>
+                      : score?.state === "scoring" ? <Badge tone="live">Đang chấm</Badge>
+                      : <Badge tone="outline">Đã kết nối</Badge>;
                     return (
-                      <article key={j.pos} className="hb-card">
-                        <div className="hb-card-h">
-                          <h3 title={j.name}>{`Giám định ${j.pos}${j.name ? ` · ${j.name}` : ""}`}</h3>
-                          {approved ? (
-                            <span className="hb-badge is-done">✓ Đã duyệt</span>
-                          ) : x?.state === "sent" ? (
-                            <span className="hb-badge is-sent">✓ Đã gửi</span>
-                          ) : x?.state === "scoring" ? (
-                            <span className="hb-live is-on">
-                              <i aria-hidden="true" />
-                              Live
-                            </span>
-                          ) : (
-                            <span className="hb-badge">{j.online ? "—" : "Ngoại tuyến"}</span>
-                          )}
-                        </div>
-                        <ScoreTable x={x} />
+                      <article key={judge.pos} className="hb-sheet">
+                        <CardHeader level="h3" title={`Giám định ${judge.pos}${judge.name ? ` · ${judge.name}` : ""}`} actions={status} />
+                        <ScoreTable score={score} />
                       </article>
                     );
                   })}
                 </div>
               )}
-            </section>
-          )}
-
-          {approvedRounds.length > 0 && (
-            <section className="hb-sec" aria-label="Các hiệp đã duyệt">
-              <div className="hb-sec-h">
-                <span className="hb-tag is-done">✓ Các hiệp đã duyệt</span>
-                <hr />
-              </div>
-              {approvedRounds.map((rn) => {
-                const RR = l.rounds[rn];
-                const slots = JUDGE_POSITIONS.filter((j) => RR[j]?.state === "approved");
-                return (
-                  <div key={rn} className="hb-round">
-                    <div className="hb-sec-h">
-                      <h2>{rn === "OT" ? "Hiệp phụ" : `Hiệp ${rn}`}</h2>
-                      <hr />
-                    </div>
-                    <div className="hb-grid" style={cols(slots.length)}>
-                      {slots.map((j) => (
-                        <article key={j} className={cn("hb-card", "is-past")}>
-                          <div className="hb-card-h">
-                            <h3>{`Giám định ${j}`}</h3>
-                          </div>
-                          <ScoreTable x={RR[j]} />
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </section>
-          )}
+            </CardBody>
+          </Card>
+          {approvedRounds.map((key) => (
+            <Card key={key}>
+              <CardHeader title={key === "OT" ? "Hiệp phụ" : `Hiệp ${key}`} actions={<Badge tone="ok">Đã duyệt</Badge>} />
+              <CardBody className="hb-grid">
+                {JUDGE_POSITIONS.map((pos) => {
+                  const score = l.rounds[key][pos];
+                  return score?.state === "approved" && (
+                    <article key={pos} className="hb-sheet">
+                      <CardHeader level="h3" title={`Giám định ${pos}`} />
+                      <ScoreTable score={score} />
+                    </article>
+                  );
+                })}
+              </CardBody>
+            </Card>
+          ))}
         </>
       )}
-    </div>
+    </>
   );
 }
