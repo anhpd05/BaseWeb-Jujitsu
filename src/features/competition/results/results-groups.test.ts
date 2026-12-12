@@ -26,6 +26,11 @@ describe("tallyOf / withShare", () => {
       [3, 0, 0, 1, 1, 3, 25],
     ]);
   });
+  it("bằng đúng vàng, bạc, đồng thì đồng hạng; dòng kế tiếp nhảy hạng (1-1-3)", () => {
+    const row = (unitId: number, gold: number, silver: number, bronze: number) => ({ unitId, name: `CLB ${unitId}`, shortName: "", color: "", gold, silver, bronze, total: gold + silver + bronze });
+    const rows = withShare([row(1, 2, 1, 0), row(2, 2, 1, 0), row(3, 1, 0, 0), row(4, 1, 0, 0), row(5, 0, 0, 1)]);
+    expect(rows.map((r) => r.rank)).toEqual([1, 1, 3, 3, 5]);
+  });
   it("không có dữ liệu thì tỉ lệ 0, không chia cho 0", () => {
     expect(withShare([])).toEqual([]);
   });

@@ -278,8 +278,9 @@ export function RegisterEntriesView() {
                               </td>
                             </Tr>
                             {isOpen &&
-                              v.members.map((m) => (
-                                <Tr key={m.name} sub>
+                              // Thành viên không có id riêng và có thể trùng tên: key kèm vị trí để React không gộp mất dòng.
+                              v.members.map((m, i) => (
+                                <Tr key={`${i}-${m.name}`} sub>
                                   <td colSpan={6} className="rg-member">
                                     <PersonCell initials={m.initials} size={28} name={m.name} meta={`Thành viên · ${m.gender} · ${m.year}`} />
                                   </td>
@@ -300,15 +301,7 @@ export function RegisterEntriesView() {
           )}
 
           {view === "ath" && (
-            <Card>
-              {entries.length === 0 && <EmptyState>Chưa có VĐV nào được đăng ký.</EmptyState>}
-              {matrix.map((a) => (
-                <AthleteMatrixRow key={a.id} athlete={athletes.find((x) => x.id === a.id)} list={a.list} n={a.n} />
-              ))}
-              <CardFooter>
-                <span>Hồ sơ “BTC đã gỡ” không tính là đã đăng ký — có thể nhập lại nội dung đó cho VĐV.</span>
-              </CardFooter>
-            </Card>
+            <AthleteMatrix matrix={matrix} athletes={athletes} resetKey={`${eventId}|${unitId}`} />
           )}
         </>
       )}
@@ -357,6 +350,40 @@ export function RegisterEntriesView() {
         />
       )}
     </Access>
+  );
+}
+
+// Tab "Theo VĐV": mỗi VĐV một dòng kèm các nội dung đã đăng ký; có ô tìm tên và phân trang 10 dòng, đổi giải/CLB thì về trang 1.
+function AthleteMatrix({ matrix, athletes, resetKey }: { matrix: { id: number; list: AthleteEntryDTO[]; n: number }[]; athletes: AthleteDTO[]; resetKey: string }) {
+  const [q, setQ] = useState("");
+  const query = q.trim().toLowerCase();
+  const rows = matrix.flatMap((m) => {
+    const athlete = athletes.find((x) => x.id === m.id);
+    return athlete && (!query || athlete.fullName.toLowerCase().includes(query)) ? [{ ...m, athlete }] : [];
+  });
+  const page = usePagination(rows, 10, `${resetKey}|${query}`);
+  return (
+    <>
+      <FilterBar>
+        <FilterItem label="Tìm kiếm" width="lg">
+          <SearchInput aria-label="Tìm VĐV" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm VĐV" />
+        </FilterItem>
+      </FilterBar>
+      <Card>
+        {matrix.length === 0 ? (
+          <EmptyState>Chưa có VĐV nào được đăng ký.</EmptyState>
+        ) : (
+          rows.length === 0 && <EmptyState title="Không có VĐV phù hợp">Không tìm thấy “{q.trim()}”.</EmptyState>
+        )}
+        {page.rows.map((a) => (
+          <AthleteMatrixRow key={a.id} athlete={a.athlete} list={a.list} n={a.n} />
+        ))}
+        <CardFooter>
+          <span>Hồ sơ “BTC đã gỡ” không tính là đã đăng ký — có thể nhập lại nội dung đó cho VĐV.</span>
+          <Pager p={page} />
+        </CardFooter>
+      </Card>
+    </>
   );
 }
 

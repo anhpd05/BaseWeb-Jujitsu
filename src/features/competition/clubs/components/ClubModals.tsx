@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Alert, Button, Field, FormGrid, Input, Modal } from "@/components/ui";
 import type { Club } from "@/api/competition/clubs";
+import { isVnPhone } from "@/lib/validate";
 import { useSaveClub } from "../hooks";
 
 /** Create (club undefined) or edit a club record. */
@@ -16,10 +17,13 @@ export function ClubFormModal({ club, onClose }: { club?: Club; onClose: () => v
   if (!f.name.trim()) errs.push("Nhập tên CLB.");
   if (f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim())) errs.push("Email liên hệ chưa đúng định dạng.");
   if (f.shortName.length > 32) errs.push("Tên viết tắt tối đa 32 ký tự.");
+  if (f.contactPhone.trim() && !isVnPhone(f.contactPhone)) errs.push("Số điện thoại cần 10 số, bắt đầu bằng 0 (hoặc +84).");
 
   const submit = () => {
     if (errs.length) return setTried(true);
-    save.mutate({ id: club?.id ?? null, input: f }, { onSuccess: onClose });
+    // Bỏ khoảng trắng đầu/cuối trước khi lưu, để tìm kiếm và so trùng tên CLB không lệch vì dấu cách.
+    const input = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])) as typeof f;
+    save.mutate({ id: club?.id ?? null, input }, { onSuccess: onClose });
   };
 
   return (
@@ -59,7 +63,7 @@ export function ClubFormModal({ club, onClose }: { club?: Club; onClose: () => v
           <Input value={f.city} onChange={set("city")} />
         </Field>
         <Field label="Số điện thoại">
-          <Input value={f.contactPhone} onChange={set("contactPhone")} />
+          <Input type="tel" inputMode="tel" value={f.contactPhone} onChange={set("contactPhone")} placeholder="0912345678" />
         </Field>
         <Field label="Email liên hệ" hint="không bắt buộc">
           <Input type="email" value={f.email} onChange={set("email")} placeholder="ten.clb@example.vn" />

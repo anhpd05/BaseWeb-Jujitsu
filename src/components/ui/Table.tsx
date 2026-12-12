@@ -1,4 +1,4 @@
-import type { CSSProperties, HTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
+import type { CSSProperties, HTMLAttributes, KeyboardEvent, ReactNode, TableHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 /** Horizontally scrollable table with the design's header rule. Use plain <thead>/<tbody>/<tr>/<td> inside. */
@@ -14,6 +14,18 @@ export function Table({ minWidth, className, style, ...rest }: TableHTMLAttribut
 export const Tr = ({ hover, sub, className, ...rest }: HTMLAttributes<HTMLTableRowElement> & { hover?: boolean; sub?: boolean }) => (
   <tr className={cn(hover && "hov", sub && "sub", className)} {...rest} />
 );
+
+// Props cho hàng bảng bấm được (đi kèm class "clk"): Tab tới được, Enter/Space mở như bấm chuột. Phím bấm trên nút con
+// trong hàng không mở hàng, để nút đó tự xử lý.
+export const clickableRow = (open: () => void) => ({
+  tabIndex: 0,
+  onClick: open,
+  onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>) => {
+    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    open();
+  },
+});
 
 /** Avatar square + name + meta line, the standard "who" cell. */
 export function PersonCell({ initials, color, name, meta, size, children, style }: {

@@ -24,7 +24,8 @@ import {
   usePagination,
 } from "@/components/ui";
 import { useToast } from "@/store/toast";
-import { useCurrentEvent } from "@/features/competition/events";
+import { NoEventState, useCurrentEvent } from "@/features/competition/events";
+import { queryGate } from "@/components/layout/PageStates";
 import { cn } from "@/lib/cn";
 import { PERMS } from "@/lib/permissions";
 import type { CategorySummary } from "@/api/competition/categories";
@@ -38,8 +39,10 @@ type LockFilter = "all" | "lock" | "open";
 
 /** BTC-07 · Khóa danh sách. `?target=<categoryId>` highlights the category another screen asked to lock. */
 export function LockView() {
-  const { event, eventId } = useCurrentEvent();
-  const { data: cats = [], refetch } = useCategories(eventId);
+  const current = useCurrentEvent();
+  const { event, eventId } = current;
+  const catsQ = useCategories(eventId);
+  const { data: cats = [], refetch } = catsQ;
   const toast = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -93,6 +96,10 @@ export function LockView() {
       </Access>
     );
   };
+
+  const gate = queryGate(current, catsQ);
+  if (gate) return gate;
+  if (!event) return <NoEventState />;
 
   return (
     <Access perm={PERMS.CATEGORIES_LIST}>
@@ -156,7 +163,7 @@ export function LockView() {
       )}
       <FilterBar>
         <FilterItem label="Tìm kiếm" width="lg">
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên hoặc mã nội dung" />
+          <SearchInput aria-label="Tìm nội dung" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên hoặc mã nội dung" />
         </FilterItem>
       </FilterBar>
       <Tabs<LockFilter>

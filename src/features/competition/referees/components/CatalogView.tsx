@@ -2,16 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, CardBody, CardFooter, EmptyState, FilterBar, FilterItem, FormGrid, Field, IconButton, Input, KeyValue, Modal, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination, type BadgeTone } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardFooter, clickableRow, EmptyState, FilterBar, FilterItem, FormGrid, Field, IconButton, Input, KeyValue, Modal, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination, type BadgeTone } from "@/components/ui";
 import { Access } from "@/components/layout/Access";
+import { queryGate } from "@/components/layout/PageStates";
+import { ApiError } from "@/lib/http";
 import { NOW } from "@/lib/clock";
 import { initials } from "@/lib/format";
+import { refereeBirthYearError, refereeBirthYearRange } from "@/lib/validate";
 import { PERMS } from "@/lib/permissions";
 import type { RefereeProfileDTO } from "@/api/competition/referees";
 import { useRefereeProfile, useRefereeProfiles, useSaveRefereeProfile } from "../hooks";
-import { CreateCatalogRefereeModal } from "./RefereeModals";
+import { CreateCatalogRefereeModal, REFEREE_LEVELS } from "./RefereeModals";
 
-const LEVELS = ["Quốc tế", "Quốc gia", "Cấp 1", "Cấp 2"];
 const age = (birthYear: number | null) => (birthYear ? `${new Date(NOW).getFullYear() - birthYear} tuổi` : "—");
 
 const LEVEL_TONE: Record<string, BadgeTone> = { "Quốc tế": "red", "Quốc gia": "pending", "Cấp 1": "neutral", "Cấp 2": "neutral" };
@@ -19,16 +21,20 @@ const LEVEL_TONE: Record<string, BadgeTone> = { "Quốc tế": "red", "Quốc gi
 /** REF-02 · Hồ sơ trọng tài: the system catalog, independent of any event. `base` is the route of this list (BTC or Admin CMS). */
 export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọng tài · Hồ sơ hệ thống", title = "Hồ sơ trọng tài" }: { base?: string; eyebrow?: string; title?: string }) {
   const router = useRouter();
-  const { data: all = [] } = useRefereeProfiles();
+  const profilesQ = useRefereeProfiles();
+  const { data: all = [] } = profilesQ;
   const [q, setQ] = useState("");
   const [level, setLevel] = useState("all");
   const [creating, setCreating] = useState(false);
   const key = q.trim().toLowerCase();
   const rows = all.filter((r) => (!key || `${r.name} ${r.unitName ?? ""}`.toLowerCase().includes(key)) && (level === "all" || r.level === level));
   const page = usePagination(rows, 10, JSON.stringify([q, level]));
-  const levels = [...new Set([...LEVELS, ...all.map((r) => r.level)])].filter((l) => all.some((r) => r.level === l));
+  const levels = [...new Set([...REFEREE_LEVELS, ...all.map((r) => r.level)])].filter((l) => all.some((r) => r.level === l));
   const countLevel = (l: string) => all.filter((r) => r.level === l).length;
   const noUnit = all.filter((r) => !r.unitName).length;
+
+  const gate = queryGate(profilesQ);
+  if (gate) return gate;
 
   return (
     <>
@@ -55,10 +61,10 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
       />
       <FilterBar>
         <FilterItem label="Tìm kiếm" width="lg">
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, đơn vị" />
+          <SearchInput aria-label="Tìm trọng tài" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, đơn vị" />
         </FilterItem>
         <FilterItem label="Cấp">
-          <Select value={level} onChange={(e) => setLevel(e.target.value)} options={[{ value: "all", label: "Mọi cấp" }, ...levels.map((l) => ({ value: l, label: `${l} · ${countLevel(l)}` }))]} />
+          <Select aria-label="Cấp" value={level} onChange={(e) => setLevel(e.target.value)} options={[{ value: "all", label: "Mọi cấp" }, ...levels.map((l) => ({ value: l, label: `${l} · ${countLevel(l)}` }))]} />
         </FilterItem>
       </FilterBar>
       <Card>
@@ -100,7 +106,7 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
                 {page.rows.map((r) => {
                   const open = () => router.push(`${base}/${r.id}`);
                   return (
-                    <tr key={r.id} className="hov clk" onClick={open}>
+                    <tr key={r.id} className="hov clk" {...clickableRow(open)}>
                       <td>
                         <div className="who">
                           <div className="av" aria-hidden="true">
@@ -140,9 +146,13 @@ export function RefereeCatalogList({ base = "/btc/refCatalog", eyebrow = "Trọn
 /** REF-03 · Chi tiết hồ sơ trọng tài. */
 export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: number; base?: string }) {
   const router = useRouter();
-  const { data: r, isPending } = useRefereeProfile(id);
+  const profileQ = useRefereeProfile(id);
+  const r = profileQ.data;
   const [editing, setEditing] = useState(false);
-  if (isPending) return null;
+  // 404 rơi xuống thẻ "Không tìm thấy hồ sơ" bên dưới; lỗi khác (mạng, 500) và lúc đang tải dùng màn trạng thái chung.
+  const notFound = profileQ.error instanceof ApiError && profileQ.error.status === 404;
+  const gate = notFound ? null : queryGate(profileQ);
+  if (gate) return gate;
   if (!r) {
     return (
       <>
@@ -193,7 +203,8 @@ export function CatalogRefereeDetail({ id, base = "/btc/refCatalog" }: { id: num
 function EditProfileModal({ referee: r, onClose }: { referee: RefereeProfileDTO; onClose: () => void }) {
   const save = useSaveRefereeProfile();
   const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality, birthYear: r.birthYear ? String(r.birthYear) : "" });
-  const invalid = !f.name.trim();
+  const yearErr = refereeBirthYearError(f.birthYear);
+  const invalid = !f.name.trim() || !!yearErr;
   return (
     <Modal
       open
@@ -218,13 +229,13 @@ function EditProfileModal({ referee: r, onClose }: { referee: RefereeProfileDTO;
           <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         </Field>
         <Field label="Cấp" as="div">
-          <Select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} options={[...new Set([f.level, ...LEVELS])].map((l) => ({ value: l, label: l }))} />
+          <Select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} options={[...new Set([f.level, ...REFEREE_LEVELS])].map((l) => ({ value: l, label: l }))} />
         </Field>
         <Field label="Quốc tịch">
           <Input value={f.nationality} onChange={(e) => setF({ ...f, nationality: e.target.value })} />
         </Field>
-        <Field label="Năm sinh">
-          <Input type="number" value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })} />
+        <Field label="Năm sinh" error={yearErr ?? undefined}>
+          <Input type="number" min={refereeBirthYearRange().min} max={refereeBirthYearRange().max} value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })} />
         </Field>
       </FormGrid>
     </Modal>

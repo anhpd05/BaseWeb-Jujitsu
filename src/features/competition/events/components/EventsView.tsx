@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
 import { DaiHoiRibbons } from "@/components/patterns";
-import { Badge, Button, ConfirmDialog, EmptyState, Icon, IconButton, SearchInput, Switch, Table } from "@/components/ui";
+import { queryGate } from "@/components/layout/PageStates";
+import { Badge, Button, clickableRow, ConfirmDialog, EmptyState, Icon, IconButton, SearchInput, Switch, Table } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { daysUntil } from "@/lib/clock";
 import { cn } from "@/lib/cn";
@@ -30,7 +31,8 @@ const STATUS_LABEL: Record<EventStatus, string> = { LIVE: "Đang đấu", UPCOMI
 export function EventsView() {
   const router = useRouter();
   const toast = useToast();
-  const { data: events = [] } = useEvents();
+  const eventsQ = useEvents();
+  const { data: events = [] } = eventsQ;
   const { event: cur, eventId } = useCurrentEvent();
   const setEventId = useWorkspace((s) => s.setEventId);
   const setHidden = useSetHidden();
@@ -52,6 +54,9 @@ export function EventsView() {
     ["UPCOMING", "Sắp tới", count("UPCOMING"), next ? `Giải kế tiếp còn ${daysUntil(next.startTime)} ngày` : undefined],
     ["ENDED", "Đã kết thúc", count("ENDED")],
   ];
+
+  const gate = queryGate(eventsQ);
+  if (gate) return gate;
 
   return (
     <Access perm={PERMS.EVENTS_LIST}>
@@ -109,7 +114,7 @@ export function EventsView() {
                 </thead>
                 <tbody>
                   {rows.map((e) => (
-                    <tr key={e.id} className={cn("hov clk", sel?.id === e.id && "hl")} onClick={() => setSelectedId(e.id)}>
+                    <tr key={e.id} className={cn("hov clk", sel?.id === e.id && "hl")} {...clickableRow(() => setSelectedId(e.id))}>
                       <td className="ev-cell">
                         <div className="ell">{e.name}</div>
                         <div className="ev-sub">

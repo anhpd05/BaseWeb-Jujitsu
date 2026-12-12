@@ -13,7 +13,7 @@ export const MATCH_STATUS: Record<MatchStatus, { label: string; tone: BadgeTone 
 export const boutLabel = (m: Pick<MatchDTO, "bout">, none = "Chưa có số trận") => (m.bout ? `#${m.bout}` : none);
 
 /** "Ngày 1 · 15/11" */
-export const dayLabel = (m: Pick<MatchDTO, "day" | "date">) => (m.day && m.date ? `Ngày ${m.day} · ${formatDate(m.date).slice(0, 5)}` : "Chưa xếp ngày");
+export const dayLabel = (m: Pick<MatchDTO, "day" | "date">) => (m.day && m.date ? `Ngày ${m.day} · ${formatDate(m.date)}` : "Chưa xếp ngày");
 
 /** Short result label shown instead of the score once a match is finished ("SUB", "QĐ"...); null when the type is unknown. */
 export const resultShort = (resultType: string | null) => (resultType ? RESULT_SHORT[resultType] ?? null : null);

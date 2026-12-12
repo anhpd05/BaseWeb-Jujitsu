@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { hasAccessTokenCookie } from "@/lib/http";
 import { Alert, Button, Card, EmptyState } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG, medalImage } from "@/lib/dai-hoi-assets";
@@ -19,12 +20,17 @@ export const PUBLIC_PAGES: Record<PublicPageKey, { path: string; label: string }
 /** Path of a public page, carrying the event the visitor is looking at (none = the default public event). */
 export const withEvent = (path: string, eventId: string | null | undefined) => (eventId ? `${path}?eventId=${eventId}` : path);
 
+// Cookie không phát sự kiện khi đổi; đọc lại mỗi lần vẽ là đủ cho thanh tiêu đề.
+const noSubscribe = () => () => {};
+
 /** Header of the spectator pages: Đại hội X emblem, page links, event switcher and the two staff exits. */
 export function PublicBar({ page }: { page: PublicPageKey }) {
   const router = useRouter();
   const eventId = useSearchParams().get("eventId");
   // Không có ?eventId thì trang đang hiện giải mặc định; ô chọn hiện đúng giải đó thay vì "Chưa chọn giải".
   const { events, event } = useResolvedPublicEvent(eventId);
+  // Trang công khai không có AuthProvider: đọc cookie access token. Server không đọc được cookie JS nên coi như chưa đăng nhập.
+  const signedIn = useSyncExternalStore(noSubscribe, hasAccessTokenCookie, () => false);
   return (
     <header className="pub-bar">
       <Link href={withEvent(PUBLIC_PAGES.lich.path, eventId)} className="pub-logo">
@@ -56,12 +62,16 @@ export function PublicBar({ page }: { page: PublicPageKey }) {
           ))}
         </select>
         <div className="pub-acts">
-          <Button variant="ghost" icon="back" href="/btc/dash">
-            <span className="pub-btn-t">Về bàn điều hành</span>
-          </Button>
-          <Button icon="key" href="/login">
-            Đăng nhập
-          </Button>
+          {/* Khán giả không có phiên: chỉ hiện Đăng nhập. Ẩn nút chỉ là giao diện, proxy vẫn chặn /btc khi chưa đăng nhập. */}
+          {signedIn ? (
+            <Button variant="ghost" icon="back" href="/btc/dash">
+              <span className="pub-btn-t">Về bàn điều hành</span>
+            </Button>
+          ) : (
+            <Button icon="key" href="/login">
+              Đăng nhập
+            </Button>
+          )}
         </div>
       </div>
     </header>

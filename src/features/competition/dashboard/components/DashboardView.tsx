@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { queryGate } from "@/components/layout/PageStates";
 import { DaiHoiRibbons } from "@/components/patterns";
 import { Icon, type IconName } from "@/components/ui";
 import { stageOf, useCategories } from "@/features/competition/categories";
-import { useCurrentEvent } from "@/features/competition/events";
+import { NoEventState, useCurrentEvent } from "@/features/competition/events";
 import { FightRow, kgOf, useMatches, type MatchDTO } from "@/features/competition/matches";
 import { useRegistrationSummary } from "@/features/competition/registration";
 import { DashStats } from "./DashStats";
@@ -20,14 +21,20 @@ type Todo = { tone?: "red"; icon: IconName; title: string; sub: string; href: st
 export function DashboardView() {
   const router = useRouter();
   const { user } = useAuth();
-  const { event, eventId } = useCurrentEvent();
-  const { data: categories = [] } = useCategories(eventId);
-  const { data: matches = [] } = useMatches(eventId);
+  const current = useCurrentEvent();
+  const { event, eventId } = current;
+  const catsQ = useCategories(eventId);
+  const matchesQ = useMatches(eventId);
+  const { data: categories = [] } = catsQ;
+  const { data: matches = [] } = matchesQ;
   // Tài khoản không có quyền xem hồ sơ vẫn thấy tổng quan; ô số liệu hồ sơ hiện "—".
   const canSeeRegs = hasPermission(user, "REGISTRATIONS_LIST");
   const { data: s } = useRegistrationSummary(eventId, canSeeRegs);
 
-  if (!event) return null;
+  // Chờ đủ giải, nội dung, trận rồi mới vẽ: tránh KPI hiện 0 lúc đang tải hoặc mất mạng.
+  const gate = queryGate(current, catsQ, matchesQ);
+  if (gate) return gate;
+  if (!event) return <NoEventState />;
 
   const real = matches.filter((m) => !m.bye);
   const live = real.filter((m) => m.status === "FIGHTING");
@@ -107,7 +114,7 @@ export function DashboardView() {
                 <i />
                 {event.locationName}
                 <i />
-                Môn Jujitsu
+                {event.categoryCount} nội dung
               </p>
             </>
           )}
