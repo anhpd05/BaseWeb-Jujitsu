@@ -3,7 +3,9 @@ node_modules
 out
 next-env.d.ts
 *.tsbuildinfo
+.env
 .env*.local
+.omc/
 /rules/
 /AGENTS.md
 /CLAUDE.md

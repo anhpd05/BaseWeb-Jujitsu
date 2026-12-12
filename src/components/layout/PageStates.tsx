@@ -81,6 +81,24 @@ export function PageError({ error, retry, standalone }: { error: unknown; retry:
   );
 }
 
+// Phần của kết quả useQuery mà queryGate cần; useCurrentEvent cũng trả đủ các trường này.
+export interface IQueryState {
+  isLoading: boolean;
+  isError: boolean;
+  error: unknown;
+  refetch: () => unknown;
+}
+
+// Trạng thái tải/lỗi chung cho màn trong khu: có query lỗi → PageError, Thử lại gọi lại các query lỗi; còn query đang tải
+// lần đầu → PageLoading; trả null khi mọi query đã có dữ liệu. Dùng isLoading (không phải isPending) vì query bị tắt
+// (enabled=false, vd. chưa chọn giải) vẫn isPending mãi. Gọi sau mọi hook của màn: `const gate = queryGate(a, b); if (gate) return gate;`.
+export function queryGate(...queries: IQueryState[]): ReactNode {
+  const failed = queries.filter((q) => q.isError);
+  if (failed.length) return <PageError error={failed[0].error} retry={() => failed.forEach((q) => q.refetch())} />;
+  if (queries.some((q) => q.isLoading)) return <PageLoading />;
+  return null;
+}
+
 // Màn 403 trong khu: tài khoản đã đăng nhập nhưng role chưa được cấp quyền xem màn này; homeHref = màn đầu tiên được phép.
 export function PageForbidden({ homeHref }: { homeHref?: string }) {
   return (

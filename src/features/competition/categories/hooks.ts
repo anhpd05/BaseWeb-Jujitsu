@@ -43,10 +43,4 @@ export const useSetDisciplineActive = () => useApiMutation((v: { id: number; act
 export const useDeleteDiscipline = () =>
   useApiMutation((v: { id: number; name: string }) => api.deleteDiscipline(v.id), { success: (v) => `Đã xóa loại hình ${v.name}.` });
 
-/** Quick lock toggle from the categories table (no confirmation, like the design). */
-export const useToggleRegistration = () =>
-  useApiMutation((v: { id: string; name: string; locked: boolean }) => setCategoryLocked(v.id, v.locked), {
-    success: (v) => `${v.locked ? "Đã khóa đăng ký" : "Đã mở đăng ký"} ${v.name}.`,
-  });
-
 export const useCategory = (id: string) => useQuery({ queryKey: ["categories", "one", id], queryFn: () => api.getCategory(id) });

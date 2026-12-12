@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
+import { queryGate, StateFrame } from "@/components/layout/PageStates";
 import { Alert, Button, Card, CardHeader, ConfirmDialog, Field, Icon, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import { IMAGE_ACCEPT } from "@/api/competition/uploads";
 import { useImageUpload } from "@/lib/use-image-upload";
@@ -37,10 +38,21 @@ function validate(f: Form) {
 
 /** Create (`eventId` undefined) or edit an event. */
 export function EventFormView({ eventId }: { eventId?: string }) {
-  const { data: events } = useEvents();
-  if (!events) return null;
-  const event = eventId ? events.find((e) => e.id === eventId) : undefined;
-  if (eventId && !event) return <Alert tone="err">Không tìm thấy giải.</Alert>;
+  const eventsQ = useEvents();
+  const gate = queryGate(eventsQ);
+  if (gate) return gate;
+  const event = eventId ? eventsQ.data?.find((e) => e.id === eventId) : undefined;
+  if (eventId && !event)
+    return (
+      <StateFrame title="Không tìm thấy giải">
+        <span>Giải này đã bị xóa hoặc đường dẫn không đúng.</span>
+        <div className="st-acts">
+          <Button variant="primary" icon="back" href="/btc/events">
+            Về danh sách giải
+          </Button>
+        </div>
+      </StateFrame>
+    );
   return (
     <Access perm={eventId ? PERMS.EVENTS_UPDATE : PERMS.EVENTS_CREATE}>
       <EventForm key={eventId ?? "new"} event={event} />

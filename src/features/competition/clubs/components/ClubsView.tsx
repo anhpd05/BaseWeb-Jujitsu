@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 import { Access } from "@/components/layout/Access";
-import { Button, Card, CardFooter, ConfirmDialog, EmptyState, FilterBar, FilterItem, IconButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
+import { queryGate } from "@/components/layout/PageStates";
+import { Button, Card, CardFooter, clickableRow, ConfirmDialog, EmptyState, FilterBar, FilterItem, IconButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Table, usePagination } from "@/components/ui";
 import { PERMS } from "@/lib/permissions";
 import type { Club } from "@/api/competition/clubs";
 import { useClubs, useDeleteClub } from "../hooks";
@@ -18,7 +19,8 @@ const clubInitials = (name: string) =>
 /** BTC · CLB: club records (name, contact, athlete count). Athletes and registrations are managed in their own screens. */
 export function ClubsView() {
   const router = useRouter();
-  const { data: clubs = [] } = useClubs();
+  const clubsQ = useClubs();
+  const { data: clubs = [] } = clubsQ;
   const del = useDeleteClub();
   const [q, setQ] = useState("");
   const [city, setCity] = useState("all");
@@ -32,6 +34,9 @@ export function ClubsView() {
   const cities = [...new Set(clubs.map((u) => u.city).filter(Boolean))];
   const noAthletes = clubs.filter((u) => u.activeAthletes === 0).length;
   const stop = (e: MouseEvent) => e.stopPropagation();
+
+  const gate = queryGate(clubsQ);
+  if (gate) return gate;
 
   return (
     <Access perm={PERMS.CLUBS_LIST}>
@@ -58,14 +63,23 @@ export function ClubsView() {
       />
       <FilterBar>
         <FilterItem label="Tìm kiếm" width="lg">
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, viết tắt, email, người liên hệ" />
+          <SearchInput aria-label="Tìm CLB" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, viết tắt, email, người liên hệ" />
         </FilterItem>
         <FilterItem label="Thành phố">
-          <Select value={city} onChange={(e) => setCity(e.target.value)} options={[{ value: "all", label: "Mọi thành phố" }, ...cities.map((c) => ({ value: c, label: c }))]} />
+          <Select aria-label="Thành phố" value={city} onChange={(e) => setCity(e.target.value)} options={[{ value: "all", label: "Mọi thành phố" }, ...cities.map((c) => ({ value: c, label: c }))]} />
         </FilterItem>
       </FilterBar>
       <Card>
-        {rows.length === 0 ? (
+        {clubs.length === 0 ? (
+          <EmptyState title="Chưa có CLB nào">
+            Tạo CLB đầu tiên để thêm VĐV và nhập đăng ký.
+            <Access perm={PERMS.CLUBS_CREATE} hide>
+              <Button variant="primary" icon="plus" onClick={() => setDialog({ kind: "new" })}>
+                Tạo CLB
+              </Button>
+            </Access>
+          </EmptyState>
+        ) : rows.length === 0 ? (
           <EmptyState title="Không có CLB phù hợp">Đổi từ khóa hoặc bộ lọc.</EmptyState>
         ) : (
           <>
@@ -81,7 +95,7 @@ export function ClubsView() {
               </thead>
               <tbody>
                 {page.rows.map((u) => (
-                  <tr key={u.id} className="hov clk" onClick={() => router.push(`/btc/athletes?unitId=${u.id}`)}>
+                  <tr key={u.id} className="hov clk" {...clickableRow(() => router.push(`/btc/athletes?unitId=${u.id}`))}>
                     <td>
                       <div className="cl-cell">
                         <div className="av" style={{ background: u.color }} aria-hidden="true">

@@ -5,6 +5,7 @@ import { Alert, Button, Field, FormGrid, ImageUpload, Input, Modal, Segmented, S
 import { useToast } from "@/store/toast";
 import { useClubs } from "@/features/competition/clubs";
 import { formatDate } from "@/lib/format";
+import { isCccd, isPastOrToday, todayIso } from "@/lib/validate";
 import type { Gender } from "@/types/domain";
 import type { AthleteDTO, AthleteInput } from "@/api/competition/athletes";
 import { useAthletes, useSaveAthlete } from "../hooks";
@@ -46,8 +47,11 @@ export function AthleteFormModal({ unitId, lockUnit = false, athlete, defaultGen
   const submit = () => {
     if (unit === null) return toast("Chọn CLB cho VĐV.", "err");
     if (!f.fullName.trim()) return toast("Nhập họ tên VĐV.", "err");
+    // Ô ngày có max nhưng gõ tay vẫn lọt ngày tương lai, nên kiểm lại ở đây.
+    if (f.dob && !isPastOrToday(f.dob)) return toast("Ngày sinh không được sau hôm nay.", "err");
+    if (f.cccd.trim() && !isCccd(f.cccd)) return toast("CCCD cần đúng 12 chữ số.", "err");
     if (dup && !dupShown) return setDupShown(true);
-    save.mutate({ unitId: unit, id: athlete?.id ?? null, input: f }, { onSuccess: (id) => (onSaved ? onSaved(id) : onClose()) });
+    save.mutate({ unitId: unit, id: athlete?.id ?? null, input: { ...f, fullName: f.fullName.trim(), cccd: f.cccd.trim() } }, { onSuccess: (id) => (onSaved ? onSaved(id) : onClose()) });
   };
 
   return (
@@ -90,7 +94,7 @@ export function AthleteFormModal({ unitId, lockUnit = false, athlete, defaultGen
           <Input value={f.fullName} onChange={(e) => set("fullName", e.target.value)} />
         </Field>
         <Field label="Ngày sinh">
-          <Input type="date" value={f.dob ?? ""} onChange={(e) => set("dob", e.target.value || null)} />
+          <Input type="date" max={todayIso()} value={f.dob ?? ""} onChange={(e) => set("dob", e.target.value || null)} />
         </Field>
         <Field label="Giới tính" as="div" help="Dùng để lọc nội dung được đăng ký.">
           <Segmented
@@ -103,7 +107,7 @@ export function AthleteFormModal({ unitId, lockUnit = false, athlete, defaultGen
           />
         </Field>
         <Field label="CCCD" hint="không công khai">
-          <Input className="mono" value={f.cccd} onChange={(e) => set("cccd", e.target.value)} />
+          <Input className="mono" inputMode="numeric" maxLength={12} value={f.cccd} onChange={(e) => set("cccd", e.target.value)} />
         </Field>
         {athlete && (
           <Field label="Hoạt động" as="div">

@@ -4,10 +4,12 @@ import { useState } from "react";
 import { Access } from "@/components/layout/Access";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, Switch, Table, Tabs, type StatTone } from "@/components/ui";
 import { useToast } from "@/store/toast";
-import { useCurrentEvent } from "@/features/competition/events";
+import { NoEventState, useCurrentEvent } from "@/features/competition/events";
+import { queryGate } from "@/components/layout/PageStates";
 import { PERMS } from "@/lib/permissions";
 import type { CategorySummary, DisciplineSummary } from "@/api/competition/categories";
-import { useCategories, useDeleteCategory, useDeleteDiscipline, useDisciplines, useSetDisciplineActive, useToggleRegistration } from "../hooks";
+import { useCategories, useDeleteCategory, useDeleteDiscipline, useDisciplines, useSetDisciplineActive } from "../hooks";
+import { LockConfirmModal } from "./LockConfirmModal";
 import { ageRange, categoryLabels, lockBadge, unlockBlocked } from "../model";
 import { CategoryEditModal } from "./CategoryEditModal";
 import { CategoryTiles } from "./CategoryTiles";
@@ -26,16 +28,18 @@ const palette = (i: number) => DISC_PALETTE[i % DISC_PALETTE.length];
 
 type Dialog =
   | { kind: "wizard" | "newDisc" }
-  | { kind: "editCat" | "deleteCat"; cat: CategorySummary }
+  | { kind: "editCat" | "deleteCat" | "lockCat"; cat: CategorySummary }
   | { kind: "editDisc" | "deleteDisc"; disc: DisciplineSummary };
 
 /** BTC-05 · Hạng cân & Nội dung */
 export function WeightsView() {
-  const { eventId } = useCurrentEvent();
-  const { data: cats = [] } = useCategories(eventId);
-  const { data: discs = [], refetch } = useDisciplines();
+  const current = useCurrentEvent();
+  const { event, eventId } = current;
+  const catsQ = useCategories(eventId);
+  const discsQ = useDisciplines();
+  const { data: cats = [] } = catsQ;
+  const { data: discs = [], refetch } = discsQ;
   const toast = useToast();
-  const toggleReg = useToggleRegistration();
   const delCat = useDeleteCategory();
   const setActive = useSetDisciplineActive();
   const delDisc = useDeleteDiscipline();
@@ -43,6 +47,9 @@ export function WeightsView() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
   const order = new Map(discs.map((d, i) => [d.id, i]));
+
+  const gate = queryGate(current, catsQ, discsQ);
+  if (gate) return gate;
 
   return (
     <Access perm={PERMS.CATEGORIES_LIST}>
@@ -52,7 +59,7 @@ export function WeightsView() {
         subtitle="Nội dung = loại hình × giới tính × hạng cân × lứa tuổi, kèm cá nhân/đội và thể thức. Danh sách thuộc giải đang chọn."
         actions={
           tab === "cats" ? (
-            <Access perm={PERMS.CATEGORIES_CREATE} hide>
+            event && <Access perm={PERMS.CATEGORIES_CREATE} hide>
               <Button variant="primary" size="lg" icon="plus" onClick={() => setDialog({ kind: "wizard" })}>
                 {" Tạo nội dung hàng loạt"}
               </Button>
@@ -85,7 +92,10 @@ export function WeightsView() {
         ]}
       />
 
+      {/* Nội dung thuộc từng giải: chưa có giải thì báo, không vẽ các khối loại hình rỗng. Tab loại hình dùng chung mọi giải. */}
+      {tab === "cats" && !event && <NoEventState />}
       {tab === "cats" &&
+        event &&
         discs.map((d, i) => {
           const list = cats.filter((c) => c.disciplineId === d.id);
           return (
@@ -157,7 +167,7 @@ export function WeightsView() {
                                   icon={c.isLocked ? "unlock" : "lockSm"}
                                   disabled={!!unlockBlocked(c)}
                                   title={unlockBlocked(c) ?? undefined}
-                                  onClick={() => toggleReg.mutate({ id: c.id, name: c.name, locked: !c.isLocked })}
+                                  onClick={() => setDialog({ kind: "lockCat", cat: c })}
                                 >
                                   {c.isLocked ? "Mở đăng ký" : "Khóa đăng ký"}
                                 </Button>
@@ -179,7 +189,9 @@ export function WeightsView() {
 
       {tab === "disc" && (
         <Card>
-          {discs.length === 0 && <EmptyState title="Chưa có loại hình" />}
+          {discs.length === 0 ? (
+            <EmptyState title="Chưa có loại hình" />
+          ) : (
           <Table minWidth={900}>
             <thead>
               <tr>
@@ -222,6 +234,7 @@ export function WeightsView() {
               ))}
             </tbody>
           </Table>
+          )}
         </Card>
       )}
 
@@ -229,6 +242,7 @@ export function WeightsView() {
       {dialog?.kind === "newDisc" && <DisciplineFormModal nextOrder={discs.length + 1} onClose={close} />}
       {dialog?.kind === "editDisc" && <DisciplineFormModal discipline={dialog.disc} nextOrder={discs.length + 1} onClose={close} />}
       {dialog?.kind === "editCat" && <CategoryEditModal category={dialog.cat} disciplines={discs} onClose={close} />}
+      {dialog?.kind === "lockCat" && <LockConfirmModal category={dialog.cat} onClose={close} />}
       {dialog?.kind === "deleteCat" && (
         <ConfirmDialog
           title="Xóa nội dung"

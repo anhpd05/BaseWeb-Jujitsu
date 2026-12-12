@@ -6,8 +6,12 @@ import { Alert, Badge, Button, Field, FormGrid, Icon, IconButton, Input, Modal, 
 import { useClubs } from "@/features/competition/clubs";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
+import { refereeBirthYearError, refereeBirthYearRange } from "@/lib/validate";
 import type { CatalogRefereeDTO, EventRefereeDTO } from "@/api/competition/referees";
 import { useAcceptUnitDrift, useAddReferees, useCatalog, useCreateCatalogReferee, useEventReferees, useRefereeAssignments, useRemoveEventReferee, useSetCatalogUnit, useUpdateRefSnapshot } from "../hooks";
+
+// Các cấp trọng tài cho ô chọn "Cấp" ở mọi form (tạo, sửa hồ sơ, sửa bản chụp giải) để dữ liệu không lệch chữ.
+export const REFEREE_LEVELS = ["Quốc tế", "Quốc gia", "Cấp 1", "Cấp 2"];
 
 const cancel = (onClose: () => void, label = "Hủy") => (
   <Button variant="ghost" onClick={onClose}>
@@ -238,10 +242,10 @@ export function CreateCatalogRefereeModal({ onClose }: { onClose: () => void }) 
   const create = useCreateCatalogReferee();
   const [f, setF] = useState({ name: "", unitId: "", level: "", nationality: "Việt Nam", birthYear: "" });
   const [tried, setTried] = useState(false);
-  const errs = [!f.name.trim() && "Nhập họ tên.", !f.unitId && "Chọn đơn vị gốc."].filter(Boolean) as string[];
+  const errs = [!f.name.trim() && "Nhập họ tên.", !f.unitId && "Chọn đơn vị gốc.", refereeBirthYearError(f.birthYear)].filter(Boolean) as string[];
   const submit = () => {
     if (errs.length) return setTried(true);
-    create.mutate({ name: f.name, unitId: +f.unitId, level: f.level, nationality: f.nationality, birthYear: f.birthYear ? +f.birthYear : null }, { onSuccess: onClose });
+    create.mutate({ name: f.name.trim(), unitId: +f.unitId, level: f.level, nationality: f.nationality, birthYear: f.birthYear ? +f.birthYear : null }, { onSuccess: onClose });
   };
   return (
     <Modal
@@ -278,14 +282,14 @@ export function CreateCatalogRefereeModal({ onClose }: { onClose: () => void }) 
           <Select
             value={f.level}
             onChange={(e) => setF({ ...f, level: e.target.value })}
-            options={[{ value: "", label: "— Chưa có cấp —" }, ...["Quốc tế", "Quốc gia", "Cấp 1", "Cấp 2"].map((l) => ({ value: l, label: l }))]}
+            options={[{ value: "", label: "— Chưa có cấp —" }, ...REFEREE_LEVELS.map((l) => ({ value: l, label: l }))]}
           />
         </Field>
         <Field label="Quốc tịch">
           <Input value={f.nationality} onChange={(e) => setF({ ...f, nationality: e.target.value })} />
         </Field>
         <Field label="Năm sinh">
-          <Input type="number" value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })} />
+          <Input type="number" min={refereeBirthYearRange().min} max={refereeBirthYearRange().max} value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })} />
         </Field>
       </FormGrid>
     </Modal>
@@ -297,6 +301,7 @@ export function EditRefereeModal({ referee: r, onClose }: { referee: EventRefere
   const save = useUpdateRefSnapshot();
   const [f, setF] = useState({ name: r.name, level: r.level, nationality: r.nationality, unitId: r.unitId === null ? "" : String(r.unitId), neutral: r.neutral });
   const changed = f.name !== r.name || f.level !== r.level || f.nationality !== r.nationality || f.unitId !== (r.unitId === null ? "" : String(r.unitId)) || f.neutral !== r.neutral;
+  const noName = !f.name.trim();
   return (
     <Modal
       open
@@ -309,9 +314,9 @@ export function EditRefereeModal({ referee: r, onClose }: { referee: EventRefere
           {cancel(onClose)}
           <Button
             variant="primary"
-            disabled={!changed}
+            disabled={!changed || noName}
             loading={save.isPending}
-            onClick={() => save.mutate({ id: r.id, input: { name: f.name, level: f.level, nationality: f.nationality, unitId: f.unitId ? +f.unitId : null, neutral: f.neutral } }, { onSuccess: onClose })}
+            onClick={() => save.mutate({ id: r.id, input: { name: f.name.trim(), level: f.level, nationality: f.nationality, unitId: f.unitId ? +f.unitId : null, neutral: f.neutral } }, { onSuccess: onClose })}
           >
             {changed ? "Lưu bản chụp giải" : "Không có thay đổi"}
           </Button>
@@ -322,11 +327,12 @@ export function EditRefereeModal({ referee: r, onClose }: { referee: EventRefere
         Chỉ sửa <b>bản chụp của giải này</b> — hồ sơ hệ thống giữ nguyên.
       </Alert>
       <FormGrid>
-        <Field label="Họ tên" full>
+        <Field label="Họ tên" required full error={noName ? "Nhập họ tên." : undefined}>
           <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         </Field>
         <Field label="Cấp">
-          <Input value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} />
+          {/* Giữ cấp cũ trong danh sách kể cả khi không thuộc REFEREE_LEVELS, để mở form không tự đổi dữ liệu. */}
+          <Select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} options={[{ value: "", label: "— Chưa có cấp —" }, ...[...new Set([...REFEREE_LEVELS, f.level])].filter(Boolean).map((l) => ({ value: l, label: l }))]} />
         </Field>
         <Field label="Quốc tịch">
           <Input value={f.nationality} onChange={(e) => setF({ ...f, nationality: e.target.value })} />

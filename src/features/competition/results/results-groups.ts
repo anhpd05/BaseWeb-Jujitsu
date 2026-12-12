@@ -45,8 +45,16 @@ export function tallyOf(podiums: readonly Podium[]): MedalTallyRow[] {
   return [...rows.values()].sort((a, b) => b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze || a.name.localeCompare(b.name, "vi"));
 }
 
-/** Gắn hạng (1…n) và tỉ lệ % = tổng huy chương của đơn vị / tổng mọi đơn vị. */
+/**
+ * Gắn hạng và tỉ lệ % = tổng huy chương của đơn vị / tổng mọi đơn vị. Bảng đã xếp sẵn (tallyOf); đơn vị bằng đúng số
+ * vàng, bạc, đồng với dòng trên thì đồng hạng, dòng kế tiếp nhảy hạng kiểu 1-1-3.
+ */
 export function withShare(tally: readonly MedalTallyRow[]): (MedalTallyRow & { rank: number; share: number })[] {
   const all = tally.reduce((n, t) => n + t.total, 0);
-  return tally.map((t, i) => ({ ...t, rank: i + 1, share: all ? Math.round((t.total / all) * 100) : 0 }));
+  const sameMedals = (a: MedalTallyRow, b: MedalTallyRow) => a.gold === b.gold && a.silver === b.silver && a.bronze === b.bronze;
+  let rank = 0;
+  return tally.map((t, i) => {
+    if (i === 0 || !sameMedals(t, tally[i - 1])) rank = i + 1;
+    return { ...t, rank, share: all ? Math.round((t.total / all) * 100) : 0 };
+  });
 }

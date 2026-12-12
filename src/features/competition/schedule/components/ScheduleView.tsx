@@ -17,8 +17,9 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useState } from "react";
 import { Access } from "@/components/layout/Access";
-import { Alert, Badge, Button, LinkButton, PageHeader, SearchInput, Select } from "@/components/ui";
+import { Alert, Badge, Button, ConfirmDialog, LinkButton, PageHeader, SearchInput, Select } from "@/components/ui";
 import { useToast } from "@/store/toast";
+import { useUnsavedGuard } from "@/store/unsaved";
 import { useCurrentEvent } from "@/features/competition/events";
 import { useMatches, type MatchDTO } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
@@ -33,7 +34,7 @@ import { AddSlotModal, AssignRoundsModal, AutoAssignModal, DeleteSlotModal, Edit
 import { MatchPair, RoundPill } from "./SortableMatchRow";
 
 type Dialog =
-  | { kind: "add" | "auto" | "day" | "publish" }
+  | { kind: "add" | "auto" | "day" | "publish" | "cancel" }
   | { kind: "edit" | "delete" | "protected" | "rounds"; slot: BoardSlot };
 
 const NO_FILTER = { q: "", cat: "all", unit: "all" };
@@ -73,6 +74,7 @@ export function ScheduleView() {
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+  useUnsavedGuard(board.dirty > 0, `Lịch còn ${board.dirty} thay đổi chưa lưu nháp. Rời trang sẽ mất các thay đổi này?`);
   const b = board.board;
   if (!b || !server) return null;
 
@@ -195,7 +197,7 @@ export function ScheduleView() {
             <Button size="sm" variant="ghost" icon="plus" onClick={() => setDialog({ kind: "add" })}>
               Tạo sàn
             </Button>
-            <Button size="sm" variant="ghost" disabled={noChanges} onClick={board.cancel}>
+            <Button size="sm" variant="ghost" disabled={noChanges} onClick={() => setDialog({ kind: "cancel" })}>
               Hủy
             </Button>
             <Access perm={PERMS.SCHEDULES_UPDATE} hide>
@@ -285,7 +287,21 @@ export function ScheduleView() {
       {dialog?.kind === "delete" && <DeleteSlotModal board={board} slot={dialog.slot} onDone={(m) => toast(m)} onClose={close} />}
       {dialog?.kind === "protected" && <ProtectedSlotModal slot={dialog.slot} byId={byId} onClose={close} />}
       {dialog?.kind === "rounds" && <AssignRoundsModal board={board} slot={dialog.slot} matches={matches} onDone={(m) => toast(m)} onClose={close} />}
-      {dialog?.kind === "day" && <EditDayModal board={board} day={{ day, date: dd }} onDone={(m) => toast(m)} onClose={close} />}
+      {dialog?.kind === "cancel" && (
+        <ConfirmDialog
+          title="Bỏ thay đổi chưa lưu"
+          eyebrow="Thao tác không hoàn tác"
+          body={[`Bỏ ${board.dirty} thay đổi trên lịch từ lần lưu nháp gần nhất. Lịch quay về bản đã lưu.`]}
+          confirmLabel="Bỏ thay đổi"
+          danger
+          onConfirm={() => {
+            board.cancel();
+            close();
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === "day" &&<EditDayModal board={board} day={{ day, date: dd }} onDone={(m) => toast(m)} onClose={close} />}
       {dialog?.kind === "auto" && <AutoAssignModal board={board} day={day} days={b.days} matches={matches} onClose={close} />}
       {dialog?.kind === "publish" && (
         <PublishModal

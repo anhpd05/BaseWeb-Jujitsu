@@ -35,6 +35,7 @@ export function AthletesView() {
   const inactive = scoped.filter((a) => !a.isActive).length;
   const noDob = scoped.filter((a) => !a.dob).length;
   const reset = () => {
+    setUnit("all");
     setQ("");
     setGender("all");
     setActive("all");

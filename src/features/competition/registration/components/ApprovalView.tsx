@@ -8,7 +8,7 @@ import { useCurrentEvent } from "@/features/competition/events";
 import { cn } from "@/lib/cn";
 import { PERMS } from "@/lib/permissions";
 import type { RegistrationDTO } from "@/api/competition/registrations";
-import { applyFilters, EMPTY_FILTERS, hasActiveFilters, type RegistrationFilters, type StatusFilter } from "../filters";
+import { applyFilters, countActiveFilters, EMPTY_FILTERS, hasActiveFilters, type RegistrationFilters, type StatusFilter } from "../filters";
 import { useRegistrationActions, useRegistrations } from "../hooks";
 import { registrationView } from "../model";
 import { ApproveAllModal } from "./ApproveAllModal";
@@ -92,7 +92,7 @@ export function ApprovalView() {
             <SearchInput aria-label="Tìm VĐV hoặc thành viên đội" value={filters.athlete} onChange={(e) => setFilter("athlete")(e.target.value)} placeholder="Tên VĐV, thành viên đội" />
           </div>
           <Button variant="ghost" icon={showFilters ? "chevU" : "chevD"} aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
-            {hasActiveFilters(filters, "PENDING") ? "Bộ lọc •" : "Bộ lọc"}
+            {countActiveFilters(filters) ? `Bộ lọc (${countActiveFilters(filters)})` : "Bộ lọc"}
           </Button>
         </div>
       </div>
@@ -163,8 +163,11 @@ export function ApprovalView() {
                 )}
               </span>
               <span className="c4 mono">{v.cccd}</span>
-              <span className="c3" title={v.submitted}>
-                {v.submitted.slice(0, 5)}
+              {/* submitted = "dd/mm/yyyy HH:mm": ngày một dòng, giờ dòng dưới để vừa cột hẹp mà không mất năm. */}
+              <span className="c3">
+                {v.submitted.slice(0, 10)}
+                <br />
+                {v.submitted.slice(11)}
               </span>
               <span className="c5">
                 <RegistrationStatusBadge status={r.status} />

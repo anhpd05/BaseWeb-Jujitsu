@@ -5,7 +5,8 @@ import { useState, type CSSProperties } from "react";
 import { Badge, Button, Card, EmptyState, FilterBar, FilterItem, PageHeader, SearchInput, Select, SignatureBand, Tabs, WarnChip } from "@/components/ui";
 import { useToast } from "@/store/toast";
 import { bracketBadge, categoryLabels, LockRequiredModal, progressBadge, stageOf, STAGES, useCategories, useDisciplines, type CategoryStage, type CategorySummary } from "@/features/competition/categories";
-import { useCurrentEvent } from "@/features/competition/events";
+import { NoEventState, useCurrentEvent } from "@/features/competition/events";
+import { queryGate } from "@/components/layout/PageStates";
 import { MatchDialogs, useMatchDialogs, useMatches } from "@/features/competition/matches";
 import { cn } from "@/lib/cn";
 import { useBracket } from "../hooks";
@@ -110,8 +111,10 @@ export function DrawView() {
   const pathname = usePathname();
   const selId = useSearchParams().get("cat");
   const toast = useToast();
-  const { eventId } = useCurrentEvent();
-  const { data: cats = [], refetch } = useCategories(eventId);
+  const current = useCurrentEvent();
+  const { eventId } = current;
+  const catsQ = useCategories(eventId);
+  const { data: cats = [], refetch } = catsQ;
   const { data: discs = [] } = useDisciplines();
   const { data: matches = [] } = useMatches(eventId);
   const [f, setF] = useState(NO_FILTER);
@@ -150,6 +153,11 @@ export function DrawView() {
     router.replace(`${pathname}?cat=${encodeURIComponent(c.id)}`, { scroll: false });
     if (window.matchMedia(NARROW).matches) document.getElementById(PANEL_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  // Đang tải thì chưa vẽ: cats rỗng lúc tải từng hiện nhầm "Giải chưa có nội dung".
+  const gate = queryGate(current, catsQ);
+  if (gate) return gate;
+  if (!current.event) return <NoEventState />;
 
   return (
     <>

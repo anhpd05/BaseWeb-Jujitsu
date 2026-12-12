@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, EmptyState, FilterBar, FilterItem, IconButton, Input, LinkButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Tabs, usePagination } from "@/components/ui";
+import { Alert, Button, EmptyState, FilterBar, FilterItem, IconButton, Input, LinkButton, PageHeader, Pager, SearchInput, Select, SignatureBand, Tabs, usePagination } from "@/components/ui";
 import { Access } from "@/components/layout/Access";
 import { useCurrentEvent } from "@/features/competition/events";
 import { formatDate } from "@/lib/format";
@@ -42,14 +42,16 @@ export function MatchesView() {
 
   const real = all.filter((m) => !m.bye);
   const q = f.q.trim().toLowerCase();
+  const badRange = !!f.t1 && !!f.t2 && f.t1 > f.t2;
   const filtered = real
     .filter(
       (m) =>
         (!q || `${m.red.known ? m.red.name : ""} ${m.blue.known ? m.blue.name : ""} ${m.bout ?? ""}`.toLowerCase().includes(q)) &&
         (f.cat === "all" || m.categoryId === f.cat) &&
         (f.day === "all" || (f.day === "none" ? !m.day : String(m.day) === f.day)) &&
-        (!f.t1 || (m.time && m.time >= f.t1)) &&
-        (!f.t2 || (m.time && m.time <= f.t2)),
+        // Khoảng giờ ngược (từ > đến) thì bỏ lọc giờ và báo lỗi, thay vì trả danh sách rỗng không rõ lý do.
+        (badRange || !f.t1 || (m.time && m.time >= f.t1)) &&
+        (badRange || !f.t2 || (m.time && m.time <= f.t2)),
     )
     .sort((a, b) => SORT_KEY[f.sort](a) - SORT_KEY[f.sort](b));
   const rows = tab === "all" ? filtered : filtered.filter((m) => m.status === tab);
@@ -145,10 +147,10 @@ export function MatchesView() {
             />
           </FilterItem>
           <FilterItem label="Từ giờ">
-            <Input type="time" value={f.t1} onChange={(e) => set("t1")(e.target.value)} />
+            <Input type="time" aria-label="Từ giờ" max={f.t2 || undefined} value={f.t1} onChange={(e) => set("t1")(e.target.value)} />
           </FilterItem>
           <FilterItem label="Đến giờ">
-            <Input type="time" value={f.t2} onChange={(e) => set("t2")(e.target.value)} />
+            <Input type="time" aria-label="Đến giờ" min={f.t1 || undefined} value={f.t2} onChange={(e) => set("t2")(e.target.value)} />
           </FilterItem>
           <FilterItem label="Sắp xếp">
             <Select
@@ -163,6 +165,11 @@ export function MatchesView() {
             </Button>
           </FilterItem>
         </FilterBar>
+      )}
+      {badRange && (
+        <Alert tone="err">
+          Giờ “Từ” ({f.t1}) đang sau giờ “Đến” ({f.t2}) nên chưa lọc theo giờ. Sửa lại khoảng giờ.
+        </Alert>
       )}
 
       {live.length > 0 && (tab === "all" || tab === "FIGHTING") && (
@@ -191,7 +198,7 @@ export function MatchesView() {
                 </span>
                 <span>
                   <small>Ngày</small>
-                  {m.day && m.date ? `${m.day} · ${formatDate(m.date).slice(0, 5)}` : "—"}
+                  {m.day && m.date ? `${m.day} · ${formatDate(m.date)}` : "—"}
                 </span>
                 <span>
                   <small>Nội dung</small>
