@@ -46,7 +46,7 @@ export type Results = {
 // Thân trả về của BE (GET /admin/events/:eventId/results), tên trường dạng snake_case.
 type IMedalistResponse = { name: string; unit: string; unit_id: number; year: string };
 
-type IResultsResponse = {
+export type IResultsResponse = {
   category_count: number;
   podiums: {
     category_id: number;
@@ -76,7 +76,7 @@ type IResultsResponse = {
 
 const toMedalist = (m: IMedalistResponse): Medalist => ({ name: m.name, unit: m.unit, unitId: m.unit_id, year: m.year });
 
-const toResults = (r: IResultsResponse): Results => ({
+export const toResults = (r: IResultsResponse): Results => ({
   categoryCount: r.category_count,
   podiums: r.podiums.map((p) => ({
     categoryId: String(p.category_id),

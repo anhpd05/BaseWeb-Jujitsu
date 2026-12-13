@@ -83,7 +83,9 @@ export function usePublicTick() {
     return () => clearInterval(id);
   }, []);
   useEffect(() => {
-    if (tick > 0 && tick % 5 === 0) qc.invalidateQueries({ queryKey: ["public"] });
+    if (tick === 0 || tick % 5 !== 0) return;
+    // Bỏ qua query lỗi chưa có dữ liệu: làm mới đưa nó về "đang tải", che mất thông báo lỗi và nút Thử lại.
+    qc.invalidateQueries({ queryKey: ["public"], predicate: (q) => q.state.status !== "error" || q.state.data !== undefined });
   }, [tick, qc]);
   return tick;
 }

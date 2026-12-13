@@ -63,7 +63,7 @@ interface IParticipantResponse {
 }
 
 /** Sơ đồ như BE trả; thân rỗng khi hạng mục chưa có sơ đồ. */
-interface IBracketResponse {
+export interface IBracketResponse {
   category_id: number;
   type: "KO" | "RR";
   rounds: { label: string; matches: IMatchResponse[] }[];
@@ -90,7 +90,7 @@ const toParticipant = (p: IParticipantResponse): Participant => ({
   color: p.color,
 });
 
-const toBracket = (b: IBracketResponse): BracketDTO => ({
+export const toBracket = (b: IBracketResponse): BracketDTO => ({
   categoryId: String(b.category_id),
   type: b.type,
   // Mọi trận trong một sơ đồ cùng hạng mục nên khóa sắp xếp hạng mục không dùng tới.
