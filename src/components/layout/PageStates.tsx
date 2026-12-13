@@ -6,7 +6,6 @@ import { DaiHoiRibbons } from "@/components/patterns/DaiHoiRibbons";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { ApiError } from "@/lib/http";
 
-// của AuthProvider trước khi vào khu.
 
 type FrameProps = { standalone?: boolean; title: string; code?: string; children: ReactNode } & Omit<HTMLAttributes<HTMLDivElement>, "title">;
 
