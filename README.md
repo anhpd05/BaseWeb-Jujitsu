@@ -63,7 +63,8 @@ theo file thiết kế `VIMMA-Jujitsu-MMA-Full.html` (góc vuông, Barlow Conden
 
 ## Trạng thái
 
-4 vai trò dựng trên kiến trúc feature + design system: Ban tổ chức, Quản trị hệ thống, Trọng tài chính, Giám định.
+Đã hoàn thành toàn bộ phạm vi BTL. 4 vai trò dựng trên kiến trúc feature + design system: Ban tổ chức, Quản trị hệ
+thống, Trọng tài chính, Giám định.
 
 Phạm vi đã thu gọn:
 
@@ -226,3 +227,8 @@ và xóa cookie) thì báo cần đăng nhập lại.
 
 URL không có trong cây `src/app` trả về 404. Khu nội bộ chưa đăng nhập hoặc sai vai trò bị `src/proxy.ts` chuyển về
 `/login` (xem “Chặn 2 lớp” ở trên).
+
+## Hướng mở rộng
+
+Ngoài phạm vi BTL, đã có trong thiết kế của BE: bán vé theo ngày thi đấu và soát vé QR cho STAFF; cập nhật lịch, điểm
+trực tiếp qua socket thay cho làm mới định kỳ.
