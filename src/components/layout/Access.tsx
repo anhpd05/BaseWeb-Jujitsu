@@ -12,7 +12,6 @@ type AccessRule =
 /** Props của <Access>: `hide` = không đủ quyền thì không vẽ gì (nút); mặc định vẽ màn 403 (khối nội dung). */
 export type AccessProps = AccessRule & { hide?: boolean; children: ReactNode | ((allowed: boolean) => ReactNode) };
 
-// Vẽ children khi tài khoản đủ quyền; không đủ thì ẩn (hide) hoặc hiện màn 403. Chỉ để giao diện gọn: API vẫn kiểm quyền.
 export function Access({
   perm,
   superOnly,
