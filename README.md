@@ -4,8 +4,8 @@ Giao diện hệ thống thi đấu Jujitsu, dựng từ `../VIMMA_Jujitsu_UI_Fi
 `../Docs/thay-doi-quan-trong/quyet-dinh-thu-gon-business-va-dong-bo-ui-2026-10-19.md`.
 Next.js App Router, TypeScript, TanStack Query, Zustand, axios. Backend là NestJS (repo `BE-Jujitsu`, gọi qua gateway
 `https://api.anhpddev.com`). Bản triển khai: https://anhpddev.com. Chức năng chính (giải, CLB, VĐV, đăng ký, sơ đồ,
-lịch, trận, kết quả, phiếu điểm, cửa hàng, tài khoản, vai trò) gọi BE thật; `src/mocks` chỉ còn trả lời các màn chưa
-có route ở BE (xem mục [Còn thiếu](#còn-thiếu)).
+lịch, trận, kết quả, phiếu điểm, cửa hàng, tài khoản, vai trò) gọi BE thật; `src/mocks` chỉ dùng khi chạy web không
+có BE.
 
 **Bài tập lớn cuối kỳ — Lập trình Web nâng cao:**
 
@@ -226,14 +226,3 @@ và xóa cookie) thì báo cần đăng nhập lại.
 
 URL không có trong cây `src/app` trả về 404. Khu nội bộ chưa đăng nhập hoặc sai vai trò bị `src/proxy.ts` chuyển về
 `/login` (xem “Chặn 2 lớp” ở trên).
-
-## Còn thiếu
-
-- PRO (league, event, võ sĩ, bảng xếp hạng) chỉ gọi BE thật khi bật `competition/admin/pro` trong
-  `NEXT_PUBLIC_REAL_SERVICES`.
-- Hồ sơ VĐV công khai đếm huy chương theo kết quả trận, chưa áp điều chỉnh huy chương của BTC.
-- Luật Jujitsu chưa chốt: engine chấm điểm đang là engine MMA.
-- Quy trình đăng ký khi BTC nhập thay CLB mới giữ `PENDING → CONFIRMED`; ai được chuyển từng trạng thái, có thêm trạng thái hay không còn chưa chốt.
-- **Vé chưa dựng.** Cần thêm ở khu admin: loại vé theo ngày thi đấu (giá, số lượng), đơn vé (hoàn tiền do commerce chạy khi ngày thi đấu bị hủy; admin xử lý tay đơn `REFUND_FAILED`), soát vé QR cho STAFF.
-  Thanh toán dùng lại cổng SePay của cửa hàng; cấp vé, hoàn tiền khi hủy ngày thi đấu cần lịch thi đấu bên competition.
-- Ảnh võ sĩ ném ngã (`vo-si-nem-nga-tach-nen.png`) chưa copy vì README thiết kế ghi cần kiểm tra quyền sử dụng.
