@@ -25,7 +25,7 @@ export function ExportScoreModal({ eventId, onClose }: { eventId: string; onClos
             Hủy
           </Button>
           {day && !daysQ.isError && (
-            <Button variant="dark" icon="download" loading={exp.isPending} loadingText="Đang gửi yêu cầu…" onClick={() => exp.mutate({ eventId, day: day.day }, { onSuccess: onClose })}>
+            <Button variant="dark" icon="download" loading={exp.isPending} loadingText="Đang tạo file…" onClick={() => exp.mutate({ eventId, day: day.day }, { onSuccess: onClose })}>
               Xuất lịch sử điểm
             </Button>
           )}

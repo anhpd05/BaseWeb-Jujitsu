@@ -1,6 +1,9 @@
 // competition · giải đấu. BE: /admin/events (CMS), /public/events (trang công khai, xem public.ts).
 import { competition } from "@/lib/http";
+import { downloadXlsx } from "@/lib/xlsx";
 import type { EventStatus } from "@/types/domain";
+import { getBracket } from "./brackets";
+import { listCategories } from "./categories";
 import { fetchAllPages, storedImageUrl, toLocalDateTime, toLocalDateTimeOrNull, toUtcIso, toUtcIsoOrNull } from "./wire";
 
 export type EventSummary = {
@@ -110,11 +113,26 @@ export const endEvent = (id: string) => competition.patch(`/admin/events/${id}`,
 /** Refused (409 EVENT_HAS_CATEGORIES) while the event still has categories. */
 export const deleteEvent = (id: string) => competition.del(`/admin/events/${id}`);
 
-/** Categories that have a bracket, for the export picker. (Chưa có ở BE: còn chạy mock.) */
-export const listBracketCategories = (eventId: string) => competition.get<{ id: string; name: string; draft: boolean }[]>(`/events/${eventId}/brackets`);
+/** Hạng mục đã có sơ đồ (nháp hoặc công bố) của giải, cho hộp chọn xuất file; giữ thứ tự BE sắp. */
+export const listBracketCategories = async (eventId: string) =>
+  (await listCategories(eventId)).filter((c) => c.bracket !== "none").map((c) => ({ id: c.id, name: c.name, draft: c.bracket === "draft" }));
 
-/** One Excel file, one sheet per category; returns the number of sheets. (Chưa có ở BE: còn chạy mock, không tải gì.) */
-export const exportBrackets = (eventId: string, categoryIds: string[]) =>
-  competition.post<number>(`/events/${eventId}/brackets/export`, {
-    categoryIds,
+/** Tải một file Excel, mỗi hạng mục một trang tính liệt kê các trận theo vòng; trả số trang. Hạng mục chưa có sơ đồ bị bỏ qua. */
+export async function exportBrackets(eventId: string, categories: { id: string; name: string }[]): Promise<number> {
+  const brackets = await Promise.all(categories.map((c) => getBracket(c.id)));
+  const sheets = categories.flatMap((c, i) => {
+    const b = brackets[i];
+    if (!b) return [];
+    return [
+      {
+        name: c.name,
+        header: ["Vòng", "Trận số", "Góc đỏ", "Đơn vị đỏ", "Góc xanh", "Đơn vị xanh", "Kết quả"],
+        rows: b.rounds.flatMap((r) =>
+          r.matches.map((m) => [r.label, m.bout, m.red.name, m.red.unit, m.blue.name, m.blue.unit, m.bye ? "Miễn đấu" : m.resultText]),
+        ),
+      },
+    ];
   });
+  if (sheets.length) await downloadXlsx(`so-do-giai-${eventId}.xlsx`, sheets);
+  return sheets.length;
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Medalist, Podium } from "@/api/competition/results";
 import { groupPodiums, tallyOf, weightOf, withShare } from "./results-groups";
 
-const m = (unitId: number, unit = `CLB ${unitId}`): Medalist => ({ name: `VĐV ${unitId}`, unit, unitId, year: "2000" });
+const m = (unitId: number, unit = `CLB ${unitId}`): Medalist => ({ registrationId: unitId, name: `VĐV ${unitId}`, unit, unitId, year: "2000" });
 const pod = (id: string, disc: [number, string], gender: Podium["gender"], gold: Medalist, silver: Medalist, bronze: Medalist[] = []): Podium => ({
   categoryId: id, name: `${disc[1]} ${gender} 60kg`, disciplineId: disc[0], disciplineName: disc[1], gender, ageGroup: "O18", roundRobin: false, gold, silver, bronze,
 });

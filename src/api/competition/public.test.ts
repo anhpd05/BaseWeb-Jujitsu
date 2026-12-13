@@ -5,7 +5,7 @@ import type { Medalist, Results } from "./results";
 
 const cat = (over: Partial<CategorySummary> & { id: string; name: string }): CategorySummary =>
   ({ kg: 50, gender: "M", ageGroup: "15–17 tuổi", type: "INDIVIDUAL", disciplineName: "Fighting", ...over }) as CategorySummary;
-const person = (name: string, unit: string): Medalist => ({ name, unit, unitId: 1, year: "2010" });
+const person = (name: string, unit: string): Medalist => ({ registrationId: 1, name, unit, unitId: 1, year: "2010" });
 
 const results: Results = {
   categoryCount: 3,
@@ -56,5 +56,12 @@ describe("toPublicResults", () => {
     ]);
     expect(out.tally[0]).not.toHaveProperty("unitId");
     expect(out.headlines).toEqual(["HCV Nam 50kg: An (HNO)"]);
+  });
+
+  it("ô vàng BTC không trao: không có HCV, không có dòng tin, chỉ đếm huy chương đã trao", () => {
+    const withheld = toPublicResults([cat({ id: "1", name: "Nam 50kg" })], { ...results, podiums: [{ ...results.podiums[0], gold: null }] });
+    expect(withheld.groups[0].categories[0]).toMatchObject({ hasResult: true, gold: [], silver: [{ name: "Bình" }] });
+    expect(withheld.medalCount).toBe(3);
+    expect(withheld.headlines).toEqual([]);
   });
 });

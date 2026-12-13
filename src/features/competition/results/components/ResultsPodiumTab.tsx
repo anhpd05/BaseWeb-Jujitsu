@@ -1,5 +1,7 @@
 import type { Medalist, Podium } from "@/api/competition/results";
-import { Badge, Card, PersonCell, Tag } from "@/components/ui";
+import { Access } from "@/components/layout/Access";
+import { Badge, Button, Card, PersonCell, Tag } from "@/components/ui";
+import { PERMS } from "@/lib/permissions";
 import { initials } from "@/lib/format";
 import { MedalIcon } from "./MedalIcon";
 import { type IPodiumGroup, weightOf } from "../results-groups";
@@ -19,8 +21,8 @@ function MedalCell({ rank, label, who }: { rank: 1 | 2 | 3; label: string; who?:
   );
 }
 
-/** Tab "Bục trao giải": mỗi nhóm một thẻ, mỗi hạng cân một dòng 4 ô (vô địch, hạng nhì, hai đồng); dòng có WO bấm để rà huy chương. */
-export function ResultsPodiumTab({ groups, walkovers }: { groups: IPodiumGroup[]; walkovers: ReadonlyMap<string, number> }) {
+/** Tab "Bục trao giải": mỗi nhóm một thẻ, mỗi hạng cân một dòng 4 ô (vô địch, hạng nhì, hai đồng); BTC có quyền thì mỗi dòng có nút điều chỉnh huy chương. */
+export function ResultsPodiumTab({ groups, walkovers, onAdjust }: { groups: IPodiumGroup[]; walkovers: ReadonlyMap<string, number>; onAdjust: (categoryId: string) => void }) {
   return (
     <>
       {groups.map((g) => (
@@ -44,11 +46,16 @@ export function ResultsPodiumTab({ groups, walkovers }: { groups: IPodiumGroup[]
                     <div className="row rs-badges">
                       <Badge tone="ok">Đã kết thúc</Badge>
                       {wo != null && <Badge tone="pending">{wo} trận W.O</Badge>}
+                      <Access perm={PERMS.RESULTS_MEDALS_UPDATE} hide>
+                        <Button variant="ghost" size="sm" icon="medal" onClick={() => onAdjust(p.categoryId)}>
+                          Điều chỉnh HC
+                        </Button>
+                      </Access>
                     </div>
                   </div>
                 </div>
-                <MedalCell rank={1} label="Vô địch" who={p.gold} />
-                <MedalCell rank={2} label="Hạng nhì" who={p.silver} />
+                <MedalCell rank={1} label="Vô địch" who={p.gold ?? undefined} />
+                <MedalCell rank={2} label="Hạng nhì" who={p.silver ?? undefined} />
                 <MedalCell rank={3} label="Đồng hạng 3" who={p.bronze[0]} />
                 <MedalCell rank={3} label="Đồng hạng 3" who={p.bronze[1]} />
               </div>

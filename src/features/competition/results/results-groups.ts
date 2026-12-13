@@ -32,6 +32,8 @@ export function groupPodiums(podiums: readonly Podium[]): IPodiumGroup[] {
 export function tallyOf(podiums: readonly Podium[]): MedalTallyRow[] {
   const rows = new Map<number, MedalTallyRow>();
   const add = (m: Podium["gold"], k: "gold" | "silver" | "bronze") => {
+    // Ô BTC không trao (null) không tính vào tổng sắp.
+    if (!m) return;
     const r = rows.get(m.unitId) ?? { unitId: m.unitId, name: m.unit, shortName: m.unit, color: "", gold: 0, silver: 0, bronze: 0, total: 0 };
     r[k]++;
     r.total++;

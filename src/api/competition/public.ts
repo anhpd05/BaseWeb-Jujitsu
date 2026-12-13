@@ -158,20 +158,20 @@ export function toPublicResults(categories: CategorySummary[], results: Results)
         kg: c.kg,
         hasResult: !!p,
         unsupported: c.type === "TEAM",
-        gold: p ? [toPublicMedalist(p.gold)] : [],
-        silver: p ? [toPublicMedalist(p.silver)] : [],
+        gold: p?.gold ? [toPublicMedalist(p.gold)] : [],
+        silver: p?.silver ? [toPublicMedalist(p.silver)] : [],
         bronze: p ? p.bronze.map(toPublicMedalist) : [],
       },
     ]);
   }
   return {
     groups: [...groups].map(([title, list]) => ({ title, categories: list })),
-    medalCount: results.podiums.reduce((n, p) => n + 2 + p.bronze.length, 0),
+    medalCount: results.podiums.reduce((n, p) => n + Number(!!p.gold) + Number(!!p.silver) + p.bronze.length, 0),
     finished: results.podiums.length,
     categoryCount: categories.length,
     // BE đã xếp tổng sắp (vàng → bạc → đồng); hạng là vị trí trong mảng.
     tally: results.tally.map(({ unitId: _unitId, ...t }, i) => ({ rank: i + 1, ...t })),
-    headlines: results.podiums.map((p) => `HCV ${p.name}: ${p.gold.name} (${p.gold.unit})`),
+    headlines: results.podiums.flatMap((p) => (p.gold ? [`HCV ${p.name}: ${p.gold.name} (${p.gold.unit})`] : [])),
   };
 }
 

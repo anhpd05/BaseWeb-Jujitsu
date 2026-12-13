@@ -4,7 +4,6 @@ import { HttpError, MockResponse, type Route } from "./http";
 import { competitionRoutes } from "./competition/routes";
 import { identityRoutes } from "./identity/routes";
 import { readRealJwtCaller, verifyAccessToken } from "./identity/tokens";
-import { scoringRoutes } from "./scoring/routes";
 import { venueRoutes } from "./scoring/venue-routes";
 
 // In-browser stand-in for everything behind https://api.<domain> and for the venue laptop:
@@ -18,7 +17,8 @@ const SERVICES: Record<string, Route[]> = {
   competition: competitionRoutes,
   // Cửa hàng đã chạy trên BE commerce thật (ALWAYS_REAL_PATHS trong custom.axios.ts), không còn route giả.
   commerce: [],
-  scoring: scoringRoutes,
+  // Tra phiếu và xuất lịch sử điểm đã chạy trên BE scoring thật, không còn route giả.
+  scoring: [],
 };
 
 /** Simulated network + service time, so loading and pending states are exercised. */

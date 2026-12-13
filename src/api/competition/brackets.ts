@@ -44,12 +44,21 @@ export type BracketSetup = {
   violations: string[];
 };
 
+/** Điều chỉnh huy chương của một VĐV trên form: điểm BTC là chuỗi đang gõ ("" = theo kết quả thi đấu). */
 export type MedalAdjustment = {
   entryId: number;
   eligible: boolean;
   points: string;
   override: "" | "NONE" | "WAIVED";
 };
+
+/** Một dòng điều chỉnh huy chương như BE trả và nhận. */
+interface IMedalAdjustmentWire {
+  registration_id: number;
+  eligible: boolean;
+  btc_points: number | null;
+  decision: "NONE" | "WAIVED" | null;
+}
 
 /** Một VĐV trong sơ đồ như BE trả (registration_id là id hồ sơ đăng ký, club là CLB). */
 interface IParticipantResponse {
@@ -131,5 +140,22 @@ export const saveKnockoutSlots = (categoryId: string, slots: (number | null)[]) 
 export const swapRoundRobinCorners = (categoryId: string, matchIds: string[]) =>
   competition.put(`/admin/categories/${categoryId}/bracket/corners`, { match_ids: matchIds.map(Number) });
 
-/** BTC eligibility / points / overrides. (Mock: accepted, not applied.) */
-export const saveMedalAdjustments = (categoryId: string, rows: MedalAdjustment[]) => competition.put(`/categories/${categoryId}/medals`, { rows });
+/** Điều chỉnh huy chương đã lưu của hạng mục (chỉ VĐV có thay đổi); hạng mục không có thì 404. */
+export const getMedalAdjustments = async (categoryId: string): Promise<MedalAdjustment[]> =>
+  (await competition.get<IMedalAdjustmentWire[]>(`/admin/categories/${categoryId}/medals`)).map((w) => ({
+    entryId: w.registration_id,
+    eligible: w.eligible,
+    points: w.btc_points === null ? "" : String(w.btc_points),
+    override: w.decision ?? "",
+  }));
+
+/** Ghi đè điều chỉnh huy chương của hạng mục; bục và tổng sắp tính lại ngay. Điểm phải là số nguyên 0–9999 (BE trả 400). */
+export const saveMedalAdjustments = (categoryId: string, rows: MedalAdjustment[]) =>
+  competition.put(`/admin/categories/${categoryId}/medals`, {
+    rows: rows.map((r) => ({
+      registration_id: r.entryId,
+      eligible: r.eligible,
+      btc_points: r.points.trim() === "" ? null : Number(r.points),
+      decision: r.override || null,
+    })),
+  });

@@ -8,7 +8,7 @@ import { bracketBadge, categoryLabels, progressBadge, useCategories, useCategory
 import { Corner, MATCH_STATUS, MatchDialogs, scoreLabel, useMatchDialogs, useMatches, dayLabel } from "@/features/competition/matches";
 import { medalImage } from "@/lib/dai-hoi-assets";
 import { cn } from "@/lib/cn";
-import { getResults } from "@/api/competition/results";
+import { getResults, type Medalist } from "@/api/competition/results";
 import { PERMS } from "@/lib/permissions";
 import { useBracket } from "../hooks";
 import { BracketBand } from "./BracketBand";
@@ -81,7 +81,9 @@ export function BracketDetailView({ categoryId }: { categoryId: string }) {
   const openMatch = (m: (typeof matches)[number]) => dialogs.open("detail", m);
   // Hạng của nội dung này theo BE (GET /admin/events/:id/results); chưa đấu xong chung kết thì chưa có.
   const podium = results?.podiums.find((p) => p.categoryId === c.id);
-  const medalRows = podium ? [{ rank: 1 as const, m: podium.gold }, { rank: 2 as const, m: podium.silver }, ...podium.bronze.map((m) => ({ rank: 3 as const, m }))] : [];
+  const medalRows = podium
+    ? [{ rank: 1 as const, m: podium.gold }, { rank: 2 as const, m: podium.silver }, ...podium.bronze.map((m) => ({ rank: 3 as const, m }))].filter((r): r is { rank: 1 | 2 | 3; m: Medalist } => r.m !== null)
+    : [];
 
   return (
     <>

@@ -1,4 +1,4 @@
-import type { Participant, StandingRow, BracketDTO, BracketSetup, MedalAdjustment } from "@/api/competition/brackets";
+import type { Participant, StandingRow, BracketDTO, BracketSetup } from "@/api/competition/brackets";
 import { toMatchDTO } from "./matches";
 import { HttpError, route } from "../http";
 import { getCompetitionDb } from "./store";
@@ -150,11 +150,6 @@ async function swapRoundRobinCorners(categoryId: string, matchIds: string[]) {
   });
 }
 
-// PUT /categories/:id/medals — BTC eligibility / points / overrides. (Prototype: accepted, not applied.)
-async function saveMedalAdjustments(categoryId: string, _rows: MedalAdjustment[]) {
-  findCategory(categoryId);
-}
-
 export const bracketRoutes = [
   route("GET /categories/:id/bracket", ({ params }) => getBracket(params.id)),
   route("GET /categories/:id/bracket/setup", ({ params }) => getBracketSetup(params.id)),
@@ -163,5 +158,4 @@ export const bracketRoutes = [
   route("POST /categories/:id/bracket/publish", ({ params }) => publishBracket(params.id)),
   route("PUT /categories/:id/bracket/slots", ({ params, body }) => saveKnockoutSlots(params.id, body.slots)),
   route("PUT /categories/:id/bracket/corners", ({ params, body }) => swapRoundRobinCorners(params.id, body.matchIds)),
-  route("PUT /categories/:id/medals", ({ params, body }) => saveMedalAdjustments(params.id, body.rows)),
 ];

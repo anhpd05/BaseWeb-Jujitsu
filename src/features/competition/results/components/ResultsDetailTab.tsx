@@ -16,9 +16,10 @@ function Dot({ rank }: { rank: 1 | 2 | 3 }) {
   );
 }
 
-// Các dòng bảng của một hạng cân: vàng, bạc, các đồng; hạng cân chỉ in ở dòng đầu.
+// Các dòng bảng của một hạng cân: vàng, bạc, các đồng (bỏ ô BTC không trao); hạng cân chỉ in ở dòng đầu.
 function rowsOf(p: Podium): { rank: 1 | 2 | 3; who: Medalist }[] {
-  return [{ rank: 1, who: p.gold }, { rank: 2, who: p.silver }, ...p.bronze.map((who) => ({ rank: 3 as const, who }))];
+  const rows = [{ rank: 1 as const, who: p.gold }, { rank: 2 as const, who: p.silver }, ...p.bronze.map((who) => ({ rank: 3 as const, who }))];
+  return rows.filter((r): r is { rank: 1 | 2 | 3; who: Medalist } => r.who !== null);
 }
 
 /** Tab "Chi tiết": bảng từng người nhận huy chương, chip chọn nhóm, bên phải "Tổng sắp đơn vị" của nhóm đang chọn. */

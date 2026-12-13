@@ -8,6 +8,7 @@ const medalist = (db: MockData, r: Registration): Medalist => {
   const a = personOf(db, r);
   const u = db.units.find((x) => x.id === a.unit_id)!;
   return {
+    registrationId: Number(r.id),
     name: a.full_name,
     unit: u.name,
     unitId: u.id,
