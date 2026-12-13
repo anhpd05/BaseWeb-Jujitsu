@@ -22,7 +22,6 @@ function PageGate({ role, active, children }: { role: Role; active: string; chil
 }
 
 // Khung của một khu nội bộ (layout.tsx của khu gọi <AppLayout role="btc">): AuthProvider bọc một lần, bên trong là
-// Sidebar, Topbar và vùng nội dung cuộn. Sidebar, Topbar và các màn đọc khu + tài khoản qua useAuth().
 export function AppLayout({ role, children }: { role: Role; children: ReactNode }) {
   const pathname = usePathname();
   const active = activeNavKey(pathname);
