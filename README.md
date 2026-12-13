@@ -2,8 +2,10 @@
 
 Giao diện hệ thống thi đấu Jujitsu, dựng từ `../VIMMA_Jujitsu_UI_Final_v1`, đã thu gọn phạm vi theo
 `../Docs/thay-doi-quan-trong/quyet-dinh-thu-gon-business-va-dong-bo-ui-2026-10-19.md`.
-Next.js App Router, TypeScript, TanStack Query, Zustand, axios. Đăng nhập admin gọi identity thật khi đặt
-`NEXT_PUBLIC_REAL_SERVICES=identity`; mọi đích khác (và mặc định, khi không đặt biến) trả lời bằng backend giả `src/mocks`.
+Next.js App Router, TypeScript, TanStack Query, Zustand, axios. Backend là NestJS (repo `BE-Jujitsu`, gọi qua gateway
+`https://api.anhpddev.com`). Bản triển khai: https://anhpddev.com. Chức năng chính (giải, CLB, VĐV, đăng ký, sơ đồ,
+lịch, trận, kết quả, phiếu điểm, cửa hàng, tài khoản, vai trò) gọi BE thật; `src/mocks` chỉ còn trả lời các màn chưa
+có route ở BE (xem mục [Còn thiếu](#còn-thiếu)).
 
 **Bài tập lớn cuối kỳ — Lập trình Web nâng cao:**
 
@@ -17,7 +19,41 @@ npm run dev      # http://localhost:3000  (tự chuyển tới /login)
 npm run build
 npm run lint     # tsc --noEmit + kiểm tra quy tắc UI
 npm run lint:ui  # chỉ kiểm tra quy tắc UI
+npm test                # Vitest + React Testing Library
+npm run test:coverage   # coverage V8, ngưỡng 50% (statements, functions, lines)
 ```
+
+Chạy với BE thật: chép `.env.example` thành `.env.development.local` rồi đặt `NEXT_PUBLIC_API_URL=` (để trống),
+`DEV_API_PROXY_TARGET=https://api.anhpddev.com`, `NEXT_PUBLIC_REAL_SERVICES=identity` (chi tiết ở mục
+[Nối API thật](#nối-api-thật)).
+
+## Tài khoản demo
+
+| Vai trò | Vào bằng | Khu |
+|---|---|---|
+| Khách (chưa đăng nhập) | Không cần tài khoản | `/lich-thi-dau`, `/bang-dau`, `/ket-qua` |
+| Người hâm mộ (`FAN`) | Tự đăng ký ở `/dang-ky`; tài khoản test `user@gmail.com`, `user1@gmail.com` (mật khẩu ghi ở README của `BE-Jujitsu`) | Mua hàng, nhiệm vụ trên app mobile |
+| Quản trị cao nhất (`SUPER_ADMIN`) | `admin@gmail.com`, đăng nhập vai trò “Admin CMS” hoặc “Ban tổ chức” | Mọi màn `/btc`, `/admin`, `/headjudge` |
+| Quản lí sự kiện (vai trò tự tạo `ADMIN_ANHPD`) | `anhpd@gmail.com` | Màn BTC theo quyền: giải, sơ đồ, trận, kết quả, điều chỉnh huy chương, xuất Excel |
+| Nhân viên (`STAFF`) | `doc.fe.staff.766891@gmail.com` | Chỉ màn được cấp quyền (hiện chưa cấp quyền nào) |
+| Thử phân quyền | `test.perm.competition@vimma.vn` (chỉ xem competition), `test.perm.none@vimma.vn` (không quyền competition) | Kiểm tra ẩn nút, chặn 403 |
+| Trọng tài chính | Tài khoản có role `HEAD_REFEREE` hoặc `SUPER_ADMIN` | `/headjudge` |
+| Giám định | Mã PIN của sàn, không cần tài khoản | `/judge/login` |
+
+Mật khẩu tài khoản nội bộ không ghi trong repo công khai: nhóm gửi kèm báo cáo, hoặc tạo tài khoản mới ở
+`/admin/cmsAdmins` bằng tài khoản `SUPER_ADMIN`. Quyền cấp theo vai trò ở `/admin/cmsRoles`.
+
+## Dữ liệu mẫu (seed)
+
+Chạy trong repo `BE-Jujitsu` (cần BE chạy ở máy dev, nối DB chung qua Tailscale; hướng dẫn trong README của BE):
+
+```bash
+npx nx run identity:seed                       # vai trò hệ thống + tài khoản SUPER_ADMIN (SEED_SUPER_ADMIN_* trong .env)
+node scripts/competition-demo-data.mjs         # đoàn, VĐV, đăng ký, duyệt cho giải Đại hội (id 9)
+node scripts/competition-demo-schedule.mjs     # bốc thăm, công bố sơ đồ, xếp lịch 3 ngày, nhập kết quả
+```
+
+Các script chỉ gọi API admin như BTC thao tác trên CMS và chạy lại không tạo trùng.
 
 ## Giao diện
 
@@ -36,7 +72,8 @@ Phạm vi đã thu gọn:
   CLB vẫn là dữ liệu (đơn vị của VĐV, tổng sắp huy chương theo CLB). Lịch, bảng đấu, kết quả xem ở trang công khai
   (`/lich-thi-dau`, `/bang-dau`, `/ket-qua`).
 - **Nhánh PRO chỉ ở Admin CMS** (theo file thiết kế VIMMA, 2026-11): hệ thống giải (league), event PRO đơn ngày với
-  thẻ đấu, võ sĩ PRO, bảng xếp hạng — dịch vụ competition, hiện là mock (`src/mocks/competition/pro.ts`). Giải phong
+  thẻ đấu, võ sĩ PRO, bảng xếp hạng — dịch vụ competition, gọi BE thật khi `NEXT_PUBLIC_REAL_SERVICES` có
+  `competition/admin/pro`, không có thì dùng mock `src/mocks/competition/pro.ts`. Giải phong
   trào vẫn là một mô hình: giải → ngày thi đấu → thảm → trận; bàn trọng tài và bảng giám định không có công tắc TTTC/PRO.
 - **Hai khu nội bộ, chung tài khoản nội bộ**, chuyển khu ở thanh bên:
   - `/btc`: tổ chức giải (giải, hạng cân, CLB, VĐV, nhập/xác nhận đăng ký, khóa danh sách, sơ đồ) và
@@ -117,18 +154,18 @@ features/registration/
 - **State toàn cục giao diện**: Zustand trong `src/store/` (phiên, thông báo) và `features/events/store.ts` (giải đang làm việc).
 - **State ít đổi, bọc xuyên suốt một khu**: React Context trong `src/context/` (`useAuth()`: khu đang dùng + tài khoản).
 - **State cục bộ** (bộ lọc, modal đang mở, trang): `useState` trong component.
-- Đích chưa có BE thật trả lời bằng backend giả `src/mocks/<service>/` (chạy trong trình duyệt, đi qua adapter của axios), nên thao tác ở màn này hiện đúng ở màn khác.
-- **Live scoring** (đồng hồ, giám định, điểm từng hiệp) là store Zustand `features/live-scoring/store.ts` đóng vai kênh realtime; khi có backend thì thay bằng WebSocket/SSE với cùng các action. Tải lại trang sẽ về trạng thái ban đầu.
+- Đích không bật BE thật trả lời bằng backend giả `src/mocks/<service>/` (chạy trong trình duyệt, đi qua adapter của axios); dùng khi chạy web không có BE.
+- **Live scoring** (đồng hồ, giám định, điểm từng hiệp) là store Zustand `features/scoring/live-scoring/store.ts`; kết nối socket.io tới scoring ở `features/scoring/live-scoring/socket.ts`.
 
 ### Nối API thật
 
 Mọi request đi qua axios trong `src/lib/http/custom.axios.ts` (instance, access token, refresh, interceptor, client từng
 service); `src/api/<service>/*.ts` import client từ `@/lib/http`. Đích nào có BE thật thì ghi vào
 `NEXT_PUBLIC_REAL_SERVICES` (vd. `identity`); đích còn lại vẫn trả lời bằng `src/mocks`. Ghi `<đích>/<tiền tố>` để chỉ
-các path bắt đầu bằng tiền tố đó gọi BE thật. CLB, VĐV, giải, loại hình, hạng mục của competition (`/admin/...`,
-`/public/events`, `/public/events/:id`, `/public/events/:id/categories`) đã bỏ mock: luôn gọi BE (hợp đồng:
-`BE-Jujitsu/Docs/api-competition.md`), danh sách cố định ở `ALWAYS_REAL_PATHS` trong `custom.axios.ts`. Đăng ký, sơ đồ,
-lịch, kết quả… của competition vẫn mock và không thấy giải, hạng mục tạo trên BE thật. Chạy `npm run dev` với BE thật:
+các path bắt đầu bằng tiền tố đó gọi BE thật. Đã bỏ mock, luôn gọi BE bất kể biến này (danh sách cố định ở
+`ALWAYS_REAL_PATHS` trong `custom.axios.ts`): mọi `/admin/...` của competition trừ PRO, các route công khai (giải, hạng
+mục, lịch, sơ đồ, kết quả), `/admin/...` của commerce và scoring (tra phiếu, xuất lịch sử điểm). Hợp đồng:
+`BE-Jujitsu/Docs/api-competition.md`, `api-commerce.md`, `api-scoring.md`. Chạy `npm run dev` với BE thật:
 tạo `.env.development.local` có `NEXT_PUBLIC_API_URL=` (để trống), `NEXT_PUBLIC_REAL_SERVICES=identity`,
 `DEV_API_PROXY_TARGET=https://api.anhpddev.com`; Next chuyển `/api/*` tới gateway nên cookie refresh của admin
 (`SameSite=Strict`) vẫn chạy trên `localhost`. Đổi hợp đồng một service thì sửa `src/api/<service>/*.ts` và route mock
@@ -182,18 +219,19 @@ và xóa cookie) thì báo cần đăng nhập lại.
 
 | URL | Màn |
 |---|---|
-| `/login` | Đăng nhập (chọn vai trò, không cần mật khẩu) |
+| `/login` | Đăng nhập tài khoản nội bộ (chọn khu, email + mật khẩu, kiểm qua identity) |
+| `/dang-ky` | Người hâm mộ đăng ký tài khoản |
 | `/btc/<màn>`, `/admin/<màn>`, `/headjudge/<màn>`, `/judge/<màn>` | Các vai trò (khóa màn lấy từ `NAV` trong `src/lib/navigation.ts`) |
 | `/lich-thi-dau?eventId=…`, `/bang-dau?eventId=…&cat=…`, `/ket-qua?eventId=…` | Trang công khai. Lịch không có `eventId` lấy giải công khai đầu tiên, tự làm mới 5 giây, luôn gọi BE thật; bảng đấu (chỉ sơ đồ đã công bố) và kết quả bắt buộc có `eventId`. Giải bật “ẩn khỏi trang công khai” không hiện ở cả ba trang |
 
-URL không có trong cây `src/app` trả về 404. Vào thẳng URL là vào luôn màn đó, chưa có đăng nhập thật.
+URL không có trong cây `src/app` trả về 404. Khu nội bộ chưa đăng nhập hoặc sai vai trò bị `src/proxy.ts` chuyển về
+`/login` (xem “Chặn 2 lớp” ở trên).
 
 ## Còn thiếu
 
-- Đã nối BE thật: identity, competition (CLB, VĐV, giải, loại hình, hạng mục), commerce (sản phẩm, đơn hàng); phần
-  còn lại của competition và scoring vẫn dùng dữ liệu mẫu trong `src/mocks`.
-  Tài khoản, vai trò, đổi mật khẩu chưa có route ở BE.
-- Chưa có unit test (nên bắt đầu với các file `model.ts` và `filters.ts`, đều là hàm thuần).
+- PRO (league, event, võ sĩ, bảng xếp hạng) chỉ gọi BE thật khi bật `competition/admin/pro` trong
+  `NEXT_PUBLIC_REAL_SERVICES`.
+- Hồ sơ VĐV công khai đếm huy chương theo kết quả trận, chưa áp điều chỉnh huy chương của BTC.
 - Luật Jujitsu chưa chốt: engine chấm điểm đang là engine MMA.
 - Quy trình đăng ký khi BTC nhập thay CLB mới giữ `PENDING → CONFIRMED`; ai được chuyển từng trạng thái, có thêm trạng thái hay không còn chưa chốt.
 - **Vé chưa dựng.** Cần thêm ở khu admin: loại vé theo ngày thi đấu (giá, số lượng), đơn vé (hoàn tiền do commerce chạy khi ngày thi đấu bị hủy; admin xử lý tay đơn `REFUND_FAILED`), soát vé QR cho STAFF.
