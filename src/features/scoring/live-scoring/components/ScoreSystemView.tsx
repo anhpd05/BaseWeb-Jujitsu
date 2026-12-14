@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { Badge, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, Icon, IconButton, Input, KeyValue, LoadingState, Select, Table, Tabs } from "@/components/ui";
+import { Badge, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, Icon, IconButton, Input, LoadingState, Select, Table, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
@@ -14,7 +14,6 @@ import { CORNERS, countsOnApprove, formatScore, JUDGE_POSITIONS, judgePoints, me
 import { roundControls } from "../round-controls";
 import { useTimerCues } from "../sounds";
 import { useLive } from "../store";
-import { CornerCard } from "./CornerCard";
 import { Scoreboard1, Scoreboard2 } from "./Displays";
 import { JudgePinQrModal } from "./JudgePinQrModal";
 import { EndMatchModal, JudgeScoresModal, LeaveMatModal, ResetAllModal, roundName, ScoreEditModal, useOvertime, WalkoverModal } from "./ScoreSystemModals";
@@ -36,15 +35,15 @@ type SetTab = "judges" | "logs" | "round";
 type PrevTab = "display1" | "display2" | "display3";
 
 // Nhãn trạng thái phiếu của một giám định trong bảng chốt điểm hiệp
-const SCORE_LABEL: Record<ScoreState, string> = { scoring: "Đang chấm", sent: "Chờ duyệt", skipped: "Bỏ qua", approved: "Đã duyệt" };
+const SCORE_LABEL: Record<ScoreState, string> = { scoring: "Scoring", sent: "Pending", skipped: "Skipped", approved: "Done" };
 // Thời lượng hiệp gõ tay tối đa (giây), giống giới hạn của venue
 const ROUND_SECONDS_MAX = 3600;
 // Màn chiếu mở từ bảng chốt điểm, thứ tự như RoundEndTab của MMA. Venue: tab mới (màn nào cũng nối laptop sân); backend
 // giả: cùng tab để dùng chung trạng thái sàn.
 const SCREENS = [
-  ["display2", "Trình chiếu 2"],
-  ["display1", "Trình chiếu 1"],
-  ["display3", "Đồng hồ"],
+  ["display2", "Scoreboard 2"],
+  ["display1", "Scoreboard 1"],
+  ["display3", "Scoreboard 3"],
 ] as const;
 const screenTarget = VENUE_MODE ? "_blank" : undefined;
 // Hàng J± như MMA: góc đỏ bên trái đếm ngược J3→J1, góc xanh bên phải J1→J3
@@ -52,7 +51,7 @@ const JUDGE_DESC = [...JUDGE_POSITIONS].reverse();
 
 /**
  * HJ-02 · Bàn điều khiển của trọng tài chính, bố cục như màn score-system của mma: toàn màn hình, 4 ô — điều khiển
- * đồng hồ · xem trước màn chiếu · thông tin trận · giám định / nhật ký / chốt điểm hiệp.
+ * đồng hồ · xem trước màn chiếu · nhãn hai góc (Label RED - BLUE) · ghép giám định / nhật ký / chốt điểm hiệp.
  */
 export function ScoreSystemView() {
   useVenueSocket("desk");
@@ -347,53 +346,70 @@ export function ScoreSystemView() {
           </div>
         </section>
 
-        {/* ô 3 · thông tin trận */}
-        <section className="ss-cell" aria-label="Thông tin trận">
-          <h2 className="ss-h">Thông tin trận</h2>
-          <div className="ss-corners">
-            {CORNERS.map((k) => <CornerCard key={k} corner={k} name={c[k].name} unit={c[k].unit} />)}
-          </div>
-          <KeyValue items={[
-            ["Nội dung", c.category],
-            ["Trạng thái", c.statusLabel],
-            [c.roundLabel, c.clock],
-            ["Phiếu đã duyệt", `Đỏ ${c.votes.red} · Xanh ${c.votes.blue} · Hòa ${c.votes.draw}`],
-          ]} />
+        {/* ô 3 · nhãn hai góc trên màn chiếu như MatchConfig của MMA: tên, nội dung, đơn vị lấy từ trận đang mở, chỉ đọc.
+            Venue chưa có lệnh đổi nhãn màn chiếu nên kiểu nhãn, cỡ chữ, set, clear, Show country code là giữ chỗ */}
+        <section className="ss-cell" aria-label="Match label">
+          <fieldset className="ss-lab">
+            <legend>Label RED - BLUE</legend>
+            <div className="ss-lab-names">
+              {CORNERS.map((k) => (
+                <Input key={k} readOnly className={`ss-lab-name is-${k}`} aria-label={`Name ${k.toUpperCase()}`} value={c[k].name} />
+              ))}
+            </div>
+            <label className="ss-lab-row">
+              <span>category</span>
+              <Input readOnly value={c.category} />
+            </label>
+            <div className="ss-lab-row">
+              <Select className="ss-sel" aria-label="Label mode" defaultValue="fixed" options={[{ value: "fixed", label: "Text Fixed" }, { value: "dynamic", label: "Text Dynamic" }]} />
+              <span>font size:</span>
+              <Select className="ss-sel" aria-label="Font size" defaultValue="100" options={["90", "100", "120"].map((v) => ({ value: v, label: v }))} />
+              <Hold className="is-sm">set</Hold>
+              <Hold className="is-sm">clear</Hold>
+            </div>
+            <div className="ss-lab-country">
+              {CORNERS.map((k) => (
+                <label key={k} className="ss-lab-row">
+                  <span>{`country ${k.toUpperCase()}:`}</span>
+                  <Input readOnly value={c[k].unit || "-"} />
+                </label>
+              ))}
+            </div>
+            <p className="ss-lab-status">{`Status: ${c.statusLabel} | Round: ${roundNo}`}</p>
+            <label className="ss-lab-chk">
+              <input type="checkbox" defaultChecked /> Show country code
+            </label>
+          </fieldset>
         </section>
 
-        {/* ô 4 · giám định / nhật ký / chốt điểm hiệp */}
-        <section className="ss-cell" aria-label="Giám định, nhật ký và chốt điểm hiệp">
+        {/* ô 4 · ghép giám định / nhật ký / chốt điểm hiệp (SystemSettings của MMA) */}
+        <section className="ss-cell" aria-label="Judges, logs and round scores">
           <div className="ss-tabs">
             <Tabs<SetTab>
               value={setTab}
               onChange={setSetTab}
               items={[
-                { value: "judges", label: "Giám định", count: l.pending.length || undefined },
-                { value: "logs", label: "Nhật ký", count: l.logs.length },
-                { value: "round", label: "Chốt điểm hiệp", count: pendingTotal || undefined },
+                { value: "judges", label: "SETScoring APP Device Assignment", count: l.pending.length || undefined },
+                { value: "logs", label: "Logs", count: l.logs.length },
+                { value: "round", label: "Round End Scores", count: pendingTotal || undefined },
               ]}
             />
-            {/* Giám sát mở tab mới để bàn vẫn ở lại; đặt cạnh hàng tab nên tab nào cũng thấy */}
-            <Link className="kbtn is-sm" href="/headjudge/headJudge" target="_blank" rel="noreferrer">
-              Giám sát <Icon name="external" />
-            </Link>
           </div>
 
           {setTab === "judges" && (
+            <>
+            <div className="ss-sh">
+              <h2 className="ss-sh-t">Judge Management</h2>
+              {/* Popup QR + PIN cho máy giám định (AuthenticationWebAppButton của MMA), chỉ venue mới ghép máy thật */}
+              {VENUE_MODE && (
+                <button type="button" className="kbtn is-sm" disabled={createPin.isPending} onClick={newPin}>
+                  Authentication Web App
+                </button>
+              )}
+            </div>
             <div className="ss-boxes">
               <Card className="ss-box">
-                <CardHeader title="Chờ duyệt" actions={<Badge tone="pending">{l.pending.length}</Badge>} />
-                {VENUE_MODE && (
-                  <div className="ss-judge">
-                    <button type="button" className="kbtn is-sm is-ok" disabled={createPin.isPending} onClick={newPin}>
-                      Tạo PIN
-                    </button>
-                    <div className="ss-judge-t">
-                      <span className="mono">{createPin.data ? `PIN ${createPin.data.pin}` : "Chưa có PIN"}</span>
-                      <small>Mở popup QR cho giám định quét; dùng một lần, hết hạn sau 5 phút</small>
-                    </div>
-                  </div>
-                )}
+                <CardHeader title="Pending Approval" actions={<Badge tone="pending">{l.pending.length}</Badge>} />
                 {l.pending.length === 0 ? (
                   <EmptyState>Không có yêu cầu chờ duyệt</EmptyState>
                 ) : (
@@ -402,20 +418,20 @@ export function ScoreSystemView() {
                       <b className="ss-av">{p.pos}</b>
                       <div className="ss-judge-t">
                         <span>{p.name}</span>
-                        <small>{`Ghế mới ${p.pos} · ${p.at}`}</small>
+                        <small>{`New seat ${p.pos} · ${p.at}`}</small>
                       </div>
                       <button type="button" className="kbtn is-sm is-ok" onClick={() => judgeControls.approvePair(p)}>
-                        Duyệt
+                        ACCEPT
                       </button>
                       <button type="button" className="kbtn is-sm is-danger" onClick={() => judgeControls.rejectPair(p)}>
-                        Từ chối
+                        REJECT
                       </button>
                     </div>
                   ))
                 )}
               </Card>
               <Card className="ss-box">
-                <CardHeader title="Giám định đang chấm" actions={<Badge tone="ok">{`${seated.length} / ${JUDGE_POSITIONS.length}`}</Badge>} />
+                <CardHeader title="Active Judges" actions={<Badge tone="ok">{`${seated.length} / ${JUDGE_POSITIONS.length}`}</Badge>} />
                 {seated.length === 0 ? (
                   <EmptyState>Chưa có giám định nào vào bàn</EmptyState>
                 ) : (
@@ -427,33 +443,44 @@ export function ScoreSystemView() {
                         <small className={j.online ? "is-on" : undefined}>{j.online ? "Trực tuyến" : "Ngoại tuyến"}</small>
                       </div>
                       <button type="button" className="kbtn is-sm is-danger" onClick={() => setDialog({ kind: "remove", pos: j.pos })}>
-                        Gỡ
+                        Remove
                       </button>
                     </div>
                   ))
                 )}
               </Card>
             </div>
+            </>
           )}
 
-          {setTab === "logs" &&
-            (l.logs.length === 0 ? (
-              <EmptyState>Thao tác của trọng tài chính và giám định trong trận sẽ hiện ở đây.</EmptyState>
-            ) : (
-              <Table className="ss-compact">
+          {setTab === "logs" && (
+            <>
+              <div className="ss-sh">
+                <h2 className="ss-sh-t">System Audit Logs</h2>
+                <span className="ss-total">{`Total: ${l.logs.length} events`}</span>
+              </div>
+              {/* Lọc theo nhóm như LogsTab của MMA, giữ chỗ: nhật ký venue chưa có nhóm nên luôn hiện tất cả */}
+              <div className="ss-chips">
+                <Hold className="is-sm" aria-pressed="true">{`All (${l.logs.length})`}</Hold>
+                {["Scoring", "Authentication", "Setup", "Control", "Result"].map((x) => (
+                  <Hold key={x} className="is-sm">{x}</Hold>
+                ))}
+              </div>
+              {l.logs.length === 0 ? (
+                <EmptyState>Thao tác của trọng tài chính và giám định trong trận sẽ hiện ở đây.</EmptyState>
+              ) : (
+                <Table className="ss-compact">
                   <thead>
                     <tr>
-                      <th className="stt" scope="col">STT</th>
-                      <th scope="col">Thời gian</th>
-                      <th scope="col">Người thực hiện</th>
-                      <th scope="col">Vị trí</th>
-                      <th scope="col">Nội dung</th>
+                      <th scope="col">Time</th>
+                      <th scope="col">Actor</th>
+                      <th scope="col">Position</th>
+                      <th scope="col">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {l.logs.map((x, i) => (
                       <tr key={i}>
-                        <td className="stt">{i + 1}</td>
                         <td className="mono">{x[0]}</td>
                         <td>{x[1]}</td>
                         <td>{x[2]}</td>
@@ -461,13 +488,15 @@ export function ScoreSystemView() {
                       </tr>
                     ))}
                   </tbody>
-              </Table>
-            ))}
+                </Table>
+              )}
+            </>
+          )}
 
           {setTab === "round" && (
             <>
               <div className="ss-rnav">
-                <nav className="ss-links" aria-label="Mở màn chiếu">
+                <nav className="ss-links" aria-label="Open scoreboard">
                   {SCREENS.map(([key, label]) => (
                     <Link key={key} className="kbtn is-sm" href={`/headjudge/${key}`} target={screenTarget}>
                       {label}
@@ -476,27 +505,27 @@ export function ScoreSystemView() {
                 </nav>
                 <div className="ss-links">
                   <button type="button" className="kbtn is-sm" disabled={!sel} onClick={() => sel && setDialog({ kind: "scores", round: sel })}>
-                    Điểm giám định
+                    Judge Scores
                   </button>
                   <Link className="kbtn is-sm" href="/headjudge/observer" target={screenTarget}>
-                    Quan sát điểm
+                    Judge Observer Service
                   </Link>
                   <Link className="kbtn is-sm" href="/headjudge/tablet" target={screenTarget}>
-                    Tablet đồng hồ
+                    Time control via tablet
                   </Link>
                 </div>
               </div>
               <Table className="ss-compact ss-rounds">
                   <thead>
                     <tr>
-                      <th scope="col">Hiệp</th>
+                      <th scope="col"><span className="sr-only">Round</span></th>
                       {JUDGE_POSITIONS.map((j) => (
                         <th key={j} scope="col">
                           {j}
                         </th>
                       ))}
-                      <th scope="col">Trạng thái</th>
-                      <th scope="col">Màn chiếu</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Confirmed</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -531,7 +560,7 @@ export function ScoreSystemView() {
                                   type="button"
                                   className={cn("ss-score", `is-${x?.state ?? "scoring"}`)}
                                   title={x ? SCORE_LABEL[x.state] : undefined}
-                                  aria-label={`${j} ${name}: ${x ? SCORE_LABEL[x.state] : "Chưa gửi"}${shown ? `, đỏ ${shown.red} – xanh ${shown.blue}` : ""}${editable ? ", bấm để sửa" : ""}`}
+                                  aria-label={`${j} ${name}: ${x ? SCORE_LABEL[x.state] : "Not sent"}${shown ? `, red ${shown.red} – blue ${shown.blue}` : ""}${editable ? ", press to edit" : ""}`}
                                   onClick={editable ? () => setDialog({ kind: "edit", round: rn, pos: j }) : pick}
                                 >
                                   {shown ? formatScore(shown.red, shown.blue) : "–"}
@@ -540,12 +569,12 @@ export function ScoreSystemView() {
                               </td>
                             );
                           })}
-                          <td>{done ? <Badge tone="ok">Đã duyệt</Badge> : sent > 0 && <Badge tone="pending">{`${sent} chờ duyệt`}</Badge>}</td>
+                          <td>{done ? <Badge tone="ok">✓ Done</Badge> : sent > 0 && <Badge tone="pending">{`${sent} pending`}</Badge>}</td>
                           <td>
                             <label className="ss-chk">
                               <input
                                 type="checkbox"
-                                aria-label={`Hiện ${name} lên màn chiếu`}
+                                aria-label={`Show ${name} on scoreboard`}
                                 checked={!!R.display}
                                 disabled={VENUE_MODE && !done}
                                 onChange={() => {
@@ -560,7 +589,7 @@ export function ScoreSystemView() {
                     })}
                     {rows.length >= 2 && (
                       <tr className="is-total">
-                        <th scope="row">Tổng</th>
+                        <th scope="row">TOTAL</th>
                         {JUDGE_POSITIONS.map((j) => {
                           const points = c.perJudge[j];
                           return <td key={j}>{points ? formatScore(points.red, points.blue) : "–"}</td>;
@@ -570,9 +599,11 @@ export function ScoreSystemView() {
                     )}
                   </tbody>
               </Table>
-              <p className="ss-note">
-                {`Bảng Điểm giám định tự mở khi có phiếu mới. Bấm “Duyệt hiệp” để chốt điểm; ghế chưa gửi sẽ bị bỏ qua. Điểm hiển thị theo thứ tự đỏ:xanh. Bấm vào ô điểm đã duyệt để sửa.${VENUE_MODE ? " Chỉ hiệp đã duyệt mới hiện được lên màn chiếu." : ""}`}
-              </p>
+              {/* Thêm / bớt hiệp như RoundEndTab của MMA, giữ chỗ: số hiệp do venue quản lý */}
+              <div className="ss-rfoot">
+                <Hold className="is-sm"><Icon name="plus" /> Add round</Hold>
+                <Hold className="is-sm"><Icon name="minus" /> Remove last round</Hold>
+              </div>
             </>
           )}
         </section>
@@ -590,9 +621,10 @@ export function ScoreSystemView() {
       {open?.kind === "remove" && (
         <ConfirmDialog
           danger
-          eyebrow={`Giám định ${open.pos}`}
-          title="Gỡ giám định khỏi trận?"
-          confirmLabel="Gỡ giám định"
+          eyebrow={`Judge ${open.pos}`}
+          title="Remove judge from this match?"
+          confirmLabel="Remove Judge"
+          cancelLabel="Cancel"
           body={["Máy của giám định bị ngắt khỏi ghế ngay. Phiếu đã duyệt được giữ nguyên; người vào thay phải ghép PIN lại."]}
           onClose={close}
           onConfirm={() => {
@@ -606,6 +638,7 @@ export function ScoreSystemView() {
           eyebrow="Round change"
           title={`Go to round ${l.round + 1}?`}
           confirmLabel="Next round"
+          cancelLabel="Cancel"
           body={["Đồng hồ về thời lượng hiệp và dừng lại; hiệp mới bắt đầu chưa có điểm. Điểm các hiệp trước được giữ nguyên."]}
           onClose={close}
           onConfirm={() => {
