@@ -78,13 +78,15 @@ export function connectVenue(role: VenueRole, token: string | null): () => void 
   };
 }
 
+// Mất nối hay chưa nhận `state` của lần nối này thì không biết hàng lệnh lên cloud: badge hiện "chưa rõ".
+function applyLink(role: VenueRole, link: VenueLink) {
+  useVenueStatus.setState(link === "online" ? { link } : { link, outbox: null });
+  if (role === "judge") useLive.setState((s) => ({ judge: { ...s.judge, conn: link === "online" ? "online" : "offline" } }));
+}
+
 function openSocket(role: VenueRole, token: string | null): Socket {
   const socket = io(new URL(VENUE_URL).origin, { auth: { role, token }, transports: ["websocket"] });
-  // Mất nối hay chưa nhận `state` của lần nối này thì không biết hàng lệnh lên cloud: badge hiện "chưa rõ".
-  const setLink = (link: VenueLink) => {
-    useVenueStatus.setState(link === "online" ? { link } : { link, outbox: null });
-    if (role === "judge") useLive.setState((s) => ({ judge: { ...s.judge, conn: link === "online" ? "online" : "offline" } }));
-  };
+  const setLink = (link: VenueLink) => applyLink(role, link);
   socket.on("connect", () => setLink("online"));
   socket.on("disconnect", () => setLink("offline"));
   socket.on("connect_error", () => setLink("offline"));
@@ -115,10 +117,7 @@ function openSocket(role: VenueRole, token: string | null): Socket {
   });
   socket.on("pin_rejected", () => useLive.setState({ pair: "rejected" }));
   // Bàn gỡ ghế hoặc máy khác thay ghế: bỏ phiên, màn bảng chấm đưa về nhập PIN.
-  socket.on("judge_removed", () => {
-    clearJudgeSession(token);
-    setLink("denied");
-  });
+  socket.on("judge_removed", () => dropJudgeSeat(token));
   // Bàn duyệt hiệp khi ghế này chưa gửi phiếu: phiếu hiệp đó không được tính.
   socket.on("score_round_skipped", ({ round }: { round: number }) =>
     toast(`Hiệp ${round} đã được duyệt khi bạn chưa gửi phiếu, phiếu của bạn không được tính.`, "err"),
@@ -128,6 +127,20 @@ function openSocket(role: VenueRole, token: string | null): Socket {
 
 function clearJudgeSession(judgeId: string | null) {
   if (judgeId && getJudgeSession()?.judgeId === judgeId) setJudgeSession(null);
+}
+
+// Ghế này không còn của máy (bàn gỡ, hoặc bàn đã sang giải khác): bỏ phiên, màn bảng chấm đưa về nhập PIN, và để
+// `pair` về "idle" thì màn đăng nhập mới nhận PIN mới thay vì tự mở lại bảng chấm.
+function dropJudgeSeat(judgeId: string | null) {
+  clearJudgeSession(judgeId);
+  applyLink("judge", "denied");
+  useLive.setState({ pair: "idle" });
+}
+
+/** Nút "Thoát" của máy giám định: bỏ phiên ghế của tab và đưa ghép cặp về "idle" để nhập PIN mới. */
+export function leaveJudgeSeat() {
+  setJudgeSession(null);
+  useLive.setState({ pair: "idle" });
 }
 
 // Bảng chấm của máy giám định = phiếu ghế mình ở hiệp đang chấm (chưa có phiếu thì toàn 0). Đã gửi / đã duyệt / bị
@@ -171,6 +184,7 @@ export async function sendVenueAck(role: VenueRole, event: string, payload: obje
   if (ack.ok) return ack;
   if (ack.code === "DESK_TOKEN_INVALID") clearDeskToken(connection.token);
   if (ack.code === "JUDGE_SESSION_INVALID") clearJudgeSession(connection.token);
+  if (ack.code === "JUDGE_NOT_SEATED") dropJudgeSeat(connection.token);
   if (!quiet.includes(ack.code)) toast(messageForCode(ack.code), "err");
   return ack;
 }

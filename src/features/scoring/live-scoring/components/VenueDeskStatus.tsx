@@ -1,24 +1,26 @@
 "use client";
 
+import Link from "next/link";
 import { Badge, Button } from "@/components/ui";
 import { useRetryOutbox, useVenueContext, useVenueSocket } from "../hooks";
 import { useVenueStatus } from "../socket";
 
 /**
- * Topbar khu trọng tài chính ở chế độ venue: giải và ngày của gói ngày trên laptop, trạng thái nối laptop, số lệnh chờ
+ * Topbar khu trọng tài chính ở chế độ venue: giải và số ngày lịch venue đang giữ, trạng thái nối laptop, số lệnh chờ
  * lên cloud. Giữ socket vai desk cho các màn trong khung (Chọn sàn, Giám sát…).
  */
 export function VenueDeskStatus() {
   const { data: context, isPending, isError } = useVenueContext();
   const link = useVenueStatus((s) => s.link);
   useVenueSocket("desk");
-  const label = isError ? "Không tải được lịch thi đấu" : isPending ? "Đang tải lịch thi đấu…" : context ? `${context.eventName} · Ngày ${context.day}` : "Laptop chưa có lịch thi đấu";
+  const label = isError ? "Không tải được lịch thi đấu" : isPending ? "Đang tải lịch thi đấu…" : context ? `${context.eventName} · ${context.days.length} ngày` : "Chưa chọn giải";
 
   return (
     <>
-      <span className="evpick" title="Giải và ngày thi đấu trên laptop sân">
+      {/* Đổi giải ở màn Chọn sàn, như ô giải trên cloud mở hộp đổi giải */}
+      <Link className="evpick" href="/headjudge/tournaments" title="Đổi giải ở màn Chọn sàn">
         <span className="nm">{label}</span>
-      </span>
+      </Link>
       <Badge tone={link === "online" ? "ok" : link === "connecting" ? "pending" : "red"}>
         {link === "online" ? "Đã nối laptop" : link === "connecting" ? "Đang nối laptop…" : "Mất kết nối laptop"}
       </Badge>
@@ -52,13 +54,13 @@ export function OutboxBadge() {
   );
 }
 
-/** Thẻ giải ở chân Sidebar khi chạy trên laptop sân: giải của gói ngày thay cho giải trên cloud. */
+/** Thẻ giải ở chân Sidebar khi chạy trên laptop sân: giải venue đang giữ thay cho giải trên cloud. */
 export function VenueEventCard() {
   const { data: context } = useVenueContext();
   if (!context) return null;
   return (
     <div className="livecard" title={context.eventName}>
-      <span className="lv">{`Laptop sân · Ngày ${context.day}`}</span>
+      <span className="lv">{`Venue · ${context.days.length} ngày`}</span>
       <b>{context.eventName}</b>
     </div>
   );

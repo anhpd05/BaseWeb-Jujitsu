@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui";
 import { EventPickerModal, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { ChangePasswordModal } from "@/features/identity/auth";
 import { VenueDeskStatus } from "@/features/scoring/live-scoring";
+import { cn } from "@/lib/cn";
 import { initials } from "@/lib/format";
 import { firstAllowedScreen, INTERNAL_AREAS, NAV, ROLE_INFO } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
@@ -83,7 +84,8 @@ export function Topbar({ crumbs, showEvent }: { crumbs: string[]; showEvent: boo
           ))}
         </nav>
       </div>
-      <div className="tb-right">
+      {/* Venue thêm 2 badge trạng thái: điện thoại thì cho xuống dòng để avatar (menu Rời bàn) không bị đẩy ra ngoài */}
+      <div className={cn("tb-right", venueDesk && "is-venue")}>
         {venueDesk && <VenueDeskStatus />}
         {!venueDesk && showEvent && event && (
           <button type="button" className="evpick" onClick={() => setPicking(true)} title="Đổi giải đang làm việc" aria-label={`Giải đang làm việc: ${event.name}. Đổi giải`}>

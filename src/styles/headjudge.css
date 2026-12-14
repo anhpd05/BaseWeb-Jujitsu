@@ -110,6 +110,8 @@
 .ss-r6{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
   & .kbtn{min-height:52px;padding:0 6px;}
 }
+/* venue: thêm nút Rời sàn thành 5 cột */
+.ss-r6.has-leave{grid-template-columns:repeat(5,minmax(0,1fr));}
 
 /* ---------- ô 2 · xem trước màn chiếu ---------- */
 .ss-tabs{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;}
@@ -208,5 +210,6 @@
   .ss-r1-acts{grid-template-columns:repeat(2,minmax(0,1fr));}
   .ss-r3,.ss-boxes,.ss-corners{grid-template-columns:minmax(0,1fr);}
   .ss-r6{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ss-r6.has-leave{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 }

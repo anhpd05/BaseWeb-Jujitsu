@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { MatchDTO, ResultInput } from "@/api/competition/matches";
 import { useApiMutation } from "@/lib/query";
@@ -28,7 +28,7 @@ export function useVenueSocket(role: VenueRole) {
   }, [role, deskToken]);
 }
 
-/** Giải và ngày của gói ngày laptop đang giữ (chế độ venue). */
+/** Giải và các ngày venue đang giữ (chế độ venue); null khi bàn chưa chọn giải. */
 export const useVenueContext = () =>
   useQuery({ queryKey: ["venue", "context"], queryFn: venue.getVenueContext, networkMode: ALWAYS, enabled: VENUE_MODE });
 
@@ -209,6 +209,28 @@ export const useLiveStart = () =>
     invalidate: [["matches"], ["venue"]],
     networkMode: ALWAYS,
   });
+
+/** Bàn chọn giải ("Tải lịch"): venue kéo lịch mọi ngày từ cloud; xong thì tải lại giải, ngày, thẻ sàn. */
+export const useSwitchEvent = () => {
+  const qc = useQueryClient();
+  return useApiMutation(
+    async (eventId: string) => {
+      const context = await venue.switchEvent(eventId);
+      // Ghi giải mới vào cache trước khi màn đặt lại ô chọn: không có nhịp nào ô hiện giải cũ trong lúc chờ tải lại.
+      qc.setQueryData(["venue", "context"], context);
+      return context;
+    },
+    {
+      success: (_, context) => `Đã tải lịch ${context.eventName}: ${context.days.length} ngày.`,
+      invalidate: [["venue"]],
+      networkMode: ALWAYS,
+    },
+  );
+};
+
+/** Bàn rời sàn khi trận vừa mở chưa duyệt hiệp; venue phát `state` không còn trận. */
+export const useLeaveMatch = () =>
+  useApiMutation((matchId: string) => venue.leaveMatch(matchId), { invalidate: [["venue"]], networkMode: ALWAYS });
 
 /** Tải thẻ sàn theo giải và ngày đã chọn; không gửi yêu cầu khi chưa có mã giải. */
 export const useMatCards = (eventId: string, day: number) =>

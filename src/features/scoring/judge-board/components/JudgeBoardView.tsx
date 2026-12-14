@@ -9,6 +9,7 @@ import {
   CRITERIA,
   getJudgeSession,
   judgeControls,
+  leaveJudgeSeat,
   technical,
   useLive,
   useLiveCore,
@@ -131,7 +132,10 @@ export function JudgeBoardView() {
           <span className={cn("jb-conn", J.conn !== "online" && "is-bad")} role="status">
             {CONN[J.conn]}
           </span>
-          <button type="button" className="kbtn is-ghost is-sm" aria-label="Thoát về màn đăng nhập giám định" onClick={() => router.push("/judge/login")}>
+          <button type="button" className="kbtn is-ghost is-sm" aria-label="Thoát về màn đăng nhập giám định" onClick={() => {
+              leaveJudgeSeat();
+              router.push("/judge/login");
+            }}>
             Thoát
           </button>
         </header>

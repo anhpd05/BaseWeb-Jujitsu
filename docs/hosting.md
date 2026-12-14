@@ -56,6 +56,9 @@ Bàn trọng tài chính, giám định, màn chiếu trên `https://anhpddev.co
 Không đặt hai biến này thì màn chấm dùng store giả trong trình duyệt, không qua venue. `https://anhpddev.com` phải nằm
 trong `CORS_ORIGIN` của venue (đã ghi trong `docker-compose.apps.yml`).
 
+Bàn chọn giải ở màn Chọn sàn (ô Giải đấu + nút “Tải lịch”); venue kéo mọi ngày đã công bố. Trận vừa mở chưa duyệt hiệp
+thì nút “Rời sàn” trên bàn điều khiển cho sang sàn khác.
+
 ## Troubleshooting
 
 - hPanel: Websites > anhpddev.com > Dashboard > "Triển khai cuối cùng" > "Xem chi tiết" shows the build log.

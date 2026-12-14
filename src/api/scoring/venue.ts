@@ -1,4 +1,4 @@
-// scoring · venue — the laptop at the mat (scoring-venue + redis-venue), reached over the mat LAN, not the Internet
+// scoring · venue — the laptop at the mat (or the VPS for demos) (scoring-venue + redis-venue), reached over the mat LAN, not the Internet
 // (báo cáo kiến trúc, mục 2.5). The head-judge console works against it so scoring never stops when the hall's
 // Internet drops: the laptop holds the day package, opens matches "tạm" and forwards S1 / scoring operations to
 // scoring·writer over kênh V when it can; the writer publishes E1 match.finished to competition.
@@ -73,9 +73,17 @@ export async function leaveDesk() {
   setDeskToken(null);
 }
 
-/** Event and day of the day package the laptop holds, or null before `pull`. */
-export type VenueContext = { eventId: string; eventName: string; day: number; date: string; publishedAt: string | null };
+/** One competition day of the schedule the venue holds (day tabs on the "choose a mat" screen). */
+export type VenueDay = { day: number; date: string };
+/** The event the venue holds and its published days; null until the desk picks an event. */
+export type VenueContext = { eventId: string; eventName: string; publishedAt: string | null; days: VenueDay[] };
 export const getVenueContext = () => venueClient.get<VenueContext | null>("/context");
+
+/** The desk picks the event ("Tải lịch"): the venue pulls every published day from the writer. */
+export const switchEvent = (eventId: string) => venueClient.post<VenueContext>("/event", { eventId: Number(eventId) });
+
+/** "Rời sàn": drop the opened match (no approved round yet) so the desk can score another mat; the venue aborts it upstream. */
+export const leaveMatch = (id: string) => venueClient.post<{ matchId: number }>(`/matches/${id}/leave`);
 
 /** Commands queued for the cloud writer (badge on the desk). `error`: the 4xx that stopped the queue. */
 export type OutboxStatus = { pending: number; error: string | null };
