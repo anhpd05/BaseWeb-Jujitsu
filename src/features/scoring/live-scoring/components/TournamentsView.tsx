@@ -10,7 +10,8 @@ import { PERMS } from "@/lib/permissions";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { useDays } from "@/features/competition/matches";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { useMatCards, useVenueContext } from "../hooks";
+import { usePublicEvents } from "@/features/competition/public-site/hooks";
+import { useMatCards, useSwitchEvent, useVenueContext } from "../hooks";
 import { EnterScoreModal } from "./EnterScoreModal";
 import { MatCardsGrid, MatsTimeline } from "./MatCardsGrid";
 
@@ -25,26 +26,60 @@ function VenueTournaments() {
   const router = useRouter();
   const contextQuery = useVenueContext();
   const context = contextQuery.data;
-  const mats = useMatCards(context?.eventId ?? "", context?.day ?? 1);
+  const eventsQuery = usePublicEvents();
+  // Chỉ giải đã công bố lịch mới kéo được về venue.
+  const events = (eventsQuery.data ?? []).filter((e) => e.schedulePublishedAt);
+  const [picked, setPicked] = useState<string | null>(null);
+  const eventId = picked ?? context?.eventId ?? events[0]?.id ?? "";
+  // Ô chọn luôn có giải venue đang giữ (kể cả khi danh sách công khai lỗi hoặc giải đó đã bị ẩn), để chữ hiện trên ô
+  // đúng với giải "Tải lịch" sẽ kéo.
+  const options = events.map((e) => ({ value: e.id, label: e.name }));
+  if (context && !options.some((o) => o.value === context.eventId)) options.unshift({ value: context.eventId, label: context.eventName });
+  const switchEvent = useSwitchEvent();
+  const days = context?.days ?? [];
+  const [pickedDay, setPickedDay] = useState<number | null>(null);
+  // Ngày đang xem: ngày bàn bấm nếu lịch còn ngày đó, không thì ngày đầu.
+  const day = pickedDay !== null && days.some((d) => d.day === pickedDay) ? pickedDay : (days[0]?.day ?? 1);
+  const mats = useMatCards(context?.eventId ?? "", day);
   const [entering, setEntering] = useState<string | null>(null);
   const loadedMats = !contextQuery.isError && !mats.isError && mats.data;
+  const load = () =>
+    switchEvent.mutate(eventId, {
+      onSuccess: () => {
+        setPicked(null);
+        setPickedDay(null);
+      },
+    });
 
   return (
     <>
       <PageHeader
-        eyebrow="Vận hành · Laptop sân"
+        eyebrow="Vận hành · Venue"
         title="Chọn sàn"
-        subtitle={context ? `${context.eventName} · Ngày ${context.day} · ${formatDate(context.date)}` : "Chọn sàn thi đấu để vào chấm."}
+        subtitle={context ? `${context.eventName} · ${days.length} ngày thi đấu` : "Chọn giải rồi bấm “Tải lịch” để vào chấm."}
       />
+      <FilterBar>
+        <FilterItem label="Giải đấu">
+          <Select aria-label="Chọn giải" value={eventId} onChange={(e) => setPicked(e.target.value)} options={options} />
+        </FilterItem>
+        <FilterItem width="auto">
+          <Button icon="refresh" loading={switchEvent.isPending} disabled={!eventId} onClick={load}>
+            Tải lịch
+          </Button>
+        </FilterItem>
+      </FilterBar>
+      {eventsQuery.isError && <Alert tone="warn">Không tải được danh sách giải (cần Internet). Lịch venue đang giữ vẫn chấm được.</Alert>}
+      {days.length > 0 && (
+        <Tabs items={days.map((d) => ({ value: String(d.day), label: `Ngày ${d.day} · ${formatDate(d.date)}` }))} value={String(day)} onChange={(value) => setPickedDay(+value)} />
+      )}
       {contextQuery.isError ? (
-        <ErrorState what="lịch thi đấu trên laptop sân" onRetry={() => void contextQuery.refetch()} />
+        <ErrorState what="lịch thi đấu của venue" onRetry={() => void contextQuery.refetch()} />
       ) : contextQuery.isPending || (context && mats.isPending) ? (
         <Card><LoadingState label="Đang tải lịch thi đấu…" /></Card>
       ) : !context ? (
         <Card>
-          <EmptyState title="Chưa có lịch thi đấu trên laptop sân">
-            Kết nối Internet và nhờ Ban tổ chức đồng bộ lịch thi đấu cho laptop sân, sau đó thử lại.
-            <Button icon="refresh" onClick={() => void contextQuery.refetch()}>Thử lại</Button>
+          <EmptyState title="Chưa chọn giải">
+            Chọn giải ở ô phía trên rồi bấm “Tải lịch”. Venue kéo lịch mọi ngày đã công bố của giải.
           </EmptyState>
         </Card>
       ) : mats.isError ? (
@@ -57,7 +92,7 @@ function VenueTournaments() {
       ) : (
         <Card>
           <EmptyState title="Ngày này chưa có sàn nào">
-            Nếu Ban tổ chức vừa cập nhật lịch, hãy đồng bộ lịch thi đấu cho laptop sân rồi thử lại.
+            Ban tổ chức vừa sửa lịch thì bấm “Tải lịch” lại.
             <Button icon="refresh" onClick={() => void mats.refetch()}>Thử lại</Button>
           </EmptyState>
         </Card>

@@ -6,7 +6,7 @@ import { Alert, Badge, Button, ConfirmDialog, EmptyState, ErrorState, Field, For
 import { cn } from "@/lib/cn";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { useToast } from "@/store/toast";
-import { useEndMatch, useNextInQueue, useLiveCore } from "../hooks";
+import { useEndMatch, useLeaveMatch, useNextInQueue, useLiveCore } from "../hooks";
 import { CORNERS, CORNER_SHORT, countsOnApprove, JUDGE_POSITIONS, judgePoints, mainRemaining, mmss, scoringKey, technical, zeroReason, type JudgePos, type JudgeScore, type Stats } from "../model";
 import { roundControls, type OtVerdict } from "../round-controls";
 import { nowMs } from "../socket";
@@ -70,6 +70,32 @@ export function ResetAllModal({ matchId, onClose }: { matchId: string; onClose: 
       body={[
         "Đồng hồ về hiệp 1, xóa tất cả điểm chấm và đặt thời gian y tế về 180 giây. Không thể hoàn tác.",
         ...(VENUE_MODE ? ["Chỉ đặt lại được khi chưa duyệt hiệp nào."] : []),
+      ]}
+    />
+  );
+}
+
+/**
+ * Venue: rời sàn khi trận vừa mở chưa duyệt hiệp (kể cả trận tự mở sau khi ghi kết quả), để vào chấm sàn hoặc ngày
+ * khác rồi quay lại sau. Venue gửi hủy mở trận lên cloud; xong thì bàn về màn Chọn sàn.
+ */
+export function LeaveMatModal({ matchId, onClose }: { matchId: string; onClose: () => void }) {
+  const router = useRouter();
+  const leave = useLeaveMatch();
+  return (
+    <ConfirmDialog
+      onClose={onClose}
+      eyebrow="Trận đang điều khiển"
+      title="Rời sàn để chấm sàn khác?"
+      confirmLabel="Rời sàn"
+      loading={leave.isPending}
+      // mutateAsync: venue phát state không còn trận có thể tới trước trả lời HTTP và gỡ hộp này; promise vẫn chạy tiếp
+      // nên bàn luôn về màn Chọn sàn. Lỗi đã được useApiMutation báo bằng toast.
+      onConfirm={() => void leave.mutateAsync(matchId).then(() => router.push("/headjudge/tournaments"), () => undefined)}
+      body={[
+        "Trận này trở lại chờ đấu; quay lại sàn lúc nào cũng vào chấm được.",
+        "Điểm giám định đang chấm (chưa duyệt) của trận bị xóa. Giám định đang ngồi ghế đi theo sang trận bạn vào kế tiếp.",
+        "Chỉ rời được khi chưa duyệt hiệp nào.",
       ]}
     />
   );

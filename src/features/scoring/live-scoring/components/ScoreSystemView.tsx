@@ -17,14 +17,14 @@ import { useLive } from "../store";
 import { CornerCard } from "./CornerCard";
 import { Scoreboard1, Scoreboard2 } from "./Displays";
 import { JudgePinQrModal } from "./JudgePinQrModal";
-import { EndMatchModal, JudgeScoresModal, ResetAllModal, roundName, ScoreEditModal, useOvertime, WalkoverModal } from "./ScoreSystemModals";
+import { EndMatchModal, JudgeScoresModal, LeaveMatModal, ResetAllModal, roundName, ScoreEditModal, useOvertime, WalkoverModal } from "./ScoreSystemModals";
 import { useSubClockDialogs } from "./SubClockDialogs";
 import { OutboxBadge } from "./VenueDeskStatus";
 
 // Hộp thoại của bàn, kèm trận lúc mở: laptop sang trận khác thì hộp tự ẩn, nút trong hộp gửi đúng trận đó (venue từ
 // chối nếu đã đổi trận) chứ không ghi sang trận mới.
 type Dialog = { matchId: string } & (
-  | { kind: "reset" | "end" | "nextRound" }
+  | { kind: "reset" | "end" | "nextRound" | "leave" }
   | { kind: "scores"; round: string }
   | { kind: "edit"; round: string; pos: JudgePos }
   | { kind: "remove"; pos: JudgePos }
@@ -245,7 +245,13 @@ export function ScoreSystemView() {
               <IconButton icon="plus" label="Sang hiệp kế" className="kbtn" onClick={() => setDialog({ kind: "nextRound" })} />
             )}
           </div>
-          <div className="ss-r6">
+          <div className={cn("ss-r6", VENUE_MODE && !ended && "has-leave")}>
+            {/* Venue: trận chưa có kết quả thì rời sàn được (venue từ chối nếu đã duyệt hiệp) để chấm sàn, ngày khác */}
+            {VENUE_MODE && !ended && (
+              <button type="button" className="kbtn" onClick={() => setDialog({ kind: "leave" })}>
+                Rời sàn
+              </button>
+            )}
             <button type="button" className="kbtn is-danger" onClick={() => setDialog({ kind: "reset" })}>
               Đặt lại toàn trận
             </button>
@@ -539,6 +545,7 @@ export function ScoreSystemView() {
       </main>
 
       {open?.kind === "reset" && <ResetAllModal matchId={open.matchId} onClose={close} />}
+      {open?.kind === "leave" && <LeaveMatModal matchId={open.matchId} onClose={close} />}
       {open?.kind === "end" && <EndMatchModal matchId={open.matchId} onClose={close} />}
       {scoresRound && l.matchId && <JudgeScoresModal key={`${l.matchId}:${scoresRound}`} matchId={l.matchId} round={scoresRound} onClose={closeScores} />}
       {open?.kind === "edit" && <ScoreEditModal matchId={open.matchId} round={open.round} pos={open.pos} onClose={close} />}
