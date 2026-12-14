@@ -74,7 +74,7 @@ Màn chấm: bàn `/headjudge/tournaments` (nhập `VENUE_DESK_CODE` của Cooli
 `/headjudge/display1..3`, Tablet `/headjudge/tablet`.
 
 Bàn chọn giải ở màn Chọn sàn (ô Giải đấu + nút “Tải lịch”); venue kéo mọi ngày đã công bố. Trận vừa mở chưa duyệt hiệp
-thì nút “Rời sàn” trên bàn điều khiển cho sang sàn khác.
+thì nút “LEAVE MAT” trên bàn điều khiển cho sang sàn khác.
 
 ## Troubleshooting
 

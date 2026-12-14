@@ -66,7 +66,13 @@
   & > *{width:min(560px,100%);}
 }
 .ss .tab{min-height:44px;}
-.ss-lbl{font:700 20px var(--f-display);letter-spacing:.04em;color:var(--ink2);white-space:nowrap;}
+/* Chữ nút theo đúng chữ của bàn MMA (start, break, +10s); chỗ MMA viết hoa thì chữ trong code đã viết hoa */
+.ss .kbtn{text-transform:none;}
+/* Chữ màu góc trên nút nền thường (J±, VR, ⊕ ⊖ của MMA); .is-red/.is-blue của .kbtn là nút tô đặc */
+.ss .kbtn.is-tx-red{color:var(--redTx);}
+.ss .kbtn.is-tx-blue{color:var(--blueTx);}
+.ss .kbtn.is-tx-green{color:var(--greenTx);}
+.ss-lbl{margin:0;font:700 20px var(--f-display);letter-spacing:.04em;color:var(--ink2);white-space:nowrap;}
 /* Ô nhập và ô chọn của bàn dùng Input/Select của design system, chỉ đổi cỡ cho ngón tay */
 .ss .ss-sel{width:auto;height:44px;}
 .ss .ss-dur{
@@ -74,27 +80,40 @@
   &::-webkit-inner-spin-button,&::-webkit-outer-spin-button{appearance:none;margin:0;}
 }
 
-/* ---------- ô 1 · điều khiển đồng hồ ---------- */
-.ss-r1{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
-.ss-step{display:flex;align-items:center;gap:8px;
+/* ---------- ô 1 · điều khiển đồng hồ, hàng theo đúng thứ tự ControlPanel của MMA ----------
+   start/giây/thời lượng/RESET OT break 🔄 → J+ → J- → takedown → VR → y tế → Round → RESET ALL … → Rollback.
+   Ô ở laptop chỉ rộng 1/2 màn (~616px ở 1280) nên nút nhiều cột dùng chữ 15px, padding ngang nhỏ; ô cao không đủ thì
+   cuộn dọc, không thu nút dưới 44px. */
+.ss-ctl{gap:6px;}
+.ss-r1{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+/* Nhóm trái của MMA: start/pause · seconds: +Ns -Ns · bước */
+.ss-r1-main{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;}
+.ss-step{display:flex;align-items:center;gap:6px;
   & > span{font:700 22px var(--f-display);}
 }
-.ss-stack{display:flex;gap:6px;
-  & .kbtn{min-width:80px;}
+.ss-stack{display:flex;gap:4px;
+  & .kbtn{min-width:64px;padding:0 8px;}
 }
-.ss-r1-acts{flex:1 1 320px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
-  & .kbtn{min-height:64px;padding:0 8px;}
+.ss-r1-acts{flex:1 1 320px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  & .kbtn{min-height:64px;padding:0 6px;}
 }
-.ss-r3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
-  & .kbtn{min-height:52px;}
+/* J± (giữ chỗ): Đỏ J3→J1 · Points · Xanh J1→J3 */
+.ss-jrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;gap:4px;
+  & .kbtn{min-height:44px;padding:0 4px;font-size:15px;}
 }
-.ss-med{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));align-items:center;gap:10px;
-  & h2{grid-column:1/-1;display:flex;align-items:center;gap:6px;}
+.ss-pts{text-align:center;font:700 15px var(--f-display);color:var(--muted);}
+.ss-r3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+  & .kbtn{min-height:48px;}
 }
-.ss-med-side{display:flex;align-items:center;gap:6px;min-height:52px;
-  & .kbtn{min-width:52px;}
+/* Y tế: [- + ▶ số] Medical Time [số ▶ + -], chữ ở cột giữa */
+.ss-med{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;
+  & > .ss-lbl{text-align:center;}
 }
-.ss-med-sec{display:grid;place-items:center;min-width:64px;font:800 32px var(--f-display);font-variant-numeric:tabular-nums;
+.ss-med-side{display:flex;align-items:center;gap:4px;min-height:48px;
+  & .kbtn{min-width:44px;min-height:48px;}
+  &.is-blue{justify-content:flex-end;}
+}
+.ss-med-sec{display:grid;place-items:center;min-width:48px;font:800 28px var(--f-display);font-variant-numeric:tabular-nums;
   &.is-red{color:var(--redTx);}
   &.is-blue{color:var(--blueTx);}
 }
@@ -103,15 +122,21 @@
   &.is-break{color:var(--redTx);}
   &.is-takedown{color:var(--goldHi);}
 }
-.ss-r5{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
-  & .kbtn{min-width:64px;min-height:48px;}
+/* Round: N · ⊕ · ⊖ · Rounds · ô chọn, 5 cột như MMA */
+.ss-r5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:4px;
+  & .kbtn{min-height:48px;padding:0 6px;font-size:20px;}
+  & .ss-sel{width:100%;min-width:0;}
 }
-.ss-round{min-width:56px;font:800 26px var(--f-display);color:var(--goldHi);}
-.ss-r6{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
-  & .kbtn{min-height:52px;padding:0 6px;}
+.ss-round{font:800 26px var(--f-display);color:var(--goldHi);}
+.ss-r6{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+  & .kbtn{min-height:48px;padding:0 6px;gap:4px;font-size:15px;}
+  /* Nút ⛶ là IconButton (.ibtn 34×34 cố định): bỏ cỡ cố định để lấp ô lưới như các nút cùng hàng */
+  & .ibtn{width:auto;height:auto;}
 }
-/* venue: thêm nút Rời sàn thành 5 cột */
-.ss-r6.has-leave{grid-template-columns:repeat(5,minmax(0,1fr));}
+/* venue: thêm nút LEAVE MAT thành 6 cột */
+.ss-r6.has-leave{grid-template-columns:repeat(6,minmax(0,1fr));}
+/* Rollback trận (giữ chỗ) căn phải dưới cùng như MMA */
+.ss-rb{display:flex;justify-content:flex-end;}
 
 /* ---------- ô 2 · xem trước màn chiếu ---------- */
 .ss-tabs{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;}
@@ -207,9 +232,9 @@
 @media (max-width:640px){
   .ss-top{flex-wrap:wrap;}
   .ss-where{display:none;}
-  .ss-r1-acts{grid-template-columns:repeat(2,minmax(0,1fr));}
   .ss-r3,.ss-boxes,.ss-corners{grid-template-columns:minmax(0,1fr);}
-  .ss-r6{grid-template-columns:repeat(2,minmax(0,1fr));}
-  .ss-r6.has-leave{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ss-r6,.ss-r6.has-leave{grid-template-columns:repeat(3,minmax(0,1fr));}
+  /* Y tế một cột: bên Đỏ, chữ Medical Time ở giữa, bên Xanh */
+  .ss-med{grid-template-columns:minmax(0,1fr);}
 }
 }
