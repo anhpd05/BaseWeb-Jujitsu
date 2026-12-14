@@ -30,11 +30,12 @@ function VenueTournaments() {
   // Chỉ giải đã công bố lịch mới kéo được về venue.
   const events = (eventsQuery.data ?? []).filter((e) => e.schedulePublishedAt);
   const [picked, setPicked] = useState<string | null>(null);
-  const eventId = picked ?? context?.eventId ?? events[0]?.id ?? "";
   // Ô chọn luôn có giải venue đang giữ (kể cả khi danh sách công khai lỗi hoặc giải đó đã bị ẩn), để chữ hiện trên ô
   // đúng với giải "Tải lịch" sẽ kéo.
   const options = events.map((e) => ({ value: e.id, label: e.name }));
   if (context && !options.some((o) => o.value === context.eventId)) options.unshift({ value: context.eventId, label: context.eventName });
+  // Giải bàn đã chọn mà không còn trong ô (danh sách công khai đổi, giải bị ẩn) thì bỏ, để ô và nút "Tải lịch" cùng một giải.
+  const eventId = (picked !== null && options.some((o) => o.value === picked) ? picked : null) ?? context?.eventId ?? events[0]?.id ?? "";
   const switchEvent = useSwitchEvent();
   // Giải trên ô chọn khác giải venue đang giữ: lịch bên dưới vẫn là giải cũ cho tới khi bấm "Tải lịch".
   const switching = eventId !== (context?.eventId ?? "");

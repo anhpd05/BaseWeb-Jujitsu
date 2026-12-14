@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { MatchDTO, ResultInput } from "@/api/competition/matches";
 import { useApiMutation } from "@/lib/query";
@@ -211,12 +211,22 @@ export const useLiveStart = () =>
   });
 
 /** Bàn chọn giải ("Tải lịch"): venue kéo lịch mọi ngày từ cloud; xong thì tải lại giải, ngày, thẻ sàn. */
-export const useSwitchEvent = () =>
-  useApiMutation((eventId: string) => venue.switchEvent(eventId), {
-    success: (_, context) => `Đã tải lịch ${context.eventName}: ${context.days.length} ngày.`,
-    invalidate: [["venue"]],
-    networkMode: ALWAYS,
-  });
+export const useSwitchEvent = () => {
+  const qc = useQueryClient();
+  return useApiMutation(
+    async (eventId: string) => {
+      const context = await venue.switchEvent(eventId);
+      // Ghi giải mới vào cache trước khi màn đặt lại ô chọn: không có nhịp nào ô hiện giải cũ trong lúc chờ tải lại.
+      qc.setQueryData(["venue", "context"], context);
+      return context;
+    },
+    {
+      success: (_, context) => `Đã tải lịch ${context.eventName}: ${context.days.length} ngày.`,
+      invalidate: [["venue"]],
+      networkMode: ALWAYS,
+    },
+  );
+};
 
 /** Bàn rời sàn khi trận vừa mở chưa duyệt hiệp; venue phát `state` không còn trận. */
 export const useLeaveMatch = () =>

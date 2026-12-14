@@ -9,5 +9,5 @@ export { TabletView } from "./components/TabletView";
 export { useLive } from "./store";
 export { useLiveCore, useVenueSocket } from "./hooks";
 export { judgeControls } from "./judge-controls";
-export { getJudgeSession, useVenueStatus } from "./socket";
+export { getJudgeSession, leaveJudgeSeat, useVenueStatus } from "./socket";
 export { CORNERS, CORNER_LABEL, CORNER_SHORT, CRITERIA, JUDGE_POSITIONS, formatScore, technical, winningPoints, type Corner, type JudgePos } from "./model";
