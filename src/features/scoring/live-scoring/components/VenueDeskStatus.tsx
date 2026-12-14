@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Badge, Button } from "@/components/ui";
 import { useRetryOutbox, useVenueContext, useVenueSocket } from "../hooks";
 import { useVenueStatus } from "../socket";
@@ -16,9 +17,10 @@ export function VenueDeskStatus() {
 
   return (
     <>
-      <span className="evpick" title="Giải venue đang giữ">
+      {/* Đổi giải ở màn Chọn sàn, như ô giải trên cloud mở hộp đổi giải */}
+      <Link className="evpick" href="/headjudge/tournaments" title="Đổi giải ở màn Chọn sàn">
         <span className="nm">{label}</span>
-      </span>
+      </Link>
       <Badge tone={link === "online" ? "ok" : link === "connecting" ? "pending" : "red"}>
         {link === "online" ? "Đã nối laptop" : link === "connecting" ? "Đang nối laptop…" : "Mất kết nối laptop"}
       </Badge>

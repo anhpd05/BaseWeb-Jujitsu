@@ -566,7 +566,7 @@ input.inp[type="date"],input.inp[type="time"],input.inp[type="datetime-local"]{c
   .rail .brand{display:none!important;}
   .rail .me{flex-direction:row!important;padding:0 8px!important;border-top:0!important;border-left:1px solid var(--line);}
   .topbar .crumbs .c:not(.last),.topbar .crumbs .sep{display:none;}
-  .tb-right{flex-wrap:nowrap;}
+  .tb-right{flex-wrap:nowrap;&.is-venue{flex-wrap:wrap;& .tb-me{margin-left:auto;}}}
   .evpick{min-width:0;max-width:calc(100vw - 150px);}
 }
 body{font-family:var(--f-body);color:var(--ink);font-size:15px;background:var(--ground);}

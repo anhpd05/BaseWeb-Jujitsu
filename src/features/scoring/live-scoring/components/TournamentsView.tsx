@@ -36,6 +36,8 @@ function VenueTournaments() {
   const options = events.map((e) => ({ value: e.id, label: e.name }));
   if (context && !options.some((o) => o.value === context.eventId)) options.unshift({ value: context.eventId, label: context.eventName });
   const switchEvent = useSwitchEvent();
+  // Giải trên ô chọn khác giải venue đang giữ: lịch bên dưới vẫn là giải cũ cho tới khi bấm "Tải lịch".
+  const switching = eventId !== (context?.eventId ?? "");
   const days = context?.days ?? [];
   const [pickedDay, setPickedDay] = useState<number | null>(null);
   // Ngày đang xem: ngày bàn bấm nếu lịch còn ngày đó, không thì ngày đầu.
@@ -63,11 +65,12 @@ function VenueTournaments() {
           <Select aria-label="Chọn giải" value={eventId} onChange={(e) => setPicked(e.target.value)} options={options} />
         </FilterItem>
         <FilterItem width="auto">
-          <Button icon="refresh" loading={switchEvent.isPending} disabled={!eventId} onClick={load}>
+          <Button variant={switching ? "primary" : undefined} icon="refresh" loading={switchEvent.isPending} disabled={!eventId} onClick={load}>
             Tải lịch
           </Button>
         </FilterItem>
       </FilterBar>
+      {context && switching && <Alert>Đang xem lịch “{context.eventName}”. Bấm “Tải lịch” để chuyển sang giải đã chọn.</Alert>}
       {eventsQuery.isError && <Alert tone="warn">Không tải được danh sách giải (cần Internet). Lịch venue đang giữ vẫn chấm được.</Alert>}
       {days.length > 0 && (
         <Tabs items={days.map((d) => ({ value: String(d.day), label: `Ngày ${d.day} · ${formatDate(d.date)}` }))} value={String(day)} onChange={(value) => setPickedDay(+value)} />
