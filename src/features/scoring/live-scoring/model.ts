@@ -22,12 +22,12 @@ export const blankStats = (): Stats => ({ oob: 0, minus: 0, warn: 0, plus2: 0, t
 
 /** Tiêu chí chấm theo thứ tự giám định đếm; một bảng nhãn cho bảng chấm giám định và các màn trọng tài chính. */
 export const CRITERIA = [
-  ["Ra ngoài biên", "oob"],
-  ["Trừ điểm (−1)", "minus"],
-  ["Cảnh cáo", "warn"],
-  ["Cộng 2 điểm (+2)", "plus2"],
-  ["Ném ngã (+1)", "td"],
-  ["Đòn đánh (+1)", "str"],
+  ["OUT OF BOUNDARY", "oob"],
+  ["-1 POINT", "minus"],
+  ["WARNING", "warn"],
+  ["+2 POINTS", "plus2"],
+  ["TAKEDOWN +1", "td"],
+  ["STRIKING +1", "str"],
 ] as const;
 
 const stats = (o: Partial<Stats>): Stats => ({ ...blankStats(), ...o });

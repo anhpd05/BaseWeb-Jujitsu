@@ -448,7 +448,7 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
       {step === 1 && (
         <>
           <div className="hj-corners is-pair">
-            {CORNERS.map((corner) => <CornerCard key={corner} corner={corner} name={m[corner].name} />)}
+            {CORNERS.map((corner) => <CornerCard key={corner} corner={corner} name={m[corner].name} label={corner.toUpperCase()} />)}
           </div>
           <p className={cn("ss-endw", win === "RED" ? "is-red" : "is-blue")}>
             {win === "RED" ? `RED WINS: ${m.red.name}` : `BLUE WINS: ${m.blue.name}`}
