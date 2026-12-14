@@ -4,14 +4,16 @@ import type { ReactNode } from "react";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
 
-/** Yes/no dialog. `danger` makes the confirm button solid red. */
-export function ConfirmDialog({ open = true, title, eyebrow, body, confirmLabel, danger, loading, onConfirm, onClose }: {
+/** Yes/no dialog. `danger` makes the confirm button solid red; `cancelLabel` defaults to "Hủy". */
+export function ConfirmDialog({ open = true, title, eyebrow, body, confirmLabel, cancelLabel, danger, loading, onConfirm, onClose }: {
   open?: boolean;
   title: ReactNode;
   eyebrow?: ReactNode;
   /** Paragraphs. */
   body: ReactNode[];
   confirmLabel: string;
+  /** Cancel button text, default "Hủy" (English screens pass "Cancel"). */
+  cancelLabel?: string;
   danger?: boolean;
   loading?: boolean;
   onConfirm: () => void;
@@ -27,7 +29,7 @@ export function ConfirmDialog({ open = true, title, eyebrow, body, confirmLabel,
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Hủy
+            {cancelLabel ?? "Hủy"}
           </Button>
           <Button variant={danger ? "danger" : "dark"} fill={danger} loading={loading} onClick={onConfirm}>
             {confirmLabel}

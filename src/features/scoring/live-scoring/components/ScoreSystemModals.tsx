@@ -14,10 +14,10 @@ import { useLive } from "../store";
 import { CornerCard } from "./CornerCard";
 
 // Popup của bàn điều khiển, luồng thao tác theo màn score-system của MMA (ControlPanel, RoundEndTab, JudgeScoresPopup,
-// ScoreEditPopup, EndMatchPopup); chữ tiếng Việt.
+// ScoreEditPopup, EndMatchPopup); nhãn nút, tiêu đề tiếng Anh như MMA, câu giải thích, toast, lỗi tiếng Việt.
 
 /** Tên cách kết thúc sớm được giám định ghi trên phiếu. */
-export const FINISH_LABEL: Record<Stats["fin"], string> = { "": "", KO: "KO", TKO: "TKO", SUB: "Khuất phục" };
+export const FINISH_LABEL: Record<Stats["fin"], string> = { "": "", KO: "KO", TKO: "TKO", SUB: "SUB" };
 
 /** Nhãn hiệp trên bảng chốt điểm và các popup: R1, R2…, hiệp phụ "OT". */
 export const roundName = (key: string) => (key === "OT" ? "OT" : `R${key}`);
@@ -43,9 +43,9 @@ export function useOvertime(matchId: string | null) {
   const modal = verdict && ask && (
     <ConfirmDialog
       onClose={cancel}
-      eyebrow="Trận chưa đủ điều kiện hòa"
-      title="Vẫn tạo hiệp phụ?"
-      confirmLabel="Tạo hiệp phụ"
+      eyebrow="Match not eligible for a draw"
+      title="Create overtime (OT) anyway?"
+      confirmLabel="Create OT anyway" cancelLabel="Cancel"
       loading={busy}
       onConfirm={() => void send(ask.matchId, true)}
       body={[`Kết quả hiện tại: ${VERDICT_LABEL[verdict.verdict]} (Đỏ ${verdict.redVotes} · Xanh ${verdict.blueVotes} · Hòa ${verdict.drawVotes}).`]}
@@ -63,9 +63,9 @@ export function ResetAllModal({ matchId, onClose }: { matchId: string; onClose: 
     <ConfirmDialog
       danger
       onClose={onClose}
-      eyebrow="Trận đang điều khiển"
-      title="Đặt lại toàn bộ trận đấu?"
-      confirmLabel="Đặt lại"
+      eyebrow="Current match"
+      title="Reset the entire match?"
+      confirmLabel="Reset" cancelLabel="Cancel"
       onConfirm={reset}
       body={[
         "Đồng hồ về hiệp 1, xóa tất cả điểm chấm và đặt thời gian y tế về 180 giây. Không thể hoàn tác.",
@@ -85,9 +85,9 @@ export function LeaveMatModal({ matchId, onClose }: { matchId: string; onClose: 
   return (
     <ConfirmDialog
       onClose={onClose}
-      eyebrow="Trận đang điều khiển"
-      title="Rời sàn để chấm sàn khác?"
-      confirmLabel="Rời sàn"
+      eyebrow="Current match"
+      title="Leave this mat to score another one?"
+      confirmLabel="LEAVE MAT" cancelLabel="Cancel"
       loading={leave.isPending}
       // mutateAsync: venue phát state không còn trận có thể tới trước trả lời HTTP và gỡ hộp này; promise vẫn chạy tiếp
       // nên bàn luôn về màn Chọn sàn. Lỗi đã được useApiMutation báo bằng toast.
@@ -109,9 +109,9 @@ function sheetNote(x: JudgeScore): { text: string; warn: boolean } {
     return why ? [`${CORNER_SHORT[k]} 0 điểm: ${why}`] : [];
   });
   if (penalties.length) return { text: penalties.join(" · "), warn: true };
-  if (x.red.fin) return { text: `Đỏ ${FINISH_LABEL[x.red.fin]}`, warn: false };
-  if (x.blue.fin) return { text: `Xanh ${FINISH_LABEL[x.blue.fin]}`, warn: false };
-  return { text: "Chính thức", warn: false };
+  if (x.red.fin) return { text: `RED ${FINISH_LABEL[x.red.fin]}`, warn: false };
+  if (x.blue.fin) return { text: `BLUE ${FINISH_LABEL[x.blue.fin]}`, warn: false };
+  return { text: "OFFICIAL", warn: false };
 }
 
 /**
@@ -141,43 +141,43 @@ export function JudgeScoresModal({ matchId, round, onClose }: { matchId: string;
       onClose={onClose}
       size="md"
       eyebrow={name}
-      title="Xem điểm giám định"
+      title="Judge Scores"
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Đóng
+            Close
           </Button>
           {canApprove && (
             <Button variant="ok" fill icon="check" onClick={approve}>
-              Duyệt hiệp
+              Approve Round
             </Button>
           )}
         </>
       }
     >
-      {approved ? <Badge tone="ok">Đã duyệt</Badge> : counted > 0 && <Badge tone="pending">{`${counted} đã gửi · chờ duyệt`}</Badge>}
+      {approved ? <Badge tone="ok">✓ APPROVED</Badge> : counted > 0 && <Badge tone="pending">{`${counted} submitted — waiting approve`}</Badge>}
       <Table className="ss-js">
           <thead>
             <tr>
-              <th scope="col">Giám định</th>
+              <th scope="col">Judge</th>
               <th scope="col" className="c c-red">
-                Điểm đỏ
+                Score RED
               </th>
               <th scope="col" className="c c-blue">
-                Điểm xanh
+                Score BLUE
               </th>
               <th scope="col" className="c">
-                Kỹ thuật đỏ
+                Tech RED
               </th>
               <th scope="col" className="c">
-                Kỹ thuật xanh
+                Tech BLUE
               </th>
               <th scope="col" className="c">
-                Ghi chú
+                Comment
               </th>
               {approved && (
                 <th scope="col" className="c">
-                  Kết quả
+                  Result
                 </th>
               )}
             </tr>
@@ -201,14 +201,14 @@ export function JudgeScoresModal({ matchId, round, onClose }: { matchId: string;
                     <td className="c num">{skipped ? "–" : technical(x.blue)}</td>
                     <td className="c">
                       {skipped ? (
-                        "Chưa gửi"
+                        "Not sent"
                       ) : x.state === "scoring" ? (
-                        <Badge tone="pending">Đang sửa · tính bản hiện tại</Badge>
+                        <Badge tone="pending">Editing · current version counts</Badge>
                       ) : (
                         <Badge tone={note.warn ? "pending" : "ok"}>{note.text}</Badge>
                       )}
                     </td>
-                    {approved && <td className="c"><Badge tone={skipped ? "neutral" : "ok"}>{skipped ? "Bỏ qua" : "Được tính"}</Badge></td>}
+                    {approved && <td className="c"><Badge tone={skipped ? "neutral" : "ok"}>{skipped ? "skipped" : "✓ counted"}</Badge></td>}
                   </tr>
                 );
               })
@@ -217,7 +217,7 @@ export function JudgeScoresModal({ matchId, round, onClose }: { matchId: string;
       </Table>
       {approved && (
         <p className="ss-note">
-          {[`Được tính: ${count("approved")} giám định`, count("skipped") > 0 && `Bỏ qua: ${count("skipped")}`, round !== "OT" && !l.ot && `Hiệp kế: ${roundName(String(l.round))}`]
+          {[`Approved: ${count("approved")} judges`, count("skipped") > 0 && `Skipped: ${count("skipped")}`, round !== "OT" && !l.ot && `Next round: ${roundName(String(l.round))}`]
             .filter(Boolean)
             .join(" · ")}
         </p>
@@ -255,24 +255,24 @@ export function ScoreEditModal({ matchId, round, pos, onClose }: { matchId: stri
       open
       onClose={onClose}
       size="sm"
-      eyebrow={`${roundName(round)} · Giám định ${pos}`}
-      title="Sửa điểm thắng"
+      eyebrow={`${roundName(round)} · ${pos}`}
+      title="Edit Score"
       actions={
         <>
           <Button variant="ghost" disabled={busy} onClick={onClose}>
-            Hủy
+            Cancel
           </Button>
           <Button variant="primary" disabled={!ok || !changed} loading={busy} onClick={save}>
-            Lưu
+            Confirm
           </Button>
         </>
       }
     >
       <FormGrid>
-        <Field label="Điểm thắng góc đỏ" error={invalidRed ? error : undefined}>
+        <Field label="Red Winning Score" error={invalidRed ? error : undefined}>
           <Input inputMode="numeric" value={red} invalid={invalidRed} disabled={busy} onChange={(e) => setRed(e.target.value)} />
         </Field>
-        <Field label="Điểm thắng góc xanh" error={invalidBlue ? error : undefined}>
+        <Field label="Blue Winning Score" error={invalidBlue ? error : undefined}>
           <Input inputMode="numeric" value={blue} invalid={invalidBlue} disabled={busy} onChange={(e) => setBlue(e.target.value)} />
         </Field>
       </FormGrid>
@@ -283,12 +283,12 @@ export function ScoreEditModal({ matchId, round, pos, onClose }: { matchId: stri
 
 // Cách thắng writer nhận (FinishMatchDto của scoring); MMA có thêm Hòa, NC, DQ… nhưng cloud chưa nhận.
 const RESULT_TYPES = [
-  { value: "", label: "Chọn cách thắng…" },
+  { value: "", label: "Select result type..." },
   { value: "KO", label: "KO" },
   { value: "TKO", label: "TKO" },
-  { value: "SUBMISSION", label: "Khuất phục (Submission)" },
-  { value: "DECISION", label: "Thắng điểm (Decision)" },
-  { value: "WALKOVER", label: "Thắng do đối thủ vắng" },
+  { value: "SUBMISSION", label: "Submission" },
+  { value: "DECISION", label: "Decision" },
+  { value: "WALKOVER", label: "Walkover (W.O)" },
 ];
 // Mô tả cách thắng tối đa như ô nhập của MMA.
 const DESCRIPTION_MAX = 500;
@@ -319,7 +319,7 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
   const [desc, setDesc] = useState("");
   const [busy, setBusy] = useState(false);
   if (!m || core.gate.error) return (
-    <Modal open onClose={onClose} title="Kết thúc trận đấu">
+    <Modal open onClose={onClose} title="End Match">
       {core.gate.error ? <ErrorState what="trận đấu" onRetry={core.gate.retry} /> : <LoadingState label="Đang tải trận đấu…" />}
     </Modal>
   );
@@ -364,8 +364,8 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
     <Modal
       open
       onClose={onClose}
-      eyebrow={`Trận ${core.bout}`}
-      title={step === 0 ? "Kết thúc trận đấu" : "Xác nhận kết thúc"}
+      eyebrow={`Match ${core.bout}`}
+      title={step === 0 ? "End Match" : "Confirm End"}
       footerStart={
         step === 1 ? (
           <Button
@@ -377,11 +377,11 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
               setStep(0);
             }}
           >
-            Quay lại
+            Back
           </Button>
         ) : (
           <Button variant="ghost" onClick={onClose}>
-            Hủy
+            Cancel
           </Button>
         )
       }
@@ -395,11 +395,11 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
               setStep(1);
             }}
           >
-            Tiếp tục <Icon name="chevron" />
+            Continue <Icon name="chevron" />
           </Button>
         ) : (
           <Button variant="danger" fill loading={end.isPending || busy} onClick={confirm}>
-            Xác nhận & Kết thúc
+            Confirm & End
           </Button>
         )
       }
@@ -407,34 +407,34 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
       {step === 0 && (
         <>
           <FormGrid>
-            <Field label="Góc thắng" required full>
+            <Field label="Winning Corner" required full>
               <Select
                 className={cn(win && `ss-win-${win.toLowerCase()}`)}
                 value={win}
                 onChange={(e) => setWin(e.target.value as "RED" | "BLUE" | "")}
                 options={[
-                  { value: "", label: "Chọn góc thắng…" },
-                  { value: "RED", label: `Góc đỏ thắng — ${m.red.name}` },
-                  { value: "BLUE", label: `Góc xanh thắng — ${m.blue.name}` },
+                  { value: "", label: "Select winning corner..." },
+                  { value: "RED", label: `Red wins — ${m.red.name}` },
+                  { value: "BLUE", label: `Blue wins — ${m.blue.name}` },
                 ]}
               />
             </Field>
-            <Field label="Cách thắng" required full>
+            <Field label="Result Type" required full>
               <Select value={type} onChange={(e) => setType(e.target.value)} options={RESULT_TYPES} />
             </Field>
-            <Field label="Hiệp kết thúc">
+            <Field label="Finish Round">
               <Input readOnly value={String(round)} />
             </Field>
-            <Field label="Thời điểm kết thúc">
+            <Field label="Finish Time">
               <Input readOnly value={time} />
             </Field>
-            <Field label="Mô tả cách thắng" full>
-              <Input value={desc} maxLength={DESCRIPTION_MAX} placeholder="VD: Siết cổ từ phía sau…" onChange={(e) => setDesc(e.target.value)} />
+            <Field label="Win Method Description" full>
+              <Input value={desc} maxLength={DESCRIPTION_MAX} placeholder="e.g. Rear naked choke…" onChange={(e) => setDesc(e.target.value)} />
             </Field>
           </FormGrid>
           {running ? (
             <Alert tone="warn" icon={null}>
-              Đồng hồ còn chạy. Chờ đồng hồ dừng (hoặc bấm Tạm dừng) để chốt thời điểm kết thúc.
+              Đồng hồ còn chạy. Chờ đồng hồ dừng (hoặc bấm pause) để chốt thời điểm kết thúc.
             </Alert>
           ) : (
             missing.length > 0 && (
@@ -451,9 +451,9 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
             {CORNERS.map((corner) => <CornerCard key={corner} corner={corner} name={m[corner].name} />)}
           </div>
           <p className={cn("ss-endw", win === "RED" ? "is-red" : "is-blue")}>
-            {win === "RED" ? `GÓC ĐỎ THẮNG: ${m.red.name}` : `GÓC XANH THẮNG: ${m.blue.name}`}
+            {win === "RED" ? `RED WINS: ${m.red.name}` : `BLUE WINS: ${m.blue.name}`}
           </p>
-          <p className="ss-endd">{[typeLabel, `Hiệp ${round}`, time, desc.trim()].filter(Boolean).join(" · ")}</p>
+          <p className="ss-endd">{[typeLabel, `Round ${round}`, time, desc.trim()].filter(Boolean).join(" · ")}</p>
           {next.isError ? (
             <ErrorState what="trận kế tiếp" onRetry={() => void next.refetch()} />
           ) : next.isPending ? (
@@ -483,7 +483,7 @@ export function WalkoverModal({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   if (!m || gate.error) return (
-    <Modal open onClose={onClose} title="Xem kết quả trận">
+    <Modal open onClose={onClose} title="Match Result">
       {gate.error ? <ErrorState what="trận đấu" onRetry={gate.retry} /> : <LoadingState label="Đang tải trận đấu…" />}
     </Modal>
   );
@@ -497,20 +497,20 @@ export function WalkoverModal({ onClose }: { onClose: () => void }) {
     <Modal
       open
       onClose={onClose}
-      eyebrow={`Trận #${m.bout}`}
-      title="Xem kết quả xử thắng do đối thủ vắng"
+      eyebrow={`Match #${m.bout}`}
+      title="Match decided by W.O"
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Đóng
+            Close
           </Button>
           <Button variant="primary" onClick={goNext}>
-            Chuyển trận kế
+            Next Match
           </Button>
         </>
       }
     >
-      <p>{`${winner}${m.winMethod ? ` — ${m.winMethod}` : ""}. Kết quả đã được ghi nhận, bấm “Chuyển trận kế” để sang trận tiếp theo.`}</p>
+      <p>{`${winner}${m.winMethod ? ` — ${m.winMethod}` : ""}. Kết quả đã được ghi nhận, bấm “Next Match” để sang trận tiếp theo.`}</p>
     </Modal>
   );
 }
