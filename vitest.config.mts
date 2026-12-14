@@ -14,9 +14,10 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "text"],
-      // Phạm vi đo: logic dùng chung (lib, gồm cả tầng HTTP), store toàn cục, component dùng chung và các feature có test
-      // (model thuần, màn có tương tác). Không đo trang, CSS, mock lớn.
+      // Phạm vi đo: tầng API (gọi BE, đổi dữ liệu), logic dùng chung (lib, gồm cả tầng HTTP), store toàn cục, component
+      // dùng chung và các feature có test (model thuần, màn có tương tác). Không đo trang, CSS, mock lớn.
       include: [
+        "src/api/**/*.ts",
         "src/lib/**",
         "src/store/**",
         "src/components/ui/**",

@@ -2,7 +2,8 @@ import "server-only";
 import { dehydrate, QueryClient, type DehydratedState } from "@tanstack/react-query";
 import { toCategorySummary, type ICategoryResponse } from "@/api/competition/categories";
 import { toEventSummary, type IEventResponse } from "@/api/competition/events";
-import type { IPublicScheduleResponse, PublicResults } from "@/api/competition/public";
+import { toPublicResults, type IPublicScheduleResponse } from "@/api/competition/public";
+import { toResults, type IResultsResponse } from "@/api/competition/results";
 import { getJson } from "./public-events";
 
 /** Dữ liệu công khai đổi theo từng giây trận đấu; khớp cache nginx 5 s của BE. */
@@ -38,14 +39,16 @@ export async function prefetchPublicPage(page: Page, eventIdParam: string | null
   if (!eventId) return dehydrate(qc);
 
   const base = `/public/events/${eventId}`;
-  // /lich-thi-dau (màn Viewer) chỉ cần cây lịch; hạng mục chỉ trang bảng đấu dùng.
+  // /lich-thi-dau (màn Viewer) chỉ cần cây lịch; hạng mục cho bảng đấu và để ghép trang kết quả.
   const [schedule, categories, results] = await Promise.all([
     page === "lich" ? getJson<IPublicScheduleResponse>(`${base}/schedule`, LIVE_REVALIDATE_SECONDS) : null,
-    page === "bd" ? getJson<ICategoryResponse[]>(`${base}/categories`, LIVE_REVALIDATE_SECONDS) : null,
-    page === "kq" ? getJson<PublicResults>(`${base}/results`, LIVE_REVALIDATE_SECONDS) : null,
+    page !== "lich" ? getJson<ICategoryResponse[]>(`${base}/categories`, LIVE_REVALIDATE_SECONDS) : null,
+    page === "kq" ? getJson<IResultsResponse>(`${base}/results`, LIVE_REVALIDATE_SECONDS) : null,
   ]);
   if (schedule) qc.setQueryData(["public", "schedule", eventId], schedule);
-  if (categories) qc.setQueryData(["public", "categories", eventId], categories.map(toCategorySummary));
-  if (results) qc.setQueryData(["public", "results", eventId], results);
+  const cats = categories?.map(toCategorySummary);
+  if (cats && page === "bd") qc.setQueryData(["public", "categories", eventId], cats);
+  // Cùng dạng getPublicResults ở client: hạng mục + bục trao giải của BE ghép lại.
+  if (cats && results) qc.setQueryData(["public", "results", eventId], toPublicResults(cats, toResults(results)));
   return dehydrate(qc);
 }

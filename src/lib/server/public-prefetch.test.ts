@@ -17,9 +17,14 @@ describe("prefetchPublicPage", () => {
     expect((await prefetchPublicPage("kq", null)).queries).toEqual([]);
   });
 
-  it("seeds events and the first event's results for /ket-qua", async () => {
-    getJson.mockImplementation(async (path = "") => (path === "/public/events" ? [event] : path.endsWith("/results") ? { headlines: [] } : null));
-    expect(keys(await prefetchPublicPage("kq", null))).toEqual(["public/events", "public/results/7"]);
+  it("seeds events and the first event's results for /ket-qua, shaped like the client query", async () => {
+    const results = { category_count: 0, podiums: [], tally: [], unsupported: [], walkovers: [] };
+    getJson.mockImplementation(async (path = "") =>
+      path === "/public/events" ? [event] : path.endsWith("/results") ? results : path.endsWith("/categories") ? [] : null,
+    );
+    const state = await prefetchPublicPage("kq", null);
+    expect(keys(state)).toEqual(["public/events", "public/results/7"]);
+    expect(state.queries.find((q) => q.queryKey[1] === "results")?.state.data).toMatchObject({ groups: [], headlines: [], tally: [] });
   });
 
   it("seeds the named event and its schedule tree (only) for /lich-thi-dau", async () => {

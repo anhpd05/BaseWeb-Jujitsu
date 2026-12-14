@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, Button, Card, EmptyState, ErrorState, FilterBar, FilterItem, LoadingState, PageHeader, Select, SignatureBand, Tabs } from "@/components/ui";
 import { useToast } from "@/store/toast";
+import { MedalAdjustDialog } from "@/features/competition/brackets";
 import { useCategories, useDisciplines } from "@/features/competition/categories";
 import { EventBoundary, EventStatusBadge, useCurrentEvent } from "@/features/competition/events";
 import { genderLabel } from "@/lib/format";
@@ -28,6 +29,7 @@ export function ResultsView() {
   const catsQ = useCategories(eventId);
   const [tab, setTab] = useState<Tab>("podium");
   const [f, setF] = useState(NO_FILTER);
+  const [medalFor, setMedalFor] = useState<string | null>(null);
 
   const r = resultsQ.data;
   const discs = discsQ.data ?? [];
@@ -94,10 +96,9 @@ export function ResultsView() {
           ["Huy chương đồng", sum("bronze"), "ink"],
         ]}
       />
-      {/* Chưa có điều chỉnh huy chương ở BE nên chỉ báo, không có nút sửa. */}
       {r.walkovers.length > 0 && (
         <Alert tone="warn">
-          <b>Kiểm tra huy chương ở các nội dung có trận xử thắng do bỏ cuộc hoặc rớt cân.</b>
+          <b>Kiểm tra huy chương ở các nội dung có trận xử thắng do bỏ cuộc hoặc rớt cân</b> (nút “Điều chỉnh HC” ở tab Bục trao giải).
           <div className="rs-wo">{r.walkovers.map((w) => `${w.category} · ${w.count} trận xử thắng`).join(" · ")}</div>
         </Alert>
       )}
@@ -164,7 +165,8 @@ export function ResultsView() {
         </Card>
       )}
 
-      {tab === "podium" && r.podiums.length > 0 && <ResultsPodiumTab groups={groups} walkovers={woByCat} />}
+      {tab === "podium" && r.podiums.length > 0 && <ResultsPodiumTab groups={groups} walkovers={woByCat} onAdjust={setMedalFor} />}
+      {medalFor && <MedalAdjustDialog categoryId={medalFor} onClose={() => setMedalFor(null)} />}
       {tab === "detail" && !noPodiums && <ResultsDetailTab groups={groups} unsupported={r.unsupported} />}
       {tab === "overall" && <ResultsTallyTab tally={tally} />}
     </>

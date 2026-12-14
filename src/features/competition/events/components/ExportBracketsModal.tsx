@@ -39,7 +39,7 @@ export function ExportBracketsModal({ event: e, onClose }: { event: EventSummary
             disabled={catsQ.isError || !catsQ.data || !selected.size}
             loading={exp.isPending}
             loadingText="Đang tạo file…"
-            onClick={() => exp.mutate({ eventId: e.id, categoryIds: [...selected] }, { onSuccess: onClose })}
+            onClick={() => exp.mutate({ eventId: e.id, categories: cats.filter((c) => selected.has(c.id)) }, { onSuccess: onClose })}
           >
             Xuất file Excel
           </Button>

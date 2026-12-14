@@ -1,9 +1,10 @@
 // competition · dữ liệu công khai cho khán giả (lịch, sơ đồ, kết quả). Không cần đăng nhập; nginx cache 5 s
 // các GET này (báo cáo kiến trúc, mục 3.1, 4.8), nên kết quả công khai có thể trễ tối đa ≈ 6 s.
 import { ApiError, competition } from "@/lib/http";
-import type { BracketDTO } from "./brackets";
+import { toBracket, type BracketDTO, type IBracketResponse } from "./brackets";
 import { toCategorySummary, type CategorySummary, type ICategoryResponse } from "./categories";
 import { toEventSummary, type EventSummary, type IEventResponse } from "./events";
+import { toResults, type IResultsResponse, type Medalist, type Results } from "./results";
 
 export type PublicEvent = {
   id: string;
@@ -132,8 +133,53 @@ export const listPublicCategories = (eventId: string): Promise<CategorySummary[]
     .get<ICategoryResponse[]>(`/public/events/${eventId}/categories`, undefined, pub)
     .then((categories) => categories.map(toCategorySummary));
 
-/** null unless the bracket is published. */
-export const getPublicBracket = (categoryId: string) => competition.get<BracketDTO | null>(`/public/categories/${categoryId}/bracket`, undefined, pub);
+/** null unless the bracket is published (BE trả thân rỗng, axios đưa ra chuỗi rỗng); hạng mục không có thì 404. */
+export async function getPublicBracket(categoryId: string): Promise<BracketDTO | null> {
+  const b = await competition.get<IBracketResponse | "">(`/public/categories/${categoryId}/bracket`, undefined, pub);
+  return b ? toBracket(b) : null;
+}
 
-/** Every category (with or without medals) grouped by discipline · gender · age, plus the medal table. */
-export const getPublicResults = (eventId: string) => competition.get<PublicResults>(`/public/events/${eventId}/results`, undefined, pub);
+const genderWord = (g: CategorySummary["gender"]) => (g === "M" ? "Nam" : g === "F" ? "Nữ" : "Hỗn hợp");
+const toPublicMedalist = (m: Medalist): PublicMedalist => ({ name: m.name, unit: m.unit, year: m.year });
+
+// Ghép hạng mục công khai với bục trao giải của BE thành dữ liệu trang Kết quả: mọi hạng mục (có hay chưa có huy
+// chương) theo nhóm loại hình · giới tính · lứa tuổi, tổng sắp đã xếp hạng và dòng tin HCV mới.
+export function toPublicResults(categories: CategorySummary[], results: Results): PublicResults {
+  const podiums = new Map(results.podiums.map((p) => [p.categoryId, p]));
+  const groups = new Map<string, PublicCategoryResult[]>();
+  for (const c of categories) {
+    const p = podiums.get(c.id);
+    const title = `${c.disciplineName} · ${genderWord(c.gender)} · ${c.ageGroup}`;
+    groups.set(title, [
+      ...(groups.get(title) ?? []),
+      {
+        categoryId: c.id,
+        name: c.name,
+        kg: c.kg,
+        hasResult: !!p,
+        unsupported: c.type === "TEAM",
+        gold: p?.gold ? [toPublicMedalist(p.gold)] : [],
+        silver: p?.silver ? [toPublicMedalist(p.silver)] : [],
+        bronze: p ? p.bronze.map(toPublicMedalist) : [],
+      },
+    ]);
+  }
+  return {
+    groups: [...groups].map(([title, list]) => ({ title, categories: list })),
+    medalCount: results.podiums.reduce((n, p) => n + Number(!!p.gold) + Number(!!p.silver) + p.bronze.length, 0),
+    finished: results.podiums.length,
+    categoryCount: categories.length,
+    // BE đã xếp tổng sắp (vàng → bạc → đồng); hạng là vị trí trong mảng.
+    tally: results.tally.map(({ unitId: _unitId, ...t }, i) => ({ rank: i + 1, ...t })),
+    headlines: results.podiums.flatMap((p) => (p.gold ? [`HCV ${p.name}: ${p.gold.name} (${p.gold.unit})`] : [])),
+  };
+}
+
+/** Every category (with or without medals) grouped by discipline · gender · age, plus the medal table; giải ẩn thì 404. */
+export async function getPublicResults(eventId: string): Promise<PublicResults> {
+  const [categories, results] = await Promise.all([
+    listPublicCategories(eventId),
+    competition.get<IResultsResponse>(`/public/events/${eventId}/results`, undefined, pub).then(toResults),
+  ]);
+  return toPublicResults(categories, results);
+}

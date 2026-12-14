@@ -7,7 +7,12 @@ import * as api from "@/api/competition/brackets";
 export const bracketKeys = {
   one: (categoryId: string) => ["brackets", categoryId] as const,
   setup: (categoryId: string) => ["brackets", categoryId, "setup"] as const,
+  medals: (categoryId: string) => ["brackets", categoryId, "medals"] as const,
 };
+
+// Điều chỉnh huy chương đã lưu của hạng mục, để mở form với giá trị cũ.
+export const useMedalAdjustments = (categoryId: string) =>
+  useQuery({ queryKey: bracketKeys.medals(categoryId), queryFn: () => api.getMedalAdjustments(categoryId), enabled: !!categoryId });
 
 export const useBracket = (categoryId: string | undefined) =>
   useQuery({ queryKey: bracketKeys.one(categoryId ?? ""), queryFn: () => api.getBracket(categoryId!), enabled: !!categoryId });
