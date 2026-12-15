@@ -5,7 +5,7 @@ import { Button } from "./Button";
 import { Modal } from "./Modal";
 
 /** Yes/no dialog. `danger` makes the confirm button solid red; `cancelLabel` defaults to "Hủy". */
-export function ConfirmDialog({ open = true, title, eyebrow, body, confirmLabel, cancelLabel, danger, loading, onConfirm, onClose }: {
+export function ConfirmDialog({ open = true, title, eyebrow, body, confirmLabel, cancelLabel, closeLabel, danger, loading, onConfirm, onClose }: {
   open?: boolean;
   title: ReactNode;
   eyebrow?: ReactNode;
@@ -14,6 +14,8 @@ export function ConfirmDialog({ open = true, title, eyebrow, body, confirmLabel,
   confirmLabel: string;
   /** Cancel button text, default "Hủy" (English screens pass "Cancel"). */
   cancelLabel?: string;
+  /** Accessible name of the ✕ button, default "Đóng" as in Modal. */
+  closeLabel?: string;
   danger?: boolean;
   loading?: boolean;
   onConfirm: () => void;
@@ -23,6 +25,7 @@ export function ConfirmDialog({ open = true, title, eyebrow, body, confirmLabel,
     <Modal
       open={open}
       onClose={onClose}
+      closeLabel={closeLabel}
       eyebrow={eyebrow}
       title={title}
       size="sm"

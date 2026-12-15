@@ -27,6 +27,7 @@ export function useSubClockDialogs(l: LiveState, now: number) {
         <Modal
           open
           onClose={() => setBreakOpen(false)}
+          closeLabel="Close"
           size="sm"
           title="Break Control"
           eyebrow="Break"
@@ -57,6 +58,7 @@ export function useSubClockDialogs(l: LiveState, now: number) {
         <Modal
           open
           onClose={() => setTakedownOpen(false)}
+          closeLabel="Close"
           size="sm"
           title="Takedown Control"
           eyebrow="20s"

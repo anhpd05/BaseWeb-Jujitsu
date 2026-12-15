@@ -246,7 +246,7 @@ export function JudgeBoardView() {
         eyebrow={`JUDGE ${J.pos.slice(1)} · ${c.l.ot ? "OT" : `ROUND ${c.l.round}`}`}
         title="Send this round's score?"
         body={[...CORNERS.map(line), "Sau khi gửi, điểm bị khóa. Muốn sửa thì bấm RESET trước khi trọng tài chính duyệt."]}
-        confirmLabel="SEND" cancelLabel="CANCEL"
+        confirmLabel="SEND" cancelLabel="CANCEL" closeLabel="Close"
         onClose={() => setAsking(false)}
         onConfirm={() => {
           setAsking(false);

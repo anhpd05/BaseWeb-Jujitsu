@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { useToast } from "@/store/toast";
 import { useEndMatch, useLeaveMatch, useNextInQueue, useLiveCore } from "../hooks";
-import { CORNERS, CORNER_SHORT, countsOnApprove, JUDGE_POSITIONS, judgePoints, mainRemaining, mmss, scoringKey, technical, zeroReason, type JudgePos, type JudgeScore, type Stats } from "../model";
+import { CORNERS, countsOnApprove, finishRound, JUDGE_POSITIONS, judgePoints, mainRemaining, mmss, scoringKey, sheetNote, technical, type JudgePos, type JudgeScore, type Stats } from "../model";
 import { roundControls, type OtVerdict } from "../round-controls";
 import { nowMs } from "../socket";
 import { useLive } from "../store";
@@ -43,6 +43,7 @@ export function useOvertime(matchId: string | null) {
   const modal = verdict && ask && (
     <ConfirmDialog
       onClose={cancel}
+      closeLabel="Close"
       eyebrow="Match not eligible for a draw"
       title="Create overtime (OT) anyway?"
       confirmLabel="Create OT anyway" cancelLabel="Cancel"
@@ -63,6 +64,7 @@ export function ResetAllModal({ matchId, onClose }: { matchId: string; onClose: 
     <ConfirmDialog
       danger
       onClose={onClose}
+      closeLabel="Close"
       eyebrow="Current match"
       title="Reset the entire match?"
       confirmLabel="Reset" cancelLabel="Cancel"
@@ -85,6 +87,7 @@ export function LeaveMatModal({ matchId, onClose }: { matchId: string; onClose: 
   return (
     <ConfirmDialog
       onClose={onClose}
+      closeLabel="Close"
       eyebrow="Current match"
       title="Leave this mat to score another one?"
       confirmLabel="LEAVE MAT" cancelLabel="Cancel"
@@ -99,19 +102,6 @@ export function LeaveMatModal({ matchId, onClose }: { matchId: string; onClose: 
       ]}
     />
   );
-}
-
-// Ghi chú của phiếu như cột Comment của MMA: điểm một góc về 0 vì phạt (ra biên 3 lần, trừ điểm 2 lần), kết thúc sớm
-// nếu giám định đánh dấu, còn lại là phiếu chính thức. `warn`: tô vàng như ô DQ của MMA.
-function sheetNote(x: JudgeScore): { text: string; warn: boolean } {
-  const penalties = CORNERS.flatMap((k) => {
-    const why = zeroReason(x[k]);
-    return why ? [`${CORNER_SHORT[k]} 0 điểm: ${why}`] : [];
-  });
-  if (penalties.length) return { text: penalties.join(" · "), warn: true };
-  if (x.red.fin) return { text: `RED ${FINISH_LABEL[x.red.fin]}`, warn: false };
-  if (x.blue.fin) return { text: `BLUE ${FINISH_LABEL[x.blue.fin]}`, warn: false };
-  return { text: "OFFICIAL", warn: false };
 }
 
 /**
@@ -139,6 +129,7 @@ export function JudgeScoresModal({ matchId, round, onClose }: { matchId: string;
     <Modal
       open
       onClose={onClose}
+      closeLabel="Close"
       size="md"
       eyebrow={name}
       title="Judge Scores"
@@ -254,6 +245,7 @@ export function ScoreEditModal({ matchId, round, pos, onClose }: { matchId: stri
     <Modal
       open
       onClose={onClose}
+      closeLabel="Close"
       size="sm"
       eyebrow={`${roundName(round)} · ${pos}`}
       title="Edit Score"
@@ -312,14 +304,14 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
   const [win, setWin] = useState<"RED" | "BLUE" | "">("");
   const [type, setType] = useState("");
   const running = l.status === "RUNNING";
-  // Bước 1 đọc thẳng đồng hồ; sang bước xác nhận thì chốt lại, đồng hồ đổi sau đó không đổi số đã soát.
+  // Bước 1 đọc thẳng đồng hồ và các hiệp đã duyệt; sang bước xác nhận thì chốt lại, đồng hồ đổi sau đó không đổi số đã soát.
   const [fixed, setFixed] = useState<{ round: number; time: string } | null>(null);
-  const round = fixed?.round ?? l.timerRound ?? l.round;
+  const round = fixed?.round ?? finishRound(l);
   const time = fixed?.time ?? mmss(Math.floor(l.base - mainRemaining(l, nowMs())));
   const [desc, setDesc] = useState("");
   const [busy, setBusy] = useState(false);
   if (!m || core.gate.error) return (
-    <Modal open onClose={onClose} title="End Match">
+    <Modal open onClose={onClose} closeLabel="Close" title="End Match">
       {core.gate.error ? <ErrorState what="trận đấu" onRetry={core.gate.retry} /> : <LoadingState label="Đang tải trận đấu…" />}
     </Modal>
   );
@@ -364,6 +356,7 @@ export function EndMatchModal({ matchId, onClose }: { matchId: string; onClose: 
     <Modal
       open
       onClose={onClose}
+      closeLabel="Close"
       eyebrow={`Match ${core.bout}`}
       title={step === 0 ? "End Match" : "Confirm End"}
       footerStart={
@@ -483,7 +476,7 @@ export function WalkoverModal({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   if (!m || gate.error) return (
-    <Modal open onClose={onClose} title="Match Result">
+    <Modal open onClose={onClose} closeLabel="Close" title="Match Result">
       {gate.error ? <ErrorState what="trận đấu" onRetry={gate.retry} /> : <LoadingState label="Đang tải trận đấu…" />}
     </Modal>
   );
@@ -497,6 +490,7 @@ export function WalkoverModal({ onClose }: { onClose: () => void }) {
     <Modal
       open
       onClose={onClose}
+      closeLabel="Close"
       eyebrow={`Match #${m.bout}`}
       title="Match decided by W.O"
       actions={

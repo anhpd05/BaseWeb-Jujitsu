@@ -132,9 +132,12 @@ export function ScoreSystemView() {
   const pendingTotal = rounds.reduce((n, rn) => n + JUDGE_POSITIONS.filter((j) => l.rounds[rn][j]?.state === "sent").length, 0);
   const seated = l.judges.filter((j) => j.name);
   const ended = !!l.ended;
-  // Số hiệp trên bàn và chữ tiếng Anh của nó (roundLabel của hooks dùng chung với màn chiếu nên giữ tiếng Việt)
-  const roundNo = l.ot ? "OT" : String(l.timerRound ?? l.round);
+  // Hiệp trên bàn (Round: N, dòng Status) là hiệp đang chấm, cùng số với bảng giám định và Giám sát: sau khi duyệt
+  // hiệp thì sang hiệp kế ngay dù đồng hồ chưa chạy. Ô xem trước Scoreboard 3 là đồng hồ nên theo hiệp của đồng hồ như
+  // màn chiếu. roundLabel của hooks dùng chung với màn chiếu nên giữ tiếng Việt, ở đây dựng chữ tiếng Anh riêng.
+  const roundNo = c.scoringKey;
   const roundEn = l.ot ? "OT" : `Round ${roundNo}`;
+  const clockRoundEn = l.ot ? "OT" : `Round ${l.timerRound ?? l.round}`;
   // Đã ghi kết quả (venue) mà chưa sang trận kế (mất nối giữa hai lệnh, hoặc ack ghi kết quả bị mất): bấm lại để thử
   // riêng next_match, không gửi lại kết quả.
   const goNext = async () => {
@@ -338,7 +341,7 @@ export function ScoreSystemView() {
             {prevTab === "display3" ? (
               <div className="ss-board-clock">
                 <b className={cn(c.low && "is-low")}>{c.clock}</b>
-                <span>{roundEn}</span>
+                <span>{clockRoundEn}</span>
               </div>
             ) : (
               <div className="sb-stage ss-stage">{prevTab === "display1" ? <Scoreboard1 c={c} /> : <Scoreboard2 c={c} />}</div>
@@ -625,6 +628,7 @@ export function ScoreSystemView() {
           title="Remove judge from this match?"
           confirmLabel="Remove Judge"
           cancelLabel="Cancel"
+          closeLabel="Close"
           body={["Máy của giám định bị ngắt khỏi ghế ngay. Phiếu đã duyệt được giữ nguyên; người vào thay phải ghép PIN lại."]}
           onClose={close}
           onConfirm={() => {
@@ -639,6 +643,7 @@ export function ScoreSystemView() {
           title={`Go to round ${l.round + 1}?`}
           confirmLabel="Next round"
           cancelLabel="Cancel"
+          closeLabel="Close"
           body={["Đồng hồ về thời lượng hiệp và dừng lại; hiệp mới bắt đầu chưa có điểm. Điểm các hiệp trước được giữ nguyên."]}
           onClose={close}
           onConfirm={() => {

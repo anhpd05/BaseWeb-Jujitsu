@@ -94,7 +94,7 @@ export const NAV: Record<Role, NavGroup[]> = {
   headjudge: [
     {
       group: "Vận hành",
-      items: [item("tournaments", "Chọn sàn", "calendar", "Chọn giải & sàn"), item("scoreSystem", "Bàn điều khiển", "swords"), item("headJudge", "Giám sát", "eye", "Giám sát trọng tài chính")],
+      items: [item("tournaments", "Chọn sàn", "calendar", "Chọn giải & sàn"), item("scoreSystem", "Bàn điều khiển", "swords"), item("headJudge", "Giám sát", "eye", "Head Judge Board")],
     },
     {
       group: "Màn phụ",

@@ -15,6 +15,7 @@ export function JudgePinQrModal({ pin, creating, onNewPin, onClose }: Props) {
     <Modal
       open
       onClose={onClose}
+      closeLabel="Close"
       eyebrow="Judge pairing"
       title="Authentication Web App"
       note="PIN dùng một lần, hết hạn sau 5 phút"

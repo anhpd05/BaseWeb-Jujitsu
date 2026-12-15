@@ -24,7 +24,7 @@ export function TabletView() {
   const left = (k: Corner | "both") => Math.ceil(medicalRemaining(l.med[k], now));
 
   return (
-    <DisplayFrame title="Time Control via Tablet" c={c} tone="ground" aside={<Badge tone={STATUS_BADGE[l.status]}>{c.statusLabel}</Badge>}>
+    <DisplayFrame title="Time Control via Tablet" c={c} tone="ground" lang="en" aside={<Badge tone={STATUS_BADGE[l.status]}>{c.statusLabel}</Badge>}>
       <div className="dsp-tb">
         <div className="dsp-tb-corners">
           {CORNERS.map((k) => (
