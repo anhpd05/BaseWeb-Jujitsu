@@ -2,7 +2,7 @@
 
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingState, PageHeader, Table } from "@/components/ui";
 import { useLiveCore } from "../hooks";
-import { CORNERS, CRITERIA, JUDGE_POSITIONS, judgePoints, technical, type JudgeScore } from "../model";
+import { CORNERS, CRITERIA, JUDGE_POSITIONS, judgePoints, matLabel, technical, type JudgeScore } from "../model";
 import { CornerCard } from "./CornerCard";
 import { FINISH_LABEL } from "./ScoreSystemModals";
 
@@ -56,7 +56,7 @@ export function HeadJudgeView() {
       <PageHeader
         eyebrow="Operations · Head Judge"
         title="Head Judge Board"
-        subtitle={ready ? [c.slot, `Match ${c.bout}`, c.category].filter(Boolean).join(" · ") : "Theo dõi điểm của các giám định theo từng hiệp."}
+        subtitle={ready ? [matLabel(c.slot), `Match ${c.bout}`, c.category].filter(Boolean).join(" · ") : "Theo dõi điểm của các giám định theo từng hiệp."}
         actions={<Button href="/headjudge/scoreSystem" icon="monitor">Score System</Button>}
       />
       {c.gate.error ? (

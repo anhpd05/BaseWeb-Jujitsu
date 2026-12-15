@@ -10,7 +10,7 @@ import { useToast } from "@/store/toast";
 import { clockControls, medical, takedown } from "../clock-controls";
 import { useCreatePin, useLiveCore, useVenueSocket } from "../hooks";
 import { judgeControls } from "../judge-controls";
-import { CORNERS, countsOnApprove, formatScore, JUDGE_POSITIONS, judgePoints, medicalRemaining, type Corner, type JudgePos, type ScoreState } from "../model";
+import { CORNERS, countsOnApprove, formatScore, JUDGE_POSITIONS, judgePoints, matLabel, medicalRemaining, type Corner, type JudgePos, type ScoreState } from "../model";
 import { roundControls } from "../round-controls";
 import { useTimerCues } from "../sounds";
 import { useLive } from "../store";
@@ -659,7 +659,7 @@ export function ScoreSystemView() {
 // Khung toàn màn hình của bàn điều khiển: thanh trên cùng (biểu trưng, tiêu đề Score System, trận, lối sang Head Judge
 // Board / Select Mat)
 function Shell({ c, children }: { c: ReturnType<typeof useLiveCore>; children: ReactNode }) {
-  const where = [c.slot, c.bout && `Match ${c.bout}`, c.match && c.category].filter(Boolean).join(" · ");
+  const where = [matLabel(c.slot), c.bout && `Match ${c.bout}`, c.match && c.category].filter(Boolean).join(" · ");
   return (
     <div className="fs">
       <div className="ss">

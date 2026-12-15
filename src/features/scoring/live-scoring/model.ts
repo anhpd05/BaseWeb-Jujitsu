@@ -212,6 +212,8 @@ export function winningPoints(a: Stats, b: Stats) {
  * chấm (`OUT OF BOUNDARY`, `-1 POINT`) vì nó in ở cột Comment của popup Judge Scores.
  */
 export const zeroReason = (s: Stats) => (s.oob >= 3 ? "3x OUT OF BOUNDARY" : s.minus >= 2 ? "2x -1 POINT" : "");
+/** Tên sàn trên màn điều khiển tiếng Anh (bàn, Giám sát, Tablet): chữ "Sàn" đầu tên sàn của BTC thành "Mat" ("Sàn 2" → "Mat 2"). */
+export const matLabel = (slot: string) => slot.replace(/^Sàn(?=\s|$)/i, "Mat");
 
 /**
  * Ghi chú của phiếu như cột Comment của MMA: góc bị về 0 vì phạt ("RED 0: 3x OUT OF BOUNDARY"), kết thúc sớm nếu giám

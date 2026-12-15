@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { blankStats, finishRound, sheetNote, type Stats } from "./model";
+import { blankStats, finishRound, matLabel, sheetNote, type Stats } from "./model";
+
+describe("matLabel", () => {
+  it("renames the leading Sàn of the organiser's mat name and keeps the rest", () => {
+    expect(matLabel("Sàn 2")).toBe("Mat 2");
+    expect(matLabel("Sàn A - Nhà thi đấu")).toBe("Mat A - Nhà thi đấu");
+    expect(matLabel("Sàng lọc")).toBe("Sàng lọc");
+    expect(matLabel("")).toBe("");
+  });
+});
 
 const stats = (o: Partial<Stats>): Stats => ({ ...blankStats(), ...o });
 
