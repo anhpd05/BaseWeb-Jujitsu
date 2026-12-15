@@ -43,32 +43,45 @@ function useDisplayWaiting(c: IBoutInfo): { text: string; retry?: () => void } |
   return c.match ? null : { text: "Chưa mở trận" };
 }
 
-function ExitButton({ className }: { className?: string }) {
+function ExitButton({ className, label = "Thoát" }: { className?: string; label?: string }) {
   const router = useRouter();
   return (
     <button type="button" className={cn("kbtn is-ghost is-sm", className)} onClick={() => (window.history.length > 1 ? router.back() : router.push("/headjudge/scoreSystem"))}>
-      Thoát
+      {label}
     </button>
   );
 }
 
 /**
+ * Chữ khung theo ngôn ngữ màn: màn chiếu giữ tiếng Việt; màn điều khiển tiếng Anh (Tablet) đổi chữ "Sàn" đầu tên sàn
+ * của BTC thành "Mat" ("Sàn 2" → "Mat 2"), còn lại của tên giữ nguyên.
+ */
+const FRAME_TEXT = {
+  vi: { slot: (s: string) => s, match: "Trận", exit: "Thoát", retry: "Thử lại" },
+  en: { slot: (s: string) => s.replace(/^Sàn(?=\s|$)/i, "Mat"), match: "Match", exit: "Exit", retry: "Retry" },
+} as const;
+
+/**
  * Khung toàn màn hình với thanh tên trận, nút Thoát và trạng thái tải. `ground` dùng nền tablet, mặc định là nền máy chiếu.
+ * `lang="en"` cho màn điều khiển nhãn tiếng Anh (Tablet); câu trạng thái chờ vẫn tiếng Việt.
  */
 export function DisplayFrame({
   title,
   c,
   aside,
   tone = "tv",
+  lang = "vi",
   children,
 }: {
   title: string;
   c: IBoutInfo;
   aside?: ReactNode;
   tone?: "tv" | "ground";
+  lang?: keyof typeof FRAME_TEXT;
   children: ReactNode;
 }) {
-  const where = [c.slot, c.bout && `Trận ${c.bout}`].filter(Boolean).join(" · ");
+  const text = FRAME_TEXT[lang];
+  const where = [text.slot(c.slot), c.bout && `${text.match} ${c.bout}`].filter(Boolean).join(" · ");
   const waiting = useDisplayWaiting(c);
   return (
     <div className="fs">
@@ -84,7 +97,7 @@ export function DisplayFrame({
             <b>{waiting ? title : c.category}</b>
           </div>
           {!waiting && aside && <div className="dsp-aside">{aside}</div>}
-          <ExitButton />
+          <ExitButton label={text.exit} />
         </header>
         {waiting ? (
           <div className="dsp3">
@@ -93,7 +106,7 @@ export function DisplayFrame({
             </div>
             {waiting.retry && (
               <button type="button" className="kbtn is-primary" onClick={waiting.retry}>
-                Thử lại
+                {text.retry}
               </button>
             )}
           </div>

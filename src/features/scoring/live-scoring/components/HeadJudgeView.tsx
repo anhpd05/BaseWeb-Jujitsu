@@ -2,21 +2,21 @@
 
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingState, PageHeader, Table } from "@/components/ui";
 import { useLiveCore } from "../hooks";
-import { CORNERS, CORNER_SHORT, CRITERIA, JUDGE_POSITIONS, judgePoints, technical, type JudgeScore } from "../model";
+import { CORNERS, CRITERIA, JUDGE_POSITIONS, judgePoints, technical, type JudgeScore } from "../model";
 import { CornerCard } from "./CornerCard";
 import { FINISH_LABEL } from "./ScoreSystemModals";
 
 function ScoreTable({ score }: { score?: JudgeScore }) {
   const points = score && judgePoints(score);
   // Giữ thứ tự chọn kết quả cũ nếu gặp phiếu có đánh dấu cả hai góc.
-  const finish = score?.blue.fin ? `Xanh · ${FINISH_LABEL[score.blue.fin]}` : score?.red.fin ? `Đỏ · ${FINISH_LABEL[score.red.fin]}` : "–";
+  const finish = score?.blue.fin ? `BLUE · ${FINISH_LABEL[score.blue.fin]}` : score?.red.fin ? `RED · ${FINISH_LABEL[score.red.fin]}` : "–";
 
   return (
     <Table className="hb-tbl">
       <thead>
         <tr>
-          <th scope="col">Tiêu chí</th>
-          {CORNERS.map((corner) => <th key={corner} scope="col" className={`r c-${corner}`}>{CORNER_SHORT[corner]}</th>)}
+          <th scope="col">Criteria</th>
+          {CORNERS.map((corner) => <th key={corner} scope="col" className={`r c-${corner}`}>{corner.toUpperCase()}</th>)}
         </tr>
       </thead>
       <tbody>
@@ -27,14 +27,14 @@ function ScoreTable({ score }: { score?: JudgeScore }) {
           </tr>
         ))}
         <tr>
-          <th scope="row">Điểm kỹ thuật</th>
+          <th scope="row">TECHNICAL SCORE</th>
           {CORNERS.map((corner) => <td key={corner} className="r">{score ? technical(score[corner]) : "–"}</td>)}
         </tr>
         <tr>
-          <th scope="row">Điểm thắng</th>
+          <th scope="row">WINNING SCORE</th>
           {CORNERS.map((corner) => <td key={corner} className={`r num c-${corner}`}>{points?.[corner] ?? "–"}</td>)}
         </tr>
-        <tr><th scope="row">Kết thúc sớm</th><td colSpan={2} className="r">{finish}</td></tr>
+        <tr><th scope="row">FINISHES</th><td colSpan={2} className="r">{finish}</td></tr>
       </tbody>
     </Table>
   );
@@ -54,10 +54,10 @@ export function HeadJudgeView() {
   return (
     <>
       <PageHeader
-        eyebrow="Vận hành · Trọng tài chính"
-        title="Giám sát"
-        subtitle={ready ? [c.slot, `Trận ${c.bout}`, c.category].filter(Boolean).join(" · ") : "Theo dõi điểm của các giám định theo từng hiệp."}
-        actions={<Button href="/headjudge/scoreSystem" icon="monitor">Bàn điều khiển</Button>}
+        eyebrow="Operations · Head Judge"
+        title="Head Judge Board"
+        subtitle={ready ? [c.slot, `Match ${c.bout}`, c.category].filter(Boolean).join(" · ") : "Theo dõi điểm của các giám định theo từng hiệp."}
+        actions={<Button href="/headjudge/scoreSystem" icon="monitor">Score System</Button>}
       />
       {c.gate.error ? (
         <ErrorState what="trận trên sàn" onRetry={c.gate.retry} />
@@ -66,20 +66,20 @@ export function HeadJudgeView() {
       ) : !ready ? (
         <Card>
           <EmptyState title="Chưa mở trận">
-            Chọn sàn và mở trận để theo dõi điểm.
-            <Button href="/headjudge/tournaments" icon="calendar">Chọn sàn</Button>
+            Bấm Select Mat rồi mở trận để theo dõi điểm.
+            <Button href="/headjudge/tournaments" icon="calendar">Select Mat</Button>
           </EmptyState>
         </Card>
       ) : (
         <>
           <Card className="hb-current">
-            <CardHeader title={c.scoringLabel} actions={<Badge tone={l.ended ? "neutral" : "live"}>{l.ended ? "Đã kết thúc" : "Đang theo dõi"}</Badge>} />
+            <CardHeader title={l.ot ? "LIVE — OT" : `LIVE — ROUND ${l.round}`} actions={<Badge tone={l.ended ? "neutral" : "live"}>{l.ended ? "Đã kết thúc" : "Đang theo dõi"}</Badge>} />
             <CardBody>
               <div className="hj-corners is-pair">
-                {CORNERS.map((corner) => <CornerCard key={corner} corner={corner} name={c[corner].name} unit={c[corner].unit} />)}
+                {CORNERS.map((corner) => <CornerCard key={corner} corner={corner} name={c[corner].name} unit={c[corner].unit} label={corner.toUpperCase()} />)}
               </div>
               {seated.length === 0 ? (
-                <EmptyState title="Chưa có giám định nào kết nối">Ghép giám định tại Bàn điều khiển để bắt đầu nhận điểm.</EmptyState>
+                <EmptyState title="Chưa có giám định nào kết nối">Ghép giám định tại Score System để bắt đầu nhận điểm.</EmptyState>
               ) : (
                 <div className="hb-grid">
                   {seated.map((judge) => {
@@ -92,7 +92,7 @@ export function HeadJudgeView() {
                       : <Badge tone="outline">Đã kết nối</Badge>;
                     return (
                       <article key={judge.pos} className="hb-sheet">
-                        <CardHeader level="h3" title={`Giám định ${judge.pos}${judge.name ? ` · ${judge.name}` : ""}`} actions={status} />
+                        <CardHeader level="h3" title={`JUDGE ${judge.pos.slice(1)}${judge.name ? ` · ${judge.name}` : ""}`} actions={status} />
                         <ScoreTable score={score} />
                       </article>
                     );
@@ -103,13 +103,13 @@ export function HeadJudgeView() {
           </Card>
           {approvedRounds.map((key) => (
             <Card key={key}>
-              <CardHeader title={key === "OT" ? "Hiệp phụ" : `Hiệp ${key}`} actions={<Badge tone="ok">Đã duyệt</Badge>} />
+              <CardHeader title={key === "OT" ? "OT" : `ROUND ${key}`} actions={<Badge tone="ok">Đã duyệt</Badge>} />
               <CardBody className="hb-grid">
                 {JUDGE_POSITIONS.map((pos) => {
                   const score = l.rounds[key][pos];
                   return score?.state === "approved" && (
                     <article key={pos} className="hb-sheet">
-                      <CardHeader level="h3" title={`Giám định ${pos}`} />
+                      <CardHeader level="h3" title={`JUDGE ${pos.slice(1)}`} />
                       <ScoreTable score={score} />
                     </article>
                   );

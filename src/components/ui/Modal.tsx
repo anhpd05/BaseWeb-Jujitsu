@@ -14,6 +14,8 @@ type Props = {
   footerStart?: ReactNode;
   note?: ReactNode;
   actions?: ReactNode;
+  /** Accessible name of the ✕ button, default "Đóng" (English screens pass "Close" to match their buttons). */
+  closeLabel?: string;
   children: ReactNode;
 };
 
@@ -25,7 +27,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
 
 /** Dialog with the design's hard ink shadow. Closes on backdrop click and Escape; keeps Tab inside and gives focus back
  *  to the opener when it closes. Title = the action ("Sửa hồ sơ"), eyebrow = the entity it acts on. */
-export function Modal({ open, onClose, eyebrow, title, size, footerStart, note, actions, children }: Props) {
+export function Modal({ open, onClose, eyebrow, title, size, footerStart, note, actions, closeLabel = "Đóng", children }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -83,7 +85,7 @@ export function Modal({ open, onClose, eyebrow, title, size, footerStart, note, 
               {title}
             </h2>
           </div>
-          <IconButton icon="xl" label="Đóng" onClick={onClose} />
+          <IconButton icon="xl" label={closeLabel} onClick={onClose} />
         </div>
         <div className="mb">{children}</div>
         {(note !== undefined || actions) && (

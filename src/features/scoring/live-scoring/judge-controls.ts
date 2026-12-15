@@ -1,6 +1,8 @@
 "use client";
 
+import { messageForCode } from "@/lib/http/errors";
 import { VENUE_MODE } from "@/lib/venue-mode";
+import { toast } from "@/store/toast";
 import { type Corner, type JudgePos, type PendingPair, type Stats } from "./model";
 import { baseValue, flushSent, SCORE_FIELD, sheetKey, trackSent } from "./score-inflight";
 import { sendVenue } from "./socket";
@@ -12,6 +14,24 @@ import { requestPairing, useLive } from "./store";
 type Counter = Exclude<keyof Stats, "fin">;
 
 const seatNumber = (pos: JudgePos) => Number(pos.slice(1));
+
+/**
+ * Câu báo khi ACCEPT bị venue từ chối vì ghế còn người giữ (SEAT_TAKEN): chỉ cách gỡ ghế theo máy đang giữ ghế, thường
+ * là máy cũ đã mất phiên (ngoại tuyến). Không thấy ghế trong state thì dùng câu chung của mã lỗi.
+ */
+export function seatTakenMessage(pos: JudgePos, seat: { online: boolean } | undefined) {
+  if (!seat) return messageForCode("SEAT_TAKEN");
+  return seat.online
+    ? `Ghế ${pos} đang có giám định (trực tuyến). Muốn thay máy thì bấm Remove ${pos} rồi ACCEPT lại.`
+    : `Ghế ${pos} đang có máy cũ (ngoại tuyến). Bấm Remove ${pos} rồi ACCEPT lại.`;
+}
+
+async function approveVenuePair(p: PendingPair) {
+  const code = await sendVenue("desk", "approve_judge", { pendingToken: p.token }, ["SEAT_TAKEN"]);
+  if (code !== "SEAT_TAKEN") return;
+  const seat = useLive.getState().judges.find((j) => j.pos === p.pos && j.name);
+  toast(seatTakenMessage(p.pos, seat), "err");
+}
 
 // Đích lệnh phiếu: trận và hiệp màn giám định đang hiện. Venue từ chối lệnh nhắm trận khác (STALE_COMMAND), để lệnh trễ
 // của trận vừa xong không ghi vào phiếu trận kế khi bàn đã sang trận.
@@ -52,8 +72,7 @@ export const judgeControls = {
     await sendVenue("judge", "score_submit", target);
   },
   reopen: () => (VENUE_MODE ? void sendVenue("judge", "score_reopen", sheetTarget()) : useLive.getState().reopen()),
-  approvePair: (p: PendingPair) =>
-    VENUE_MODE ? void sendVenue("desk", "approve_judge", { pendingToken: p.token }) : useLive.getState().approvePair(p.pos),
+  approvePair: (p: PendingPair) => (VENUE_MODE ? void approveVenuePair(p) : useLive.getState().approvePair(p.pos)),
   rejectPair: (p: PendingPair) =>
     VENUE_MODE ? void sendVenue("desk", "reject_judge", { pendingToken: p.token }) : useLive.getState().rejectPair(p.pos),
   removeJudge: (pos: JudgePos) =>

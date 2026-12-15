@@ -6,7 +6,7 @@ import { brk, takedown } from "../clock-controls";
 import { breakRemaining, breakVisible, displayTime, takedownRemaining, takedownVisible, type LiveState } from "../model";
 
 // Hộp Break và hộp Takedown của bàn điều khiển và Tablet (Dialog của ControlPanel, TabletTimeControlPanel ở MMA): số đếm
-// cùng hai nút Dừng, Đóng. Hộp tự mở khi đồng hồ phụ hiện lên (nghỉ tự chạy sau hiệp, ném ngã bấm từ tab khác) và tự
+// cùng hai nút Stop, Close. Hộp tự mở khi đồng hồ phụ hiện lên (nghỉ tự chạy sau hiệp, ném ngã bấm từ tab khác) và tự
 // đóng khi nó tắt; đóng tay bằng nút X hoặc Esc chỉ ẩn hộp trên tab này.
 
 /**
@@ -27,13 +27,14 @@ export function useSubClockDialogs(l: LiveState, now: number) {
         <Modal
           open
           onClose={() => setBreakOpen(false)}
+          closeLabel="Close"
           size="sm"
-          title="Điều khiển giờ nghỉ"
-          eyebrow="Nghỉ giữa hiệp"
+          title="Break Control"
+          eyebrow="Break"
           actions={
             <>
               <Button icon="pause" disabled={!l.brk.on} onClick={brk.stop}>
-                Dừng
+                Stop
               </Button>
               <Button
                 onClick={() => {
@@ -43,12 +44,12 @@ export function useSubClockDialogs(l: LiveState, now: number) {
                   setBreakOpen(false);
                 }}
               >
-                Đóng
+                Close
               </Button>
             </>
           }
         >
-          <div className="ss-sub is-break" role="timer" aria-label="Giờ nghỉ giữa hiệp">
+          <div className="ss-sub is-break" role="timer" aria-label="Break timer">
             {displayTime(breakRemaining(l.brk, now), true)}
           </div>
         </Modal>
@@ -57,13 +58,14 @@ export function useSubClockDialogs(l: LiveState, now: number) {
         <Modal
           open
           onClose={() => setTakedownOpen(false)}
+          closeLabel="Close"
           size="sm"
-          title="Điều khiển giờ ném ngã"
-          eyebrow="20 giây"
+          title="Takedown Control"
+          eyebrow="20s"
           actions={
             <>
               <Button icon="pause" disabled={!l.td.on} onClick={takedown.stop}>
-                Dừng
+                Stop
               </Button>
               <Button
                 disabled={!takedownShown}
@@ -72,12 +74,12 @@ export function useSubClockDialogs(l: LiveState, now: number) {
                   setTakedownOpen(false);
                 }}
               >
-                Đóng
+                Close
               </Button>
             </>
           }
         >
-          <div className="ss-sub is-takedown" role="timer" aria-label="Giờ ném ngã 20 giây">
+          <div className="ss-sub is-takedown" role="timer" aria-label="Takedown 20s timer">
             {displayTime(takedownRemaining(l.td, now), true)}
           </div>
         </Modal>

@@ -7,7 +7,7 @@ import { judgeControls, JUDGE_POSITIONS, useLive, useLiveCore, useVenueSocket, t
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 
 const STATUS = {
-  idle: { tone: "info", text: "Nhập PIN do trọng tài chính cung cấp, chọn vị trí rồi bấm Gửi." },
+  idle: { tone: "info", text: "Nhập PIN do trọng tài chính cung cấp, chọn vị trí rồi bấm SEND." },
   badpin: { tone: "info", text: "PIN phải gồm đúng 6 chữ số." },
   used: { tone: "err", text: "PIN không đúng, đã dùng hoặc đã hết hạn. Xin trọng tài chính cấp PIN mới." },
   waiting: { tone: "warn", text: "Đã gửi, đang chờ trọng tài chính duyệt…" },
@@ -16,8 +16,9 @@ const STATUS = {
 } as const;
 const POSITIONS = JUDGE_POSITIONS.map((value) => ({ value, label: value }));
 
-// /judge/login: màn ghép cặp của giám định, bố cục như màn paring-score bên mma (thanh tiêu đề → PIN + vị trí →
-// dòng trạng thái → nút Gửi). Được duyệt thì sau 0,9 giây mở bảng chấm /judge/judgeBoard.
+// /judge/login: màn ghép cặp của giám định, bố cục và nhãn như màn paring-score bên mma (thanh tiêu đề SCORING -
+// PAIRING/CHECK → PIN + JUDGE → dòng trạng thái → nút SEND); câu trạng thái, lỗi giữ tiếng Việt. Được duyệt thì sau 0,9
+// giây mở bảng chấm /judge/judgeBoard.
 export function JudgeLoginView() {
   const router = useRouter();
   useVenueSocket("pending");
@@ -41,14 +42,14 @@ export function JudgeLoginView() {
             {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh của bộ nhận diện, cùng cách dùng với /login */}
             <img {...DAI_HOI_IMG.logo} />
           </span>
-          <h1>Đăng nhập giám định</h1>
+          <h1>SCORING - PAIRING/CHECK</h1>
           {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh của bộ nhận diện */}
           <img className="jl-icon" {...DAI_HOI_IMG.jujitsu} alt="" />
         </header>
 
-        <section className="jl-panel" aria-label="Thông tin ghép cặp">
+        <section className="jl-panel" aria-label="Pairing details">
           <div className="jl-fields">
-            <Field label="PIN" hint="Chỉ cần khi ghép cặp mới" error={pair === "badpin" ? st.text : undefined}>
+            <Field label="PIN" hint="only required for new pairing" error={pair === "badpin" ? st.text : undefined}>
               <Input
                 className="jl-inp"
                 invalid={pair === "badpin" || pair === "used"}
@@ -60,7 +61,7 @@ export function JudgeLoginView() {
                 onKeyDown={(e) => e.key === "Enter" && send()}
               />
             </Field>
-            <Field label="Vị trí giám định">
+            <Field label="JUDGE">
               <Select className="jl-inp" value={pinPos} onChange={(e) => patch({ pinPos: e.target.value as JudgePos, pair: "idle" })} options={POSITIONS} />
             </Field>
           </div>
@@ -68,13 +69,13 @@ export function JudgeLoginView() {
 
         {pair !== "badpin" && (
           <div role={st.tone === "err" ? undefined : "status"}>
-            <Alert tone={st.tone}>{c.match && !c.gate.loading && !c.gate.error ? `Trận ${c.bout} · ${c.category} | ` : ""}{st.text}</Alert>
+            <Alert tone={st.tone}>{c.match && !c.gate.loading && !c.gate.error ? `Match ${c.bout} · ${c.category} | ` : ""}{st.text}</Alert>
           </div>
         )}
 
         <section className="jl-panel is-foot">
           <button type="button" className="kbtn is-primary is-big" onClick={send} disabled={waiting || pair === "approved"} aria-busy={waiting}>
-            {waiting ? "Đang chờ duyệt…" : "Gửi"}
+            {waiting ? "WAITING FOR APPROVAL…" : "SEND"}
           </button>
         </section>
       </main>

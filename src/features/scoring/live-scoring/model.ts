@@ -22,12 +22,12 @@ export const blankStats = (): Stats => ({ oob: 0, minus: 0, warn: 0, plus2: 0, t
 
 /** Tiêu chí chấm theo thứ tự giám định đếm; một bảng nhãn cho bảng chấm giám định và các màn trọng tài chính. */
 export const CRITERIA = [
-  ["Ra ngoài biên", "oob"],
-  ["Trừ điểm (−1)", "minus"],
-  ["Cảnh cáo", "warn"],
-  ["Cộng 2 điểm (+2)", "plus2"],
-  ["Ném ngã (+1)", "td"],
-  ["Đòn đánh (+1)", "str"],
+  ["OUT OF BOUNDARY", "oob"],
+  ["-1 POINT", "minus"],
+  ["WARNING", "warn"],
+  ["+2 POINTS", "plus2"],
+  ["TAKEDOWN +1", "td"],
+  ["STRIKING +1", "str"],
 ] as const;
 
 const stats = (o: Partial<Stats>): Stats => ({ ...blankStats(), ...o });
@@ -207,14 +207,45 @@ export function winningPoints(a: Stats, b: Stats) {
   return { red: score(a, ta >= tb ? 10 : lo), blue: score(b, ta >= tb ? lo : 10) };
 }
 
-/** Lý do điểm thắng của một góc về 0 theo luật trên (như cột Comment của MMA), không bị phạt thì "". */
-export const zeroReason = (s: Stats) => (s.oob >= 3 ? "ra biên 3 lần" : s.minus >= 2 ? "trừ điểm 2 lần" : "");
+/**
+ * Lý do điểm thắng của một góc về 0 theo luật trên, không bị phạt thì "". Chữ tiếng Anh theo tên tiêu chí của bảng
+ * chấm (`OUT OF BOUNDARY`, `-1 POINT`) vì nó in ở cột Comment của popup Judge Scores.
+ */
+export const zeroReason = (s: Stats) => (s.oob >= 3 ? "3x OUT OF BOUNDARY" : s.minus >= 2 ? "2x -1 POINT" : "");
+
+/**
+ * Ghi chú của phiếu như cột Comment của MMA: góc bị về 0 vì phạt ("RED 0: 3x OUT OF BOUNDARY"), kết thúc sớm nếu giám
+ * định đánh dấu, còn lại là phiếu chính thức. `warn`: tô vàng như ô DQ của MMA.
+ */
+export function sheetNote(x: Pick<JudgeScore, "red" | "blue">): { text: string; warn: boolean } {
+  const penalties = CORNERS.flatMap((k) => {
+    const why = zeroReason(x[k]);
+    return why ? [`${k.toUpperCase()} 0: ${why}`] : [];
+  });
+  if (penalties.length) return { text: penalties.join(" · "), warn: true };
+  if (x.red.fin) return { text: `RED ${x.red.fin}`, warn: false };
+  if (x.blue.fin) return { text: `BLUE ${x.blue.fin}`, warn: false };
+  return { text: "OFFICIAL", warn: false };
+}
 
 /** Điểm thắng hiệp của một phiếu: điểm đã chốt khi duyệt nếu có, không thì tính từ số đếm. */
 export const judgePoints = (x: JudgeScore) => x.win ?? winningPoints(x.red, x.blue);
 
-/** Khóa hiệp đang chấm trong `rounds`: hiệp phụ là "OT". */
+/**
+ * Khóa hiệp đang chấm trong `rounds`: hiệp phụ là "OT". Cũng là hiệp hiện tại bàn, bảng giám định và Giám sát cùng hiện
+ * (venue: current_round, tăng khi bàn duyệt), không theo hiệp của đồng hồ.
+ */
 export const scoringKey = (l: Pick<LiveState, "ot" | "round">) => (l.ot ? "OT" : String(l.round));
+
+/**
+ * Hiệp kết thúc mặc định của hộp End Match: hiệp xa nhất trận đã tới, giữa hiệp đang chấm (tăng khi bàn duyệt) và hiệp
+ * của đồng hồ (tăng khi hết giờ, có thể đi trước khi bàn chưa duyệt), chặn trong các hiệp có thật của trận: hiệp chính,
+ * thêm hiệp phụ nếu đã tạo.
+ */
+export function finishRound(l: Pick<LiveState, "round" | "timerRound" | "roundCount" | "otUsed">) {
+  const last = (l.roundCount ?? LOCAL_ROUND_COUNT) + (l.otUsed ? 1 : 0);
+  return Math.max(1, Math.min(last, Math.max(l.round, l.timerRound ?? l.round)));
+}
 
 // ---------- clocks ----------
 

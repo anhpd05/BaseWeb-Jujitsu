@@ -79,7 +79,6 @@ select.jl-inp{cursor:pointer;color-scheme:light;}
   & > b:last-child{box-shadow:inset 1px 0 0 var(--line3);}
   & > span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;text-align:center;
     font-family:var(--f-display);font-size:16px;font-weight:800;line-height:1.1;letter-spacing:.06em;text-transform:uppercase;}
-  & small{font-family:var(--f-body);font-size:12px;font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--muted);}
 }
 
 .jb-total{width:min(420px,70%);display:flex;flex-direction:column;margin-top:10px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line3);
@@ -118,7 +117,7 @@ select.jl-inp{cursor:pointer;color-scheme:light;}
   .jb-row{grid-template-columns:minmax(0,33fr) minmax(0,34fr) minmax(0,33fr);min-height:52px;}
   .jb-side{gap:4px;&.is-red{padding-right:6px;}&.is-blue{padding-left:6px;}}
   .jb-sub{width:44px;height:44px;}
-  .jb-cell{& > b{font-size:24px;}& > span{font-size:12.5px;letter-spacing:.02em;}& small{display:none;}}
+  .jb-cell{& > b{font-size:24px;}& > span{font-size:12.5px;letter-spacing:.02em;}}
   .jb-total{width:100%;}
   .jb-fins{grid-template-columns:minmax(0,1fr) minmax(0,1fr);& > span{grid-column:1/-1;grid-row:1;}}
 }
