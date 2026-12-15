@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { DAI_HOI_IMG } from "@/lib/dai-hoi-assets";
 import { VENUE_MODE } from "@/lib/venue-mode";
 import { useLiveCore, useVenueSocket, type IMatchGate } from "../hooks";
-import { CORNERS, CORNER_LABEL, CORNER_SHORT, JUDGE_POSITIONS, WARNING_BOXES, formatScore, judgePoints, matchWarnings, tally, type Corner, type JudgePos, type LiveState } from "../model";
+import { CORNERS, CORNER_LABEL, CORNER_SHORT, JUDGE_POSITIONS, WARNING_BOXES, formatScore, judgePoints, matLabel, matchWarnings, tally, type Corner, type JudgePos, type LiveState } from "../model";
 import { useVenueStatus } from "../socket";
 import { SubClockPopups } from "./SubClockPopups";
 
@@ -58,7 +58,7 @@ function ExitButton({ className, label = "Thoát" }: { className?: string; label
  */
 const FRAME_TEXT = {
   vi: { slot: (s: string) => s, match: "Trận", exit: "Thoát", retry: "Thử lại" },
-  en: { slot: (s: string) => s.replace(/^Sàn(?=\s|$)/i, "Mat"), match: "Match", exit: "Exit", retry: "Retry" },
+  en: { slot: matLabel, match: "Match", exit: "Exit", retry: "Retry" },
 } as const;
 
 /**
