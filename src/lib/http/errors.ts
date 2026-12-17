@@ -52,6 +52,8 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   LOGIN_LOCKED: "Sai quá nhiều lần. Vui lòng thử lại sau ít phút.",
   INVALID_REFRESH_TOKEN: "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
   AUTH_UNAVAILABLE: "Hệ thống đăng nhập tạm thời không sẵn sàng, thử lại sau.",
+  WRONG_CURRENT_PASSWORD: "Mật khẩu hiện tại không đúng.",
+  SAME_PASSWORD: "Mật khẩu mới phải khác mật khẩu hiện tại.",
   UNAUTHORIZED: "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
   FORBIDDEN: "Tài khoản không có quyền thực hiện thao tác này.",
   PERMISSION_DENIED: "Tài khoản không có quyền thực hiện thao tác này.",

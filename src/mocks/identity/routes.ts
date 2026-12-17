@@ -170,8 +170,9 @@ function adminProfile(adminId: string): IAdminProfileResponse {
 
 function changePassword(adminId: string, current: string, next: string) {
   const s = getIdentityStore();
-  if (!current || s.passwords[adminId] !== current) throw new HttpError("Mật khẩu hiện tại không đúng.", 400, "BAD_CREDENTIALS");
+  if (!current || s.passwords[adminId] !== current) throw new HttpError("Mật khẩu hiện tại không đúng.", 400, "WRONG_CURRENT_PASSWORD");
   if (next.length < MIN_PASSWORD_LENGTH) throw new HttpError("Mật khẩu mới tối thiểu 8 ký tự.");
+  if (next === current) throw new HttpError("Mật khẩu mới phải khác mật khẩu hiện tại.", 400, "SAME_PASSWORD");
   s.passwords[adminId] = next;
   persistIdentityStore();
 }
@@ -346,7 +347,7 @@ export const identityRoutes: Route[] = [
   route("POST /admin/auth/refresh", () => refresh(), { public: true }),
   route("POST /admin/auth/logout", () => logout()),
   route("GET /admin/me", ({ caller }) => adminProfile(callerAdmin(caller).id)),
-  route("POST /auth/change-password", ({ caller, body }) => changePassword(callerAdmin(caller).id, body.current, body.next)),
+  route("POST /admin/auth/change-password", ({ caller, body }) => changePassword(callerAdmin(caller).id, body.current, body.next)),
   route("GET /admin/permissions", ({ caller }) => (requirePermission(caller, PERMS.PERMISSIONS_LIST), getIdentityStore().permissions)),
   route("GET /admin/roles", ({ caller }) => (requirePermission(caller, PERMS.ROLES_LIST), getIdentityStore().roles.filter((r) => !r.deleted).map(roleView))),
   route("POST /admin/roles", ({ caller, body }) => (requireSuperAdmin(caller), createRole(body))),
