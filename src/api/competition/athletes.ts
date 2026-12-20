@@ -15,12 +15,15 @@ export type AthleteDTO = {
   /** Image URL, or a non-URL marker when the server has an image but no preview. */
   cccdFront: string | null;
   cccdBack: string | null;
+  /** Link xem ảnh CCCD do BE cấp (ảnh riêng tư: có chữ ký, hết hạn sau 10 phút); null khi không có ảnh hoặc chưa xem được. */
+  cccdFrontView?: string | null;
+  cccdBackView?: string | null;
   avatar: string | null;
   isActive: boolean;
   createdAt: string;
 };
 
-export type AthleteInput = Omit<AthleteDTO, "id" | "unitId" | "unitName" | "createdAt">;
+export type AthleteInput = Omit<AthleteDTO, "id" | "unitId" | "unitName" | "createdAt" | "cccdFrontView" | "cccdBackView">;
 
 /** Một VĐV như BE trả về (snake_case). */
 interface IAthleteResponse {
@@ -33,6 +36,8 @@ interface IAthleteResponse {
   cccd: string;
   cccd_front_url: string | null;
   cccd_back_url: string | null;
+  cccd_front_view_url?: string | null;
+  cccd_back_view_url?: string | null;
   avatar_url: string | null;
   is_active: boolean;
   created_at: string;
@@ -49,6 +54,8 @@ const toAthleteDTO = (athlete: IAthleteResponse): AthleteDTO => ({
   cccd: athlete.cccd,
   cccdFront: athlete.cccd_front_url,
   cccdBack: athlete.cccd_back_url,
+  cccdFrontView: athlete.cccd_front_view_url ?? null,
+  cccdBackView: athlete.cccd_back_view_url ?? null,
   avatar: athlete.avatar_url,
   isActive: athlete.is_active,
   createdAt: toLocalDateTime(athlete.created_at),

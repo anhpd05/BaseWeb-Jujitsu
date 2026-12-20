@@ -18,6 +18,8 @@ interface IUploadSignature {
   timestamp: number;
   folder: string;
   allowed_formats: string;
+  /** Chỉ ảnh CCCD có ("authenticated"): Cloudinary lưu ảnh riêng tư, link trần không mở được. */
+  type?: string;
   signature: string;
   max_bytes: number;
 }
@@ -33,6 +35,7 @@ export async function uploadImage(file: File, kind: UploadKind): Promise<string>
   form.append("timestamp", String(sign.timestamp));
   form.append("folder", sign.folder);
   form.append("allowed_formats", sign.allowed_formats);
+  if (sign.type) form.append("type", sign.type);
   form.append("signature", sign.signature);
   let response: Response;
   try {

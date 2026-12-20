@@ -12,6 +12,9 @@ export type PersonDTO = {
   /** Image URL, or a non-URL marker when the server has an image but no preview. */
   cccdFront: string | null;
   cccdBack: string | null;
+  /** Link xem ảnh CCCD do BE cấp (ảnh riêng tư: có chữ ký, hết hạn sau 10 phút). */
+  cccdFrontView?: string | null;
+  cccdBackView?: string | null;
   avatar: string | null;
 };
 
@@ -51,6 +54,8 @@ export interface IPersonResponse {
   cccd: string;
   cccd_front_url: string | null;
   cccd_back_url: string | null;
+  cccd_front_view_url?: string | null;
+  cccd_back_view_url?: string | null;
   avatar_url: string | null;
 }
 
@@ -90,6 +95,8 @@ const toPersonDTO = (person: IPersonResponse): PersonDTO => ({
   cccd: person.cccd,
   cccdFront: person.cccd_front_url,
   cccdBack: person.cccd_back_url,
+  cccdFrontView: person.cccd_front_view_url ?? null,
+  cccdBackView: person.cccd_back_view_url ?? null,
   avatar: person.avatar_url,
 });
 

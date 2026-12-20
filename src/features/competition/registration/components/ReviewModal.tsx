@@ -127,11 +127,11 @@ export function ReviewModal({ registration: r, actions, onClose, nav, onDone, on
       <div className="fgrid">
         <div className="field">
           <span className="lbl">CCCD mặt trước</span>
-          <DocumentPreview present={!!r.athlete.cccdFront} label="MẶT TRƯỚC" />
+          <DocumentPreview present={!!r.athlete.cccdFront} src={r.athlete.cccdFrontView} label="MẶT TRƯỚC" />
         </div>
         <div className="field">
           <span className="lbl">CCCD mặt sau</span>
-          <DocumentPreview present={!!r.athlete.cccdBack} label="MẶT SAU" />
+          <DocumentPreview present={!!r.athlete.cccdBack} src={r.athlete.cccdBackView} label="MẶT SAU" />
         </div>
       </div>
       {r.isTeam && (

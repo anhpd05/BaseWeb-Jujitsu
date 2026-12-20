@@ -9,16 +9,20 @@ import { cn } from "@/lib/cn";
 /**
  * Ô chọn ảnh: chọn file là tải ngay lên Cloudinary (thư mục theo `kind`) và `onChange` nhận URL https của ảnh;
  * "Gỡ ảnh" trả null. `value` là URL ảnh, hoặc chuỗi không phải URL nghĩa là server đã có ảnh (hiện khung sọc).
+ * `previewUrl`: ảnh hiện trong ô khi khác `value` (ảnh CCCD riêng tư: link đã lưu không mở được, xem qua link BE cấp);
+ * null = có ảnh nhưng chưa xem được (hiện khung sọc).
  */
-export function ImageUpload({ value, onChange, kind, shape = "id", placeholder = "ĐÃ CÓ ẢNH" }: {
+export function ImageUpload({ value, onChange, kind, shape = "id", placeholder = "ĐÃ CÓ ẢNH", previewUrl }: {
   value: string | null;
   onChange: (v: string | null) => void;
   kind: UploadKind;
   shape?: "id" | "r34" | "sq";
   placeholder?: string;
+  previewUrl?: string | null;
 }) {
   const { pick, busy } = useImageUpload(kind);
-  const isUrl = !!value && /^(blob:|https?:|\/)/.test(value);
+  const shown = value && previewUrl !== undefined ? previewUrl : value;
+  const isUrl = !!shown && /^(blob:|https?:|\/)/.test(shown);
   return (
     <>
       <label className={cn("upload", shape)} aria-busy={busy}>
@@ -36,7 +40,7 @@ export function ImageUpload({ value, onChange, kind, shape = "id", placeholder =
           }}
         />
         {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}
-        {isUrl && <img src={value} alt="" />}
+        {isUrl && <img src={shown} alt="" />}
         {value && !isUrl && <div className="ph-doc">{placeholder}</div>}
         <Icon name="upload" />
         <span>{busy ? "Đang tải lên…" : "Tải ảnh"}</span>
@@ -88,10 +92,11 @@ export function ImageGallery({ value, onChange, kind, max }: {
 }
 
 /** Read-only document box: striped placeholder when present, "Chưa có ảnh" otherwise. */
-export function DocumentPreview({ present, label, shape = "id" }: { present: boolean; label: string; shape?: "id" | "r34" }) {
+export function DocumentPreview({ present, label, shape = "id", src }: { present: boolean; label: string; shape?: "id" | "r34"; src?: string | null }) {
   return (
     <div className={cn("upload", shape)} style={{ cursor: "default" }}>
-      {present ? <div className="ph-doc">{label}</div> : "Chưa có ảnh"}
+      {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Cloudinary, không qua next/image */}
+      {present && src ? <img src={src} alt={label} /> : present ? <div className="ph-doc">{label}</div> : "Chưa có ảnh"}
     </div>
   );
 }
