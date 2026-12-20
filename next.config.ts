@@ -17,11 +17,13 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/", destination: "/lich-thi-dau", permanent: false }];
   },
-  // Chỉ khi `next dev`: /api/* đi qua Next tới gateway thật, để cookie refresh của admin (SameSite=Strict) là cookie
-  // của chính localhost. Production gọi thẳng NEXT_PUBLIC_API_URL, không qua máy chủ Next.
+  // Có DEV_API_PROXY_TARGET (`next dev`, hoặc image chấm tại sân trong BE-Jujitsu/docker-compose.venue.yml): /api/* đi
+  // qua Next tới gateway thật, để cookie refresh của admin (SameSite=Strict) là cookie của chính localhost và trình duyệt
+  // không gọi khác origin (gateway không mở CORS cho localhost:3010). Bản standalone đọc biến này lúc build.
+  // Production (Hostinger) không đặt biến này: gọi thẳng NEXT_PUBLIC_API_URL, không qua máy chủ Next.
   async rewrites() {
     const proxyTarget = process.env.DEV_API_PROXY_TARGET;
-    if (process.env.NODE_ENV !== "development" || !proxyTarget) return [];
+    if (!proxyTarget) return [];
     return [{ source: "/api/:path*", destination: `${proxyTarget.replace(/\/+$/, "")}/api/:path*` }];
   },
 };
