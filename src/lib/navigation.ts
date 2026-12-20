@@ -109,6 +109,7 @@ export const NAV: Record<Role, NavGroup[]> = {
         item("adDash", "Tổng quan hệ thống", "dashboard"),
         item("adReferees", "Trọng tài", "user", "Trọng tài", PERMS.REFEREES_LIST),
         item("cmsVideos", "Video", "monitor", "Video", PERMS.VIDEOS_LIST),
+        item("cmsBanners", "Banner", "image", "Banner", PERMS.BANNERS_LIST),
         item("ann", "Thông báo", "flag", "Thông báo", PERMS.ANNOUNCEMENTS_LIST),
         item("missions", "Nhiệm vụ", "flag", "Nhiệm vụ & Xu", PERMS.MISSIONS_LIST),
       ],

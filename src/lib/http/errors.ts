@@ -71,6 +71,8 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   EVENT_REFEREE_NOT_FOUND: "Không tìm thấy trọng tài trong giải.",
   REFEREE_IN_USE: "Trọng tài đang nằm trong giải chưa kết thúc nên không xóa hồ sơ được. Gỡ khỏi giải trước.",
   VIDEO_NOT_FOUND: "Không tìm thấy video.",
+  BANNER_NOT_FOUND: "Không tìm thấy banner (có thể đã bị xóa).",
+  BANNER_INVALID_PERIOD: "Thời điểm thôi hiện phải sau thời điểm bắt đầu hiện.",
   YOUTUBE_VIDEO_NOT_FOUND: "YouTube không có video này hoặc video không cho nhúng. Kiểm tra lại link.",
   YOUTUBE_UNAVAILABLE: "Không kết nối được YouTube lúc này. Nhập tiêu đề thủ công hoặc thử lại sau.",
   UPLOAD_NOT_CONFIGURED: "Hệ thống chưa cấu hình kho lưu ảnh (Cloudinary). Liên hệ quản trị kỹ thuật.",
