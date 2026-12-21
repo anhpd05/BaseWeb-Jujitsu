@@ -299,6 +299,10 @@ export function ScheduleViewerClient() {
             })}
           </div>
 
+          <Button variant="ghost" size="sm" icon="file" className="sv-print" onClick={() => window.print()}>
+            In lịch
+          </Button>
+
           <div className="sv-filters">
             <FilterBar>
               <FilterItem label="Nội dung">
