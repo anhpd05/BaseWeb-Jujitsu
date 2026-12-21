@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Card, CardHeader, EmptyState, ErrorState, FilterBar, FilterItem, LoadingState, Select, Table } from "@/components/ui";
 import { KnockoutTree, RoundRobinRounds } from "@/features/competition/brackets";
 import { usePublicBracket, usePublicCategories, usePublicTick, useResolvedPublicEvent } from "../hooks";
+import { ScrollToTopButton } from "./ScrollToTopButton";
 import { PUBLIC_PAGES, PublicEventNotice, PublicHero, PublicMedal, PublicPage, withEvent } from "./PublicFrame";
 
 // Bảng đấu đã công bố của giải đang chọn; mặc định lấy giải công khai đầu tiên.
@@ -119,6 +120,7 @@ export function PublicBracketView() {
       ) : (
         <PublicEventNotice page="bd" state={resolved} />
       )}
+      <ScrollToTopButton />
     </PublicPage>
   );
 }

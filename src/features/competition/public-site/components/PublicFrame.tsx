@@ -80,6 +80,27 @@ function PublicBar({ page, eventId }: { page?: PublicPageKey; eventId: string | 
   );
 }
 
+// Chân trang chung: tên giải đang xem, lối tới 3 trang công khai và dòng bản quyền.
+function PublicFooter({ eventId }: { eventId: string | null }) {
+  const { data: events } = usePublicEvents();
+  const eventName = (eventId ? events?.find((e) => e.id === eventId) : events?.[0])?.name;
+  return (
+    <footer className="pub-foot">
+      <div className="pub-wrap pub-foot-in">
+        <b className="pub-foot-name">{eventName ?? "VIMMA"}</b>
+        <nav className="pub-foot-nav" aria-label="Liên kết cuối trang">
+          {(Object.keys(PUBLIC_PAGES) as PublicPageKey[]).map((p) => (
+            <Link key={p} href={withEvent(PUBLIC_PAGES[p].path, eventId)}>
+              {PUBLIC_PAGES[p].label}
+            </Link>
+          ))}
+        </nav>
+        <small className="pub-foot-copy">{`© ${new Date().getFullYear()} VIMMA. Bảo lưu mọi quyền.`}</small>
+      </div>
+    </footer>
+  );
+}
+
 /** Auto-refresh indicator in the hero: the data reloads every 5 s while the tab is visible. */
 export function SyncBox({ tick }: { tick: number }) {
   return (
@@ -237,6 +258,7 @@ export function PublicPage({ page, eventId, children, className, theme }: {
     <div className={cn("pub theme-dai-hoi", className)} data-theme={theme}>
       <PublicBar page={page} eventId={eventId} />
       <main>{children}</main>
+      <PublicFooter eventId={eventId} />
     </div>
   );
 }
