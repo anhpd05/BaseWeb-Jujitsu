@@ -29,13 +29,14 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
   const [tried, setTried] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
+  const orderErr = Number.isInteger(Number(f.order)) && Number(f.order) >= 1 ? undefined : "Thứ tự là số nguyên từ 1 trở lên.";
   const titleErr = f.title.trim() ? undefined : "Nhập tiêu đề.";
   const bodyErr = f.body.trim() || f.image ? undefined : "Cần ít nhất nội dung chữ hoặc một ảnh.";
   const pushErr = f.sendPush && !f.visible ? "Thông báo đang lưu ẩn thì không gửi đẩy được. Bật Hiển thị hoặc bỏ chọn gửi đẩy." : undefined;
   const show = (e?: string) => (tried ? e : undefined);
 
   const submit = () => {
-    if (titleErr || bodyErr || pushErr) return setTried(true);
+    if (titleErr || bodyErr || pushErr || orderErr) return setTried(true);
     save.mutate(
       {
         eventId,
@@ -79,8 +80,8 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
               options={(Object.keys(ANNOUNCEMENT_TYPES) as AnnouncementType[]).map((k) => ({ value: k, label: ANNOUNCEMENT_TYPES[k].label }))}
             />
           </Field>
-          <Field label="Thứ tự">
-            <Input type="number" min={1} value={f.order} onChange={(e) => set("order", e.target.value)} />
+          <Field label="Thứ tự" error={show(orderErr)}>
+            <Input type="number" min={1} step={1} value={f.order} invalid={!!show(orderErr)} onChange={(e) => set("order", e.target.value)} />
           </Field>
           <Field label="Tiêu đề" required full error={show(titleErr)}>
             <Input value={f.title} invalid={!!show(titleErr)} onChange={(e) => set("title", e.target.value)} />
