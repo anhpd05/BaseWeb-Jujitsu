@@ -13,7 +13,11 @@ ARG NEXT_PUBLIC_VENUE_URL
 ARG NEXT_PUBLIC_REAL_SERVICES
 # Domain công khai cho sitemap.xml / robots.txt (sinh lúc build); bỏ trống thì dùng https://anhpddev.com.
 ARG SITE_URL
-ENV DOCKER_BUILD=1 NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_PUBLIC_VENUE_URL=$NEXT_PUBLIC_VENUE_URL NEXT_PUBLIC_REAL_SERVICES=$NEXT_PUBLIC_REAL_SERVICES SITE_URL=$SITE_URL NEXT_TELEMETRY_DISABLED=1
+# Gateway thật mà /api/* của chính web chuyển tới (rewrites trong next.config.ts, ghi vào bản build). Image chấm tại sân
+# (BE-Jujitsu/docker-compose.venue.yml) đặt biến này và để trống NEXT_PUBLIC_API_URL; lúc chạy cũng phải đặt lại để
+# proxy.ts và trang công khai render phía server đọc được.
+ARG DEV_API_PROXY_TARGET
+ENV DOCKER_BUILD=1 NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_PUBLIC_VENUE_URL=$NEXT_PUBLIC_VENUE_URL NEXT_PUBLIC_REAL_SERVICES=$NEXT_PUBLIC_REAL_SERVICES SITE_URL=$SITE_URL DEV_API_PROXY_TARGET=$DEV_API_PROXY_TARGET NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

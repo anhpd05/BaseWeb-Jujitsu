@@ -25,9 +25,11 @@ const IDENTITY_IS_REAL = (process.env.NEXT_PUBLIC_REAL_SERVICES ?? "")
 // mà Next đặt khi mở cổng (start-server.js), không lấy từ request để header Host, X-Forwarded-* không đổi được đích.
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 
+// Image chấm tại sân (DEV_API_PROXY_TARGET đặt lúc build và lúc chạy) dùng cùng đường rewrites như `next dev`.
 function jwksOrigin(): string | null {
   if (API_URL) return API_URL;
-  if (process.env.NODE_ENV === "development" && process.env.PORT) return `http://localhost:${process.env.PORT}`;
+  const viaRewrites = process.env.NODE_ENV === "development" || !!process.env.DEV_API_PROXY_TARGET;
+  if (viaRewrites && process.env.PORT) return `http://localhost:${process.env.PORT}`;
   return null;
 }
 
@@ -54,7 +56,7 @@ const resolveIdentityKey: JWTVerifyGetKey = async (header, token) => {
   // identity luôn ký kèm kid; thiếu kid là token sai dạng, chặn trước khi tải JWKS (vẫn chặn được khi identity tắt).
   if (typeof header.kid !== "string" || header.kid === "") throw new joseErrors.JWSInvalid("token thiếu kid");
   const keys = getIdentityKeys();
-  if (!keys) throw new KeySetUnavailableError("thiếu NEXT_PUBLIC_API_URL (production) hoặc PORT (next dev)");
+  if (!keys) throw new KeySetUnavailableError("thiếu NEXT_PUBLIC_API_URL (production) hoặc PORT (next dev, image chấm tại sân)");
   try {
     return await keys(header, token);
   } catch (error) {

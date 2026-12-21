@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, Button } from "@/components/ui";
-import { useRetryOutbox, useVenueContext, useVenueSocket } from "../hooks";
+import { Badge, Button, WarnChip } from "@/components/ui";
+import { useClearOutboxWarning, useRetryOutbox, useVenueContext, useVenueSocket } from "../hooks";
 import { useVenueStatus } from "../socket";
 
 /**
@@ -32,11 +32,13 @@ export function VenueDeskStatus() {
 /**
  * Số lệnh chờ lên cloud. Cloud từ chối một lệnh thì hàng dừng: badge đỏ kèm lý do (di chuột để xem) và nút "Gửi lại"
  * để venue gửi lại lệnh đầu hàng sau khi đã xử lý phía cloud. Chưa nhận trạng thái từ laptop hoặc mất nối thì không
- * biết hàng lệnh: badge ghi "chưa rõ", không báo đã đồng bộ.
+ * biết hàng lệnh: badge ghi "chưa rõ", không báo đã đồng bộ. Venue bỏ một lệnh cloud không nhận (rời trận mà trận đang
+ * do venue khác giữ) thì hàng không dừng: chip vàng nêu lệnh đó tới khi bàn bấm "Đã xem".
  */
 export function OutboxBadge() {
   const { outbox } = useVenueStatus();
   const retry = useRetryOutbox();
+  const clearWarning = useClearOutboxWarning();
   if (!outbox) return <Badge tone="neutral">Chưa rõ trạng thái đồng bộ</Badge>;
   return (
     <>
@@ -49,6 +51,14 @@ export function OutboxBadge() {
         <Button size="sm" icon="refresh" loading={retry.isPending} title={outbox.error} onClick={() => retry.mutate()}>
           Gửi lại
         </Button>
+      )}
+      {outbox.warning && (
+        <>
+          <WarnChip>{outbox.warning}</WarnChip>
+          <Button size="sm" loading={clearWarning.isPending} onClick={() => clearWarning.mutate()}>
+            Đã xem
+          </Button>
+        </>
       )}
     </>
   );

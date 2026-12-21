@@ -169,7 +169,9 @@ mục, lịch, sơ đồ, kết quả), `/admin/...` của commerce và scoring 
 `BE-Jujitsu/Docs/api-competition.md`, `api-commerce.md`, `api-scoring.md`. Chạy `npm run dev` với BE thật:
 tạo `.env.development.local` có `NEXT_PUBLIC_API_URL=` (để trống), `NEXT_PUBLIC_REAL_SERVICES=identity`,
 `DEV_API_PROXY_TARGET=https://api.anhpddev.com`; Next chuyển `/api/*` tới gateway nên cookie refresh của admin
-(`SameSite=Strict`) vẫn chạy trên `localhost`. Đổi hợp đồng một service thì sửa `src/api/<service>/*.ts` và route mock
+(`SameSite=Strict`) vẫn chạy trên `localhost`. Image chấm tại sân (service `web` trong
+`BE-Jujitsu/docker-compose.venue.yml`) build với cùng `DEV_API_PROXY_TARGET` nên bản build cũng chuyển `/api/*` như vậy;
+Hostinger không đặt biến này. Đổi hợp đồng một service thì sửa `src/api/<service>/*.ts` và route mock
 tương ứng trong `src/mocks/<service>/`.
 
 **Chặn 2 lớp.** `src/proxy.ts` chạy trên server Next trước mỗi request vào `/btc`, `/admin`, `/headjudge`: đọc cookie
@@ -177,7 +179,7 @@ tương ứng trong `src/mocks/<service>/`.
 `identity`, `aud` `vijj-api`; identity mock: token giả của `src/mocks/identity/tokens.ts`) và vai trò theo `AREA_ROLES`;
 sai thì chuyển về `/login?next=…` (sai vai trò thêm `reason=forbidden`; `kid` của token không có trong JWKS thêm
 `reason=key-mismatch`). Gateway + BE vẫn kiểm JWT ở mọi request API. JWKS lấy từ `NEXT_PUBLIC_API_URL`; để trống khi
-`npm run dev` thì lấy qua `http://localhost:$PORT/api/*` của chính dev server, tức cùng đường rewrites với lúc trình
+`npm run dev` (hoặc image chấm tại sân) thì lấy qua `http://localhost:$PORT/api/*` của chính server Next, tức cùng đường rewrites với lúc trình
 duyệt đăng nhập, nên sửa `DEV_API_PROXY_TARGET` mà chưa chạy lại dev server cũng không bị proxy kiểm bằng khóa của
 identity khác (rewrites chỉ đọc env lúc khởi động: vẫn phải chạy lại để đổi BE thật sự). Production có identity thật
 bắt buộc đặt `NEXT_PUBLIC_API_URL`; thiếu thì proxy bỏ qua bước kiểm này.

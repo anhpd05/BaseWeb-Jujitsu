@@ -41,7 +41,8 @@ export const OPEN_HEADJUDGE_SCREENS = ["display1", "display2", "display3", "obse
 export const PUBLIC_PAGES = ["/lich-thi-dau", "/bang-dau", "/ket-qua"];
 
 // Domain công khai của web cho sitemap/robots (chỉ đọc ở server lúc build); deploy domain khác thì đặt SITE_URL.
-export const SITE_URL = (process.env.SITE_URL ?? "https://anhpddev.com").replace(/\/+$/, "");
+// `||` chứ không `??`: Dockerfile luôn đặt ENV SITE_URL từ build arg, không truyền arg thì là chuỗi rỗng.
+export const SITE_URL = (process.env.SITE_URL || "https://anhpddev.com").replace(/\/+$/, "");
 
 // Email tài khoản demo của từng khu trong mock identity (mật khẩu chung: vijj2026); identity thật không dùng.
 export const DEMO_ACCOUNT: Partial<Record<Role, string>> = { btc: "btc.admin@vimma.vn", admin: "root@vimma.vn", headjudge: "trongtai.chinh@vimma.vn" };

@@ -203,6 +203,9 @@ export const useCreatePin = () => useApiMutation((_: void) => venue.createPin(),
 /** Bàn bấm "Gửi lại" khi hàng lệnh lên cloud bị dừng (chế độ venue); badge đổi theo `state` venue phát sau đó. */
 export const useRetryOutbox = () => useApiMutation((_: void) => venue.retryOutbox(), { networkMode: ALWAYS });
 
+/** Bàn bấm "Đã xem" cảnh báo lệnh venue đã bỏ (chế độ venue); cảnh báo biến mất theo `state` venue phát sau đó. */
+export const useClearOutboxWarning = () => useApiMutation((_: void) => venue.clearOutboxWarning(), { networkMode: ALWAYS });
+
 /** The head judge takes a match onto the mat (venue → writer → S1a match.start). Caller keeps one openId per attempt. */
 export const useLiveStart = () =>
   useApiMutation((v: { matchId: string; openId: string }) => venue.openMatch(v.matchId, v.openId), {
