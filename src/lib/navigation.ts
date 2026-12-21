@@ -65,7 +65,7 @@ const item = (key: string, label: string, icon: IconName, title = label, perm?: 
 /** Sidebar of each role. `title` is the breadcrumb/page name. */
 export const NAV: Record<Role, NavGroup[]> = {
   btc: [
-    { group: "Tổng quan", items: [item("dash", "Dashboard", "dashboard")] },
+    { group: "Tổng quan", items: [item("dash", "Dashboard", "dashboard"), item("guide", "Hướng dẫn", "file", "Hướng dẫn sử dụng")] },
     {
       group: "Tổ chức giải",
       items: [

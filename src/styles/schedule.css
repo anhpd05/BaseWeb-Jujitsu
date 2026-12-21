@@ -190,3 +190,12 @@
   .sb-col{height:70vh;}
 }
 }
+
+/* In lịch thi đấu công khai: bỏ thanh điều hướng, nút, bộ lọc; nền trắng chữ đen; mỗi sàn không bị cắt giữa hai trang. */
+@media print{
+  .pub .pub-bar,.pub .pub-foot,.pub .pub-top,.pub .sv-print,.pub .sv-filters,.pub [role="tablist"]{display:none !important;}
+  .pub,.pub .sv-root,.pub main{background:white !important;color:black !important;}
+  .pub *{color:black !important;background-image:none !important;box-shadow:none !important;text-shadow:none !important;}
+  .pub main .card{break-inside:avoid;page-break-inside:avoid;border:1px solid black;margin-bottom:12px;}
+  .pub .card tr{break-inside:avoid;page-break-inside:avoid;}
+}

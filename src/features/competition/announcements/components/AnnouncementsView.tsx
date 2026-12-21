@@ -38,7 +38,13 @@ export function AnnouncementsView() {
       <PageHeader
         eyebrow={
           <>
-            Tổng quan · <Scope>Giải: <span>{event?.name}</span></Scope>
+            Tổng quan
+            {event?.name && (
+              <>
+                {" · "}
+                <Scope>Giải: <span>{event.name}</span></Scope>
+              </>
+            )}
           </>
         }
         title="Thông báo"

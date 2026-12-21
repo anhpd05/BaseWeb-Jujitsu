@@ -6,6 +6,7 @@ import type { PublicMedalist } from "@/api/competition/public";
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, Table, Tabs, Tag } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { usePublicResults, usePublicTick, useResolvedPublicEvent } from "../hooks";
+import { ScrollToTopButton } from "./ScrollToTopButton";
 import { PUBLIC_PAGES, PublicEventNotice, PublicHero, PublicMedal, PublicPage, withEvent } from "./PublicFrame";
 
 type Tab = "cat" | "unit";
@@ -193,6 +194,7 @@ export function PublicResultsView() {
       ) : (
         <PublicEventNotice page="kq" state={resolved} />
       )}
+      <ScrollToTopButton />
     </PublicPage>
   );
 }
