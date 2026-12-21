@@ -85,7 +85,12 @@ export const switchEvent = (eventId: string) => venueClient.post<VenueContext>("
 /** "Rời sàn": drop the opened match (no approved round yet) so the desk can score another mat; the venue aborts it upstream. */
 export const leaveMatch = (id: string) => venueClient.post<{ matchId: number }>(`/matches/${id}/leave`);
 
-/** Commands queued for the cloud writer (badge on the desk). `error`: the 4xx that stopped the queue. */
-export type OutboxStatus = { pending: number; error: string | null };
+/**
+ * Commands queued for the cloud writer (badge on the desk). `error`: the 4xx that stopped the queue. `warning`: a command
+ * the venue dropped without stopping the queue (rời trận the cloud ignored because another opening holds the match).
+ */
+export type OutboxStatus = { pending: number; error: string | null; warning: string | null };
 /** Bàn bấm "Gửi lại" khi hàng bị dừng: venue bỏ lỗi và gửi lại lệnh đầu hàng ngay. */
 export const retryOutbox = () => venueClient.post<OutboxStatus>("/outbox/retry");
+/** Bàn bấm "Đã xem" cảnh báo lệnh venue đã bỏ: venue xóa cảnh báo. */
+export const clearOutboxWarning = () => venueClient.post<OutboxStatus>("/outbox/warning/clear");

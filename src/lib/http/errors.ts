@@ -192,8 +192,6 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   MATCH_NOT_OPENABLE: "Trận đã đấu, là trận Bye hoặc chưa đủ hai VĐV nên không vào chấm được.",
   MATCH_NOT_IN_DAY_PACKAGE: "Trận không có trong lịch venue đang giữ. Bấm “Tải lịch” ở màn Chọn sàn rồi thử lại.",
   MATCH_HAS_APPROVED_ROUNDS: "Trận đã duyệt hiệp nên không rời sàn được. Chấm hết trận rồi ghi kết quả.",
-  OUTBOX_PENDING: "Còn thao tác chưa đồng bộ lên hệ thống. Chờ “Đã đồng bộ” rồi tải lịch lại.",
-  OUTBOX_STOPPED: "Một thao tác bị hệ thống từ chối nên việc đồng bộ đang dừng. Bấm “Gửi lại” hoặc báo kỹ thuật bỏ thao tác đó.",
   EVENT_SWITCH_IN_PROGRESS: "Đang tải lịch, đợi xong rồi thử lại.",
   EVENT_HAS_NO_PUBLISHED_DAY: "Giải chưa công bố lịch ngày nào.",
   SCHEDULE_UNREACHABLE: "Không tải được lịch từ hệ thống. Kiểm tra Internet rồi thử lại.",
