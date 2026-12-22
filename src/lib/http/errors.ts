@@ -110,6 +110,7 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   BRACKET_SCHEDULED: "Sơ đồ đã có trận xếp vào sàn. Gỡ các trận khỏi lịch trước.",
   BRACKET_NOT_PUBLISHED: "Sơ đồ chưa công khai nên chưa ghi được kết quả.",
   MATCH_NOT_FOUND: "Không tìm thấy trận.",
+  MATCH_EVENT_MISMATCH: "Trận này không thuộc giải đã chọn.",
   MATCH_IS_BYE: "Trận Bye không có kết quả.",
   MATCH_NOT_READY: "Trận chưa đủ hai VĐV, chưa ghi được kết quả.",
   MATCH_NOT_SWAPPABLE: "Chỉ đổi góc được các trận chưa diễn ra của nội dung này.",
