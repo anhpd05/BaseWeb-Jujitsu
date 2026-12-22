@@ -60,7 +60,7 @@ export const isRealTarget = (target: Target) => REAL_TARGETS.has(target);
 // BE-Jujitsu/Docs/api-scoring.md). Trừ /admin/pro: DB chung chưa chạy migration
 // nhánh PRO nên vẫn mock; bật BE thật bằng NEXT_PUBLIC_REAL_SERVICES=competition/admin/pro.
 const ALWAYS_REAL_PATHS: Record<string, RegExp> = {
-  competition: /^\/(admin(?!\/pro(\/|$))(\/|$)|public\/events(\/\d+(\/categories|\/schedule|\/results)?)?$|public\/categories\/\d+\/bracket$)/,
+  competition: /^\/(admin(?!\/pro(\/|$))(\/|$)|public\/events(\/\d+(\/categories|\/schedule|\/results|\/announcements)?)?$|public\/videos(\/[^/]+\/view)?$|public\/banners$|public\/categories\/\d+\/bracket$)/,
   commerce: /^\/admin(\/|$)/,
   scoring: /^\/admin(\/|$)/,
 };

@@ -183,3 +183,6 @@ export async function getPublicResults(eventId: string): Promise<PublicResults> 
   ]);
   return toPublicResults(categories, results);
 }
+
+/** Cộng một lượt xem khi khán giả mở video; BE không chống bấm lặp nên chỉ gọi một lần mỗi lần mở. */
+export const addVideoView = (id: string) => competition.post(`/public/videos/${id}/view`, undefined, pub);
