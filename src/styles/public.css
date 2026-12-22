@@ -59,6 +59,30 @@
 .pb-sw{display:block;width:12px;height:12px;flex:none;}
 .pb-medal{display:block;flex:none;max-width:100%;height:auto;}
 
+/* ---------- trang giải: thông báo, video ---------- */
+.pb-an{
+  margin:0;padding:0;list-style:none;
+  & li{padding:16px 18px;}
+  & li+li{border-top:1px solid var(--line);}
+  & h3{margin:4px 0 0;font-family:var(--f-display);font-size:18px;font-weight:800;line-height:1.25;color:var(--ink);overflow-wrap:anywhere;}
+  & img{display:block;margin-top:12px;max-width:min(520px,100%);height:auto;}
+}
+.pb-an-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;font-size:12.5px;font-weight:600;color:var(--muted);}
+.pb-an-body{margin:6px 0 0;max-width:75ch;font-size:14.5px;line-height:1.55;color:var(--ink2);white-space:pre-line;overflow-wrap:anywhere;}
+.pb-vid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:18px;margin:0;padding:0;list-style:none;
+  & button{display:flex;flex-direction:column;gap:6px;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
+  & b{font-size:14.5px;line-height:1.35;overflow-wrap:anywhere;}
+  & button:hover b{text-decoration:underline;}
+}
+.pb-vid-img{
+  position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:var(--field);
+  & img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  & svg{position:relative;box-sizing:content-box;padding:13px;background:var(--red);color:var(--white);}
+}
+.pb-vid-meta{font-size:12.5px;color:var(--muted);}
+.pb-vid-player{display:block;width:100%;aspect-ratio:16/9;border:0;}
+
 /* ---------- kết quả: dòng tin, nhóm nội dung, thẻ huy chương ---------- */
 .pb-news{
   padding:10px 0;background:var(--panel);box-shadow:inset 0 -1px 0 var(--line),inset 4px 0 0 var(--brand-yellow);
