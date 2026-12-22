@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { Badge, Button, Field, FormGrid, Input, Modal, Select, Switch } from "@/components/ui";
 import { useToast } from "@/store/toast";
-import { useAthletes } from "@/features/competition/athletes";
 import { useEvents } from "@/features/competition/events";
-import { useMatches } from "@/features/competition/matches";
 import { isYoutubeUrl, type Video } from "@/api/competition/content";
 import { useFetchVideoMetadata, useSaveVideo } from "../hooks";
 import { VIDEO_CATEGORIES } from "../video-categories";
+import { MatchAthleteFields } from "./MatchAthleteFields";
 
 type Meta = { channel: string };
 
@@ -29,11 +28,6 @@ export function VideoFormModal({ video, count, onClose }: { video: Video | null;
   const [meta, setMeta] = useState<Meta | null>(null);
   const [tried, setTried] = useState(false);
   const { data: events = [] } = useEvents();
-  const { data: matches = [] } = useMatches(eventId);
-  const { data: athletes = [] } = useAthletes();
-  const match = matches.find((m) => m.id === matchId);
-  // A chosen match narrows the athlete choice to its two corners.
-  const athleteChoices = match ? athletes.filter((a) => a.id === match.redAthleteId || a.id === match.blueAthleteId) : athletes;
   const valid = isYoutubeUrl(url);
 
   const load = () => {
@@ -118,7 +112,7 @@ export function VideoFormModal({ video, count, onClose }: { video: Video | null;
         <Field label="Hiển thị" as="div">
           <Switch on={active} label="" aria-label="Hiển thị video" onToggle={() => setActive(!active)} />
         </Field>
-        <Field label="Giải">
+        <Field label="Giải" full>
           <Select
             value={eventId}
             onChange={(e) => {
@@ -128,38 +122,15 @@ export function VideoFormModal({ video, count, onClose }: { video: Video | null;
             options={[{ value: "", label: "Không gắn giải" }, ...events.map((e) => ({ value: e.id, label: e.name }))]}
           />
         </Field>
-        <Field label="Trận">
-          <Select
-            value={matchId}
-            disabled={!eventId}
-            onChange={(e) => {
-              setMatchId(e.target.value);
-              setAthleteId("");
-            }}
-            options={[
-              { value: "", label: "Không gắn trận" },
-              ...matches
-                .filter((m) => m.bout != null)
-                .map((m) => ({
-                  value: m.id,
-                  label: `#${m.bout} · ${m.categoryName}`,
-                })),
-            ]}
-          />
-        </Field>
-        <Field label="VĐV" full>
-          <Select
-            value={athleteId}
-            onChange={(e) => setAthleteId(e.target.value)}
-            options={[
-              { value: "", label: "Không gắn VĐV" },
-              ...athleteChoices.map((a) => ({
-                value: String(a.id),
-                label: `${a.fullName} · ${a.unitName}`,
-              })),
-            ]}
-          />
-        </Field>
+        <MatchAthleteFields
+          eventId={eventId}
+          matchId={matchId}
+          athleteId={athleteId}
+          onChange={(links) => {
+            setMatchId(links.matchId);
+            setAthleteId(links.athleteId);
+          }}
+        />
       </FormGrid>
     </Modal>
   );
