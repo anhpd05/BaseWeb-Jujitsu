@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toPublicVideos } from "./public-content";
+import { toPublicAnnouncement, toPublicVideos } from "./public-content";
 
 const video = { id: "a", title: "Chung kết", category: "Full fight", youtube_id: "AvdSXJvzz5Y", thumbnail_url: "https://i.ytimg.com/vi/AvdSXJvzz5Y/hqdefault.jpg", match_label: "#12 · Nam 62kg" };
 
@@ -11,4 +11,10 @@ describe("toPublicVideos", () => {
       ["c", null],
     ]);
   });
+});
+
+it("giờ đăng thông báo đổi sang giờ Việt Nam, kể cả khi qua ngày mới, không phụ thuộc múi giờ của máy", () => {
+  const at = (created_at: string) => toPublicAnnouncement({ id: "a", type: "RESULT", title: "", body: "", image_url: null, created_at }).createdAt;
+  expect(at("2026-12-05T01:00:00.000Z")).toBe("2026-12-05T08:00");
+  expect(at("2026-12-31T17:30:00.000Z")).toBe("2027-01-01T00:30");
 });

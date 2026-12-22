@@ -1,5 +1,6 @@
 // competition · nội dung CMS hiện cho khán giả của một giải: thông báo và video. Trang /giai/[eventId] đọc ở server
 // (src/lib/server/public-events.ts). Hợp đồng: BE-Jujitsu/Docs/api-competition.md mục 4.10, 5.4.
+import { toVietnamDateTime } from "@/lib/format";
 import type { AnnouncementType } from "@/types/domain";
 
 export type PublicAnnouncement = {
@@ -8,6 +9,7 @@ export type PublicAnnouncement = {
   title: string;
   body: string;
   imageUrl: string | null;
+  /** Giờ Việt Nam "YYYY-MM-DDTHH:mm". */
   createdAt: string;
 };
 
@@ -45,7 +47,7 @@ export const toPublicAnnouncement = (a: IPublicAnnouncementResponse): PublicAnno
   title: a.title,
   body: a.body,
   imageUrl: a.image_url,
-  createdAt: a.created_at,
+  createdAt: toVietnamDateTime(a.created_at),
 });
 
 /** Bỏ video mà BE không đọc được id YouTube: không phát được thì không hiện. */
