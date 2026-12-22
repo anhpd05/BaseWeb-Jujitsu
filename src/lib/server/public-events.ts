@@ -1,5 +1,6 @@
 import "server-only";
 import type { IEventResponse } from "@/api/competition/events";
+import { toPublicAnnouncement, toPublicVideos, type IPublicAnnouncementResponse, type IPublicVideoResponse, type PublicAnnouncement, type PublicVideo } from "@/api/competition/public-content";
 
 // Đọc giải công khai ở server cho trang chủ và /giai/[eventId] (render sẵn, làm mới theo revalidate), không qua trình duyệt.
 // Gốc API: NEXT_PUBLIC_API_URL (production) hoặc DEV_API_PROXY_TARGET (dev); không đặt thì trả rỗng và trang vẫn dựng được.
@@ -28,3 +29,15 @@ export async function fetchPublicEvents(): Promise<IEventResponse[]> {
 
 /** Một giải công khai; null khi không có, bị ẩn (BE trả 404) hoặc không gọi được BE. */
 export const fetchPublicEvent = (id: string) => getJson<IEventResponse>(`/public/events/${encodeURIComponent(id)}`);
+
+/** Thông báo đang hiện của giải, theo thứ tự hiển thị trên CMS; rỗng khi không gọi được BE. */
+export async function fetchPublicAnnouncements(eventId: string): Promise<PublicAnnouncement[]> {
+  const items = await getJson<IPublicAnnouncementResponse[]>(`/public/events/${encodeURIComponent(eventId)}/announcements`);
+  return (items ?? []).map(toPublicAnnouncement);
+}
+
+/** Video đang hiện của giải (tối đa 100, mức cao nhất BE cho một trang); rỗng khi không gọi được BE. */
+export async function fetchPublicVideos(eventId: string): Promise<PublicVideo[]> {
+  const page = await getJson<{ items: IPublicVideoResponse[] }>(`/public/videos?event_id=${encodeURIComponent(eventId)}&limit=100`);
+  return toPublicVideos(page?.items ?? []);
+}

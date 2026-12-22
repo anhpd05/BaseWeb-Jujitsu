@@ -17,6 +17,11 @@ export function formatDateTime(iso: string | null | undefined): string {
   return `${formatDate(iso)} ${iso.slice(11, 16)}`;
 }
 
+const VIETNAM_OFFSET_MS = 7 * 3600_000;
+/** Giờ BE (ISO UTC) → "YYYY-MM-DDTHH:mm" giờ Việt Nam. Dùng cho trang dựng ở server, nơi múi giờ của máy là UTC chứ không
+ * phải của người xem; màn chạy ở trình duyệt dùng toLocalDateTime. */
+export const toVietnamDateTime = (iso: string) => new Date(Date.parse(iso) + VIETNAM_OFFSET_MS).toISOString().slice(0, 16);
+
 /** Tuổi tính theo năm như BE: năm của ngày `at` trừ năm sinh, không xét đã qua sinh nhật chưa. */
 export function ageByYear(dob: string | null | undefined, at: string): number | null {
   if (!dob) return null;

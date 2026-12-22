@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Field, FormGrid, ImageUpload, Input, Label, Modal, Select, Switch, Textarea } from "@/components/ui";
+import { MatchAthleteFields } from "@/features/competition/content";
 import type { AnnouncementType } from "@/types/domain";
 import type { Announcement } from "@/api/competition/announcements";
 import { useSaveAnnouncement } from "../hooks";
@@ -23,6 +24,8 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
     visible: n?.isVisible ?? true,
     body: n?.body ?? "",
     image: n?.image ?? null,
+    matchId: n?.matchId ?? "",
+    athleteId: n?.athleteId ? String(n.athleteId) : "",
     // Chỉ khi tạo mới; sửa thông báo không gửi đẩy lại (dùng nút Gửi đẩy ở danh sách).
     sendPush: false,
   });
@@ -40,7 +43,17 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
       {
         eventId,
         id: n?.id ?? null,
-        input: { type: f.type, title: f.title, body: f.body, image: f.image, isVisible: f.visible, position: +f.order || 1, sendPush: !n && f.sendPush },
+        input: {
+          type: f.type,
+          title: f.title,
+          body: f.body,
+          image: f.image,
+          matchId: f.matchId || null,
+          athleteId: f.athleteId ? +f.athleteId : null,
+          isVisible: f.visible,
+          position: +f.order || 1,
+          sendPush: !n && f.sendPush,
+        },
       },
       { onSuccess: onClose },
     );
@@ -85,6 +98,7 @@ export function AnnouncementFormModal({ eventId, announcement: n, position, onCl
           <Field label="Tiêu đề" required full error={show(titleErr)}>
             <Input value={f.title} invalid={!!show(titleErr)} onChange={(e) => set("title", e.target.value)} />
           </Field>
+          <MatchAthleteFields eventId={eventId} matchId={f.matchId} athleteId={f.athleteId} onChange={(links) => setF((x) => ({ ...x, ...links }))} />
           <Field label="Hiển thị" full as="div">
             <Switch on={f.visible} label={f.visible ? "Hiển thị ngay" : "Lưu ẩn"} onToggle={() => set("visible", !f.visible)} />
           </Field>

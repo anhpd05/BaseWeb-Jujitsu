@@ -32,7 +32,7 @@ export type VideoInput = {
   matchId: string | null;
 };
 
-/** A video as the list shows it: the linked match is resolved to "#bout · category" (null until BE has matches). */
+/** Video như danh sách hiện: kèm nhãn trận được gắn "#12 · Nam 62kg" (null khi không gắn hoặc trận đã bị xóa). */
 export type VideoDTO = Video & { matchLabel: string | null };
 
 /** Một video như BE trả (snake_case). */
@@ -48,6 +48,7 @@ interface IVideoResponse {
   event_id: number | null;
   athlete_id: number | null;
   match_id: string | null;
+  match_label?: string | null;
   created_at: string;
 }
 
@@ -69,7 +70,7 @@ const toVideo = (v: IVideoResponse): VideoDTO => ({
   eventId: v.event_id === null ? null : String(v.event_id),
   athleteId: v.athlete_id,
   matchId: v.match_id,
-  matchLabel: null,
+  matchLabel: v.match_label ?? null,
 });
 
 export const listVideos = () => competition.get<IVideoResponse[]>("/admin/videos").then((rows) => rows.map(toVideo));
@@ -88,7 +89,7 @@ const toBody = (input: VideoInput) => ({
   is_active: input.active,
   event_id: input.eventId ? Number(input.eventId) : null,
   athlete_id: input.athleteId,
-  match_id: input.matchId,
+  match_id: input.matchId ? Number(input.matchId) : null,
 });
 
 export const saveVideo = (id: string | null, input: VideoInput) => (id ? competition.patch(`/admin/videos/${id}`, toBody(input)) : competition.post("/admin/videos", toBody(input)));

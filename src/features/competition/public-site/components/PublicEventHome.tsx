@@ -1,7 +1,10 @@
 "use client";
 
 import { Badge, Button, Card, CardBody, CardHeader, type IconName } from "@/components/ui";
+import type { PublicAnnouncement, PublicVideo } from "@/api/competition/public-content";
 import { formatDateTime } from "@/lib/format";
+import { EventAnnouncements } from "./EventAnnouncements";
+import { EventVideos } from "./EventVideos";
 import { PUBLIC_PAGES, PublicHero, PublicPage, withEvent, type PublicPageKey } from "./PublicFrame";
 
 const PAGE_ICON: Record<PublicPageKey, IconName> = { lich: "calendar", bd: "bracket", kq: "trophySm" };
@@ -14,8 +17,9 @@ export interface IPublicEventHome {
   locationName: string;
 }
 
-/** /giai/[eventId] · trang giới thiệu một giải trong khung công khai chung, dẫn sang lịch, bảng đấu và kết quả của giải đó. */
-export function PublicEventHome({ event }: { event: IPublicEventHome }) {
+/** /giai/[eventId] · trang giới thiệu một giải: dẫn sang lịch, bảng đấu, kết quả của giải; thông báo và video nhập ở CMS
+ * (chưa có thì không hiện khối đó). */
+export function PublicEventHome({ event, announcements, videos }: { event: IPublicEventHome; announcements: PublicAnnouncement[]; videos: PublicVideo[] }) {
   return (
     <PublicPage eventId={event.id}>
       <PublicHero title={event.name} subtitle={`${formatDateTime(event.startTime)} · ${event.locationName}`} status={<Badge tone="outline">Giải đấu</Badge>} />
@@ -32,6 +36,8 @@ export function PublicEventHome({ event }: { event: IPublicEventHome }) {
             </nav>
           </CardBody>
         </Card>
+        {announcements.length > 0 && <EventAnnouncements items={announcements} />}
+        {videos.length > 0 && <EventVideos items={videos} />}
       </div>
     </PublicPage>
   );

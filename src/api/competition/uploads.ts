@@ -3,7 +3,7 @@
 import { ApiError, competition } from "@/lib/http";
 
 /** Loại ảnh, quyết định thư mục lưu ở Cloudinary; khớp UPLOAD_KINDS của BE. */
-export type UploadKind = "event_poster" | "announcement" | "athlete_avatar" | "athlete_cccd" | "product" | "pro_event_poster" | "pro_fighter_photo";
+export type UploadKind = "event_poster" | "announcement" | "athlete_avatar" | "athlete_cccd" | "product" | "pro_event_poster" | "pro_fighter_photo" | "banner";
 
 /** Các định dạng ảnh nhận (khớp allowed_formats BE ký); dùng cho thuộc tính accept của ô chọn file. */
 export const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
@@ -18,6 +18,8 @@ interface IUploadSignature {
   timestamp: number;
   folder: string;
   allowed_formats: string;
+  /** Chỉ ảnh CCCD có ("authenticated"): Cloudinary lưu ảnh riêng tư, link trần không mở được. */
+  type?: string;
   signature: string;
   max_bytes: number;
 }
@@ -33,6 +35,7 @@ export async function uploadImage(file: File, kind: UploadKind): Promise<string>
   form.append("timestamp", String(sign.timestamp));
   form.append("folder", sign.folder);
   form.append("allowed_formats", sign.allowed_formats);
+  if (sign.type) form.append("type", sign.type);
   form.append("signature", sign.signature);
   let response: Response;
   try {
