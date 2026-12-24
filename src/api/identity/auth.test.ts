@@ -97,7 +97,7 @@ describe("tài khoản", () => {
     await changePassword("old", "new");
     await registerFan({ email: "fan@gmail.com", password: "12345678", full_name: "Fan" });
     expect(http.identity.post.mock.calls).toEqual([
-      ["/auth/change-password", { current: "old", next: "new" }],
+      ["/admin/auth/change-password", { current: "old", next: "new" }],
       ["/auth/register", { email: "fan@gmail.com", password: "12345678", full_name: "Fan" }, { anonymous: true }],
     ]);
   });

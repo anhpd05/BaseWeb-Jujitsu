@@ -85,7 +85,7 @@ export async function logout(): Promise<void> {
 }
 
 /** The signed-in account changes its own password. */
-export const changePassword = (current: string, next: string) => identity.post("/auth/change-password", { current, next });
+export const changePassword = (current: string, next: string) => identity.post("/admin/auth/change-password", { current, next });
 
 /** Dữ liệu đăng ký fan, đúng tên trường của BE (RegisterDto). */
 export interface IRegisterInput {
