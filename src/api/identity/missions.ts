@@ -1,5 +1,5 @@
-// identity · nhiệm vụ & Xu cho CMS: BTC cấu hình nhiệm vụ ngày/tuần mà app fan hiển thị. Xu chỉ để hiển thị, không đổi
-// được gì. BE: /api/identity/admin/missions (quyền MISSIONS_*).
+// identity · nhiệm vụ & Xu cho CMS: BTC cấu hình nhiệm vụ ngày/tuần mà app fan hiển thị. Fan dùng Xu
+// đổi quà trên app. BE: /api/identity/admin/missions (quyền MISSIONS_*).
 import { identity } from "@/lib/http";
 
 export type MissionPeriod = "DAILY" | "WEEKLY";

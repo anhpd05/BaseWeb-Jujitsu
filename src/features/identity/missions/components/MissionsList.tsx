@@ -47,7 +47,7 @@ function MissionsListView() {
       <AdminList
         eyebrow="Tổng quan · Nhiệm vụ"
         title="Nhiệm vụ & Xu"
-        subtitle="Nhiệm vụ ngày và tuần trên app fan. Xu thưởng chỉ để hiển thị, không đổi được quà hay tiền."
+        subtitle="Nhiệm vụ ngày và tuần trên app fan. Fan dùng Xu thưởng để đổi quà trên app, không đổi được thành tiền."
         addLabel="Thêm nhiệm vụ"
         onAdd={canCreate ? () => setForm({ mission: null }) : undefined}
         search={{ value: q, onChange: setQ, label: "Tìm nhiệm vụ", placeholder: "Tên hoặc mã nhiệm vụ" }}
